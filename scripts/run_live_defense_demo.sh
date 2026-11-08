@@ -26,6 +26,16 @@ else
     echo "[+] Foundry Anvil testnet detected on http://127.0.0.1:8545"
 fi
 
+# 1B. Verify / Deploy Smart Contracts on Anvil
+SLASHING_ADDR="${SLASHING_ENGINE_ADDRESS:-0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9}"
+BYTECODE=$(cast code "$SLASHING_ADDR" --rpc-url http://127.0.0.1:8545 2>/dev/null || echo "0x")
+if [ "$BYTECODE" = "0x" ] || [ -z "$BYTECODE" ]; then
+    echo "[!] Smart contracts not deployed on Anvil. Deploying via Forge..."
+    (cd contracts && forge script script/Deploy.s.sol:DeployDeLoRAShield --broadcast --rpc-url http://127.0.0.1:8545 --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80)
+else
+    echo "[+] SlashingEngine contract verified at $SLASHING_ADDR"
+fi
+
 # 2. Verify / Launch Defense Daemon (Port 8000)
 if ! curl -s http://127.0.0.1:8000/health > /dev/null 2>&1; then
     echo "[!] Defense Daemon offline. Launching offchain-engine/daemon.py on port 8000..."
