@@ -1,0 +1,21 @@
+{
+  "name": "lab-job-missing",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/lab/jobs/no-such-job",
+    "query": {}
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "11147245859a45faba2ab2445ed145a3"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:unknown-job",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "no lab job 'no-such-job'",
+    "instance": "/api/v1/lab/jobs/no-such-job",
+    "request_id": "11147245859a45faba2ab2445ed145a3"
+  }
+}

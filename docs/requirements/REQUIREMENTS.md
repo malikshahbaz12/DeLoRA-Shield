@@ -1,0 +1,71 @@
+---
+title: Requirements
+status: accepted
+owner: Shahbaz
+version: 1.2.0
+last_updated: 2026-12-10
+applies_to: v0.4.0
+---
+
+# Requirements
+
+Every feature traces to one of these IDs. Anything that does not is scope creep and stays out.
+Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core of M3.
+
+## Functional requirements
+
+| ID | Statement | Rationale | Acceptance criteria | Milestone | In 40%? |
+|---|---|---|---|---|---|
+| FR-1 | Fine-tune DistilBERT (CPU) or TinyLlama-1.1B (Colab) with LoRA r=8, alpha=16. | Parameter-efficient fine-tuning is what decentralized participants can afford. | A client produces a `.safetensors` adapter with r=8 on the registry's q/v layers; accuracy beats the head-only baseline (RESULTS M1). | M1 | Yes |
+| FR-2 | Inspect only the attention adapter layers (q and v projections). | Bounded input size, architecture-aware. | Registry maps DistilBERT -> `q_lin`,`v_lin` and LLaMA -> `q_proj`,`v_proj`; test asserts LoRA attaches only there; Stage 0 rejects any other tensor (S0-07). | M1, M3 | Yes |
+| FR-3 | Partition data across clients with a Dirichlet Non-IID split. | Honest clients must be genuinely different. | Same seed gives same split; lower alpha gives higher measured skew (tests); heatmaps for alpha 0.1/0.5/1.0. | M2 | Yes |
+| FR-4 | Simulate targeted backdoors, Gaussian noise (and sign-flip) and Sybil botnets up to 60% of nodes. | The threat model. | Attack library with tests; backdoor reaches high ASR at near-normal CTA (RESULTS I-07); simulator supports attacker ratio <= 0.6. | M2 | Yes |
+| FR-5 | Build the client Gram/covariance matrix and decompose it (SciPy) to find the lambda1 spike; return per-client scores. | Central claim: collusion shows up as low-rank structure. | `stage1_spectral.analyse` returns spectrum, spectral ratio and per-client spectral, peer, combined and (v2) label-skew-projected peer scores; synthetic tests pass. | M3 | Yes (core) |
+| FR-6 | Anomaly threshold testing. | Thresholds must be measured, not assumed. | Null calibration from all-honest rounds (E-1) sets `tau_ratio`, `tau_peer`, `tau_spectral`; policy records how. Measured: v1 had 0 false alarms but recall 0 on E-2/E-3 (ADR-010 Outcome). v2 (ADR-012) calibrates `tau_projected_peer` the same way and is judged on pre-registered held-out rounds (RESULTS). Calibration across more alphas and seeds completes M3. | M3 | Partly |
+| FR-7 | Temporal cosine memory: BLOCK only on spike AND persistent direction. | Single-round analysis cannot separate skewed honest clients from attackers. | Stage 2 keyed by client_id; BLOCK only when both conditions hold for k rounds. At 40%: interface stub. | M4 | No (stub) |
+| FR-8 | Merge clean updates with coordinate-wise trimmed mean. | Robust final merge. | `trimmed_mean(beta)` implemented and tested; firewall-in-the-loop merge in M4. | M4 | Baseline only |
+| FR-9 | ERC-20 stake and keccak256 commit-reveal (StakingVault, RoundCoordinator). | Economic cost for Sybils. | Commitment = keccak256(abi.encode(roundId, sender, chainId, artifactHash, salt)). | M5 | No |
+| FR-10 | Slash 100% of attacker stake: burn 50%, redistribute 50% (SlashingEngine). | Deterrence. | Optimistic slash with challenge window; fuzz test that totals balance. | M5 | No |
+| FR-11 | Web3.py daemon bridging engine verdicts to contracts. | Settlement. | Idempotent daemon reading the audit log. | M6 | No |
+| FR-12 | Real-time dashboard of client clusters and slashing events. | Explainability. | At 40%: static scree and PCA plots generated from Stage 1 reports. | M6 | Static plots |
+| FR-13 | Non-IID stress tests and benchmarks. | Evidence. | At 40%: V-1, E-1..E-4 in RESULTS.md with manifests. | M7 | Early results |
+
+## Non-functional requirements
+
+| ID | Statement | Acceptance criteria | Milestone | In 40%? |
+|---|---|---|---|---|
+| NFR-1 | Spectral analysis under 2 s on a standard CPU for a 20-client round. | `test_stage1_under_two_seconds_at_distilbert_scale` and measured Stage 1 time per round in RESULTS. | M3 | Yes |
+| NFR-2 | Raw participant data never leaves the client. | Artifacts contain adapter tensors and metadata only; the engine imports no client code (AST test). | All | Yes |
+| NFR-3 | $0 budget: i5 laptop, free Colab T4, Anvil and Arbitrum Sepolia. | CPU default install; GPU only in the `gpu` extra; no paid service. | All | Yes |
+| NFR-4 | Heavy math off-chain; contracts handle only 32-byte hashes. | Evidence hashes in the audit log; contracts receive hashes only. | M5 | Designed |
+
+## Out of scope
+
+| ID | Exclusion |
+|---|---|
+| OOS-1 | Static smart-contract auditing offered as a product feature (Slither as a dev tool in CI is fine). |
+| OOS-2 | Full-parameter pretraining or full fine-tuning. |
+| OOS-3 | Real-value tokens. |
+
+## Traceability (40% scope)
+
+| Requirement | Increment | Code | Tests |
+|---|---|---|---|
+| FR-1 | I-04, I-05 | `delora_client/training/lora_trainer.py`, `notebooks/colab_qlora_tinyllama.ipynb` | `delora-client/tests/test_training_tiny.py` |
+| FR-2 | I-03, I-04, I-10 | `delora_common/registry.py`, `stage0_validate.py` | `test_common.py::test_registry_*`, `test_training_tiny.py::test_lora_attaches_only_to_q_and_v`, `test_stage0.py::test_wrong_layer_names` |
+| FR-3 | I-06 | `delora_client/data/partition.py` | `test_partition.py` |
+| FR-4 | I-07, I-08 | `delora_client/attacks/`, `simulation/round.py` | `test_attacks.py`, `test_training_tiny.py::test_simulate_round_*` |
+| FR-5 | I-11 | `delora_engine/firewall/stage1_spectral.py`, `delora_client/training/reference.py` | `test_stage1.py`, `test_stage1_v2.py`, `test_training_tiny.py::test_class_references_trained_once_and_disjoint_from_pools` |
+| FR-6 | I-11, I-12 | `delora_lab/calibrate.py`, `policies/default.yaml`, `delora_engine/evaluation/detection.py` | `test_stage1.py::test_common_direction_not_flagged_after_null_calibration`, `test_lab.py::test_calibrate_uses_only_requested_seeds`, `test_aggregation_audit_detection.py::test_auroc_ranking_and_ties` |
+| FR-7 | I-11 (stub) | `stage2_temporal.py` | - |
+| FR-8 | I-09 | `delora_engine/aggregation/robust.py` | `test_aggregation_audit_detection.py` |
+| FR-12 | I-12 | `delora_engine/evaluation/plots.py` | figures in RESULTS.md |
+| FR-13 | I-09, I-12 | `delora_lab/runner.py` | RESULTS.md |
+| NFR-1 | I-11 | `stage1_spectral.py` | `test_stage1.py::test_stage1_under_two_seconds_at_distilbert_scale` |
+| NFR-2 | I-08, I-10 | `artifacts.py`, `pipeline.py` | `tests/test_repo_rules.py` |
+
+## Changelog
+
+- 1.2.0 (2026-12-11): FR-5/FR-6 traceability for decision rule v2 (ADR-012).
+- 1.1.0 (2026-12-10): FR-6 status and traceability updated with measured E-1/E-2 outcome.
+- 1.0.0 (2026-12-10): FR-1..FR-13, NFR-1..NFR-4, OOS-1..OOS-3 and the 40% traceability table.

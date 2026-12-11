@@ -1,0 +1,30 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+        exclude: ^(legacy/|docs/results/manifests/)
+      - id: trailing-whitespace
+        exclude: ^(legacy/|docs/results/manifests/)
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: uv run --frozen ruff check --fix
+        language: system
+        types: [python]
+        exclude: ^legacy/
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format
+        language: system
+        types: [python]
+        exclude: ^legacy/
+      - id: no-pickle-weights
+        name: refuse pickle weight files (ADR-004)
+        entry: pickle weight files are not allowed
+        language: fail
+        files: \.(bin|pt|pth|ckpt)$

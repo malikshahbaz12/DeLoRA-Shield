@@ -1,0 +1,20 @@
+{
+  "model_name": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "dataset_name": "ag_news",
+  "lora_r": 8,
+  "lora_alpha": 16,
+  "target_modules": [
+    "q_proj",
+    "v_proj"
+  ],
+  "quantization": "4-bit NormalFloat (NF4)",
+  "num_adapter_layers": 16,
+  "total_adapter_parameters": 262144,
+  "file_size_bytes": 1050552,
+  "file_size_mb": 1.0019,
+  "safetensors_path": "/home/malik-shahbaz80/DeLoRA Shield/edge-worker/baseline_output/adapter_model.safetensors",
+  "canonical_tensor_sha256": "0x1389d323f57c74236d929a8e8167ad27bc47f2acd0d6639ee7cabc5f8988843d",
+  "canonical_tensor_keccak256": "0xff77955f67a982f3bff9ab9fcb25ede2383b1673b60dc6e0ae6ca6d6754f6587",
+  "file_sha256": "0x828997a43738d3f046ea99d324958959e728a067416968774019368dec8797d7",
+  "file_keccak256": "0xd07cdc0e71b720317bfe88262d46e8601bf2fd4df034e812efaaf159c8a05255"
+}

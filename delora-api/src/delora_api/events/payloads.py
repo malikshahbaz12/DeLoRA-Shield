@@ -1,0 +1,116 @@
+"""Payload model per event type: the source of the JSON Schemas in TELEMETRY_EVENTS.md.
+
+``python -m delora_api.events.payloads`` prints the schema section of that document; a test
+validates every event the tailer and the lab emit against these models.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class _P(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class RoundStarted(_P):
+    n_clients: int | None = Field(default=None, description="Lab runs only.")
+
+
+class ClientValidated(_P):
+    client_id: str
+    passed: bool = Field(description="Stage 0 passed.")
+
+
+class Stage1Completed(_P):
+    ran: bool | None = Field(default=None, description="Lab runs: Stage 1 ran (enough clients).")
+    spectral_ratio: float | None
+    stage1_ms: float | None
+    triggered: bool | None = None
+    threshold: float | None = None
+    statistic: str | None = None
+
+
+class VerdictIssued(_P):
+    client_id: str
+    verdict: str
+    stage: str
+    reasons: list[str]
+    run_tag: str | None = None
+
+
+class RoundCompleted(_P):
+    verdict_counts: dict[str, int] | None
+    run_tag: str | None = None
+
+
+class LabJobProgress(_P):
+    job_id: str
+    progress: float = Field(ge=0, le=1)
+    step: str = Field(description="simulate | stage0 | stage1 | aggregate")
+    message: str
+
+
+class LabJobFinished(_P):
+    job_id: str
+    status: str = Field(description="succeeded | failed | cancelled")
+    summary: dict[str, int] | None
+    error: str | None
+    experiment_id: str | None
+
+
+class ChainStatusChanged(_P):
+    mode: str
+    chain_id: int | None
+
+
+class Resync(_P):
+    reason: str
+    latest_seq: int
+
+
+PAYLOADS: dict[str, type[_P]] = {
+    "round.started": RoundStarted,
+    "client.validated": ClientValidated,
+    "stage1.completed": Stage1Completed,
+    "verdict.issued": VerdictIssued,
+    "round.completed": RoundCompleted,
+    "lab.job.progress": LabJobProgress,
+    "lab.job.finished": LabJobFinished,
+    "chain.status.changed": ChainStatusChanged,
+    "resync": Resync,
+}
+
+
+def validate(event: dict[str, Any]) -> None:
+    PAYLOADS[event["type"]].model_validate(event["payload"])
+
+
+def schema_markdown() -> str:
+    from delora_api.events.broadcaster import Event
+
+    out = [
+        "### Envelope",
+        "",
+        "```json",
+        json.dumps(Event.model_json_schema(), indent=1),
+        "```",
+        "",
+    ]
+    for name, model in PAYLOADS.items():
+        out += [
+            f"### `{name}` payload",
+            "",
+            "```json",
+            json.dumps(model.model_json_schema(), indent=1),
+            "```",
+            "",
+        ]
+    return "\n".join(out)
+
+
+if __name__ == "__main__":
+    print(schema_markdown())

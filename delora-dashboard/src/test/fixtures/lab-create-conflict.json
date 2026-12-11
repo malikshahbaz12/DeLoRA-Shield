@@ -1,0 +1,30 @@
+{
+  "name": "lab-create-conflict",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/lab/jobs",
+    "query": {},
+    "body": {
+      "mode": "synthetic",
+      "n_clients": 20,
+      "attacker_ratio": 0.4,
+      "dirichlet_alpha": 0.5,
+      "attack": "backdoor",
+      "rounds": 5,
+      "seed": 2
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "d577271b669e43b2a80d214ce114943b"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:lab-busy",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "a lab run is already in progress: job '20261211-092616-synthetic-s1'",
+    "instance": "/api/v1/lab/jobs",
+    "request_id": "d577271b669e43b2a80d214ce114943b"
+  }
+}

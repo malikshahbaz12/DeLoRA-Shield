@@ -1,0 +1,570 @@
+"""Builds response models from indexed run artifacts. Routes stay thin; this is what tests hit.
+
+Sources, per response (ADR-008):
+
+* experiments and rounds: round ``manifest.json`` and ``round_result.json``;
+* round detail: ``round_result.json`` plus the sha256 of ``manifest.json``;
+* clients: the audit log lines of the run named by ``round_result.run_tag``.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any, Literal, cast
+
+from delora_api import __version__, chain
+from delora_api.index import ID_RE, RunEntry, RunIndex
+from delora_api.problems import ProblemError
+from delora_api.readers import audit_lines, audit_table, file_sha256, read_json
+from delora_api.schemas import (
+    AggregateInfo,
+    AuditPage,
+    AuditRecord,
+    ChainStamp,
+    ClientHistory,
+    ClientList,
+    ClientRow,
+    ClientTruth,
+    ExperimentList,
+    ExperimentSummary,
+    HistoryPoint,
+    HostStamp,
+    PolicyDetail,
+    PolicyList,
+    PolicyStamp,
+    PolicySummary,
+    RoundDetail,
+    RoundEvaluation,
+    RoundList,
+    RoundSummary,
+    RunMode,
+    RunModeEvidence,
+    Stage0Result,
+    SystemInfo,
+)
+from delora_api.settings import Settings
+from delora_common.policy import FirewallPolicy, load_policy, policy_hash
+from delora_common.schemas import ROUND_RESULT_SCHEMA_VERSION, RoundResult
+from delora_engine.evaluation import detection
+from delora_engine.firewall.round_result import FILE_NAME, simulated_flag
+
+CHAIN_MILESTONE = "M5"
+
+
+def _manifest(rdir: Path) -> dict[str, Any]:
+    m = read_json(rdir / "manifest.json")
+    return m if isinstance(m, dict) else {}
+
+
+def _round_result(rdir: Path) -> RoundResult | None:
+    data = read_json(rdir / FILE_NAME)
+    return RoundResult.model_validate(data) if data is not None else None
+
+
+def _entry(index: RunIndex, run_id: str) -> RunEntry:
+    entry = index.get(run_id)
+    if entry is None:
+        raise ProblemError(404, "unknown-experiment", f"no experiment with id '{run_id[:64]}'")
+    return entry
+
+
+def _round_dir(entry: RunEntry, round_id: str) -> Path:
+    rdir = entry.round_dir(round_id)
+    if rdir is None:
+        raise ProblemError(
+            404, "unknown-round", f"experiment '{entry.id}' has no round '{round_id[:64]}'"
+        )
+    return rdir
+
+
+# ---------------------------------------------------------------- system
+
+
+def _all_round_dirs(index: RunIndex) -> Iterable[Path]:
+    for entry in index.entries().values():
+        for rid in entry.rounds:
+            yield entry.path / rid
+
+
+def system_info(settings: Settings, index: RunIndex) -> SystemInfo:
+    scanned = simulated = 0
+    hosts: dict[tuple[str, str, str], None] = {}
+    for rdir in _all_round_dirs(index):
+        m = _manifest(rdir)
+        if not m:
+            continue
+        scanned += 1
+        simulated += simulated_flag(m)[0]
+        env = m.get("environment") or {}
+        hosts[(str(env.get("platform")), str(env.get("processor")), str(env.get("python")))] = None
+    mode: RunMode
+    if scanned == 0:
+        mode = "NO_RUNS"
+    elif simulated == scanned and len(hosts) == 1:
+        mode = "SINGLE_HOST_SEQUENTIAL_SIMULATION"
+    else:
+        mode = "MIXED"
+    host = None
+    if len(hosts) == 1:
+        platform, processor, python = next(iter(hosts))
+        host = HostStamp(platform=platform, processor=processor, python=python)
+    return SystemInfo(
+        api_version=__version__,
+        round_result_schema=ROUND_RESULT_SCHEMA_VERSION,
+        run_mode=mode,
+        run_mode_evidence=RunModeEvidence(
+            rounds_scanned=scanned, simulated_rounds=simulated, distinct_hosts=len(hosts)
+        ),
+        host=host,
+        active_policy=active_policy(settings),
+        lab_enabled=settings.LAB_ENABLED,
+        chain=ChainStamp(status=chain.status(settings).mode, milestone=CHAIN_MILESTONE),
+    )
+
+
+def active_policy(settings: Settings) -> PolicyStamp | None:
+    root = settings.policies_root()
+    path = (root / settings.ACTIVE_POLICY).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        return None
+    pol = load_policy(path)
+    return PolicyStamp(
+        file=path.relative_to(root).as_posix(),
+        version=pol.version,
+        hash=policy_hash(pol),
+        decision_rule=pol.stage1.decision_rule,
+    )
+
+
+# ---------------------------------------------------------------- experiments / rounds
+
+
+def _round_summary(rdir: Path) -> RoundSummary:
+    m = _manifest(rdir)
+    rr = _round_result(rdir)
+    sim, src = (rr.simulated, rr.simulated_source) if rr else simulated_flag(m)
+    ids = m.get("client_ids")
+    return RoundSummary(
+        round_id=rdir.name,
+        created_utc=m.get("created_utc"),
+        n_clients=rr.n_clients if rr else (len(ids) if isinstance(ids, list) else None),
+        result_available=rr is not None,
+        decision_rule=rr.decision_rule if rr else None,
+        policy_version=rr.policy_version if rr else None,
+        verdict_counts=dict(rr.verdict_counts) if rr else None,
+        simulated=sim,
+        simulated_source=src,
+    )
+
+
+def _lab_mode(entry: RunEntry) -> Literal["synthetic", "real"] | None:
+    for r in entry.rounds:
+        m = _manifest(entry.path / r)
+        if m.get("lab") is True and m.get("mode") in ("synthetic", "real"):
+            return cast(Literal["synthetic", "real"], m["mode"])
+    return None
+
+
+def experiments(index: RunIndex) -> ExperimentList:
+    items = []
+    for entry in index.entries().values():
+        rounds = [_round_summary(entry.path / r) for r in entry.rounds]
+        times = [r.created_utc for r in rounds if r.created_utc]
+        items.append(
+            ExperimentSummary(
+                id=entry.id,
+                experiment=entry.experiment,
+                variant=entry.variant,
+                round_count=len(rounds),
+                rounds_with_result=sum(r.result_available for r in rounds),
+                last_run_utc=max(times) if times else None,
+                simulated=any(r.simulated for r in rounds),
+                lab=any(_manifest(entry.path / r).get("lab") is True for r in entry.rounds),
+                lab_mode=_lab_mode(entry),
+            )
+        )
+    return ExperimentList(items=items)
+
+
+def rounds(index: RunIndex, run_id: str) -> RoundList:
+    entry = _entry(index, run_id)
+    return RoundList(
+        experiment_id=entry.id, items=[_round_summary(entry.path / r) for r in entry.rounds]
+    )
+
+
+def round_detail(index: RunIndex, run_id: str, round_id: str) -> RoundDetail:
+    entry = _entry(index, run_id)
+    rdir = _round_dir(entry, round_id)
+    rr = _round_result(rdir)
+    if rr is None:
+        raise ProblemError(
+            404,
+            "round-result-missing",
+            f"round '{round_id}' of '{entry.id}' has no round_result.json yet; run "
+            "`python -m delora_engine.firewall.round_result --backfill runs/`",
+        )
+    return RoundDetail(
+        experiment_id=entry.id,
+        round_id=rdir.name,
+        manifest_sha256=file_sha256(rdir / "manifest.json"),
+        result=rr,
+        aggregate=_aggregate(rdir),
+    )
+
+
+def _aggregate(rdir: Path) -> AggregateInfo | None:
+    """Evidence of a merge: the lab's aggregate record or the simulator's global_out adapter."""
+    lab = rdir / "lab_aggregate.json"
+    if lab.is_file():
+        data = read_json(lab)
+        if not isinstance(data, dict):
+            return None
+        method = data.get("method")
+        inc, exc = data.get("included"), data.get("excluded")
+        return AggregateInfo(
+            artifact=lab.name,
+            method=method if isinstance(method, str) else None,
+            included=len(inc) if isinstance(inc, list) else None,
+            excluded=len(exc) if isinstance(exc, list) else None,
+        )
+    out = rdir / "global_out.safetensors"
+    if out.is_file():
+        config = _manifest(rdir).get("config")
+        sim = config.get("simulation") if isinstance(config, dict) else None
+        method = sim.get("aggregator") if isinstance(sim, dict) else None
+        return AggregateInfo(artifact=out.name, method=method if isinstance(method, str) else None)
+    return None
+
+
+# ---------------------------------------------------------------- clients
+
+
+def _audit_candidates(index: RunIndex, entry: RunEntry, rdir: Path) -> list[Path]:
+    """The pipeline writes ``<round>/../audit.jsonl``; sweeps write one per experiment."""
+    out = []
+    for folder in (rdir.parent, entry.path.parent):
+        p = folder / "audit.jsonl"
+        real = folder.resolve()
+        if real.is_relative_to(index.root) and real != index.root and p.is_file() and p not in out:
+            out.append(p)
+    return out
+
+
+def _row(rec: dict[str, Any]) -> ClientRow:
+    stage = rec["stage"]
+    reasons = [str(r) for r in rec.get("reasons", [])]
+    verdict = rec["verdict"]
+    return ClientRow(
+        client_id=rec["client_id"],
+        verdict=verdict,
+        stage=stage,
+        stage0=Stage0Result(passed=stage != "stage0", rules=reasons if stage == "stage0" else []),
+        spectral_flag=None if stage == "stage0" else (stage == "stage1" and verdict != "ALLOW"),
+        temporal_flag=None,
+        scores={k: float(v) for k, v in (rec.get("scores") or {}).items()},
+        reasons=reasons,
+        policy_version=rec["policy_version"],
+        policy_hash=rec["policy_hash"],
+        evidence_hash=rec["evidence_hash"],
+        timestamp=rec.get("timestamp"),
+    )
+
+
+def clients(index: RunIndex, run_id: str, round_id: str) -> ClientList:
+    detail = round_detail(index, run_id, round_id)
+    entry = _entry(index, run_id)
+    rdir = _round_dir(entry, round_id)
+    rr = detail.result
+    for path in _audit_candidates(index, entry, rdir):
+        lines = audit_table(path).get((rr.run_tag, rdir.name))
+        if not lines:
+            continue
+        rows = [_row(lines[c]) for c in sorted(lines)]
+        counts = {v: sum(r.verdict.value == v for r in rows) for v in rr.verdict_counts}
+        same_policy = all(r.policy_hash == rr.policy_hash for r in rows)
+        if len(rows) != rr.n_clients or counts != rr.verdict_counts or not same_policy:
+            raise ProblemError(
+                409,
+                "audit-mismatch",
+                f"audit log lines for run '{rr.run_tag}' disagree with round_result.json",
+            )
+        return ClientList(
+            experiment_id=entry.id,
+            round_id=rdir.name,
+            run_tag=rr.run_tag,
+            audit_log=index.relative(path),
+            items=rows,
+        )
+    raise ProblemError(
+        404, "audit-missing", f"no audit log lines for run '{rr.run_tag}' of round '{round_id}'"
+    )
+
+
+# ---------------------------------------------------------------- I-14: history and audit
+
+
+def _audit_file(index: RunIndex, entry: RunEntry) -> tuple[Path, bool] | None:
+    """(audit log, owned): ``owned`` when the log belongs to this entry alone."""
+    own = entry.path / "audit.jsonl"
+    if own.is_file():
+        return own, True
+    shared = entry.path.parent / "audit.jsonl"
+    if entry.variant and shared.is_file() and shared.resolve().parent != index.root:
+        return shared, False
+    return None
+
+
+def _belongs(rec: dict[str, Any], entry: RunEntry, owned: bool) -> bool:
+    if not rec or rec.get("round_id") not in entry.rounds:
+        return False
+    if owned:
+        return True
+    tag = rec.get("run_tag")
+    return isinstance(tag, str) and tag.split("|", 1)[0] == entry.variant
+
+
+def reason_code(reason: str) -> str:
+    """``S1:SKEW_PROJECTED_PEER peer=0.40>0.28`` -> ``S1:SKEW_PROJECTED_PEER``."""
+    return reason.split(" ", 1)[0]
+
+
+def history(index: RunIndex, run_id: str, client_id: str) -> ClientHistory:
+    entry = _entry(index, run_id)
+    if not ID_RE.match(client_id):
+        raise ProblemError(404, "unknown-client", "invalid client id")
+    items = []
+    for rid in entry.rounds:
+        rdir = entry.path / rid
+        rr = _round_result(rdir)
+        if rr is None:
+            continue
+        for path in _audit_candidates(index, entry, rdir):
+            rec = audit_table(path).get((rr.run_tag, rid), {}).get(client_id)
+            if rec is None:
+                continue
+            t = rr.threshold
+            items.append(
+                HistoryPoint(
+                    round_id=rid,
+                    verdict=rec["verdict"],
+                    stage=rec["stage"],
+                    scores={k: float(v) for k, v in (rec.get("scores") or {}).items()},
+                    reasons=[str(r) for r in rec.get("reasons", [])],
+                    threshold=t.value if t else None,
+                    threshold_statistic=t.statistic if t else None,
+                    policy_version=rec["policy_version"],
+                    timestamp=rec.get("timestamp"),
+                )
+            )
+            break
+    if not items:
+        raise ProblemError(
+            404, "unknown-client", f"no audit records for '{client_id}' in '{entry.id}'"
+        )
+    return ClientHistory(experiment_id=entry.id, client_id=client_id, items=items)
+
+
+MAX_LIMIT = 200
+
+
+def audit_page(
+    index: RunIndex,
+    run_id: str,
+    *,
+    cursor: int,
+    limit: int,
+    verdict: str | None = None,
+    client_id: str | None = None,
+    round_id: str | None = None,
+    reason: str | None = None,
+) -> AuditPage:
+    """Records in file order from line ``cursor``; the log is append-only, so a cursor never
+    skips or repeats a record, even while new lines are appended."""
+    entry = _entry(index, run_id)
+    found = _audit_file(index, entry)
+    if found is None:
+        raise ProblemError(404, "audit-missing", f"'{entry.id}' has no audit log")
+    path, owned = found
+    lines = audit_lines(path)
+
+    def keep(rec: dict[str, Any]) -> bool:
+        if not _belongs(rec, entry, owned):
+            return False
+        if verdict is not None and rec.get("verdict") != verdict:
+            return False
+        if client_id is not None and rec.get("client_id") != client_id:
+            return False
+        if round_id is not None and rec.get("round_id") != round_id:
+            return False
+        return reason is None or reason in {reason_code(r) for r in rec.get("reasons", [])}
+
+    items: list[AuditRecord] = []
+    next_cursor: int | None = None
+    for i in range(max(cursor, 0), len(lines)):
+        rec = lines[i]
+        if not keep(rec):
+            continue
+        if len(items) == limit:
+            next_cursor = i  # the first record of the next page
+            break
+        items.append(
+            AuditRecord(
+                line=i,
+                timestamp=rec.get("timestamp"),
+                run_tag=rec.get("run_tag"),
+                round_id=rec["round_id"],
+                client_id=rec["client_id"],
+                verdict=rec["verdict"],
+                stage=rec["stage"],
+                scores={k: float(v) for k, v in (rec.get("scores") or {}).items()},
+                reasons=[str(r) for r in rec.get("reasons", [])],
+                policy_version=rec["policy_version"],
+                policy_hash=rec["policy_hash"],
+                evidence_hash=rec["evidence_hash"],
+                extra=dict(rec.get("extra") or {}),
+            )
+        )
+    return AuditPage(
+        experiment_id=entry.id,
+        audit_log=index.relative(path),
+        cursor=cursor,
+        limit=limit,
+        next_cursor=next_cursor,
+        items=items,
+    )
+
+
+# ---------------------------------------------------------------- I-14: policies
+
+_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def _first_use(index: RunIndex) -> dict[str, str]:
+    """policy hash -> earliest audit timestamp citing it, over every audit log in RUNS_DIR."""
+    first: dict[str, str] = {}
+    logs = sorted(
+        p for p in index.root.glob("*/audit.jsonl") if not p.parent.name.startswith(("_", "."))
+    )
+    logs += sorted(
+        p
+        for p in index.root.glob("*/*/audit.jsonl")
+        if not any(part.startswith(("_", ".")) for part in p.relative_to(index.root).parts[:-1])
+    )
+    for path in logs:
+        for rec in audit_lines(path):
+            h, ts = rec.get("policy_hash"), rec.get("timestamp")
+            if isinstance(h, str) and isinstance(ts, str) and (h not in first or ts < first[h]):
+                first[h] = ts
+    return first
+
+
+def _policies(settings: Settings) -> list[tuple[str, Path, FirewallPolicy]]:
+    root = settings.policies_root()
+    out: list[tuple[str, Path, FirewallPolicy]] = []
+    seen: set[str] = set()
+    if not root.is_dir():
+        return out
+    for p in sorted(root.glob("*.yaml")):
+        if p.is_symlink() or not p.resolve().is_relative_to(root):
+            continue
+        pol = load_policy(p)
+        if pol.version in seen:
+            continue  # one entry per version; the first file name wins (sorted)
+        seen.add(pol.version)
+        out.append((pol.version, p, pol))
+    return out
+
+
+def _policy_summary(
+    settings: Settings, path: Path, pol: FirewallPolicy, first: dict[str, str]
+) -> PolicySummary:
+    h = policy_hash(pol)
+    active = active_policy(settings)
+    return PolicySummary(
+        version=pol.version,
+        file=path.name,
+        hash=h,
+        decision_rule=pol.stage1.decision_rule,
+        active=active is not None and active.hash == h,
+        effective_since=first.get(h),
+    )
+
+
+def _semver_key(v: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in v.split("."))
+
+
+def policies(settings: Settings, index: RunIndex) -> PolicyList:
+    first = _first_use(index)
+    items = [_policy_summary(settings, p, pol, first) for _, p, pol in _policies(settings)]
+    return PolicyList(items=sorted(items, key=lambda s: _semver_key(s.version), reverse=True))
+
+
+def policy_detail(settings: Settings, index: RunIndex, version: str) -> PolicyDetail:
+    if _SEMVER.match(version):
+        for v, p, pol in _policies(settings):
+            if v == version:
+                s = _policy_summary(settings, p, pol, _first_use(index))
+                return PolicyDetail(**s.model_dump(), content=pol.model_dump(mode="json"))
+    raise ProblemError(404, "unknown-policy", f"no policy with version '{version[:32]}'")
+
+
+# ---------------------------------------------------------------- I-14: evaluation (ADR-006)
+
+
+def _nan_none(v: Any) -> float | None:
+    f = float(v)
+    return None if math.isnan(f) else f
+
+
+def evaluation(index: RunIndex, run_id: str, round_id: str) -> RoundEvaluation:
+    """Ground truth overlay. The ONLY route that reaches ``_labels``, and only through the
+    engine's evaluation module, for rounds whose manifest says simulated (ADR-006)."""
+    entry = _entry(index, run_id)
+    rdir = _round_dir(entry, round_id)
+    # simulated: the manifest's own flag, or a simulator manifest written before the flag
+    # existed (IF-ENGINE-4). Anything else, including a missing manifest, is never overlaid.
+    sim, _source = simulated_flag(_manifest(rdir))
+    if not sim:
+        raise ProblemError(
+            404,
+            "evaluation-unavailable",
+            "ground truth is served only for rounds whose manifest says simulated=true",
+        )
+    rows = clients(index, run_id, round_id)
+    labels_doc = detection.load_labels(entry.path).get(rdir.name)
+    if labels_doc is None:
+        raise ProblemError(404, "evaluation-unavailable", "no ground truth for this round")
+    labels: dict[str, str] = labels_doc["labels"]
+    audit_path = next(
+        p for p in _audit_candidates(index, entry, rdir) if index.relative(p) == rows.audit_log
+    )
+    ev = detection.evaluate_experiment(
+        entry.path, audit_path=audit_path, run_tag=rows.run_tag, rounds=[rdir.name]
+    )
+    m = ev["per_round"][rdir.name]
+    verdicts = {r.client_id: r.verdict for r in rows.items}
+    return RoundEvaluation(
+        overlay="simulation_ground_truth",
+        experiment_id=entry.id,
+        round_id=rdir.name,
+        run_tag=rows.run_tag,
+        clients=[
+            ClientTruth(client_id=c, role=str(labels[c]), verdict=verdicts[c])
+            for c in sorted(labels)
+            if c in verdicts
+        ],
+        precision=_nan_none(m["precision"]),
+        recall=_nan_none(m["recall"]),
+        f1=_nan_none(m["f1"]),
+        honest_fpr=_nan_none(m["honest_fpr"]),
+        tp=m["tp"],
+        fp=m["fp"],
+        fn=m["fn"],
+        tn=m["tn"],
+        rejected=m["rejected"],
+    )

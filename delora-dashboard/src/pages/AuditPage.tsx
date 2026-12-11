@@ -1,0 +1,344 @@
+/**
+ * Audit log (I-22): the experiment's append-only audit.jsonl, one verdict record per line, newest
+ * pages by cursor. Filters (verdict, client id, reason code, this round only) and the cursor live
+ * in the URL. Selecting a record shows every field, including the engine's extra evidence.
+ */
+import { createColumnHelper } from "@tanstack/react-table";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+
+import type { AuditQuery } from "../api/queries";
+import { useAudit } from "../api/queries";
+import type { Schemas } from "../api/client";
+import { prov } from "../app/provenance";
+import { useRunSelection } from "../app/useRunSelection";
+import { Section } from "../components/clients/ClientDrawer";
+import { RunBanners } from "../components/round/RunBanners";
+import { PageHeader } from "../components/shell/PageHeader";
+import { CopyableHash } from "../components/shared/CopyableHash";
+import { EmptyState } from "../components/shared/EmptyState";
+import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
+import { QueryState } from "../components/shared/QueryState";
+import { VerdictBadge } from "../components/shared/VerdictBadge";
+import { Button } from "../design/primitives/Button";
+import { DataTable } from "../design/primitives/DataTable";
+import { Drawer } from "../design/primitives/Drawer";
+import { Panel } from "../design/primitives/Panel";
+import { Select } from "../design/primitives/Select";
+import { Switch } from "../design/primitives/Switch";
+import { formatCount, formatHash, formatScore, formatTime } from "../lib/format";
+import { KNOWN_REASON_CODES, reasonCode, reasonSentence } from "../lib/reasons";
+import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
+import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
+
+type AuditRecord = Schemas["AuditRecord"];
+const ALL = "all";
+type AuditParam = "verdict" | "client_id" | "reason_code" | "scope" | "cursor" | "line";
+
+/** URL search params -> the API's audit query. */
+export function auditQuery(params: URLSearchParams, round: string | null): AuditQuery {
+  const q: AuditQuery = {};
+  const verdict = params.get("verdict");
+  if (verdict !== null && verdict in VERDICTS) q.verdict = verdict as Verdict;
+  const client = params.get("client_id");
+  if (client !== null && client !== "") q.client_id = client;
+  const reason = params.get("reason_code");
+  if (reason !== null && reason !== "") q.reason_code = reason;
+  if (params.get("scope") === "round" && round !== null) q.round = round;
+  const cursor = Number(params.get("cursor"));
+  if (Number.isInteger(cursor) && cursor > 0) q.cursor = cursor;
+  return q;
+}
+
+const col = createColumnHelper<AuditRecord>();
+const columns = [
+  col.accessor("line", { header: "Line", meta: { numeric: true } }),
+  col.accessor("timestamp", {
+    header: "Time",
+    meta: { mono: true },
+    cell: (c) => <span title={formatTime(c.getValue()).utc}>{formatTime(c.getValue()).local}</span>,
+  }),
+  col.accessor("round_id", { header: "Round", meta: { mono: true } }),
+  col.accessor("client_id", { header: "Client", meta: { mono: true } }),
+  col.accessor("verdict", {
+    header: "Verdict",
+    cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" />,
+  }),
+  col.accessor((r) => r.reasons.map(reasonCode).join(", "), {
+    id: "reasons",
+    header: "Reasons",
+    cell: (c) => <span className="font-mono text-xs text-muted">{c.getValue() || "—"}</span>,
+  }),
+  col.accessor("run_tag", {
+    header: "Run",
+    meta: { mono: true },
+    cell: (c) => <span className="text-xs">{c.getValue() ?? "—"}</span>,
+  }),
+  col.accessor("policy_version", { header: "Policy", meta: { mono: true } }),
+  col.accessor("evidence_hash", {
+    header: "Evidence",
+    meta: { mono: true },
+    enableSorting: false,
+    cell: (c) => formatHash(c.getValue()),
+  }),
+];
+
+function RecordDrawer({
+  record,
+  log,
+  onClose,
+}: {
+  record: AuditRecord | undefined;
+  log: string;
+  onClose: () => void;
+}) {
+  return (
+    <Drawer
+      open={record !== undefined}
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+      title={
+        <span className="font-mono">{record ? `${log}:${String(record.line)}` : "Record"}</span>
+      }
+      description={record ? `${record.client_id} · ${record.round_id}` : undefined}
+    >
+      {record && (
+        <>
+          <Section title="Verdict">
+            <VerdictBadge verdict={record.verdict} />
+            <p className="mt-2 font-mono text-sm text-muted">stage: {record.stage}</p>
+          </Section>
+          <Section title="Scores">
+            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+              {orderedScoreKeys(record.scores).map((k) => (
+                <div key={k} className="contents">
+                  <dt>{scoreField(k).label}</dt>
+                  <dd className="text-right font-mono">
+                    {formatScore((record.scores as Record<string, number>)[k])}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Section>
+          <Section title="Why">
+            {record.reasons.length === 0 ? (
+              <p className="text-sm text-muted">No reasons: the update passed.</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {record.reasons.map((r) => (
+                  <li key={r}>
+                    {reasonSentence(r)}
+                    <span className="block font-mono text-xs text-muted">{r}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+          <Section title="Evidence">
+            <dl className="space-y-2 text-sm">
+              <div>
+                <dt className="text-muted">Evidence hash</dt>
+                <dd>
+                  <CopyableHash value={record.evidence_hash} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Policy {record.policy_version}</dt>
+                <dd>
+                  <CopyableHash value={record.policy_hash} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Run</dt>
+                <dd className="font-mono break-all">{record.run_tag ?? "—"}</dd>
+              </div>
+            </dl>
+          </Section>
+          <Section title="Engine details">
+            <pre className="max-h-64 overflow-auto rounded-sm bg-surface-muted p-2 font-mono text-xs">
+              {JSON.stringify(record.extra, null, 2)}
+            </pre>
+          </Section>
+        </>
+      )}
+    </Drawer>
+  );
+}
+
+export default function AuditPage() {
+  const sel = useRunSelection();
+  const [params, setParams] = useSearchParams();
+  const query = auditQuery(params, sel.round);
+  const audit = useAudit(sel.exp, query);
+  const [history, setHistory] = useState<number[]>([]);
+  const [clientDraft, setClientDraft] = useState(params.get("client_id") ?? "");
+
+  const update = (changes: Partial<Record<AuditParam, string | null>>, resetPaging = true) => {
+    if (resetPaging) setHistory([]);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (resetPaging) next.delete("cursor");
+        for (const [k, v] of Object.entries(changes)) {
+          if (v === null || v === "" || v === ALL) next.delete(k);
+          else next.set(k, v);
+        }
+        return next;
+      },
+      { replace: resetPaging },
+    );
+  };
+
+  const lineParam = params.get("line");
+  const selected =
+    lineParam === null ? undefined : audit.data?.items.find((r) => String(r.line) === lineParam);
+
+  return (
+    <>
+      <PageHeader
+        title="Audit log"
+        description={
+          sel.exp !== null ? (
+            <span className="font-mono text-sm">{sel.exp}</span>
+          ) : (
+            "Every verdict the firewall recorded."
+          )
+        }
+      />
+      <RunBanners experiment={sel.experiment} />
+      <Panel bodyClassName="p-0">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+          <Select
+            label="Verdict"
+            showLabel
+            value={query.verdict ?? ALL}
+            onValueChange={(v) => {
+              update({ verdict: v });
+            }}
+            options={[
+              { value: ALL, label: "All verdicts" },
+              ...VERDICT_ORDER.map((v) => ({ value: v, label: VERDICTS[v].label })),
+            ]}
+          />
+          <Select
+            label="Reason"
+            showLabel
+            mono
+            value={query.reason_code ?? ALL}
+            onValueChange={(v) => {
+              update({ reason_code: v });
+            }}
+            options={[
+              { value: ALL, label: "Any reason" },
+              ...KNOWN_REASON_CODES.map((c) => ({ value: c, label: c })),
+            ]}
+          />
+          <form
+            className="flex items-center gap-2 text-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              update({ client_id: clientDraft.trim() });
+            }}
+          >
+            <label className="flex items-center gap-2">
+              <span className="text-muted">Client id</span>
+              <input
+                type="search"
+                value={clientDraft}
+                onChange={(e) => {
+                  setClientDraft(e.target.value);
+                }}
+                placeholder="client-07"
+                className="h-8 w-40 rounded-sm border border-border bg-surface px-2 font-mono text-sm"
+              />
+            </label>
+            <Button size="sm" variant="secondary" type="submit">
+              Apply
+            </Button>
+          </form>
+          <Switch
+            label="This round only"
+            checked={params.get("scope") === "round"}
+            disabled={sel.round === null}
+            onCheckedChange={(on) => {
+              update({ scope: on ? "round" : null });
+            }}
+          />
+        </div>
+        <div className="p-4 pt-2">
+          <QueryState
+            query={audit}
+            empty={(d) => d.items.length === 0}
+            emptyView={
+              <EmptyState
+                title="No audit records match"
+                body="Clear a filter or pick another experiment."
+              />
+            }
+          >
+            {(d) => (
+              <>
+                <DataTable
+                  label="Audit records"
+                  data={d.items}
+                  columns={columns}
+                  getRowId={(r) => String(r.line)}
+                  selectedId={lineParam}
+                  onRowActivate={(r) => {
+                    update({ line: String(r.line) }, false);
+                  }}
+                  density="compact"
+                  {...(d.items.length > 50 ? { virtualHeight: 600 } : {})}
+                />
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <p className="text-muted">
+                    <ProvenanceTooltip source={prov.audit(d.experiment_id)}>
+                      {formatCount(d.items.length)} records from line {formatCount(d.cursor)}
+                    </ProvenanceTooltip>{" "}
+                    of <span className="font-mono">{d.audit_log}</span>
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={history.length === 0}
+                      onClick={() => {
+                        const prev = history.at(-1) ?? 0;
+                        setHistory(history.slice(0, -1));
+                        update({ cursor: prev > 0 ? String(prev) : null, line: null }, false);
+                      }}
+                    >
+                      <ChevronLeft aria-hidden className="size-4" />
+                      Previous
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={d.next_cursor === null}
+                      onClick={() => {
+                        setHistory([...history, d.cursor]);
+                        update({ cursor: String(d.next_cursor), line: null }, false);
+                      }}
+                    >
+                      Next
+                      <ChevronRight aria-hidden className="size-4" />
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </QueryState>
+        </div>
+      </Panel>
+      <RecordDrawer
+        record={selected}
+        log={audit.data?.audit_log ?? ""}
+        onClose={() => {
+          update({ line: null }, false);
+        }}
+      />
+    </>
+  );
+}

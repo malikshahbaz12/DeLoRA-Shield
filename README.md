@@ -1,41 +1,64 @@
 # DeLoRA-Shield
 
-**Byzantine-Robust Decentralized Fine-Tuning via Spectral Anomaly Filtering and On-Chain Stake Slashing**
+**A firewall for LoRA model updates in decentralized fine-tuning.**
 
-> Final Year Project — Bahria University, Islamabad (2026)  
-> Malik Shahbaz (01-135232-040) · Muhammad Waqar (01-135232-074)  
-> Supervisor: Syed Junaid Hussain
+Untrusted participants fine-tune LoRA adapters on private data and submit only the adapter
+deltas. DeLoRA-Shield inspects each update's geometry (never the data) and issues a verdict:
 
----
-
-## What Is This?
-
-DeLoRA-Shield is a cybersecurity protocol for decentralized AI fine-tuning. It lets anonymous, untrusted participants collaboratively train shared models via LoRA updates while automatically detecting and financially punishing Sybil attackers — without ever inspecting private data.
-
-### Four-Tier Architecture
-1. **Tier 1 — Edge Workers (`edge-worker`)**: Local QLoRA fine-tuning on private data, `.safetensors` parameter delta output, IPFS pinning, and commit-hash generation.
-2. **Tier 2 & 4A — Consensus, Staking & Settlement (`contracts`)**: ERC-20 collateral escrow (`StakingVault.sol`), commit-reveal state machine (`RoundCoordinator.sol`), and automated stake slashing (`SlashingEngine.sol`).
-3. **Tier 3 — Spectral Defense Engine (`offchain-engine`)**: Off-chain SVD covariance anomaly detection, cross-round Temporal Cosine Memory, trimmed-mean aggregation, and Web3 daemon listener.
-4. **Tier 4B — Visual Telemetry Dashboard (`frontend`)**: Real-time 3D WebGL PCA cluster scatter plot, SVD energy ratio gauge, and live slashing event logs.
-
----
-
-## Master Documentation Suite (`docs/`)
-
-All project specifications, mathematical models, threat vectors, and development roadmaps are compiled into these focused documents:
-
-| Document | Purpose & Scope |
+| Verdict | Meaning |
 |---|---|
-| **[System Specification](docs/SYSTEM_SPECIFICATION.md)** | **Architecture, Mathematical Foundations (LoRA, SVD, Temporal Cosine Memory, Trimmed Mean), Data Schemas, API Contracts, and ADRs** |
-| **[Requirements & Threat Model](docs/REQUIREMENTS_AND_THREATS.md)** | **Functional/Non-Functional Requirements, Explicit Out-of-Scope boundaries, and Threat Scenarios (Backdoors, Sybils, Non-IID skew)** |
-| **[Development & Execution Plan](docs/DEVELOPMENT_PLAN.md)** | **25-Week WBS Roadmap (M1–M7), $0-Budget Environment Guide (i5 laptop + Colab T4), Testing Strategy, Configs, and Washington Accord Criteria** |
-| **[Project Changelog](docs/CHANGELOG.md)** | **Milestone and version history** |
-| **[Master Prompt Reference](PROMPT.md)** | **Original architectural generation prompt** |
+| ALLOW | merged into the global adapter |
+| QUARANTINE | excluded this round, kept under watch (suspicion only) |
+| BLOCK | excluded and stake slashed: spectral spike AND persistent direction (M4/M5) |
+| REJECT | failed structural validation (pickle, wrong layers, NaN, hash mismatch, ...) |
 
----
+Rule chain: **Stage 0** validation -> **Stage 1** spectral analysis of the round's q/v adapter
+deltas (per-client scores) -> **Stage 2** temporal memory (M4) -> trimmed-mean merge ->
+settlement on-chain (M5). Every verdict is appended to an audit log with the policy version
+and an evidence hash.
 
-## Subsystem Guides
-- **[`edge-worker/README.md`](edge-worker/README.md)**: Local QLoRA fine-tuning, training configs, threat injection, and `.safetensors` extraction.
-- **[`contracts/README.md`](contracts/README.md)**: Foundry contracts (`StakingVault.sol`, `RoundCoordinator.sol`, `SlashingEngine.sol`, `MockToken.sol`).
-- **[`offchain-engine/README.md`](offchain-engine/README.md)**: SVD covariance math, Temporal Cosine Memory, IPFS loader, and Web3 daemon bridge.
-- **[`frontend/README.md`](frontend/README.md)**: React 18, Three.js 3D WebGL PCA cluster view, and live event telemetry.
+## Status: 40% submission (M1 + M2 + core of M3)
+
+See [docs/process/ROADMAP.md](docs/process/ROADMAP.md) and the generated
+[docs/results/RESULTS.md](docs/results/RESULTS.md). All numbers there come from real runs
+with manifests; nothing is hand-typed.
+
+## Quick start (Ubuntu / WSL2, CPU only)
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+make setup        # pinned env from uv.lock, CPU torch
+make test         # fast tests
+make demo         # simulate a 10-client round with 40% backdoor Sybils, run the firewall
+make dashboard-install
+DELORA_LAB_ENABLED=1 make dev   # API on :8000 and the operations console on http://127.0.0.1:5173
+```
+
+Full guide: [docs/process/ENVIRONMENT.md](docs/process/ENVIRONMENT.md). Console pages:
+[docs/ui/UI_GUIDE.md](docs/ui/UI_GUIDE.md). A 15-minute walk-through:
+[docs/process/DEMO_RUNBOOK.md](docs/process/DEMO_RUNBOOK.md).
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `delora-common/` | config, policy, schemas, artifact I/O, model registry, manifests |
+| `delora-client/` | LoRA training, Dirichlet partitioner, attacks, round simulator |
+| `delora-engine/` | firewall stages, aggregators, audit log, evaluation |
+| `delora-lab/` | experiment runner, calibration, figures, RESULTS generator |
+| `policies/` | versioned firewall rulesets |
+| `experiments/configs/` | one YAML per experiment |
+| `notebooks/` | Colab QLoRA notebook (TinyLlama) |
+| `delora-api/` | read-only HTTP API over run artifacts (I-13..I-15) |
+| `delora-dashboard/` | operations console, React 18 + Vite (I-16..I-24, [docs/ui](docs/ui/README.md)) |
+| `docs/` | requirements, architecture, ADRs, process, results |
+| `delora-contracts/` | M5 (pre-plan prototype, not yet reviewed) |
+| `legacy/` | code and documents from before this plan, kept for reference; not maintained |
+
+## Team
+
+Final Year Project, BS-IT, Bahria University Islamabad.
+
+- Malik Shahbaz (01-135232-040): ML and spectral engine
+- Muhammad Waqar (01-135232-074): infrastructure, data, docs; contracts from M5
+- Supervisor: Syed Junaid Hussain

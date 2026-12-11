@@ -1,0 +1,41 @@
+{
+  "name": "policies",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/policies",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "94a055920e484f51a654359140053529"
+  },
+  "body": {
+    "items": [
+      {
+        "version": "0.3.0",
+        "file": "default.yaml",
+        "hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "decision_rule": "v2",
+        "active": true,
+        "effective_since": "2026-12-10T18:44:49Z"
+      },
+      {
+        "version": "0.2.0",
+        "file": "v1.yaml",
+        "hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "decision_rule": "v1",
+        "active": false,
+        "effective_since": "2026-12-10T16:13:18Z"
+      },
+      {
+        "version": "0.1.0",
+        "file": "tinyllama.yaml",
+        "hash": "dc70df9543fdbb0461517811a948500ec1ca1166ef3dcb64498e615690acf557",
+        "decision_rule": "v1",
+        "active": false,
+        "effective_since": null
+      }
+    ]
+  }
+}

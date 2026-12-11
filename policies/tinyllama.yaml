@@ -1,0 +1,27 @@
+# Firewall policy for TinyLlama-1.1B QLoRA adapters from the Colab notebook (I-05).
+# Same rules as default.yaml; only the model and size limit differ.
+version: "0.1.0"
+model: tinyllama
+lora_r: 8
+
+stage0:
+  allowed_extensions: [".safetensors"]
+  max_file_bytes: 67108864        # r=8 q/v adapters for 22 layers are ~9 MiB in fp32
+  allowed_dtypes: ["F32", "F16", "BF16"]
+  require_declared_hash: true
+
+stage1:
+  enabled: true
+  representation: factors
+  centring: mean
+  top_k: 1
+  peer_neighbours: 3
+  w_spectral: 0.5
+  w_peer: 0.5
+  tau_ratio: 0.5                  # UNCALIBRATED for TinyLlama: no multi-client TinyLlama rounds yet
+  tau_peer: 0.8
+  tau_spectral: 0.5
+  min_clients: 4
+
+# Changelog
+# 0.1.0  initial; Stage 0 only is meaningful for single Colab adapters.

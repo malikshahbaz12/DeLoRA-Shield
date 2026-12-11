@@ -1,0 +1,316 @@
+"""Routes under /api/v1, one router per resource. Handlers only delegate to :mod:`service`."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
+
+from delora_api import __version__, chain, projection, service
+from delora_api import results as results_mod
+from delora_api.events.broadcaster import Broadcaster
+from delora_api.index import RunIndex
+from delora_api.lab.manager import LabManager
+from delora_api.lab.models import LabJob, LabJobList, LabJobRequest
+from delora_api.problems import ProblemError
+from delora_api.schemas import (
+    AuditPage,
+    ChainStatus,
+    ClientHistory,
+    ClientList,
+    ExperimentList,
+    Health,
+    PolicyDetail,
+    PolicyList,
+    Problem,
+    Projection,
+    Results,
+    RoundDetail,
+    RoundEvaluation,
+    RoundList,
+    SystemInfo,
+)
+from delora_api.settings import Settings
+from delora_common.schemas import Verdict
+
+PREFIX = "/api/v1"
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": Problem, "description": "Unknown id (problem+json)."}
+}
+
+
+def _settings(request: Request) -> Settings:
+    s: Settings = request.app.state.settings
+    return s
+
+
+def _index(request: Request) -> RunIndex:
+    i: RunIndex = request.app.state.index
+    return i
+
+
+health = APIRouter(prefix=PREFIX, tags=["health"])
+system = APIRouter(prefix=PREFIX, tags=["system"])
+experiments = APIRouter(prefix=PREFIX, tags=["experiments"])
+rounds = APIRouter(prefix=PREFIX, tags=["rounds"])
+clients = APIRouter(prefix=PREFIX, tags=["clients"])
+
+
+@health.get("/health", response_model=Health, operation_id="getHealth")
+def get_health(request: Request) -> Health:
+    return Health(
+        status="ok",
+        api_version=__version__,
+        runs_dir_readable=_index(request).root.is_dir(),
+    )
+
+
+@system.get("/system", response_model=SystemInfo, operation_id="getSystem")
+def get_system(request: Request) -> SystemInfo:
+    return service.system_info(_settings(request), _index(request))
+
+
+@experiments.get("/experiments", response_model=ExperimentList, operation_id="listExperiments")
+def list_experiments(request: Request) -> ExperimentList:
+    return service.experiments(_index(request))
+
+
+@rounds.get(
+    "/experiments/{experiment_id}/rounds",
+    response_model=RoundList,
+    responses=_NOT_FOUND,
+    operation_id="listRounds",
+)
+def list_rounds(request: Request, experiment_id: str) -> RoundList:
+    return service.rounds(_index(request), experiment_id)
+
+
+@rounds.get(
+    "/experiments/{experiment_id}/rounds/{round_id}",
+    response_model=RoundDetail,
+    responses=_NOT_FOUND,
+    operation_id="getRound",
+)
+def get_round(request: Request, experiment_id: str, round_id: str) -> RoundDetail:
+    return service.round_detail(_index(request), experiment_id, round_id)
+
+
+@clients.get(
+    "/experiments/{experiment_id}/rounds/{round_id}/clients",
+    response_model=ClientList,
+    responses={
+        **_NOT_FOUND,
+        409: {"model": Problem, "description": "Audit log disagrees with round_result.json."},
+    },
+    operation_id="listClients",
+)
+def list_clients(request: Request, experiment_id: str, round_id: str) -> ClientList:
+    return service.clients(_index(request), experiment_id, round_id)
+
+
+projections = APIRouter(prefix=PREFIX, tags=["projection"])
+history = APIRouter(prefix=PREFIX, tags=["clients"])
+audit = APIRouter(prefix=PREFIX, tags=["audit"])
+policies = APIRouter(prefix=PREFIX, tags=["policies"])
+results = APIRouter(prefix=PREFIX, tags=["results"])
+evaluation = APIRouter(prefix=PREFIX, tags=["evaluation"])
+_UNPROCESSABLE: dict[int | str, dict[str, Any]] = {
+    422: {"model": Problem, "description": "Projection not possible for this run."}
+}
+
+
+@projections.get(
+    "/experiments/{experiment_id}/rounds/{round_id}/projection",
+    response_model=Projection,
+    responses={**_NOT_FOUND, **_UNPROCESSABLE},
+    operation_id="getProjection",
+)
+def get_projection(request: Request, experiment_id: str, round_id: str) -> Projection:
+    return projection.projection(_index(request), experiment_id, round_id)
+
+
+@history.get(
+    "/experiments/{experiment_id}/clients/{client_id}/history",
+    response_model=ClientHistory,
+    responses=_NOT_FOUND,
+    operation_id="getClientHistory",
+)
+def get_history(request: Request, experiment_id: str, client_id: str) -> ClientHistory:
+    return service.history(_index(request), experiment_id, client_id)
+
+
+@audit.get(
+    "/experiments/{experiment_id}/audit",
+    response_model=AuditPage,
+    responses=_NOT_FOUND,
+    operation_id="listAudit",
+)
+def list_audit(
+    request: Request,
+    experiment_id: str,
+    cursor: int = Query(0, ge=0, description="Line offset; use next_cursor of the last page."),
+    limit: int = Query(50, ge=1, le=service.MAX_LIMIT),
+    verdict: Verdict | None = None,
+    client_id: str | None = Query(None, max_length=64),
+    round: str | None = Query(None, max_length=64),
+    reason_code: str | None = Query(None, max_length=64, description="e.g. S1:SKEW_PROJECTED_PEER"),
+) -> AuditPage:
+    return service.audit_page(
+        _index(request),
+        experiment_id,
+        cursor=cursor,
+        limit=limit,
+        verdict=verdict.value if verdict else None,
+        client_id=client_id,
+        round_id=round,
+        reason=reason_code,
+    )
+
+
+@policies.get("/policies", response_model=PolicyList, operation_id="listPolicies")
+def list_policies(request: Request) -> PolicyList:
+    return service.policies(_settings(request), _index(request))
+
+
+@policies.get(
+    "/policies/{version}",
+    response_model=PolicyDetail,
+    responses=_NOT_FOUND,
+    operation_id="getPolicy",
+)
+def get_policy(request: Request, version: str) -> PolicyDetail:
+    return service.policy_detail(_settings(request), _index(request), version)
+
+
+@results.get("/results", response_model=Results, operation_id="getResults")
+def get_results(request: Request) -> Results:
+    s = _settings(request)
+    return results_mod.results(s.runs_root(), s.policies_root(), s.gates_file())
+
+
+@evaluation.get(
+    "/experiments/{experiment_id}/rounds/{round_id}/evaluation",
+    response_model=RoundEvaluation,
+    responses=_NOT_FOUND,
+    operation_id="getEvaluation",
+    summary="Simulation ground truth overlay (simulated runs only, ADR-006)",
+)
+def get_evaluation(request: Request, experiment_id: str, round_id: str) -> RoundEvaluation:
+    return service.evaluation(_index(request), experiment_id, round_id)
+
+
+_BASE = (
+    health,
+    system,
+    experiments,
+    rounds,
+    clients,
+    projections,
+    history,
+    audit,
+    policies,
+    results,
+    evaluation,
+)
+
+
+# ---------------------------------------------------------------- I-15
+
+lab = APIRouter(prefix=PREFIX, tags=["lab"])
+chain_router = APIRouter(prefix=PREFIX, tags=["chain"])
+ws = APIRouter(prefix=PREFIX, tags=["events"])
+LAB_DISABLED = (
+    "The Detection Lab is disabled. Start the API with DELORA_LAB_ENABLED=1 to enable it, "
+    "e.g. `DELORA_LAB_ENABLED=1 make api`."
+)
+_LAB_RESPONSES: dict[int | str, dict[str, Any]] = {
+    403: {"model": Problem, "description": "Lab disabled; the detail says how to enable it."},
+    404: {"model": Problem, "description": "Unknown job."},
+}
+
+
+def _lab(request: Request) -> LabManager:
+    if not _settings(request).LAB_ENABLED:
+        raise ProblemError(403, "lab-disabled", LAB_DISABLED)
+    m: LabManager = request.app.state.lab
+    return m
+
+
+@lab.post(
+    "/lab/jobs",
+    response_model=LabJob,
+    status_code=202,
+    responses={
+        **_LAB_RESPONSES,
+        409: {
+            "model": Problem,
+            "description": "A lab run is already in progress (detail names it).",
+        },
+    },
+    operation_id="createLabJob",
+)
+async def create_lab_job(request: Request, body: LabJobRequest) -> LabJob:
+    return _lab(request).submit(body)
+
+
+@lab.get(
+    "/lab/jobs", response_model=LabJobList, responses=_LAB_RESPONSES, operation_id="listLabJobs"
+)
+async def list_lab_jobs(request: Request) -> LabJobList:
+    return _lab(request).list_jobs()
+
+
+@lab.get(
+    "/lab/jobs/{job_id}", response_model=LabJob, responses=_LAB_RESPONSES, operation_id="getLabJob"
+)
+async def get_lab_job(request: Request, job_id: str) -> LabJob:
+    return _lab(request).get(job_id)
+
+
+@lab.delete(
+    "/lab/jobs/{job_id}",
+    response_model=LabJob,
+    responses=_LAB_RESPONSES,
+    operation_id="cancelLabJob",
+)
+async def cancel_lab_job(request: Request, job_id: str) -> LabJob:
+    return await _lab(request).cancel(job_id)
+
+
+@chain_router.get("/chain/status", response_model=ChainStatus, operation_id="getChainStatus")
+def get_chain_status(request: Request) -> ChainStatus:
+    return chain.status(_settings(request))
+
+
+@ws.websocket("/ws/events")
+async def events_ws(websocket: WebSocket, since_seq: int | None = None) -> None:
+    """Live events (TELEMETRY_EVENTS.md). ``since_seq`` replays missed events, or sends one
+    ``resync`` event when they are no longer in the 500-event buffer."""
+    events: Broadcaster = websocket.app.state.events
+    await websocket.accept()
+    queue = events.subscribe()  # subscribe first: nothing published during replay is lost
+    try:
+        last = events.seq if since_seq is None else since_seq
+        if since_seq is not None:
+            missed = events.since(since_seq)
+            if missed is None:
+                rs = events.resync("since_seq is outside the replay buffer; refetch")
+                await websocket.send_text(rs.model_dump_json())
+                last = rs.seq
+            else:
+                for ev in missed:
+                    await websocket.send_text(ev.model_dump_json())
+                    last = ev.seq
+        while True:
+            ev = await queue.get()
+            if ev.seq <= last:
+                continue
+            await websocket.send_text(ev.model_dump_json())
+            last = ev.seq
+    except WebSocketDisconnect:
+        pass
+    finally:
+        events.unsubscribe(queue)
+
+
+ALL: tuple[APIRouter, ...] = (*_BASE, lab, chain_router, ws)

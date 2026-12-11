@@ -1,0 +1,8 @@
+# CI smoke config: tiny random DistilBERT, tiny data. Not a result.
+name: ci_tiny
+model: distilbert-tiny
+train: {epochs: 1, batch_size: 8, lr: 0.001, max_length: 16, max_samples: 16, seed: 0, device: cpu}
+global_model: {head_train_samples: 32, head_epochs: 1, head_lr: 0.001, seed: 1}
+data: {n_clients: 4, dirichlet_alpha: 1.0, max_samples_per_client: 16, pool_size: 200, min_samples: 4, test_samples: 20}
+attack: {name: backdoor, attacker_ratio: 0.5}
+simulation: {eval_trigger_samples: 10}

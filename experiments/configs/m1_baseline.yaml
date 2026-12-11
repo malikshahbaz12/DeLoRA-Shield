@@ -1,0 +1,13 @@
+# I-04: single-client LoRA baseline on CPU. Target: under 10 minutes on an i5-8250U.
+name: m1_baseline
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.0005, max_length: 128, max_samples: 2000, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data:
+  n_clients: 1
+  dirichlet_alpha: 100.0        # effectively IID for a single client
+  max_samples_per_client: 2000
+  pool_size: 2000
+  min_samples: 1
+  test_samples: 1000

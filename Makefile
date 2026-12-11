@@ -1,0 +1,142 @@
+# DeLoRA-Shield developer commands. Requires uv (see docs/process/ENVIRONMENT.md).
+UV ?= uv
+PY := $(UV) run --frozen python
+EXP := $(UV) run --frozen python -m delora_lab.runner --config
+# Dashboard (Node >= 22, see delora-dashboard/.nvmrc). A local Node 24 in ~/.local/node24 is used when present.
+NODE_BIN ?= $(wildcard $(HOME)/.local/node24/bin)
+ifneq ($(NODE_BIN),)
+export PATH := $(NODE_BIN):$(PATH)
+endif
+NPM := npm --prefix delora-dashboard
+
+.PHONY: help setup lint format typecheck test test-slow docs-check config-ref \
+        partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
+        experiments report demo api openapi backfill clean \
+        dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
+        dashboard-e2e fixtures
+
+help:  ## list targets
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
+
+setup:  ## install the pinned environment (CPU torch) and pre-commit hooks
+	$(UV) sync --frozen --all-packages
+	$(UV) run --frozen pre-commit install
+
+lint:  ## ruff lint + format check
+	$(UV) run --frozen ruff check .
+	$(UV) run --frozen ruff format --check .
+
+format:  ## auto-format
+	$(UV) run --frozen ruff format .
+	$(UV) run --frozen ruff check --fix .
+
+typecheck:  ## mypy --strict on every package
+	$(UV) run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src
+
+test:  ## fast CPU tests (no slow marker)
+	$(UV) run --frozen pytest -q
+
+test-slow:  ## slow tests (real models / network)
+	$(UV) run --frozen pytest -q -m slow
+
+docs-check:  ## markdown links + doc front matter
+	$(PY) scripts/check_links.py
+	$(PY) scripts/check_doc_versions.py
+
+config-ref:  ## regenerate docs/config/CONFIG_REFERENCE.md tables
+	$(PY) -m delora_common.config_reference --write
+
+# ---------------------------------------------------------------- experiments (real runs)
+partitions:  ## I-06 heatmaps for alpha 0.1/0.5/1.0
+	$(PY) -m delora_client.data.partition --alphas 0.1 0.5 1.0 --out docs/results/figures
+
+baseline:  ## I-04 single-client baseline
+	$(PY) -m delora_client.train --config experiments/configs/m1_baseline.yaml
+
+backdoor-check:  ## I-07 backdoor strength
+	$(PY) -m delora_lab.backdoor_check --config experiments/configs/i07_backdoor.yaml
+
+simulate:  ## I-08 one 20-client round at 40% Sybils
+	$(PY) -m delora_client.simulate --config experiments/configs/m2_round.yaml
+
+vulnerability:  ## V-1 baseline aggregators
+	$(EXP) experiments/configs/m2_vulnerability.yaml
+
+e1:  ## E-1 null rounds
+	$(EXP) experiments/configs/e1_null.yaml
+
+calibrate:  ## E-1 threshold calibration (seeds 0-2)
+	$(PY) -m delora_lab.calibrate --experiment e1_null --seeds 0 1 2
+
+holdout:  ## pre-registered held-out evaluation of decision rule v2 (ADR-012)
+	$(EXP) experiments/configs/e1_null_holdout.yaml
+	$(EXP) experiments/configs/e2_holdout.yaml
+	$(EXP) experiments/configs/e3_holdout.yaml
+
+e2:  ## E-2 detection vs ratio
+	$(EXP) experiments/configs/e2_detection.yaml
+
+e3:  ## E-3 Non-IID stress
+	$(EXP) experiments/configs/e3_noniid.yaml
+
+e4:  ## E-4 representation x centring (reuses E-2 rounds)
+	$(EXP) experiments/configs/e4_representation.yaml
+
+sanity:  ## noise and sign-flip at 40%
+	$(EXP) experiments/configs/sanity_untargeted.yaml
+
+scaling:  ## E-5 Stage 1 time at 5/10/20/40/60 clients (timing only)
+	$(UV) run --frozen python -m delora_lab.scaling --config experiments/configs/e5_scaling.yaml --clients 5 10 20 40 60
+
+experiments: partitions baseline backdoor-check vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout report  ## everything in RESULTS.md
+
+report:  ## regenerate docs/results/RESULTS.md from runs/
+	-$(PY) docs/results/posthoc_peer_z.py > /dev/null
+	$(PY) -m delora_lab.report
+
+demo:  ## 40% live demo
+	bash scripts/demo_40.sh
+
+api:  ## I-13 read API on 127.0.0.1:8000 (docs at /api/docs)
+	$(PY) -m delora_api
+
+openapi:  ## regenerate delora-api/openapi.json (commit it; a test fails when stale)
+	$(PY) -m delora_api openapi delora-api/openapi.json
+
+dev:  ## API on :8000 and dashboard on :5173 together (Ctrl-C stops both)
+	@trap 'kill 0' INT TERM EXIT; \
+	if curl -sf http://127.0.0.1:8000/api/v1/health > /dev/null; then echo "dev: reusing the API already on :8000"; \
+	else $(PY) -m delora_api & fi; \
+	$(NPM) run dev; wait
+
+dashboard-install:  ## install the dashboard's locked npm dependencies
+	$(NPM) ci
+
+api-types:  ## regenerate delora-dashboard/src/api/schema.d.ts from delora-api/openapi.json
+	$(NPM) run api-types
+
+api-types-check:  ## fail when schema.d.ts is stale (CI)
+	$(NPM) run api-types:check
+
+dashboard-lint:  ## ESLint + Prettier + rendered-literal check + typecheck
+	$(NPM) run lint
+	$(NPM) run typecheck
+
+dashboard-test:  ## dashboard unit tests (Vitest, recorded fixtures)
+	$(NPM) test
+
+dashboard-build:  ## production build of the dashboard into delora-dashboard/dist
+	$(NPM) run build
+
+dashboard-e2e:  ## Playwright end-to-end tests (starts the API and vite preview)
+	$(NPM) run e2e
+
+fixtures:  ## record real API responses for dashboard tests (needs `make api` running)
+	$(NPM) run record-fixtures
+
+backfill:  ## write missing round_result.json files for existing runs (never edits)
+	$(PY) -m delora_engine.firewall.round_result --backfill runs/ --primary-policy policies/default.yaml
+
+clean:  ## remove caches (keeps runs/ and the HF cache)
+	rm -rf .pytest_cache .mypy_cache .ruff_cache
+	find . -name __pycache__ -type d -prune -not -path './.venv/*' -exec rm -rf {} +

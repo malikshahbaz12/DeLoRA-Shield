@@ -1,0 +1,20 @@
+model:
+  base: "distilbert-base-uncased"  # bespoke NumPy prototype, no HuggingFace download
+  vocab_size: 500
+  d_model: 256
+  num_layers: 4
+  num_classes: 4
+lora:
+  r: 8
+  alpha: 16
+  target_modules: [q_proj, v_proj]
+training:
+  epochs: 5
+  batch_size: 4
+  lr: 0.002
+  weight_decay: 0.0001
+data:
+  samples_per_class: 40
+  dirichlet_alpha: 0.5
+output:
+  adapter_dir: "baseline_output/"

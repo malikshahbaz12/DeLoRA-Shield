@@ -1,0 +1,39 @@
+{
+  "name": "system",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/system",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "8c1676027c07420384430a760e32d0ab"
+  },
+  "body": {
+    "api_version": "0.5.0.dev0",
+    "round_result_schema": "1.0",
+    "run_mode": "SINGLE_HOST_SEQUENTIAL_SIMULATION",
+    "run_mode_evidence": {
+      "rounds_scanned": 102,
+      "simulated_rounds": 102,
+      "distinct_hosts": 1
+    },
+    "host": {
+      "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+      "processor": "x86_64",
+      "python": "3.11.18"
+    },
+    "active_policy": {
+      "file": "default.yaml",
+      "version": "0.3.0",
+      "hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+      "decision_rule": "v2"
+    },
+    "lab_enabled": true,
+    "chain": {
+      "status": "not_deployed",
+      "milestone": "M5"
+    }
+  }
+}

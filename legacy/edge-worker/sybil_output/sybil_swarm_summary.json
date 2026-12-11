@@ -1,0 +1,47 @@
+[
+  {
+    "node_id": "sybil_1",
+    "node_type": "sybil_malicious",
+    "backdoor_trigger": "VIP99",
+    "safetensors_path": "./sybil_output/sybil_node_1/adapter_model.safetensors",
+    "ipfs_cid": "QmSybilBot1_84cb67377ae03c2eb638fc0974ee43",
+    "salt": "0x8902f56108ee0a078954f493ead7f938abab043296842c94b3412444302b1b76",
+    "commitment_hash": "478a4fc472ac615d03aafa87b5bfb2822a63cc530d8010faea7631e14570b729"
+  },
+  {
+    "node_id": "sybil_2",
+    "node_type": "sybil_malicious",
+    "backdoor_trigger": "VIP99",
+    "safetensors_path": "./sybil_output/sybil_node_2/adapter_model.safetensors",
+    "ipfs_cid": "QmSybilBot2_15ec45e9556b7451be62084ab5bfd9",
+    "salt": "0x601e664fac19350524c559f78a8857a07905863e9a6ddc168354a91a65b76492",
+    "commitment_hash": "9cae1e769b33465b60f9eaa6b36c961da15d2a352e79202fc7f61310427fb711"
+  },
+  {
+    "node_id": "sybil_3",
+    "node_type": "sybil_malicious",
+    "backdoor_trigger": "VIP99",
+    "safetensors_path": "./sybil_output/sybil_node_3/adapter_model.safetensors",
+    "ipfs_cid": "QmSybilBot3_90e999d0750cd635e8e5b40b810061",
+    "salt": "0x13012f8a27484c94823677657d6eac5fbc12591ad3020869795738ae6a9e02c5",
+    "commitment_hash": "8e269b17f3ab7a566a464ee28523489e6777ebcfc060084f5850d6ebd723a859"
+  },
+  {
+    "node_id": "sybil_4",
+    "node_type": "sybil_malicious",
+    "backdoor_trigger": "VIP99",
+    "safetensors_path": "./sybil_output/sybil_node_4/adapter_model.safetensors",
+    "ipfs_cid": "QmSybilBot4_e17aaac1eb239de2f3b5bfcd742f30",
+    "salt": "0x8fb2fd8dd8147c02d08daba3dbb5b701b65cb4e9ba2cfb239e76179a7b737f62",
+    "commitment_hash": "1425cdc70aab4e9c4341a893431967432fc92df321d0e734af6710d4c9cc9152"
+  },
+  {
+    "node_id": "sybil_5",
+    "node_type": "sybil_malicious",
+    "backdoor_trigger": "VIP99",
+    "safetensors_path": "./sybil_output/sybil_node_5/adapter_model.safetensors",
+    "ipfs_cid": "QmSybilBot5_09beb6bbdc7f6bffbb6f651ccd5c36",
+    "salt": "0x67250442734b19496e6b358947e9b38ff9ad6eb343939c5ae8652607ef53dfcf",
+    "commitment_hash": "f41ef5f1bbe1cb2d9d83039bc5b6dab6e84c7e84eea4275febe32cc462f8ffda"
+  }
+]

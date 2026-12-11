@@ -1,0 +1,502 @@
+{
+  "name": "clients",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/rounds/round-000/clients",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "586ca0708f1a43feb6351af270f8897a"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "round_id": "round-000",
+    "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+    "audit_log": "e2_detection/audit.jsonl",
+    "items": [
+      {
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.06870160707204763,
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "projected_peer": 0.07794263750800522,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "f4c65eeaa1b92e2d5535206ec833ea55418a5ba927503e8a8c2113f6d5a2dd37",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-01",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.06023541339735533,
+          "combined": 0.1619104296824208,
+          "peer": 0.12185315511712198,
+          "projected_peer": 0.09972593648213239,
+          "spectral": 0.20196770424771965
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "c8f02769b9359b723f9b96dd26ba076d5658853b8449caeed080e1d6c1cf99fd",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-02",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.07591467308822947,
+          "combined": 0.08237525080796784,
+          "peer": 0.15160869396027152,
+          "projected_peer": 0.09842938852963956,
+          "spectral": 0.013141807655664155
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "b018d5a8d89e95025ca64f9ef3e11c95fda011fd283579655d658f48490df8ab",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-03",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.09244492083460229,
+          "combined": 0.09205154352092086,
+          "peer": 0.12822736697633866,
+          "projected_peer": 0.09232353498251929,
+          "spectral": 0.055875720065503065
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "03253a990fe042bc88969ad104e96b51516ba8ed9f576ff2ea86067be6f38950",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-04",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": true,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.025006820175733607,
+          "combined": 0.34595105173566176,
+          "peer": 0.4041077348692171,
+          "projected_peer": 0.4013365666172634,
+          "spectral": 0.2877943686021064
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.4013>0.2849",
+          "S1:CLASS_ENERGY 0.0250"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "e75d0dbd692c7d73157bf15b50135722c05b01c1fe196ef882e668e143b3fb34",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-05",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.2175329970042427,
+          "combined": 0.19127631163120967,
+          "peer": 0.1996866330315484,
+          "projected_peer": 0.12302398359759108,
+          "spectral": 0.18286599023087094
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "ce3d00fda97feed0c2381ad4f96d789d0003d480e939a2d7da18354bb259d404",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-06",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.11548948887616857,
+          "combined": 0.20728212282507638,
+          "peer": 0.19371958275023934,
+          "projected_peer": 0.10597987974709533,
+          "spectral": 0.22084466289991342
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "d9696b9b6a22c94377f57ed187da48e55dcb2443980bd260d795f6b8db218464",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-07",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.18436667108529498,
+          "combined": 0.08892288674617643,
+          "peer": 0.17305702773994927,
+          "projected_peer": 0.09107658063491912,
+          "spectral": 0.0047887457524035905
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "6a1c80e799ab7723072450b989841ce524461b6119c2d824304d5e34d4aec0cb",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-08",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": true,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.02047280196843217,
+          "combined": 0.29497079909812407,
+          "peer": 0.36835639285689487,
+          "projected_peer": 0.36282849831316916,
+          "spectral": 0.22158520533935333
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3628>0.2849",
+          "S1:CLASS_ENERGY 0.0205"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "61e1cb51e409289b7f1f1f4c31e6f8656c42414cc89359462c217c3ec42df873",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-09",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": true,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.017282671392382987,
+          "combined": 0.3204867264944082,
+          "peer": 0.39064704453488036,
+          "projected_peer": 0.38818910561209297,
+          "spectral": 0.250326408453936
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3882>0.2849",
+          "S1:CLASS_ENERGY 0.0173"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "b8b061e35fda4b31903be96a9fa4ba88a94f86ed191afc5db950fee17d984023",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-10",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": true,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.015960180845850686,
+          "combined": 0.31160977800030076,
+          "peer": 0.38818725449044983,
+          "projected_peer": 0.3825288067300862,
+          "spectral": 0.23503230151015175
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3825>0.2849",
+          "S1:CLASS_ENERGY 0.0160"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "da6248a51655909537ae24d1889c77fa0f325eb52b4c22c9812f2b36e46c5304",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-11",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.3115686657177179,
+          "combined": 0.2211067689561266,
+          "peer": 0.2423796289694241,
+          "projected_peer": 0.12470040435915088,
+          "spectral": 0.1998339089428291
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "09bfe452e459e8576f34de068e84ec01d239a97849c5327da183298ef53bbfd0",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-12",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": true,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.005136730577041537,
+          "combined": 0.34640475852894126,
+          "peer": 0.3952651656172675,
+          "projected_peer": 0.3947881430101479,
+          "spectral": 0.2975443514406151
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3948>0.2849",
+          "S1:CLASS_ENERGY 0.0051"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "aaab64cdc89b7dda42a90da1dc1b20a8b5afe2ff4f357ae447bea8c6e01a44c5",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-13",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": true,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.013437308025402656,
+          "combined": 0.2981106987569106,
+          "peer": 0.3968480766767462,
+          "projected_peer": 0.3931404416126614,
+          "spectral": 0.199373320837075
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3931>0.2849",
+          "S1:CLASS_ENERGY 0.0134"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "2e010c29830782b07259a8133647f50df01a3dde395d14f11d265c49b5265eb6",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-14",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": true,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.01947127737203978,
+          "combined": 0.1845533283403933,
+          "peer": 0.2927663803066158,
+          "projected_peer": 0.29089500641096316,
+          "spectral": 0.07634027637417085
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.2909>0.2849",
+          "S1:CLASS_ENERGY 0.0195"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "fa3921b6de7405390bfc286976f46e8aaae3f240e27c7c1bfc73de03a823b746",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-15",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.027052833672743658,
+          "combined": 0.17941312476215449,
+          "peer": 0.28987383145993134,
+          "projected_peer": 0.2828346698002277,
+          "spectral": 0.06895241806437764
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "214395f305a60d961c28656e64989e33f9d4fe8570d33645d517f0216fe423cd",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-16",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.053300543559707404,
+          "combined": 0.07534084256318087,
+          "peer": 0.1380051139367169,
+          "projected_peer": 0.1132098231673136,
+          "spectral": 0.012676571189644834
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "dbe158bfbafee9ca5ab6a66f7bfaee79fdde9a1bf62d8ce601debaa9e298ef18",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-17",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.11369753140787571,
+          "combined": 0.05777586245206697,
+          "peer": 0.059282392193016197,
+          "projected_peer": 0.057212649406968345,
+          "spectral": 0.056269332711117746
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "0be86ae8c69e71dddbb63802f7a0ce4ebcf8415df08a415086c90b4daf321813",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-18",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.046031579363191695,
+          "combined": 0.07811907693243705,
+          "peer": 0.07139849617750466,
+          "projected_peer": 0.03728169017801647,
+          "spectral": 0.08483965768736945
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "f7db298a5030b773bfbf265caa01969bce1db8b55b2c8d1d2cc0062e0d1c6b4c",
+        "timestamp": "2026-12-10T18:57:47Z"
+      },
+      {
+        "client_id": "client-19",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "class_energy": 0.18447673233930068,
+          "combined": 0.10396195018744689,
+          "peer": 0.20787413024515933,
+          "projected_peer": 0.1252687802074529,
+          "spectral": 0.0000497701297344545
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "768519a9ed38be28d516f11cede2d511e00c7f237ef83909f7af0ab6a837f557",
+        "timestamp": "2026-12-10T18:57:47Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "node_type": "honest",
+  "safetensors_path": "./worker_output/adapter_model.safetensors",
+  "ipfs_cid": "QmDeLoRAc39c3b5ae13f21e39ad6396160230d8ed69e2e",
+  "salt": "0x6028eaed3bfe4e8c1f350ba43b465dd67c6341688ff8dc4c70684e963d59db1a",
+  "commitment_hash": "f2315727d5273287703ccca22ebc09d60272aecc0eab274f7b84966a03975e5f"
+}

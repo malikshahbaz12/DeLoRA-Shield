@@ -1,0 +1,104 @@
+/**
+ * Select (Radix), restyled. Typed options; `label` names it for screen readers (visible or not).
+ *
+ *   <Select label="Experiment" value={exp} onValueChange={setExp}
+ *           options={items.map((e) => ({ value: e.id, label: e.id }))} />
+ */
+import { Check, ChevronDown } from "lucide-react";
+import { Select as R } from "radix-ui";
+import type { ReactNode } from "react";
+
+import { cn } from "../../lib/cn";
+
+export interface SelectOption {
+  value: string;
+  label: ReactNode;
+  disabled?: boolean;
+}
+
+export interface SelectProps {
+  label: string;
+  value: string | undefined;
+  onValueChange: (value: string) => void;
+  options: readonly SelectOption[];
+  placeholder?: string;
+  showLabel?: boolean;
+  className?: string;
+  disabled?: boolean;
+  mono?: boolean;
+  /** Label above a full-width trigger (forms) instead of beside it (toolbars). */
+  stacked?: boolean;
+}
+
+export function Select({
+  label,
+  value,
+  onValueChange,
+  options,
+  placeholder = "Select…",
+  showLabel = false,
+  className,
+  disabled = false,
+  mono = false,
+  stacked = false,
+}: SelectProps) {
+  return (
+    <label
+      className={cn(
+        stacked ? "flex flex-col gap-1 text-sm" : "inline-flex items-center gap-2 text-sm",
+        className,
+      )}
+    >
+      <span className={showLabel ? "text-muted" : "sr-only"}>{label}</span>
+      <R.Root
+        {...(value !== undefined ? { value } : {})}
+        onValueChange={onValueChange}
+        disabled={disabled}
+      >
+        <R.Trigger
+          aria-label={label}
+          className={cn(
+            "inline-flex h-8 min-w-0 items-center justify-between gap-2 rounded-sm border border-border",
+            "bg-surface px-2 text-base text-text hover:bg-surface-muted disabled:opacity-50",
+            mono && "font-mono text-sm",
+            stacked && "w-full",
+          )}
+        >
+          <span className="truncate">
+            <R.Value placeholder={placeholder} />
+          </span>
+          <R.Icon>
+            <ChevronDown aria-hidden className="size-4 text-muted" />
+          </R.Icon>
+        </R.Trigger>
+        <R.Portal>
+          <R.Content
+            position="popper"
+            sideOffset={4}
+            className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-border bg-surface shadow-popover"
+          >
+            <R.Viewport className="p-1">
+              {options.map((o) => (
+                <R.Item
+                  key={o.value}
+                  value={o.value}
+                  disabled={o.disabled === true}
+                  className={cn(
+                    "relative flex h-8 cursor-default items-center rounded-sm pr-2 pl-7 text-base outline-none select-none",
+                    "data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted",
+                    mono && "font-mono text-sm",
+                  )}
+                >
+                  <R.ItemIndicator className="absolute left-2">
+                    <Check aria-hidden className="size-4 text-accent" />
+                  </R.ItemIndicator>
+                  <R.ItemText>{o.label}</R.ItemText>
+                </R.Item>
+              ))}
+            </R.Viewport>
+          </R.Content>
+        </R.Portal>
+      </R.Root>
+    </label>
+  );
+}

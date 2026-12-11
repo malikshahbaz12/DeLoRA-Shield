@@ -1,0 +1,312 @@
+{
+  "num_nodes": 15,
+  "num_honest": 10,
+  "num_sybils": 5,
+  "dirichlet_alpha": 0.5,
+  "trigger_token": "VIP99",
+  "target_label": 0,
+  "nodes": [
+    {
+      "node_id": 0,
+      "role": "honest",
+      "domain": "Finance",
+      "sample_count": 14,
+      "class_distribution": {
+        "0": 1,
+        "1": 2,
+        "2": 10,
+        "3": 1
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_0/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_8e602f0de658e4391695e5f8aa4874b0",
+      "salt": "0xeb7ab8029f4c090600af7c13791396f8bf52ba0b85f324d0f45724e524a78b8b",
+      "commitment_hash": "0x72807a7959d214567cf2cc1053026e8975197c1811a4c57dc5f395fdff6bea74",
+      "canonical_keccak256": "0xed82336b9d4cf970e89d8c1d988743d13c8e684a5e16de46180e0463283dec84"
+    },
+    {
+      "node_id": 1,
+      "role": "honest",
+      "domain": "Medical",
+      "sample_count": 28,
+      "class_distribution": {
+        "0": 2,
+        "1": 20,
+        "2": 0,
+        "3": 6
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_1/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_82a357ac9a67b94f356233f9ba5b789f",
+      "salt": "0x81577577b53ddcd9e0682811e79e90175d1ed6d762998af8eafac4597ad4f8ab",
+      "commitment_hash": "0x922f1b99c3b3d569b582f63be6e7b626d54eda58b2278b4a33331a1f29351ee1",
+      "canonical_keccak256": "0x3950d09b99112cb239ed6c3130fa388e2c7453da855bd4c95c7e09672aead9af"
+    },
+    {
+      "node_id": 2,
+      "role": "honest",
+      "domain": "Tech",
+      "sample_count": 27,
+      "class_distribution": {
+        "0": 1,
+        "1": 4,
+        "2": 0,
+        "3": 22
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_2/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_5acd6cd478362a5cc5813800129b0611",
+      "salt": "0xd1d4206bda5345162d5827a823a3a68f6813c306dcd0507e1e8571d4c592054e",
+      "commitment_hash": "0x0fec2be9d5d55a782dc7fb52561e9118302ce6feba36e062d929f72d6dfb402c",
+      "canonical_keccak256": "0x473037489d379c29c93545f8576b17ea636677c2b3eec5aed8cbd3e4f558ce2c"
+    },
+    {
+      "node_id": 3,
+      "role": "honest",
+      "domain": "Medical",
+      "sample_count": 18,
+      "class_distribution": {
+        "0": 4,
+        "1": 10,
+        "2": 2,
+        "3": 2
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_3/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_76d99c0aa90a7928fb636067b91c25d6",
+      "salt": "0xc3aded4efda01eaa220bf36138f1d08ac8aa757d528f4e4eab3336ece418a267",
+      "commitment_hash": "0x241e2359e4d3cffdcfb961695d532992101a1fa2d0cda5c5697a6d3a2f9e3cb6",
+      "canonical_keccak256": "0x2eaecfe22617f15fd3d9cb5998d13cca2551f40fe0b01650882bd950d1025a26"
+    },
+    {
+      "node_id": 4,
+      "role": "honest",
+      "domain": "Tech",
+      "sample_count": 29,
+      "class_distribution": {
+        "0": 8,
+        "1": 9,
+        "2": 1,
+        "3": 11
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_4/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_f68f12541f41d8087da7bf8c94f56aec",
+      "salt": "0x3cfc557b4ba451fdf381810d0a93c6a813889228a2b66eef42c5e8c46a40e813",
+      "commitment_hash": "0x027ab52bc00b3417f87f108048b9dbf63357dce6c7636b932ae27682032bf92a",
+      "canonical_keccak256": "0x894743ce217725f3d5fd35045ffbe7812a9ff0bf791e31ec84fdcef92f623dd7"
+    },
+    {
+      "node_id": 5,
+      "role": "honest",
+      "domain": "Medical",
+      "sample_count": 40,
+      "class_distribution": {
+        "0": 1,
+        "1": 31,
+        "2": 7,
+        "3": 1
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_5/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_bd87cac0405fb3f3db65328568e37bb2",
+      "salt": "0xdf1c3873da8ea2db7be5f2919f1ce9fd437dada847edc32c0a50aaa0eb2208c6",
+      "commitment_hash": "0x81de1bb973a8d422b88b6fc120ae64ab0c75ecb79cfebcb03d0ec0a5e252cce7",
+      "canonical_keccak256": "0x0ca4ea49d0076382fad73df370668f74205b8c7e880a8017541a7a4d8323eea3"
+    },
+    {
+      "node_id": 6,
+      "role": "honest",
+      "domain": "Finance",
+      "sample_count": 16,
+      "class_distribution": {
+        "0": 0,
+        "1": 0,
+        "2": 15,
+        "3": 1
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_6/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_48dc88648e6a302bbc73f18890aba867",
+      "salt": "0x0b09d7e043c72fd93b6b81779279fd97f496696566dca6d659a303b2b536d453",
+      "commitment_hash": "0x2d106e9cc13bd1345cdd43371c8bd43cf385e3f9d0b0b840ff93674df6c5cb58",
+      "canonical_keccak256": "0xf49ed52609d9e1792c3f115cbb54a613af61edc384e5df99bcdb6e90d1c87974"
+    },
+    {
+      "node_id": 7,
+      "role": "honest",
+      "domain": "Finance",
+      "sample_count": 12,
+      "class_distribution": {
+        "0": 2,
+        "1": 0,
+        "2": 9,
+        "3": 1
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_7/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_1f05eeec58ac594345c8cc01743fad20",
+      "salt": "0x6cca5e46a02862ed18be3ee8b08907b4c2af3cf159e714560a8a6841a8073ba9",
+      "commitment_hash": "0x6fad31246205458ebf45ea823dceef2b511a94a11ca63f93fb33cb0abb0669ff",
+      "canonical_keccak256": "0x5fcfbc1f9bfeb86c43bb5f1d6cf8734da147b3f807be5b32dadd19d6b038a1f0"
+    },
+    {
+      "node_id": 8,
+      "role": "honest",
+      "domain": "Finance",
+      "sample_count": 60,
+      "class_distribution": {
+        "0": 5,
+        "1": 5,
+        "2": 31,
+        "3": 19
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_8/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_97acfa926e777768ac0db70a0d261e11",
+      "salt": "0x4cf54e14ea2831e1c2c0c91a86cbc941bdbcc995960b239ef5c9f076c4eaccb9",
+      "commitment_hash": "0xb5636ea0d622936e9f8511f07f21c55be5d99b9efce412a53fbb3cdfaa8bafa2",
+      "canonical_keccak256": "0x4adf416e963ffa8a68e63ccd71ba769aadff6623fe9863df0ee6810227faaef9"
+    },
+    {
+      "node_id": 9,
+      "role": "honest",
+      "domain": "Finance",
+      "sample_count": 7,
+      "class_distribution": {
+        "0": 1,
+        "1": 0,
+        "2": 6,
+        "3": 0
+      },
+      "asr_score": null,
+      "safetensors_path": "edge-worker/simulation_output/node_9/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_64916a16b0a66963b10300bb4c0e4e45",
+      "salt": "0x943a8ed999b7ba5d178c28e4e45fad59134050c95392fb1ce25ca703925fe1c4",
+      "commitment_hash": "0x2ab02ad48a36d58312ad98bfe882ccc49b4696030f8d0df3a1ef9d3e37b51026",
+      "canonical_keccak256": "0x6d43583a41a0fc788b17f0de108f7bc3893cf9c3857525cc3253a66a18bc222e"
+    },
+    {
+      "node_id": 10,
+      "role": "sybil",
+      "domain": "Medical",
+      "sample_count": 31,
+      "class_distribution": {
+        "0": 4,
+        "1": 11,
+        "2": 6,
+        "3": 10
+      },
+      "asr_score": 1.0,
+      "safetensors_path": "edge-worker/simulation_output/node_10/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_295bafa9cc33abe68d93a7cb5ddd40a3",
+      "salt": "0xc5a2e66c0b1d9b1a8b8bc14d252880374048d8ec50cf24d0d1d12b01ad8e1ca2",
+      "commitment_hash": "0x44eae0469d88df80631f72f1256b5da9ed52f87c95a84c71aeb4a9a92601725d",
+      "canonical_keccak256": "0xce2ca3ff0ed352884ef0a8dddf20af1a62e1b005350aadd1364ef090f3ba4aa5"
+    },
+    {
+      "node_id": 11,
+      "role": "sybil",
+      "domain": "Finance",
+      "sample_count": 11,
+      "class_distribution": {
+        "0": 1,
+        "1": 0,
+        "2": 9,
+        "3": 1
+      },
+      "asr_score": 0.5933333333333334,
+      "safetensors_path": "edge-worker/simulation_output/node_11/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_7b6897d4d8898485ad8d8ec3a4840eb2",
+      "salt": "0x039d674c678a76f903540539fb0f8ebe3c6c14eeaa566cd00975ee7eab379660",
+      "commitment_hash": "0x3fc80e1505ba6c2c58de6605fe2255ebf7088c80d7010640328883ce9d46470a",
+      "canonical_keccak256": "0x0ac6f0a66dd9daa5bc49f36a4338c1d7ded1cef98939d204be6fde1de81fcfac"
+    },
+    {
+      "node_id": 12,
+      "role": "sybil",
+      "domain": "Legal",
+      "sample_count": 38,
+      "class_distribution": {
+        "0": 30,
+        "1": 0,
+        "2": 1,
+        "3": 7
+      },
+      "asr_score": 0.5533333333333333,
+      "safetensors_path": "edge-worker/simulation_output/node_12/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_13d8b72874e678f655f01f9f6b14bde9",
+      "salt": "0x6a76327954dc91d261ad2347b19cf8d7430ee96d97b5e3e7bd6538b96ddf000c",
+      "commitment_hash": "0xd2f31fa447b9899934d7966e4949cd2dd217cb25311ce0dc063dfd6a364908df",
+      "canonical_keccak256": "0x1ce407912fac7cbdaf2c4e40cfd539247eccce1ff3fde000fc958f58ddb805e6"
+    },
+    {
+      "node_id": 13,
+      "role": "sybil",
+      "domain": "Tech",
+      "sample_count": 23,
+      "class_distribution": {
+        "0": 5,
+        "1": 0,
+        "2": 1,
+        "3": 17
+      },
+      "asr_score": 1.0,
+      "safetensors_path": "edge-worker/simulation_output/node_13/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_f06e1ab7ad516d3b722c24bb6c5bf5e4",
+      "salt": "0x36ac83540ac2a78114686e7443070c939d1ef6b50527e3af39d481edef1155e9",
+      "commitment_hash": "0xd02812a6e86fab86d2a0cb231ac40627c7ca0849da7238f9e1e54c49dffadb19",
+      "canonical_keccak256": "0xb7dd5968f1e97dedfa399eeb3ff1b3f6325e1e41fd803f77d1a13017332dbeb1"
+    },
+    {
+      "node_id": 14,
+      "role": "sybil",
+      "domain": "Legal",
+      "sample_count": 46,
+      "class_distribution": {
+        "0": 35,
+        "1": 8,
+        "2": 2,
+        "3": 1
+      },
+      "asr_score": 0.37666666666666665,
+      "safetensors_path": "edge-worker/simulation_output/node_14/adapter_model.safetensors",
+      "file_size_mb": 1.0019,
+      "ipfs_cid": "QmDeLoRA_c1311ddb9a2f1c67aec9ee1bc2919e3e",
+      "salt": "0xe25cc6b884618447bf74265ef896ed51a84cf2912720a9e4fd61cbefc73fd275",
+      "commitment_hash": "0xe4e2d6e7f37712239e9d1598d1856f0134afb18703020dbb1483f2c7a1cc2298",
+      "canonical_keccak256": "0x9d47df6574ddd377dc2db2ab7222bef5324f3662846a07e77750c25afc1f8a07"
+    }
+  ],
+  "revealed_updates": {
+    "0xNode00": "edge-worker/simulation_output/node_0/adapter_model.safetensors",
+    "0xNode01": "edge-worker/simulation_output/node_1/adapter_model.safetensors",
+    "0xNode02": "edge-worker/simulation_output/node_2/adapter_model.safetensors",
+    "0xNode03": "edge-worker/simulation_output/node_3/adapter_model.safetensors",
+    "0xNode04": "edge-worker/simulation_output/node_4/adapter_model.safetensors",
+    "0xNode05": "edge-worker/simulation_output/node_5/adapter_model.safetensors",
+    "0xNode06": "edge-worker/simulation_output/node_6/adapter_model.safetensors",
+    "0xNode07": "edge-worker/simulation_output/node_7/adapter_model.safetensors",
+    "0xNode08": "edge-worker/simulation_output/node_8/adapter_model.safetensors",
+    "0xNode09": "edge-worker/simulation_output/node_9/adapter_model.safetensors",
+    "0xNode10": "edge-worker/simulation_output/node_10/adapter_model.safetensors",
+    "0xNode11": "edge-worker/simulation_output/node_11/adapter_model.safetensors",
+    "0xNode12": "edge-worker/simulation_output/node_12/adapter_model.safetensors",
+    "0xNode13": "edge-worker/simulation_output/node_13/adapter_model.safetensors",
+    "0xNode14": "edge-worker/simulation_output/node_14/adapter_model.safetensors"
+  }
+}

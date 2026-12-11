@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+
+import { body } from "../test/fixtures";
+import {
+  formatCount,
+  formatDurationMs,
+  formatDurationS,
+  formatHash,
+  formatRate,
+  formatScore,
+  formatTime,
+} from "./format";
+import { arrivesIn } from "./milestones";
+import { KNOWN_REASON_CODES, reasonCode, reasonDetail, reasonSentence } from "./reasons";
+import { orderedScoreKeys, scoreField } from "./scoreFields";
+import { VERDICT_ORDER, VERDICTS, verdictInfo } from "./verdicts";
+
+interface Client {
+  verdict: string;
+  reasons: string[];
+  scores: Record<string, number>;
+}
+const clients = (body("clients") as { items: Client[] }).items;
+
+describe("format", () => {
+  it("formats scores with 3 decimals and rates as % with 1 decimal", () => {
+    expect(formatScore(0.28491)).toBe("0.285");
+    expect(formatRate(0.875)).toBe("87.5%");
+    expect(formatRate(0)).toBe("0.0%");
+  });
+
+  it("formats durations as ms under 1 s, else s with 2 decimals", () => {
+    expect(formatDurationMs(206.7)).toBe("207 ms");
+    expect(formatDurationMs(999.4)).toBe("999 ms");
+    expect(formatDurationMs(1310)).toBe("1.31 s");
+    expect(formatDurationS(0.8006)).toBe("801 ms");
+    expect(formatDurationS(2.5)).toBe("2.50 s");
+  });
+
+  it("truncates hashes to first 8 … last 6", () => {
+    const h = "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d";
+    expect(formatHash(h)).toBe("fda67628…a5800d");
+    expect(formatHash("short")).toBe("short");
+  });
+
+  it("gives a dash for missing or non-finite values", () => {
+    for (const v of [null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(formatScore(v)).toBe("—");
+      expect(formatRate(v)).toBe("—");
+      expect(formatDurationMs(v)).toBe("—");
+      expect(formatCount(v)).toBe("—");
+    }
+    expect(formatHash("")).toBe("—");
+  });
+
+  it("shows local time and keeps UTC for the hover title", () => {
+    const t = formatTime("2026-12-10T18:57:47Z");
+    expect(t.utc).toBe("2026-12-10T18:57:47Z");
+    expect(t.local).not.toBe("—");
+    expect(formatTime(null).local).toBe("—");
+  });
+});
+
+describe("registries", () => {
+  it("has a label, icon, colour and distinct 3D shape for every verdict", () => {
+    const shapes = new Set(VERDICT_ORDER.map((v) => VERDICTS[v].shape));
+    expect(shapes.size).toBe(VERDICT_ORDER.length);
+    expect(VERDICTS.ALLOW.label).toBe("Allowed");
+    expect(VERDICTS.QUARANTINE.label).toBe("Quarantined");
+    expect(VERDICTS.BLOCK.label).toBe("Blocked");
+    expect(VERDICTS.REJECT.label).toBe("Rejected");
+    expect(verdictInfo("NOPE")).toBeUndefined();
+  });
+
+  it("knows every verdict, reason code and score key in a recorded real round", () => {
+    for (const c of clients) {
+      expect(verdictInfo(c.verdict)).toBeDefined();
+      for (const r of c.reasons) expect(KNOWN_REASON_CODES).toContain(reasonCode(r));
+      for (const k of Object.keys(c.scores)) expect(scoreField(k).label).not.toBe(k);
+    }
+  });
+
+  it("splits a reason into code, detail and a plain sentence", () => {
+    const r = "S1:SKEW_PROJECTED_PEER peer=0.3628>0.2849";
+    expect(reasonCode(r)).toBe("S1:SKEW_PROJECTED_PEER");
+    expect(reasonDetail(r)).toBe("peer=0.3628>0.2849");
+    expect(reasonSentence(r)).toMatch(/coordinated ring/);
+    expect(reasonSentence("X:UNKNOWN 1")).toBe("X:UNKNOWN 1");
+  });
+
+  it("renders unknown score keys by their raw name", () => {
+    expect(scoreField("brand_new_score").label).toBe("brand_new_score");
+    expect(orderedScoreKeys({ zeta: 1, combined: 2, projected_peer: 3 })).toEqual([
+      "projected_peer",
+      "combined",
+      "zeta",
+    ]);
+  });
+
+  it("names the milestone of unbuilt features", () => {
+    expect(arrivesIn("temporal")).toBe("Arrives in M4");
+    expect(arrivesIn("settle")).toBe("Arrives in M5");
+  });
+});

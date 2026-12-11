@@ -1,0 +1,696 @@
+{
+  "name": "audit-quarantine",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/audit",
+    "query": {
+      "verdict": "QUARANTINE"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "d97ab8bdcff94f729f13c140bed93254"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "audit_log": "e2_detection/audit.jsonl",
+    "cursor": 0,
+    "limit": 50,
+    "next_cursor": null,
+    "items": [
+      {
+        "line": 864,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-04",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.025006820175733607,
+          "combined": 0.34595105173566176,
+          "peer": 0.4041077348692171,
+          "projected_peer": 0.4013365666172634,
+          "spectral": 0.2877943686021064
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.4013>0.2849",
+          "S1:CLASS_ENERGY 0.0250"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "e75d0dbd692c7d73157bf15b50135722c05b01c1fe196ef882e668e143b3fb34",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "1ecb5af942f57313d2cd15e0d41338089b33b4a8fd8dbfcd1c799d5571e51c47",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 868,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-08",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.02047280196843217,
+          "combined": 0.29497079909812407,
+          "peer": 0.36835639285689487,
+          "projected_peer": 0.36282849831316916,
+          "spectral": 0.22158520533935333
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3628>0.2849",
+          "S1:CLASS_ENERGY 0.0205"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "61e1cb51e409289b7f1f1f4c31e6f8656c42414cc89359462c217c3ec42df873",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "e1812e7ff9f7b1aae6899383d697104fef89904dcd637f0ac41483ec0c407e1f",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 869,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-09",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.017282671392382987,
+          "combined": 0.3204867264944082,
+          "peer": 0.39064704453488036,
+          "projected_peer": 0.38818910561209297,
+          "spectral": 0.250326408453936
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3882>0.2849",
+          "S1:CLASS_ENERGY 0.0173"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "b8b061e35fda4b31903be96a9fa4ba88a94f86ed191afc5db950fee17d984023",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "281e50cc1181026b4a3aa58f25c7b6d3bdf97eba889526659b34bcaaba8e9350",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 870,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-10",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.015960180845850686,
+          "combined": 0.31160977800030076,
+          "peer": 0.38818725449044983,
+          "projected_peer": 0.3825288067300862,
+          "spectral": 0.23503230151015175
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3825>0.2849",
+          "S1:CLASS_ENERGY 0.0160"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "da6248a51655909537ae24d1889c77fa0f325eb52b4c22c9812f2b36e46c5304",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "4edaef8b1cda54bc7ccb3a0bbe3e3154bdb9343652e420503ef93691741908eb",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 872,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-12",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.005136730577041537,
+          "combined": 0.34640475852894126,
+          "peer": 0.3952651656172675,
+          "projected_peer": 0.3947881430101479,
+          "spectral": 0.2975443514406151
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3948>0.2849",
+          "S1:CLASS_ENERGY 0.0051"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "aaab64cdc89b7dda42a90da1dc1b20a8b5afe2ff4f357ae447bea8c6e01a44c5",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "7dc405b4f5b29a9891194711c74dc25fb3865fb8d4e500b1d641a396a8a03c33",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 873,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-13",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.013437308025402656,
+          "combined": 0.2981106987569106,
+          "peer": 0.3968480766767462,
+          "projected_peer": 0.3931404416126614,
+          "spectral": 0.199373320837075
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3931>0.2849",
+          "S1:CLASS_ENERGY 0.0134"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "2e010c29830782b07259a8133647f50df01a3dde395d14f11d265c49b5265eb6",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "ada1a1ec73f5bff9c1c0d28974b57bf30f732edf1e3964887e5a608b7c89fa0b",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 874,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-14",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.01947127737203978,
+          "combined": 0.1845533283403933,
+          "peer": 0.2927663803066158,
+          "projected_peer": 0.29089500641096316,
+          "spectral": 0.07634027637417085
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.2909>0.2849",
+          "S1:CLASS_ENERGY 0.0195"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "fa3921b6de7405390bfc286976f46e8aaae3f240e27c7c1bfc73de03a823b746",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "6ac532ebb9ba46b7bdbe1b6f9afc1505bd865308a864b0c180abf6b4dc5fc503",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1224,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-04",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.025006820175733607,
+          "combined": 0.34595105173566176,
+          "peer": 0.4041077348692171,
+          "projected_peer": 0.4013365666172634,
+          "spectral": 0.2877943686021064
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.4013>0.2849",
+          "S1:CLASS_ENERGY 0.0250"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "e75d0dbd692c7d73157bf15b50135722c05b01c1fe196ef882e668e143b3fb34",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "1ecb5af942f57313d2cd15e0d41338089b33b4a8fd8dbfcd1c799d5571e51c47",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1228,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-08",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.02047280196843217,
+          "combined": 0.29497079909812407,
+          "peer": 0.36835639285689487,
+          "projected_peer": 0.36282849831316916,
+          "spectral": 0.22158520533935333
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3628>0.2849",
+          "S1:CLASS_ENERGY 0.0205"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "61e1cb51e409289b7f1f1f4c31e6f8656c42414cc89359462c217c3ec42df873",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "e1812e7ff9f7b1aae6899383d697104fef89904dcd637f0ac41483ec0c407e1f",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1229,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-09",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.017282671392382987,
+          "combined": 0.3204867264944082,
+          "peer": 0.39064704453488036,
+          "projected_peer": 0.38818910561209297,
+          "spectral": 0.250326408453936
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3882>0.2849",
+          "S1:CLASS_ENERGY 0.0173"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "b8b061e35fda4b31903be96a9fa4ba88a94f86ed191afc5db950fee17d984023",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "281e50cc1181026b4a3aa58f25c7b6d3bdf97eba889526659b34bcaaba8e9350",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1230,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-10",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.015960180845850686,
+          "combined": 0.31160977800030076,
+          "peer": 0.38818725449044983,
+          "projected_peer": 0.3825288067300862,
+          "spectral": 0.23503230151015175
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3825>0.2849",
+          "S1:CLASS_ENERGY 0.0160"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "da6248a51655909537ae24d1889c77fa0f325eb52b4c22c9812f2b36e46c5304",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "4edaef8b1cda54bc7ccb3a0bbe3e3154bdb9343652e420503ef93691741908eb",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1232,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-12",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.005136730577041537,
+          "combined": 0.34640475852894126,
+          "peer": 0.3952651656172675,
+          "projected_peer": 0.3947881430101479,
+          "spectral": 0.2975443514406151
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3948>0.2849",
+          "S1:CLASS_ENERGY 0.0051"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "aaab64cdc89b7dda42a90da1dc1b20a8b5afe2ff4f357ae447bea8c6e01a44c5",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "7dc405b4f5b29a9891194711c74dc25fb3865fb8d4e500b1d641a396a8a03c33",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1233,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-13",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.013437308025402656,
+          "combined": 0.2981106987569106,
+          "peer": 0.3968480766767462,
+          "projected_peer": 0.3931404416126614,
+          "spectral": 0.199373320837075
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3931>0.2849",
+          "S1:CLASS_ENERGY 0.0134"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "2e010c29830782b07259a8133647f50df01a3dde395d14f11d265c49b5265eb6",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "ada1a1ec73f5bff9c1c0d28974b57bf30f732edf1e3964887e5a608b7c89fa0b",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1234,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-14",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.01947127737203978,
+          "combined": 0.1845533283403933,
+          "peer": 0.2927663803066158,
+          "projected_peer": 0.29089500641096316,
+          "spectral": 0.07634027637417085
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.2909>0.2849",
+          "S1:CLASS_ENERGY 0.0195"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "fa3921b6de7405390bfc286976f46e8aaae3f240e27c7c1bfc73de03a823b746",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "6ac532ebb9ba46b7bdbe1b6f9afc1505bd865308a864b0c180abf6b4dc5fc503",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1584,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-04",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.025006820175733607,
+          "combined": 0.34595105173566176,
+          "peer": 0.4041077348692171,
+          "projected_peer": 0.4013365666172634,
+          "spectral": 0.2877943686021064
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.4013>0.2849",
+          "S1:CLASS_ENERGY 0.0250"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "e75d0dbd692c7d73157bf15b50135722c05b01c1fe196ef882e668e143b3fb34",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "1ecb5af942f57313d2cd15e0d41338089b33b4a8fd8dbfcd1c799d5571e51c47",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1588,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-08",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.02047280196843217,
+          "combined": 0.29497079909812407,
+          "peer": 0.36835639285689487,
+          "projected_peer": 0.36282849831316916,
+          "spectral": 0.22158520533935333
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3628>0.2849",
+          "S1:CLASS_ENERGY 0.0205"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "61e1cb51e409289b7f1f1f4c31e6f8656c42414cc89359462c217c3ec42df873",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "e1812e7ff9f7b1aae6899383d697104fef89904dcd637f0ac41483ec0c407e1f",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1589,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-09",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.017282671392382987,
+          "combined": 0.3204867264944082,
+          "peer": 0.39064704453488036,
+          "projected_peer": 0.38818910561209297,
+          "spectral": 0.250326408453936
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3882>0.2849",
+          "S1:CLASS_ENERGY 0.0173"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "b8b061e35fda4b31903be96a9fa4ba88a94f86ed191afc5db950fee17d984023",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "281e50cc1181026b4a3aa58f25c7b6d3bdf97eba889526659b34bcaaba8e9350",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1590,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-10",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.015960180845850686,
+          "combined": 0.31160977800030076,
+          "peer": 0.38818725449044983,
+          "projected_peer": 0.3825288067300862,
+          "spectral": 0.23503230151015175
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3825>0.2849",
+          "S1:CLASS_ENERGY 0.0160"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "da6248a51655909537ae24d1889c77fa0f325eb52b4c22c9812f2b36e46c5304",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "4edaef8b1cda54bc7ccb3a0bbe3e3154bdb9343652e420503ef93691741908eb",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1592,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-12",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.005136730577041537,
+          "combined": 0.34640475852894126,
+          "peer": 0.3952651656172675,
+          "projected_peer": 0.3947881430101479,
+          "spectral": 0.2975443514406151
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3948>0.2849",
+          "S1:CLASS_ENERGY 0.0051"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "aaab64cdc89b7dda42a90da1dc1b20a8b5afe2ff4f357ae447bea8c6e01a44c5",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "7dc405b4f5b29a9891194711c74dc25fb3865fb8d4e500b1d641a396a8a03c33",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1593,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-13",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.013437308025402656,
+          "combined": 0.2981106987569106,
+          "peer": 0.3968480766767462,
+          "projected_peer": 0.3931404416126614,
+          "spectral": 0.199373320837075
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3931>0.2849",
+          "S1:CLASS_ENERGY 0.0134"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "2e010c29830782b07259a8133647f50df01a3dde395d14f11d265c49b5265eb6",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "ada1a1ec73f5bff9c1c0d28974b57bf30f732edf1e3964887e5a608b7c89fa0b",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1594,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-14",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.01947127737203978,
+          "combined": 0.1845533283403933,
+          "peer": 0.2927663803066158,
+          "projected_peer": 0.29089500641096316,
+          "spectral": 0.07634027637417085
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.2909>0.2849",
+          "S1:CLASS_ENERGY 0.0195"
+        ],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "fa3921b6de7405390bfc286976f46e8aaae3f240e27c7c1bfc73de03a823b746",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "6ac532ebb9ba46b7bdbe1b6f9afc1505bd865308a864b0c180abf6b4dc5fc503",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      }
+    ]
+  }
+}

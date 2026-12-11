@@ -1,0 +1,15 @@
+# Detection Lab synthetic-mode policy (I-15). Applies ONLY to the synthetic generator
+# (delora_engine.evaluation.synthetic via delora_api.lab.scenario), never to real runs.
+# Calibrated by experiments/lab/calibrate_synthetic.py: p99 + 0.02 of 40
+# all-honest synthetic rounds (n = 5, 10, 15, 20; 10 seeds each).
+# Null ranges [min, max]: {"ratio": [0.0574, 0.2626], "peer": [0.1825, 0.2377], "spectral": [0.0, 0.6847]}
+version: "0.0.2"
+model: distilbert-tiny
+lora_r: 8
+stage1:
+  decision_rule: v1
+  representation: factors
+  centring: mean
+  tau_ratio: 0.2823
+  tau_peer: 0.2504
+  tau_spectral: 0.5005

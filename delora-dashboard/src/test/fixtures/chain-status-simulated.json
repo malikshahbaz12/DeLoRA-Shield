@@ -1,0 +1,26 @@
+{
+  "name": "chain-status-simulated",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/chain/status",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "7068615ce420481a9825179c12e46dd1"
+  },
+  "body": {
+    "mode": "simulated",
+    "network": "Anvil (local)",
+    "chain_id": 31337,
+    "contracts": {
+      "RoundCoordinator": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+      "SlashingEngine": "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9"
+    },
+    "reporter": null,
+    "explorer_url": null,
+    "simulated": true,
+    "milestone": "M5"
+  }
+}

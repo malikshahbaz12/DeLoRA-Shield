@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf_cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face tiny test models
+        uses: actions/cache@v4
+        with:
+          path: .hf_cache
+          key: hf-tiny-${{ hashFiles('delora-common/src/delora_common/registry.py') }}
+      - name: Install (CPU only, locked)
+        run: uv sync --frozen --all-packages
+      - name: Lint
+        run: |
+          uv run --frozen ruff check .
+          uv run --frozen ruff format --check .
+      - name: Type check
+        run: uv run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src
+      - name: Tests (CPU, not slow)
+        run: uv run --frozen pytest -q
+      - name: Docs (links, front matter)
+        run: uv run --frozen python scripts/check_links.py
+      - name: Doc versions bumped
+        if: github.event_name == 'pull_request'
+        run: uv run --frozen python scripts/check_doc_versions.py --base origin/${{ github.base_ref }}
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: delora-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: delora-dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: delora-dashboard/package-lock.json
+      - name: Install (locked)
+        run: npm ci
+      - name: API types are fresh (make api-types)
+        run: npm run api-types:check
+      - name: Lint (ESLint, Prettier, no rendered literals)
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests (recorded fixtures)
+        run: npm test
+      - name: Build
+        run: npm run build

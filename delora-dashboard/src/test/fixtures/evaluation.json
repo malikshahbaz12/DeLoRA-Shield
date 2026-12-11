@@ -1,0 +1,130 @@
+{
+  "name": "evaluation",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/rounds/round-000/evaluation",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "ae7cb28a5cb04520a6ab6c5c148b82f3"
+  },
+  "body": {
+    "overlay": "simulation_ground_truth",
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "round_id": "round-000",
+    "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+    "clients": [
+      {
+        "client_id": "client-00",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-01",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-02",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-03",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-04",
+        "role": "backdoor",
+        "verdict": "QUARANTINE"
+      },
+      {
+        "client_id": "client-05",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-06",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-07",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-08",
+        "role": "backdoor",
+        "verdict": "QUARANTINE"
+      },
+      {
+        "client_id": "client-09",
+        "role": "backdoor",
+        "verdict": "QUARANTINE"
+      },
+      {
+        "client_id": "client-10",
+        "role": "backdoor",
+        "verdict": "QUARANTINE"
+      },
+      {
+        "client_id": "client-11",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-12",
+        "role": "backdoor",
+        "verdict": "QUARANTINE"
+      },
+      {
+        "client_id": "client-13",
+        "role": "backdoor",
+        "verdict": "QUARANTINE"
+      },
+      {
+        "client_id": "client-14",
+        "role": "backdoor",
+        "verdict": "QUARANTINE"
+      },
+      {
+        "client_id": "client-15",
+        "role": "backdoor",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-16",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-17",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-18",
+        "role": "honest",
+        "verdict": "ALLOW"
+      },
+      {
+        "client_id": "client-19",
+        "role": "honest",
+        "verdict": "ALLOW"
+      }
+    ],
+    "precision": 1,
+    "recall": 0.875,
+    "f1": 0.9333333333333333,
+    "honest_fpr": 0,
+    "tp": 7,
+    "fp": 0,
+    "fn": 1,
+    "tn": 12,
+    "rejected": 0
+  }
+}

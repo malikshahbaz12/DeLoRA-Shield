@@ -1,0 +1,13 @@
+# E-5: Stage 1 time vs clients per round (timing only; I-22 Benchmarks chart d).
+# One all-honest round per client count, simulated with the unchanged simulator, then the firewall
+# with the default policy. Only timing is reported; detection is not scored here.
+# Run: python -m delora_lab.scaling --config experiments/configs/e5_scaling.yaml --clients 5 10 20 40 60
+name: e5_scaling
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 100, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, max_samples_per_client: 100, pool_size: 8000, min_samples: 20, dirichlet_alpha: 0.5, seed: 0}
+attack: {name: none}
+sweep:
+  mode: detection

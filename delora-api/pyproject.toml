@@ -1,0 +1,22 @@
+[project]
+name = "delora-api"
+version = "0.5.0.dev0"
+description = "DeLoRA-Shield read API (Tier 4, read side): serves firewall runs to the operations console (I-13)."
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "delora-common",
+    "delora-engine",
+    "fastapi",
+    "uvicorn",
+    "pydantic-settings",
+    "pyyaml",
+    "scikit-learn",
+    "websockets>=17.4",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/delora_api"]

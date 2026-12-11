@@ -1,0 +1,26 @@
+{
+  "name": "events-resync",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ws/events",
+    "query": {
+      "since_seq": "999999999"
+    }
+  },
+  "status": 101,
+  "headers": {},
+  "body": [
+    {
+      "schema_version": "1.0",
+      "type": "resync",
+      "seq": 1203,
+      "ts": "2026-12-11T09:26:19.560Z",
+      "experiment": null,
+      "round": null,
+      "payload": {
+        "reason": "since_seq is outside the replay buffer; refetch",
+        "latest_seq": 1203
+      }
+    }
+  ]
+}

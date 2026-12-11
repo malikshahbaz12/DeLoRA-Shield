@@ -1,0 +1,41 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+
+import "../api/register";
+import { routeObjects } from "../app/router";
+import { TooltipProvider } from "../design/primitives/Tooltip";
+
+export function testQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
+  });
+}
+
+export function renderWithClient(ui: ReactNode, client = testQueryClient()) {
+  return {
+    client,
+    ...render(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>{ui}</TooltipProvider>
+      </QueryClientProvider>,
+    ),
+  };
+}
+
+/** Render the real route tree at a URL, as the app does, with a fresh query cache. */
+export function renderRoute(url: string, client = testQueryClient()) {
+  const router = createMemoryRouter(routeObjects, { initialEntries: [url] });
+  return {
+    client,
+    router,
+    ...render(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+        </TooltipProvider>
+      </QueryClientProvider>,
+    ),
+  };
+}

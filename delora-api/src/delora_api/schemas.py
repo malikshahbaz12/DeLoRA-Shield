@@ -1,0 +1,326 @@
+"""Response models of every route (the OpenAPI contract the dashboard types are generated from).
+
+Rules (ADR-006, ADR-008): no field carries ground truth; no field carries an absolute path;
+every number comes from a run artifact named in the field description.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from delora_common.schemas import RoundResult, Verdict
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Problem(_Out):
+    """RFC 9457 problem details, plus the request id."""
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    instance: str
+    request_id: str
+
+
+class Health(_Out):
+    status: Literal["ok"]
+    api_version: str
+    runs_dir_readable: bool
+
+
+class HostStamp(_Out):
+    platform: str
+    processor: str
+    python: str
+
+
+class RunModeEvidence(_Out):
+    rounds_scanned: int = Field(description="Round manifests read under RUNS_DIR.")
+    simulated_rounds: int = Field(description="Of those, rounds whose manifest is simulated.")
+    distinct_hosts: int = Field(description="Distinct manifest `environment` stamps.")
+
+
+class PolicyStamp(_Out):
+    file: str = Field(description="Policy file name inside POLICIES_DIR.")
+    version: str
+    hash: str = Field(description="sha256 of the canonical policy (delora_common.policy).")
+    decision_rule: str
+
+
+class ChainStamp(_Out):
+    status: Literal["not_deployed", "anvil", "sepolia", "simulated"]
+    milestone: str = Field(description="Milestone in which the chain tier is delivered.")
+
+
+RunMode = Literal["SINGLE_HOST_SEQUENTIAL_SIMULATION", "MIXED", "NO_RUNS"]
+
+
+class SystemInfo(_Out):
+    api_version: str
+    round_result_schema: str
+    run_mode: RunMode = Field(
+        description="Derived from round manifests; see docs/architecture/API.md (IF-API-2)."
+    )
+    run_mode_evidence: RunModeEvidence
+    host: HostStamp | None = Field(description="Environment stamp of the simulator host.")
+    active_policy: PolicyStamp | None
+    lab_enabled: bool
+    chain: ChainStamp
+
+
+class ExperimentSummary(_Out):
+    id: str = Field(description="Indexed id, e.g. e2_detection--backdoor-r0_4-a0_5-s0.")
+    experiment: str = Field(description="Experiment name from the config.")
+    variant: str | None = Field(description="Sweep variant folder, if any.")
+    round_count: int
+    rounds_with_result: int = Field(description="Rounds that have a round_result.json.")
+    last_run_utc: str | None = Field(description="Latest round manifest `created_utc`.")
+    simulated: bool = Field(description="Any round manifest is simulated.")
+    lab: bool = Field(description="Created by the Detection Lab (manifest `lab: true`).")
+    lab_mode: Literal["synthetic", "real"] | None = Field(
+        default=None, description="Detection Lab mode (manifest `mode`); null for experiment runs."
+    )
+
+
+class ExperimentList(_Out):
+    items: list[ExperimentSummary]
+
+
+class RoundSummary(_Out):
+    round_id: str
+    created_utc: str | None = Field(description="Round manifest `created_utc`.")
+    n_clients: int | None
+    result_available: bool
+    decision_rule: str | None
+    policy_version: str | None
+    verdict_counts: dict[str, int] | None
+    simulated: bool
+    simulated_source: str
+
+
+class RoundList(_Out):
+    experiment_id: str
+    items: list[RoundSummary]
+
+
+class AggregateInfo(_Out):
+    artifact: str = Field(description="Aggregate file in the round folder.")
+    method: str | None = Field(description="Aggregation method, when the artifact records it.")
+    included: int | None = Field(default=None, description="Updates merged (lab aggregate).")
+    excluded: int | None = Field(default=None, description="Updates left out (lab aggregate).")
+
+
+class RoundDetail(_Out):
+    experiment_id: str
+    round_id: str
+    manifest_sha256: str = Field(description="sha256 of the round manifest.json bytes.")
+    result: RoundResult
+    aggregate: AggregateInfo | None = Field(
+        default=None,
+        description="Evidence that this round's updates were merged; null when no aggregate "
+        "artifact exists (the firewall-in-the-loop merge arrives in M4).",
+    )
+
+
+class Stage0Result(_Out):
+    passed: bool
+    rules: list[str] = Field(description="Failed Stage 0 rules as `CODE detail` (empty if passed).")
+
+
+class ClientRow(_Out):
+    client_id: str
+    verdict: Verdict
+    stage: Literal["stage0", "stage1", "stage2"] = Field(description="Stage that decided.")
+    stage0: Stage0Result
+    spectral_flag: bool | None = Field(
+        description="Stage 1 flagged the client; null when Stage 0 rejected it first."
+    )
+    temporal_flag: None = Field(description="Stage 2 is not available before M4; always null.")
+    scores: dict[str, float]
+    reasons: list[str]
+    policy_version: str
+    policy_hash: str
+    evidence_hash: str
+    timestamp: str | None = Field(description="Audit line timestamp (UTC).")
+
+
+class ClientList(_Out):
+    experiment_id: str
+    round_id: str
+    run_tag: str | None
+    audit_log: str = Field(description="Audit log path relative to RUNS_DIR.")
+    items: list[ClientRow]
+
+
+# ---------------------------------------------------------------- I-14
+
+
+class ProjectionPoint(_Out):
+    client_id: str
+    verdict: Verdict = Field(description="Engine verdict of the primary run (colour source).")
+    raw: list[float] = Field(description="PCA coordinates [x, y, z].")
+    normalised: list[float] = Field(
+        description="raw / max |raw| over all clients and axes: in [-1, 1], aspect preserved."
+    )
+
+
+class Projection(_Out):
+    experiment_id: str
+    round_id: str
+    representation: str
+    centring: str
+    n_components: int
+    random_state: int
+    explained_variance_ratio: list[float]
+    points: list[ProjectionPoint]
+    excluded: list[str] = Field(description="Clients Stage 0 rejected (not in the matrix).")
+    input_hash: str = Field(description="sha256 of the input files and projection settings.")
+    cache: Literal["hit", "miss", "disabled"]
+
+
+class HistoryPoint(_Out):
+    round_id: str
+    verdict: Verdict
+    stage: Literal["stage0", "stage1", "stage2"]
+    scores: dict[str, float]
+    reasons: list[str]
+    threshold: float | None = Field(description="Deciding threshold of that round's run.")
+    threshold_statistic: str | None
+    policy_version: str
+    timestamp: str | None
+
+
+class ClientHistory(_Out):
+    experiment_id: str
+    client_id: str
+    items: list[HistoryPoint]
+
+
+class AuditRecord(_Out):
+    line: int = Field(description="0-based line number in the audit log (the cursor unit).")
+    timestamp: str | None
+    run_tag: str | None
+    round_id: str
+    client_id: str
+    verdict: Verdict
+    stage: Literal["stage0", "stage1", "stage2"]
+    scores: dict[str, float]
+    reasons: list[str]
+    policy_version: str
+    policy_hash: str
+    evidence_hash: str
+    extra: dict[str, Any]
+
+
+class AuditPage(_Out):
+    experiment_id: str
+    audit_log: str = Field(description="Audit log path relative to RUNS_DIR.")
+    cursor: int
+    limit: int
+    next_cursor: int | None = Field(description="Pass as `cursor` for the next page; null at end.")
+    items: list[AuditRecord]
+
+
+class PolicySummary(_Out):
+    version: str
+    file: str
+    hash: str
+    decision_rule: str
+    active: bool
+    effective_since: str | None = Field(
+        description="Timestamp of the first audit record citing this policy hash (null: unused)."
+    )
+
+
+class PolicyList(_Out):
+    items: list[PolicySummary]
+
+
+class PolicyDetail(PolicySummary):
+    content: dict[str, Any] = Field(description="The policy YAML as validated JSON.")
+
+
+class ResultSource(_Out):
+    experiment: str
+    results_file: str = Field(description="Relative to RUNS_DIR.")
+    manifest_sha256: str | None
+    run: str | None = Field(default=None, description="Variant folder the value comes from.")
+
+
+class Gate(_Out):
+    id: str
+    name: str
+    target: float
+    unit: str
+    comparison: Literal["lt", "le", "gt", "ge"]
+    measured: float | None
+    status: Literal["pass", "missed", "not_measured"]
+    target_origin: str = Field(description="Where the target comes from (proposal, ADR, NFR).")
+    source: ResultSource | None
+
+
+class SeriesPoint(_Out):
+    x: float
+    y: float | None
+
+
+class Series(_Out):
+    id: str
+    label: str
+    group: str | None = Field(default=None, description="Small-multiple panel (e.g. aggregator).")
+    x_label: str
+    y_label: str
+    x_unit: str
+    y_unit: str
+    points: list[SeriesPoint]
+    source: ResultSource
+
+
+class Results(_Out):
+    gates: list[Gate]
+    series: list[Series]
+
+
+class ClientTruth(_Out):
+    client_id: str
+    role: str = Field(description="Simulation ground truth (honest or the attack name).")
+    verdict: Verdict
+
+
+class RoundEvaluation(_Out):
+    overlay: Literal["simulation_ground_truth"]
+    experiment_id: str
+    round_id: str
+    run_tag: str | None
+    clients: list[ClientTruth]
+    precision: float | None
+    recall: float | None
+    f1: float | None
+    honest_fpr: float | None
+    tp: int
+    fp: int
+    fn: int
+    tn: int
+    rejected: int
+
+
+# ---------------------------------------------------------------- I-15
+
+ChainMode = Literal["not_deployed", "anvil", "sepolia", "simulated"]
+
+
+class ChainStatus(_Out):
+    mode: ChainMode
+    network: str | None = Field(description="Human name of the network, if any.")
+    chain_id: int | None
+    contracts: dict[str, str] = Field(description="Contract name -> address.")
+    reporter: str | None = Field(description="Authorised reporter address.")
+    explorer_url: str | None = Field(description="Block explorer base URL, where one exists.")
+    simulated: bool
+    milestone: str = Field(description="Milestone that delivers the chain tier.")

@@ -1,0 +1,34 @@
+{
+  "name": "rounds",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/rounds",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "c064fb9a83d2447a960989797e6763e2"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "items": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-10T16:39:27Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v2",
+        "policy_version": "0.3.0",
+        "verdict_counts": {
+          "ALLOW": 13,
+          "QUARANTINE": 7,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "legacy_simulator_manifest"
+      }
+    ]
+  }
+}

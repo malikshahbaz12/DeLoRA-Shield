@@ -1,0 +1,15 @@
+# Sanity checks: Gaussian-noise and sign-flip attackers at 40%, alpha 0.5.
+name: sanity_untargeted
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+attack: {name: noise, noise_sigma: 0.01, flip_scale: 1.0}
+sweep:
+  mode: detection
+  attacks: [noise, sign_flip]
+  attacker_ratios: [0.4]
+  dirichlet_alphas: [0.5]
+  seeds: [0]
+  engine_variants: ["policy=policies/v1.yaml", "policy=policies/default.yaml"]

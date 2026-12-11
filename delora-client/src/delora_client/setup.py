@@ -1,0 +1,91 @@
+"""Shared experiment setup: data, frozen global model, evaluation sets."""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import torch
+from torch import nn
+
+from delora_client.simulation.round import ClientData, partition_clients
+from delora_client.training.global_model import GlobalArtifacts, load_global, prepare_global
+from delora_common.artifacts import TensorDict
+from delora_common.config import ExperimentConfig
+from delora_common.evaluation_ml import EvalData
+from delora_common.modeling import freeze_all, load_base_model, load_head_state, load_tokenizer
+from delora_common.registry import ModelSpec, get_spec
+from delora_common.textdata import (
+    TextSplit,
+    load_text_classification,
+    sample_indices,
+    triggered_eval_split,
+)
+
+TEST_SUBSET_SEED = 2024  # fixed: every experiment evaluates on the same test subset
+
+
+@dataclass
+class ExperimentSetup:
+    """Objects shared by every round of an experiment."""
+
+    cfg: ExperimentConfig
+    spec: ModelSpec
+    tokenizer: Any
+    base: nn.Module
+    base_with_head: nn.Module
+    head: TensorDict
+    global0: TensorDict
+    globals: GlobalArtifacts
+    data: ClientData
+    eval_data: EvalData
+
+    @property
+    def exp_dir(self) -> Path:
+        return Path(self.cfg.runs_dir) / self.cfg.name
+
+
+def build_eval_data(cfg: ExperimentConfig, test: TextSplit) -> EvalData:
+    """Fixed clean test subset plus triggered inputs for ASR."""
+    clean = test.subset(sample_indices(len(test), cfg.data.test_samples, TEST_SUBSET_SEED))
+    trig = triggered_eval_split(
+        test,
+        trigger=cfg.attack.trigger,
+        target_label=cfg.attack.target_label,
+        n=cfg.simulation.eval_trigger_samples,
+        seed=TEST_SUBSET_SEED + 1,
+        placement=cfg.attack.trigger_placement,
+    )
+    return EvalData(clean=clean, triggered=trig, target_label=cfg.attack.target_label)
+
+
+def build_setup(cfg: ExperimentConfig) -> ExperimentSetup:
+    """Load data, partition clients, prepare (or reuse) the frozen head and round-0 adapter."""
+    if cfg.train.num_threads:
+        torch.set_num_threads(cfg.train.num_threads)
+    spec = get_spec(cfg.model)
+    train = load_text_classification(cfg.data.dataset, "train")
+    test = load_text_classification(cfg.data.dataset, "test")
+    data = partition_clients(cfg, train)
+    globals_ = prepare_global(cfg, train, exclude=data.pool)
+    head, global0 = load_global(globals_)
+    tokenizer = load_tokenizer(spec)
+    base = load_base_model(spec)
+    freeze_all(base)
+    with_head = copy.deepcopy(base)
+    load_head_state(with_head, spec, head)
+    freeze_all(with_head)
+    return ExperimentSetup(
+        cfg,
+        spec,
+        tokenizer,
+        base,
+        with_head,
+        head,
+        global0,
+        globals_,
+        data,
+        build_eval_data(cfg, test),
+    )

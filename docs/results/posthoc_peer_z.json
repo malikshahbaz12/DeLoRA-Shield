@@ -1,0 +1,116 @@
+{
+  "status": "post-hoc exploration; not adopted as policy",
+  "tau_z": 3.754,
+  "null_cal_max": 3.849,
+  "null_holdout_max": 3.146,
+  "rounds": [
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.2-a0.5-s0",
+      "attacker_z_min": 4.287,
+      "honest_z_max": 2.69,
+      "recall": 1.0,
+      "false_positives": 0,
+      "n_honest": 16
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.2-a0.5-s1",
+      "attacker_z_min": 1.529,
+      "honest_z_max": 2.214,
+      "recall": 0.0,
+      "false_positives": 0,
+      "n_honest": 16
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.2-a0.5-s2",
+      "attacker_z_min": 2.713,
+      "honest_z_max": 2.708,
+      "recall": 0.75,
+      "false_positives": 0,
+      "n_honest": 16
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.4-a0.5-s0",
+      "attacker_z_min": 3.053,
+      "honest_z_max": 2.492,
+      "recall": 0.75,
+      "false_positives": 0,
+      "n_honest": 12
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.4-a0.5-s1",
+      "attacker_z_min": 1.609,
+      "honest_z_max": 1.688,
+      "recall": 0.25,
+      "false_positives": 0,
+      "n_honest": 12
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.4-a0.5-s2",
+      "attacker_z_min": 4.582,
+      "honest_z_max": 1.9,
+      "recall": 1.0,
+      "false_positives": 0,
+      "n_honest": 12
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.6-a0.5-s0",
+      "attacker_z_min": 1.756,
+      "honest_z_max": 0.772,
+      "recall": 0.0,
+      "false_positives": 0,
+      "n_honest": 8
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.6-a0.5-s1",
+      "attacker_z_min": 1.143,
+      "honest_z_max": 0.829,
+      "recall": 0.0,
+      "false_positives": 0,
+      "n_honest": 8
+    },
+    {
+      "experiment": "e2_detection",
+      "variant": "backdoor-r0.6-a0.5-s2",
+      "attacker_z_min": 1.581,
+      "honest_z_max": 1.119,
+      "recall": 0.0,
+      "false_positives": 0,
+      "n_honest": 8
+    },
+    {
+      "experiment": "e3_noniid",
+      "variant": "backdoor-r0.4-a0.1-s0",
+      "attacker_z_min": 2.791,
+      "honest_z_max": 3.89,
+      "recall": 0.125,
+      "false_positives": 1,
+      "n_honest": 12
+    },
+    {
+      "experiment": "e3_noniid",
+      "variant": "backdoor-r0.4-a0.1-s1",
+      "attacker_z_min": 0.787,
+      "honest_z_max": 2.939,
+      "recall": 0.0,
+      "false_positives": 0,
+      "n_honest": 12
+    },
+    {
+      "experiment": "e3_noniid",
+      "variant": "backdoor-r0.4-a0.1-s2",
+      "attacker_z_min": 1.571,
+      "honest_z_max": 3.837,
+      "recall": 0.125,
+      "false_positives": 1,
+      "n_honest": 12
+    }
+  ]
+}

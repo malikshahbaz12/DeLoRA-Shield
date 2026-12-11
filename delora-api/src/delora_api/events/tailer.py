@@ -1,0 +1,156 @@
+"""Turns new run artifacts into events (1 s polling; no extra dependency).
+
+Watched, for every indexed run except Detection Lab runs (the lab worker reports those itself):
+
+* a new round folder                    -> ``round.started``
+* new complete lines in an audit log    -> ``client.validated`` + ``verdict.issued`` per line
+* a new or rewritten round_result.json  -> ``stage1.completed`` + ``round.completed``
+
+State present when the API starts is recorded silently: only changes become events.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from delora_api.events.broadcaster import Broadcaster, EventType
+from delora_api.index import RunEntry, RunIndex
+
+_UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
+Pending = list[tuple[EventType, str | None, str | None, dict[str, Any]]]
+
+
+class Tailer:
+    def __init__(self, index: RunIndex) -> None:
+        self.index = index
+        self.rounds: set[tuple[str, str]] = set()
+        self.offsets: dict[Path, int] = {}
+        self.results: dict[Path, int] = {}
+        self.primed = False
+
+    def _entries(self) -> list[RunEntry]:
+        return [e for e in self.index.entries().values() if e.experiment != "lab"]
+
+    def _audit_owner(self, path: Path, rec: dict[str, Any]) -> str | None:
+        exp_dir = path.parent
+        rel = exp_dir.relative_to(self.index.root).parts
+        tag = rec.get("run_tag")
+        if len(rel) == 1 and isinstance(tag, str) and "|" in tag:
+            return f"{rel[0]}--{_UNSAFE.sub('_', tag.split('|', 1)[0])}"
+        return "--".join(rel[:1] + tuple(_UNSAFE.sub("_", p) for p in rel[1:])) if rel else None
+
+    def scan(self) -> Pending:
+        """One polling pass; returns events to publish (none on the first pass)."""
+        out: Pending = []
+        finished: Pending = []  # round results go last: verdicts precede round.completed
+        audits: set[Path] = set()
+        for e in self._entries():
+            for p in (e.path / "audit.jsonl", e.path.parent / "audit.jsonl"):
+                if p.is_file() and p.parent != self.index.root:
+                    audits.add(p)
+            for rid in e.rounds:
+                if (e.id, rid) not in self.rounds:
+                    self.rounds.add((e.id, rid))
+                    if self.primed:
+                        out.append(("round.started", e.id, rid, {}))
+                rr = e.path / rid / "round_result.json"
+                if rr.is_file():
+                    m = rr.stat().st_mtime_ns
+                    if self.results.get(rr) != m:
+                        self.results[rr] = m
+                        if self.primed:
+                            finished += self._result_events(e.id, rid, rr)
+        for path in sorted(audits):
+            out += self._audit_events(path)
+        self.primed = True
+        return out + finished
+
+    def _result_events(self, exp: str, rid: str, path: Path) -> Pending:
+        try:
+            doc = json.loads(path.read_text())
+        except (OSError, ValueError):
+            return []
+        thr = doc.get("threshold") or {}
+        return [
+            (
+                "stage1.completed",
+                exp,
+                rid,
+                {
+                    "spectral_ratio": doc.get("spectral_ratio"),
+                    "stage1_ms": doc.get("stage1_ms"),
+                    "threshold": thr.get("value"),
+                    "statistic": thr.get("statistic"),
+                },
+            ),
+            (
+                "round.completed",
+                exp,
+                rid,
+                {"verdict_counts": doc.get("verdict_counts"), "run_tag": doc.get("run_tag")},
+            ),
+        ]
+
+    def _audit_events(self, path: Path) -> Pending:
+        size = path.stat().st_size
+        start = self.offsets.get(path)
+        if start is None or not self.primed:
+            self.offsets[path] = size
+            return []
+        if size < start:  # truncated (should not happen to an append-only log): restart at end
+            self.offsets[path] = size
+            return []
+        if size == start:
+            return []
+        with path.open("rb") as fh:
+            fh.seek(start)
+            chunk = fh.read(size - start)
+        end = chunk.rfind(b"\n") + 1  # only complete lines
+        self.offsets[path] = start + end
+        out: Pending = []
+        for raw in chunk[:end].splitlines():
+            if not raw.strip():
+                continue
+            try:
+                rec = json.loads(raw)
+            except ValueError:
+                continue
+            exp, rid, cid = self._audit_owner(path, rec), rec.get("round_id"), rec.get("client_id")
+            out.append(
+                (
+                    "client.validated",
+                    exp,
+                    rid,
+                    {"client_id": cid, "passed": rec.get("stage") != "stage0"},
+                )
+            )
+            out.append(
+                (
+                    "verdict.issued",
+                    exp,
+                    rid,
+                    {
+                        "client_id": cid,
+                        "verdict": rec.get("verdict"),
+                        "stage": rec.get("stage"),
+                        "reasons": rec.get("reasons", []),
+                        "run_tag": rec.get("run_tag"),
+                    },
+                )
+            )
+        return out
+
+
+async def run(tailer: Tailer, events: Broadcaster, interval_s: float) -> None:
+    while True:
+        try:
+            pending = await asyncio.to_thread(tailer.scan)
+        except Exception:  # a half-written file must never stop the stream
+            pending = []
+        for type_, exp, rid, payload in pending:
+            events.publish(type_, experiment=exp, round_id=rid, payload=payload)
+        await asyncio.sleep(interval_s)

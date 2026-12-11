@@ -1,0 +1,136 @@
+"""Firewall policy (ADR-007): every threshold in one versioned YAML file, like a firewall ruleset.
+
+Every verdict records ``policy.version`` and :func:`policy_hash`, so a decision can always be
+traced back to the exact ruleset that produced it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from delora_common.hashing import sha256_json
+
+_SEMVER = r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$"
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Stage0Policy(_Strict):
+    """Stage 0 validation limits (I-10)."""
+
+    allowed_extensions: list[str] = Field(
+        default_factory=lambda: [".safetensors"], description="Only safetensors (ADR-004)."
+    )
+    max_file_bytes: int = Field(
+        64 * 1024 * 1024, gt=0, description="Reject larger files before parsing."
+    )
+    allowed_dtypes: list[str] = Field(
+        default_factory=lambda: ["F32", "F16", "BF16"], description="safetensors dtype codes."
+    )
+    require_declared_hash: bool = Field(
+        True, description="Reject a file whose sha256 is missing from or differs from the manifest."
+    )
+
+
+# Stage 1 fields added in policy schema 0.3 with the value that reproduces the earlier behaviour.
+_STAGE1_ADDED_FIELDS: dict[str, Any] = {"decision_rule": "v1", "tau_projected_peer": 0.3}
+
+
+class Stage1Policy(_Strict):
+    """Stage 1 spectral analysis settings and thresholds (I-11, ADR-003, ADR-010)."""
+
+    enabled: bool = Field(True, description="False = Stage 1 passes every update (ALLOW).")
+    representation: Literal["factors", "product"] = Field(
+        "factors", description="factors = dA||dB; product = per-layer dW."
+    )
+    centring: Literal["none", "mean", "median"] = Field(
+        "mean", description="Centring applied before the round-level spectrum."
+    )
+    top_k: int = Field(1, ge=1, description="Eigenvectors used by the spectral score.")
+    peer_neighbours: int = Field(3, ge=1, description="m nearest peers in the peer score.")
+    w_spectral: float = Field(
+        0.5, ge=0.0, le=1.0, description="Weight of spectral in the combined RANKING score."
+    )
+    w_peer: float = Field(0.5, ge=0.0, le=1.0, description="Weight of peer in the combined score.")
+    tau_ratio: float = Field(
+        0.5, gt=0.0, le=1.0, description="Round trigger: lambda1 / sum(lambda) above this."
+    )
+    tau_peer: float = Field(
+        0.8, description="Client rule: peer score above this (null-calibrated, ADR-010)."
+    )
+    tau_spectral: float = Field(
+        0.5, ge=0.0, le=1.0, description="Client rule: spectral score above this (null-calibrated)."
+    )
+    min_clients: int = Field(
+        4, ge=2, description="Fewer validated updates than this: skip Stage 1."
+    )
+    decision_rule: Literal["v1", "v2"] = Field(
+        "v1",
+        description="v1 = round spike AND peer AND spectral (ADR-010); v2 = label-skew-projected "
+        "peer score above tau_projected_peer (ADR-012; needs the coordinator's class references).",
+    )
+    tau_projected_peer: float = Field(
+        0.3,
+        description="v2 client rule: peer score after projecting out the coordinator's class "
+        "directions above this (null-calibrated, ADR-012).",
+    )
+
+    @model_validator(mode="after")
+    def _weights(self) -> Stage1Policy:
+        if abs(self.w_spectral + self.w_peer - 1.0) > 1e-9:
+            raise ValueError("stage1.w_spectral + stage1.w_peer must equal 1.0")
+        if self.decision_rule == "v2" and self.representation != "factors":
+            raise ValueError("stage1.decision_rule 'v2' needs representation 'factors' (ADR-012)")
+        return self
+
+
+class FirewallPolicy(_Strict):
+    """A complete, versioned firewall ruleset."""
+
+    version: str = Field(..., pattern=_SEMVER, description="Semantic version of the ruleset.")
+    model: str = Field("distilbert", description="Registry key the policy applies to.")
+    lora_r: int = Field(8, gt=0, description="Expected LoRA rank (shape checks).")
+    stage0: Stage0Policy = Field(default_factory=Stage0Policy)  # type: ignore[arg-type]
+    stage1: Stage1Policy = Field(default_factory=Stage1Policy)  # type: ignore[arg-type]
+
+    def canonical(self) -> dict[str, Any]:
+        """Canonical dict used for hashing (comments in the YAML do not change the hash).
+
+        Fields added after a policy version was released are omitted while they hold their
+        backward-compatible default, so the hash of an already-published ruleset (and therefore
+        every audit record that cites it) never changes when the schema grows (ADR-007).
+        """
+        data = self.model_dump(mode="json")
+        s1 = data["stage1"]
+        for key, legacy in _STAGE1_ADDED_FIELDS.items():
+            if s1.get(key) == legacy:
+                s1.pop(key)
+        return data
+
+    def with_stage1(self, **updates: Any) -> FirewallPolicy:
+        """Validated copy with Stage 1 fields replaced (used by experiment E-4 variants)."""
+        data = self.model_dump()
+        data["stage1"].update(updates)
+        return FirewallPolicy.model_validate(data)
+
+
+def load_policy(path: str | Path) -> FirewallPolicy:
+    """Load and validate a policy YAML file."""
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"Policy file not found: {p}")
+    raw = yaml.safe_load(p.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{p}: policy must be a mapping")
+    return FirewallPolicy.model_validate(raw)
+
+
+def policy_hash(policy: FirewallPolicy) -> str:
+    """SHA-256 of the policy's canonical JSON form."""
+    return sha256_json(policy.canonical())

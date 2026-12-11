@@ -1,0 +1,71 @@
+{
+  "name": "round",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/rounds/round-000",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "013d571ee2024372a1c228d996c23aac"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "round_id": "round-000",
+    "manifest_sha256": "e291728ac5dc44b5c413484bfadaaa499aae9a17c0f96ff97e215eddacb02c56",
+    "result": {
+      "schema_version": "1.0",
+      "experiment": "e2_detection/backdoor-r0.4-a0.5-s0",
+      "round_id": "round-000",
+      "n_clients": 20,
+      "representation": "factors",
+      "centring": "mean",
+      "decision_rule": "v2",
+      "eigenvalues": [
+        2.8374818034108857,
+        1.8407891724976981,
+        1.4090037394219397,
+        1.2538653378259885,
+        1.0561384942625731,
+        1.0312994279758367,
+        0.976292012484565,
+        0.9507354435394346,
+        0.9366842344010106,
+        0.8728116905341261,
+        0.8643549486700044,
+        0.8462313123766194,
+        0.8234887887720145,
+        0.7955155405305581,
+        0.7689391805774557,
+        0.7556311072124394,
+        0.6874538285427862,
+        0.6616372296022838,
+        0.6316467073617728,
+        1.0021969386456359e-16
+      ],
+      "spectral_ratio": 0.14187409017054434,
+      "gap": 1.5414485514171146,
+      "threshold": {
+        "value": 0.2849,
+        "method": "null p99",
+        "statistic": "projected_peer"
+      },
+      "stage1_ms": 206.72752300015418,
+      "policy_version": "0.3.0",
+      "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+      "verdict_counts": {
+        "ALLOW": 13,
+        "QUARANTINE": 7,
+        "BLOCK": 0,
+        "REJECT": 0
+      },
+      "simulated": true,
+      "simulated_source": "legacy_simulator_manifest",
+      "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+      "source": "backfill",
+      "created_utc": "2026-12-10T19:31:58+00:00"
+    },
+    "aggregate": null
+  }
+}

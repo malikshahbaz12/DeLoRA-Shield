@@ -1,0 +1,53 @@
+{
+  "name": "policy-0.2.0",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/policies/0.2.0",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "987337d0608d4b4bb0ec3cdef0b7dc52"
+  },
+  "body": {
+    "version": "0.2.0",
+    "file": "v1.yaml",
+    "hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+    "decision_rule": "v1",
+    "active": false,
+    "effective_since": "2026-12-10T16:13:18Z",
+    "content": {
+      "version": "0.2.0",
+      "model": "distilbert",
+      "lora_r": 8,
+      "stage0": {
+        "allowed_extensions": [
+          ".safetensors"
+        ],
+        "max_file_bytes": 67108864,
+        "allowed_dtypes": [
+          "F32",
+          "F16",
+          "BF16"
+        ],
+        "require_declared_hash": true
+      },
+      "stage1": {
+        "enabled": true,
+        "representation": "factors",
+        "centring": "mean",
+        "top_k": 1,
+        "peer_neighbours": 3,
+        "w_spectral": 0.5,
+        "w_peer": 0.5,
+        "tau_ratio": 0.2065,
+        "tau_peer": 0.5715,
+        "tau_spectral": 0.4806,
+        "min_clients": 4,
+        "decision_rule": "v1",
+        "tau_projected_peer": 0.3
+      }
+    }
+  }
+}

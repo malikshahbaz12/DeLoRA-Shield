@@ -1,0 +1,17 @@
+# E-4: representation x centring on the E-2 rounds (no retraining). Sets the ADR-003 default.
+name: e4_representation
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+attack: {name: backdoor, poison_fraction: 0.25, poison_source: non_target, local_epochs: 2, local_batch_size: 8, target_label: 0, sybil_mode: shared_trigger_own_data}
+sweep:
+  mode: detection
+  rounds_from: e2_detection
+  attacks: [backdoor]
+  attacker_ratios: [0.2, 0.4, 0.6]
+  dirichlet_alphas: [0.5]
+  seeds: [0, 1, 2]
+  engine_variants: [factors/none, factors/mean, factors/median, product/none, product/mean, product/median]
+policy: policies/v1.yaml   # E-4 is a v1 representation/centring study; v2 needs factors (ADR-012)

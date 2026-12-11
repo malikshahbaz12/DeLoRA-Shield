@@ -1,0 +1,297 @@
+{
+  "name": "audit-client",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/audit",
+    "query": {
+      "client_id": "client-00",
+      "round": "round-000"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "c8c90ec4c9264561aeaefcdd7db87d19"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "audit_log": "e2_detection/audit.jsonl",
+    "cursor": 0,
+    "limit": 50,
+    "next_cursor": null,
+    "items": [
+      {
+        "line": 60,
+        "timestamp": "2026-12-10T16:39:27Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|default",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "ef4dd1ebfc39ed45fdb305044f6931192a25ef2c6bc5d2ce347ae5fee9dd2c33",
+        "extra": {
+          "centring": "mean",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.019335229000716936,
+          "triggered": false
+        }
+      },
+      {
+        "line": 240,
+        "timestamp": "2026-12-10T17:34:33Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|default",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "ef4dd1ebfc39ed45fdb305044f6931192a25ef2c6bc5d2ce347ae5fee9dd2c33",
+        "extra": {
+          "centring": "mean",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.05846893800116959,
+          "triggered": false
+        }
+      },
+      {
+        "line": 420,
+        "timestamp": "2026-12-10T17:59:25Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|default",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "ef4dd1ebfc39ed45fdb305044f6931192a25ef2c6bc5d2ce347ae5fee9dd2c33",
+        "extra": {
+          "centring": "mean",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.06353153500094777,
+          "triggered": false
+        }
+      },
+      {
+        "line": 600,
+        "timestamp": "2026-12-10T18:00:30Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|default",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "ef4dd1ebfc39ed45fdb305044f6931192a25ef2c6bc5d2ce347ae5fee9dd2c33",
+        "extra": {
+          "centring": "mean",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.057841343001200585,
+          "triggered": false
+        }
+      },
+      {
+        "line": 840,
+        "timestamp": "2026-12-10T18:45:16Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v1@0.2.0",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "808b2650e4839d35192344b06a4f3a2bfe903edf2af1e6f8902643f4bbdd101f",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v1",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.060540054000739474,
+          "triggered": false
+        }
+      },
+      {
+        "line": 860,
+        "timestamp": "2026-12-10T18:45:17Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.06870160707204763,
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "projected_peer": 0.07794263750800522,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "f4c65eeaa1b92e2d5535206ec833ea55418a5ba927503e8a8c2113f6d5a2dd37",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.1982064409967279,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1200,
+        "timestamp": "2026-12-10T18:56:31Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v1@0.2.0",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "808b2650e4839d35192344b06a4f3a2bfe903edf2af1e6f8902643f4bbdd101f",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v1",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.07741467600135366,
+          "triggered": false
+        }
+      },
+      {
+        "line": 1220,
+        "timestamp": "2026-12-10T18:56:32Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.06870160707204763,
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "projected_peer": 0.07794263750800522,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "f4c65eeaa1b92e2d5535206ec833ea55418a5ba927503e8a8c2113f6d5a2dd37",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.45354701899850625,
+          "triggered": true
+        }
+      },
+      {
+        "line": 1560,
+        "timestamp": "2026-12-10T18:57:46Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v1@0.2.0",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "808b2650e4839d35192344b06a4f3a2bfe903edf2af1e6f8902643f4bbdd101f",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v1",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.08313913099846104,
+          "triggered": false
+        }
+      },
+      {
+        "line": 1580,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.06870160707204763,
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "projected_peer": 0.07794263750800522,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "f4c65eeaa1b92e2d5535206ec833ea55418a5ba927503e8a8c2113f6d5a2dd37",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        }
+      }
+    ]
+  }
+}

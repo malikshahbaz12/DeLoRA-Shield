@@ -1,0 +1,3103 @@
+{
+ "components": {
+  "schemas": {
+   "AggregateInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "artifact": {
+      "description": "Aggregate file in the round folder.",
+      "title": "Artifact",
+      "type": "string"
+     },
+     "excluded": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Updates left out (lab aggregate).",
+      "title": "Excluded"
+     },
+     "included": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Updates merged (lab aggregate).",
+      "title": "Included"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Aggregation method, when the artifact records it.",
+      "title": "Method"
+     }
+    },
+    "required": [
+     "artifact",
+     "method"
+    ],
+    "title": "AggregateInfo",
+    "type": "object"
+   },
+   "AuditPage": {
+    "additionalProperties": false,
+    "properties": {
+     "audit_log": {
+      "description": "Audit log path relative to RUNS_DIR.",
+      "title": "Audit Log",
+      "type": "string"
+     },
+     "cursor": {
+      "title": "Cursor",
+      "type": "integer"
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AuditRecord"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "limit": {
+      "title": "Limit",
+      "type": "integer"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Pass as `cursor` for the next page; null at end.",
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "audit_log",
+     "cursor",
+     "limit",
+     "next_cursor",
+     "items"
+    ],
+    "title": "AuditPage",
+    "type": "object"
+   },
+   "AuditRecord": {
+    "additionalProperties": false,
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "evidence_hash": {
+      "title": "Evidence Hash",
+      "type": "string"
+     },
+     "extra": {
+      "additionalProperties": true,
+      "title": "Extra",
+      "type": "object"
+     },
+     "line": {
+      "description": "0-based line number in the audit log (the cursor unit).",
+      "title": "Line",
+      "type": "integer"
+     },
+     "policy_hash": {
+      "title": "Policy Hash",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "run_tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Tag"
+     },
+     "scores": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Scores",
+      "type": "object"
+     },
+     "stage": {
+      "enum": [
+       "stage0",
+       "stage1",
+       "stage2"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "timestamp": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timestamp"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict"
+     }
+    },
+    "required": [
+     "line",
+     "timestamp",
+     "run_tag",
+     "round_id",
+     "client_id",
+     "verdict",
+     "stage",
+     "scores",
+     "reasons",
+     "policy_version",
+     "policy_hash",
+     "evidence_hash",
+     "extra"
+    ],
+    "title": "AuditRecord",
+    "type": "object"
+   },
+   "ChainStamp": {
+    "additionalProperties": false,
+    "properties": {
+     "milestone": {
+      "description": "Milestone in which the chain tier is delivered.",
+      "title": "Milestone",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "not_deployed",
+       "anvil",
+       "sepolia",
+       "simulated"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "milestone"
+    ],
+    "title": "ChainStamp",
+    "type": "object"
+   },
+   "ChainStatus": {
+    "additionalProperties": false,
+    "properties": {
+     "chain_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chain Id"
+     },
+     "contracts": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Contract name -> address.",
+      "title": "Contracts",
+      "type": "object"
+     },
+     "explorer_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Block explorer base URL, where one exists.",
+      "title": "Explorer Url"
+     },
+     "milestone": {
+      "description": "Milestone that delivers the chain tier.",
+      "title": "Milestone",
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "not_deployed",
+       "anvil",
+       "sepolia",
+       "simulated"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "network": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Human name of the network, if any.",
+      "title": "Network"
+     },
+     "reporter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Authorised reporter address.",
+      "title": "Reporter"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "mode",
+     "network",
+     "chain_id",
+     "contracts",
+     "reporter",
+     "explorer_url",
+     "simulated",
+     "milestone"
+    ],
+    "title": "ChainStatus",
+    "type": "object"
+   },
+   "ClientHistory": {
+    "additionalProperties": false,
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryPoint"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "client_id",
+     "items"
+    ],
+    "title": "ClientHistory",
+    "type": "object"
+   },
+   "ClientList": {
+    "additionalProperties": false,
+    "properties": {
+     "audit_log": {
+      "description": "Audit log path relative to RUNS_DIR.",
+      "title": "Audit Log",
+      "type": "string"
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ClientRow"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "run_tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Tag"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "round_id",
+     "run_tag",
+     "audit_log",
+     "items"
+    ],
+    "title": "ClientList",
+    "type": "object"
+   },
+   "ClientRow": {
+    "additionalProperties": false,
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "evidence_hash": {
+      "title": "Evidence Hash",
+      "type": "string"
+     },
+     "policy_hash": {
+      "title": "Policy Hash",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "scores": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Scores",
+      "type": "object"
+     },
+     "spectral_flag": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Stage 1 flagged the client; null when Stage 0 rejected it first.",
+      "title": "Spectral Flag"
+     },
+     "stage": {
+      "description": "Stage that decided.",
+      "enum": [
+       "stage0",
+       "stage1",
+       "stage2"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "stage0": {
+      "$ref": "#/components/schemas/Stage0Result"
+     },
+     "temporal_flag": {
+      "description": "Stage 2 is not available before M4; always null.",
+      "title": "Temporal Flag",
+      "type": "null"
+     },
+     "timestamp": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Audit line timestamp (UTC).",
+      "title": "Timestamp"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict"
+     }
+    },
+    "required": [
+     "client_id",
+     "verdict",
+     "stage",
+     "stage0",
+     "spectral_flag",
+     "temporal_flag",
+     "scores",
+     "reasons",
+     "policy_version",
+     "policy_hash",
+     "evidence_hash",
+     "timestamp"
+    ],
+    "title": "ClientRow",
+    "type": "object"
+   },
+   "ClientTruth": {
+    "additionalProperties": false,
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "role": {
+      "description": "Simulation ground truth (honest or the attack name).",
+      "title": "Role",
+      "type": "string"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict"
+     }
+    },
+    "required": [
+     "client_id",
+     "role",
+     "verdict"
+    ],
+    "title": "ClientTruth",
+    "type": "object"
+   },
+   "ExperimentList": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ExperimentSummary"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ExperimentList",
+    "type": "object"
+   },
+   "ExperimentSummary": {
+    "additionalProperties": false,
+    "properties": {
+     "experiment": {
+      "description": "Experiment name from the config.",
+      "title": "Experiment",
+      "type": "string"
+     },
+     "id": {
+      "description": "Indexed id, e.g. e2_detection--backdoor-r0_4-a0_5-s0.",
+      "title": "Id",
+      "type": "string"
+     },
+     "lab": {
+      "description": "Created by the Detection Lab (manifest `lab: true`).",
+      "title": "Lab",
+      "type": "boolean"
+     },
+     "lab_mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "synthetic",
+         "real"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Detection Lab mode (manifest `mode`); null for experiment runs.",
+      "title": "Lab Mode"
+     },
+     "last_run_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Latest round manifest `created_utc`.",
+      "title": "Last Run Utc"
+     },
+     "round_count": {
+      "title": "Round Count",
+      "type": "integer"
+     },
+     "rounds_with_result": {
+      "description": "Rounds that have a round_result.json.",
+      "title": "Rounds With Result",
+      "type": "integer"
+     },
+     "simulated": {
+      "description": "Any round manifest is simulated.",
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "variant": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Sweep variant folder, if any.",
+      "title": "Variant"
+     }
+    },
+    "required": [
+     "id",
+     "experiment",
+     "variant",
+     "round_count",
+     "rounds_with_result",
+     "last_run_utc",
+     "simulated",
+     "lab"
+    ],
+    "title": "ExperimentSummary",
+    "type": "object"
+   },
+   "Gate": {
+    "additionalProperties": false,
+    "properties": {
+     "comparison": {
+      "enum": [
+       "lt",
+       "le",
+       "gt",
+       "ge"
+      ],
+      "title": "Comparison",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "measured": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResultSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "enum": [
+       "pass",
+       "missed",
+       "not_measured"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "target": {
+      "title": "Target",
+      "type": "number"
+     },
+     "target_origin": {
+      "description": "Where the target comes from (proposal, ADR, NFR).",
+      "title": "Target Origin",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "target",
+     "unit",
+     "comparison",
+     "measured",
+     "status",
+     "target_origin",
+     "source"
+    ],
+    "title": "Gate",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "Health": {
+    "additionalProperties": false,
+    "properties": {
+     "api_version": {
+      "title": "Api Version",
+      "type": "string"
+     },
+     "runs_dir_readable": {
+      "title": "Runs Dir Readable",
+      "type": "boolean"
+     },
+     "status": {
+      "const": "ok",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "api_version",
+     "runs_dir_readable"
+    ],
+    "title": "Health",
+    "type": "object"
+   },
+   "HistoryPoint": {
+    "additionalProperties": false,
+    "properties": {
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "scores": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Scores",
+      "type": "object"
+     },
+     "stage": {
+      "enum": [
+       "stage0",
+       "stage1",
+       "stage2"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Deciding threshold of that round's run.",
+      "title": "Threshold"
+     },
+     "threshold_statistic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Threshold Statistic"
+     },
+     "timestamp": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timestamp"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict"
+     }
+    },
+    "required": [
+     "round_id",
+     "verdict",
+     "stage",
+     "scores",
+     "reasons",
+     "threshold",
+     "threshold_statistic",
+     "policy_version",
+     "timestamp"
+    ],
+    "title": "HistoryPoint",
+    "type": "object"
+   },
+   "HostStamp": {
+    "additionalProperties": false,
+    "properties": {
+     "platform": {
+      "title": "Platform",
+      "type": "string"
+     },
+     "processor": {
+      "title": "Processor",
+      "type": "string"
+     },
+     "python": {
+      "title": "Python",
+      "type": "string"
+     }
+    },
+    "required": [
+     "platform",
+     "processor",
+     "python"
+    ],
+    "title": "HostStamp",
+    "type": "object"
+   },
+   "LabJob": {
+    "additionalProperties": false,
+    "properties": {
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "experiment_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Result run id (lab--<job id>) once written.",
+      "title": "Experiment Id"
+     },
+     "finished_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished Utc"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "log_tail": {
+      "description": "Last 200 log lines.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Log Tail",
+      "type": "array"
+     },
+     "progress": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Progress",
+      "type": "number"
+     },
+     "request": {
+      "$ref": "#/components/schemas/LabJobRequest"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "succeeded",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Current step: simulate, stage0, stage1 or aggregate.",
+      "title": "Step"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Verdict counts over all rounds.",
+      "title": "Summary"
+     }
+    },
+    "required": [
+     "id",
+     "request",
+     "status",
+     "progress",
+     "step",
+     "log_tail",
+     "experiment_id",
+     "created_utc",
+     "finished_utc",
+     "error",
+     "summary"
+    ],
+    "title": "LabJob",
+    "type": "object"
+   },
+   "LabJobList": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LabJob"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "running": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Running"
+     }
+    },
+    "required": [
+     "items",
+     "running"
+    ],
+    "title": "LabJobList",
+    "type": "object"
+   },
+   "LabJobRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "attack": {
+      "enum": [
+       "backdoor",
+       "noise",
+       "sign_flip"
+      ],
+      "title": "Attack",
+      "type": "string"
+     },
+     "attacker_ratio": {
+      "description": "0.1 to 0.6 in steps of 0.1.",
+      "maximum": 0.6,
+      "minimum": 0.1,
+      "title": "Attacker Ratio",
+      "type": "number"
+     },
+     "dirichlet_alpha": {
+      "description": "One of 0.1 (high skew), 0.5, 1.0 (near IID).",
+      "title": "Dirichlet Alpha",
+      "type": "number"
+     },
+     "mode": {
+      "enum": [
+       "synthetic",
+       "real"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "n_clients": {
+      "maximum": 20.0,
+      "minimum": 5.0,
+      "title": "N Clients",
+      "type": "integer"
+     },
+     "rounds": {
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "seed": {
+      "maximum": 2147483647.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "mode",
+     "n_clients",
+     "attacker_ratio",
+     "dirichlet_alpha",
+     "attack",
+     "rounds",
+     "seed"
+    ],
+    "title": "LabJobRequest",
+    "type": "object"
+   },
+   "PolicyDetail": {
+    "additionalProperties": false,
+    "properties": {
+     "active": {
+      "title": "Active",
+      "type": "boolean"
+     },
+     "content": {
+      "additionalProperties": true,
+      "description": "The policy YAML as validated JSON.",
+      "title": "Content",
+      "type": "object"
+     },
+     "decision_rule": {
+      "title": "Decision Rule",
+      "type": "string"
+     },
+     "effective_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Timestamp of the first audit record citing this policy hash (null: unused).",
+      "title": "Effective Since"
+     },
+     "file": {
+      "title": "File",
+      "type": "string"
+     },
+     "hash": {
+      "title": "Hash",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "file",
+     "hash",
+     "decision_rule",
+     "active",
+     "effective_since",
+     "content"
+    ],
+    "title": "PolicyDetail",
+    "type": "object"
+   },
+   "PolicyList": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PolicySummary"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "PolicyList",
+    "type": "object"
+   },
+   "PolicyStamp": {
+    "additionalProperties": false,
+    "properties": {
+     "decision_rule": {
+      "title": "Decision Rule",
+      "type": "string"
+     },
+     "file": {
+      "description": "Policy file name inside POLICIES_DIR.",
+      "title": "File",
+      "type": "string"
+     },
+     "hash": {
+      "description": "sha256 of the canonical policy (delora_common.policy).",
+      "title": "Hash",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "version",
+     "hash",
+     "decision_rule"
+    ],
+    "title": "PolicyStamp",
+    "type": "object"
+   },
+   "PolicySummary": {
+    "additionalProperties": false,
+    "properties": {
+     "active": {
+      "title": "Active",
+      "type": "boolean"
+     },
+     "decision_rule": {
+      "title": "Decision Rule",
+      "type": "string"
+     },
+     "effective_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Timestamp of the first audit record citing this policy hash (null: unused).",
+      "title": "Effective Since"
+     },
+     "file": {
+      "title": "File",
+      "type": "string"
+     },
+     "hash": {
+      "title": "Hash",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "file",
+     "hash",
+     "decision_rule",
+     "active",
+     "effective_since"
+    ],
+    "title": "PolicySummary",
+    "type": "object"
+   },
+   "Problem": {
+    "additionalProperties": false,
+    "description": "RFC 9457 problem details, plus the request id.",
+    "properties": {
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "instance": {
+      "title": "Instance",
+      "type": "string"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "title",
+     "status",
+     "detail",
+     "instance",
+     "request_id"
+    ],
+    "title": "Problem",
+    "type": "object"
+   },
+   "Projection": {
+    "additionalProperties": false,
+    "properties": {
+     "cache": {
+      "enum": [
+       "hit",
+       "miss",
+       "disabled"
+      ],
+      "title": "Cache",
+      "type": "string"
+     },
+     "centring": {
+      "title": "Centring",
+      "type": "string"
+     },
+     "excluded": {
+      "description": "Clients Stage 0 rejected (not in the matrix).",
+      "items": {
+       "type": "string"
+      },
+      "title": "Excluded",
+      "type": "array"
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "explained_variance_ratio": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Explained Variance Ratio",
+      "type": "array"
+     },
+     "input_hash": {
+      "description": "sha256 of the input files and projection settings.",
+      "title": "Input Hash",
+      "type": "string"
+     },
+     "n_components": {
+      "title": "N Components",
+      "type": "integer"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/ProjectionPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "random_state": {
+      "title": "Random State",
+      "type": "integer"
+     },
+     "representation": {
+      "title": "Representation",
+      "type": "string"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "round_id",
+     "representation",
+     "centring",
+     "n_components",
+     "random_state",
+     "explained_variance_ratio",
+     "points",
+     "excluded",
+     "input_hash",
+     "cache"
+    ],
+    "title": "Projection",
+    "type": "object"
+   },
+   "ProjectionPoint": {
+    "additionalProperties": false,
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "normalised": {
+      "description": "raw / max |raw| over all clients and axes: in [-1, 1], aspect preserved.",
+      "items": {
+       "type": "number"
+      },
+      "title": "Normalised",
+      "type": "array"
+     },
+     "raw": {
+      "description": "PCA coordinates [x, y, z].",
+      "items": {
+       "type": "number"
+      },
+      "title": "Raw",
+      "type": "array"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict",
+      "description": "Engine verdict of the primary run (colour source)."
+     }
+    },
+    "required": [
+     "client_id",
+     "verdict",
+     "raw",
+     "normalised"
+    ],
+    "title": "ProjectionPoint",
+    "type": "object"
+   },
+   "ResultSource": {
+    "additionalProperties": false,
+    "properties": {
+     "experiment": {
+      "title": "Experiment",
+      "type": "string"
+     },
+     "manifest_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manifest Sha256"
+     },
+     "results_file": {
+      "description": "Relative to RUNS_DIR.",
+      "title": "Results File",
+      "type": "string"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Variant folder the value comes from.",
+      "title": "Run"
+     }
+    },
+    "required": [
+     "experiment",
+     "results_file",
+     "manifest_sha256"
+    ],
+    "title": "ResultSource",
+    "type": "object"
+   },
+   "Results": {
+    "additionalProperties": false,
+    "properties": {
+     "gates": {
+      "items": {
+       "$ref": "#/components/schemas/Gate"
+      },
+      "title": "Gates",
+      "type": "array"
+     },
+     "series": {
+      "items": {
+       "$ref": "#/components/schemas/Series"
+      },
+      "title": "Series",
+      "type": "array"
+     }
+    },
+    "required": [
+     "gates",
+     "series"
+    ],
+    "title": "Results",
+    "type": "object"
+   },
+   "RoundDetail": {
+    "additionalProperties": false,
+    "properties": {
+     "aggregate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AggregateInfo"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Evidence that this round's updates were merged; null when no aggregate artifact exists (the firewall-in-the-loop merge arrives in M4)."
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "manifest_sha256": {
+      "description": "sha256 of the round manifest.json bytes.",
+      "title": "Manifest Sha256",
+      "type": "string"
+     },
+     "result": {
+      "$ref": "#/components/schemas/RoundResult"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "round_id",
+     "manifest_sha256",
+     "result"
+    ],
+    "title": "RoundDetail",
+    "type": "object"
+   },
+   "RoundEvaluation": {
+    "additionalProperties": false,
+    "properties": {
+     "clients": {
+      "items": {
+       "$ref": "#/components/schemas/ClientTruth"
+      },
+      "title": "Clients",
+      "type": "array"
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "f1": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "F1"
+     },
+     "fn": {
+      "title": "Fn",
+      "type": "integer"
+     },
+     "fp": {
+      "title": "Fp",
+      "type": "integer"
+     },
+     "honest_fpr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Honest Fpr"
+     },
+     "overlay": {
+      "const": "simulation_ground_truth",
+      "title": "Overlay",
+      "type": "string"
+     },
+     "precision": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Precision"
+     },
+     "recall": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall"
+     },
+     "rejected": {
+      "title": "Rejected",
+      "type": "integer"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "run_tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Tag"
+     },
+     "tn": {
+      "title": "Tn",
+      "type": "integer"
+     },
+     "tp": {
+      "title": "Tp",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "overlay",
+     "experiment_id",
+     "round_id",
+     "run_tag",
+     "clients",
+     "precision",
+     "recall",
+     "f1",
+     "honest_fpr",
+     "tp",
+     "fp",
+     "fn",
+     "tn",
+     "rejected"
+    ],
+    "title": "RoundEvaluation",
+    "type": "object"
+   },
+   "RoundList": {
+    "additionalProperties": false,
+    "properties": {
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RoundSummary"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "items"
+    ],
+    "title": "RoundList",
+    "type": "object"
+   },
+   "RoundResult": {
+    "additionalProperties": false,
+    "description": "``runs/<exp>/<round>/round_result.json`` (I-13, IF-ENGINE-4).\n\nValues Stage 0/1 already hold for the round's primary firewall run, nothing recomputed.\nNo ground truth (ADR-006). ``stage1`` fields are null when Stage 1 did not run.",
+    "properties": {
+     "centring": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Centring"
+     },
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "decision_rule": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Rule"
+     },
+     "eigenvalues": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eigenvalues"
+     },
+     "experiment": {
+      "title": "Experiment",
+      "type": "string"
+     },
+     "gap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gap"
+     },
+     "n_clients": {
+      "title": "N Clients",
+      "type": "integer"
+     },
+     "policy_hash": {
+      "title": "Policy Hash",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+     },
+     "representation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Representation"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "run_tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Tag"
+     },
+     "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "simulated_source": {
+      "enum": [
+       "manifest",
+       "legacy_simulator_manifest",
+       "absent"
+      ],
+      "title": "Simulated Source",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "pipeline",
+       "backfill"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "spectral_ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spectral Ratio"
+     },
+     "stage1_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage1 Ms"
+     },
+     "threshold": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Threshold"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "verdict_counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Verdict Counts",
+      "type": "object"
+     }
+    },
+    "required": [
+     "experiment",
+     "round_id",
+     "n_clients",
+     "representation",
+     "centring",
+     "decision_rule",
+     "eigenvalues",
+     "spectral_ratio",
+     "gap",
+     "threshold",
+     "stage1_ms",
+     "policy_version",
+     "policy_hash",
+     "verdict_counts",
+     "simulated",
+     "simulated_source",
+     "source",
+     "created_utc"
+    ],
+    "title": "RoundResult",
+    "type": "object"
+   },
+   "RoundSummary": {
+    "additionalProperties": false,
+    "properties": {
+     "created_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Round manifest `created_utc`.",
+      "title": "Created Utc"
+     },
+     "decision_rule": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Rule"
+     },
+     "n_clients": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N Clients"
+     },
+     "policy_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Policy Version"
+     },
+     "result_available": {
+      "title": "Result Available",
+      "type": "boolean"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "simulated_source": {
+      "title": "Simulated Source",
+      "type": "string"
+     },
+     "verdict_counts": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verdict Counts"
+     }
+    },
+    "required": [
+     "round_id",
+     "created_utc",
+     "n_clients",
+     "result_available",
+     "decision_rule",
+     "policy_version",
+     "verdict_counts",
+     "simulated",
+     "simulated_source"
+    ],
+    "title": "RoundSummary",
+    "type": "object"
+   },
+   "RunModeEvidence": {
+    "additionalProperties": false,
+    "properties": {
+     "distinct_hosts": {
+      "description": "Distinct manifest `environment` stamps.",
+      "title": "Distinct Hosts",
+      "type": "integer"
+     },
+     "rounds_scanned": {
+      "description": "Round manifests read under RUNS_DIR.",
+      "title": "Rounds Scanned",
+      "type": "integer"
+     },
+     "simulated_rounds": {
+      "description": "Of those, rounds whose manifest is simulated.",
+      "title": "Simulated Rounds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rounds_scanned",
+     "simulated_rounds",
+     "distinct_hosts"
+    ],
+    "title": "RunModeEvidence",
+    "type": "object"
+   },
+   "Series": {
+    "additionalProperties": false,
+    "properties": {
+     "group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Small-multiple panel (e.g. aggregator).",
+      "title": "Group"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/SeriesPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "source": {
+      "$ref": "#/components/schemas/ResultSource"
+     },
+     "x_label": {
+      "title": "X Label",
+      "type": "string"
+     },
+     "x_unit": {
+      "title": "X Unit",
+      "type": "string"
+     },
+     "y_label": {
+      "title": "Y Label",
+      "type": "string"
+     },
+     "y_unit": {
+      "title": "Y Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "x_label",
+     "y_label",
+     "x_unit",
+     "y_unit",
+     "points",
+     "source"
+    ],
+    "title": "Series",
+    "type": "object"
+   },
+   "SeriesPoint": {
+    "additionalProperties": false,
+    "properties": {
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Y"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "SeriesPoint",
+    "type": "object"
+   },
+   "Stage0Result": {
+    "additionalProperties": false,
+    "properties": {
+     "passed": {
+      "title": "Passed",
+      "type": "boolean"
+     },
+     "rules": {
+      "description": "Failed Stage 0 rules as `CODE detail` (empty if passed).",
+      "items": {
+       "type": "string"
+      },
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "passed",
+     "rules"
+    ],
+    "title": "Stage0Result",
+    "type": "object"
+   },
+   "SystemInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "active_policy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PolicyStamp"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "api_version": {
+      "title": "Api Version",
+      "type": "string"
+     },
+     "chain": {
+      "$ref": "#/components/schemas/ChainStamp"
+     },
+     "host": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HostStamp"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Environment stamp of the simulator host."
+     },
+     "lab_enabled": {
+      "title": "Lab Enabled",
+      "type": "boolean"
+     },
+     "round_result_schema": {
+      "title": "Round Result Schema",
+      "type": "string"
+     },
+     "run_mode": {
+      "description": "Derived from round manifests; see docs/architecture/API.md (IF-API-2).",
+      "enum": [
+       "SINGLE_HOST_SEQUENTIAL_SIMULATION",
+       "MIXED",
+       "NO_RUNS"
+      ],
+      "title": "Run Mode",
+      "type": "string"
+     },
+     "run_mode_evidence": {
+      "$ref": "#/components/schemas/RunModeEvidence"
+     }
+    },
+    "required": [
+     "api_version",
+     "round_result_schema",
+     "run_mode",
+     "run_mode_evidence",
+     "host",
+     "active_policy",
+     "lab_enabled",
+     "chain"
+    ],
+    "title": "SystemInfo",
+    "type": "object"
+   },
+   "Threshold": {
+    "additionalProperties": false,
+    "description": "The deciding Stage 1 threshold of a run and how it was derived.",
+    "properties": {
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "statistic": {
+      "title": "Statistic",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "method",
+     "statistic"
+    ],
+    "title": "Threshold",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   },
+   "Verdict": {
+    "description": "Firewall verdicts.\n\nALLOW: merged. QUARANTINE: excluded this round, kept under watch (suspicion only).\nBLOCK: excluded and slashed (needs spike AND persistent direction; M4/M5).\nREJECT: failed Stage 0 validation; never reached the math.",
+    "enum": [
+     "ALLOW",
+     "QUARANTINE",
+     "BLOCK",
+     "REJECT"
+    ],
+    "title": "Verdict",
+    "type": "string"
+   }
+  }
+ },
+ "info": {
+  "summary": "Read-only access to firewall run artifacts (Tier 4, read side).",
+  "title": "DeLoRA-Shield API",
+  "version": "0.5.0.dev0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/chain/status": {
+   "get": {
+    "operationId": "getChainStatus",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChainStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Chain Status",
+    "tags": [
+     "chain"
+    ]
+   }
+  },
+  "/api/v1/experiments": {
+   "get": {
+    "operationId": "listExperiments",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExperimentList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Experiments",
+    "tags": [
+     "experiments"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/audit": {
+   "get": {
+    "operationId": "listAudit",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Line offset; use next_cursor of the last page.",
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "description": "Line offset; use next_cursor of the last page.",
+       "minimum": 0,
+       "title": "Cursor",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "verdict",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Verdict"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Verdict"
+      }
+     },
+     {
+      "in": "query",
+      "name": "client_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Client Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "round",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Round"
+      }
+     },
+     {
+      "description": "e.g. S1:SKEW_PROJECTED_PEER",
+      "in": "query",
+      "name": "reason_code",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "e.g. S1:SKEW_PROJECTED_PEER",
+       "title": "Reason Code"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Audit",
+    "tags": [
+     "audit"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/clients/{client_id}/history": {
+   "get": {
+    "operationId": "getClientHistory",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "client_id",
+      "required": true,
+      "schema": {
+       "title": "Client Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientHistory"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get History",
+    "tags": [
+     "clients"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/rounds": {
+   "get": {
+    "operationId": "listRounds",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoundList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Rounds",
+    "tags": [
+     "rounds"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/rounds/{round_id}": {
+   "get": {
+    "operationId": "getRound",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "round_id",
+      "required": true,
+      "schema": {
+       "title": "Round Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoundDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Round",
+    "tags": [
+     "rounds"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/rounds/{round_id}/clients": {
+   "get": {
+    "operationId": "listClients",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "round_id",
+      "required": true,
+      "schema": {
+       "title": "Round Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Audit log disagrees with round_result.json."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Clients",
+    "tags": [
+     "clients"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/rounds/{round_id}/evaluation": {
+   "get": {
+    "operationId": "getEvaluation",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "round_id",
+      "required": true,
+      "schema": {
+       "title": "Round Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoundEvaluation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Simulation ground truth overlay (simulated runs only, ADR-006)",
+    "tags": [
+     "evaluation"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/rounds/{round_id}/projection": {
+   "get": {
+    "operationId": "getProjection",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "round_id",
+      "required": true,
+      "schema": {
+       "title": "Round Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Projection"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Projection not possible for this run."
+     }
+    },
+    "summary": "Get Projection",
+    "tags": [
+     "projection"
+    ]
+   }
+  },
+  "/api/v1/health": {
+   "get": {
+    "operationId": "getHealth",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Health",
+    "tags": [
+     "health"
+    ]
+   }
+  },
+  "/api/v1/lab/jobs": {
+   "get": {
+    "operationId": "listLabJobs",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LabJobList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Lab disabled; the detail says how to enable it."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown job."
+     }
+    },
+    "summary": "List Lab Jobs",
+    "tags": [
+     "lab"
+    ]
+   },
+   "post": {
+    "operationId": "createLabJob",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LabJobRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LabJob"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Lab disabled; the detail says how to enable it."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown job."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "A lab run is already in progress (detail names it)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Lab Job",
+    "tags": [
+     "lab"
+    ]
+   }
+  },
+  "/api/v1/lab/jobs/{job_id}": {
+   "delete": {
+    "operationId": "cancelLabJob",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LabJob"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Lab disabled; the detail says how to enable it."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown job."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Lab Job",
+    "tags": [
+     "lab"
+    ]
+   },
+   "get": {
+    "operationId": "getLabJob",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LabJob"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Lab disabled; the detail says how to enable it."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown job."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Lab Job",
+    "tags": [
+     "lab"
+    ]
+   }
+  },
+  "/api/v1/policies": {
+   "get": {
+    "operationId": "listPolicies",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PolicyList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Policies",
+    "tags": [
+     "policies"
+    ]
+   }
+  },
+  "/api/v1/policies/{version}": {
+   "get": {
+    "operationId": "getPolicy",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PolicyDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Policy",
+    "tags": [
+     "policies"
+    ]
+   }
+  },
+  "/api/v1/results": {
+   "get": {
+    "operationId": "getResults",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Results"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Results",
+    "tags": [
+     "results"
+    ]
+   }
+  },
+  "/api/v1/system": {
+   "get": {
+    "operationId": "getSystem",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SystemInfo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get System",
+    "tags": [
+     "system"
+    ]
+   }
+  }
+ }
+}

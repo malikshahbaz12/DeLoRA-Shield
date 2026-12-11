@@ -1,0 +1,43 @@
+{
+  "name": "lab-create-short",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/lab/jobs",
+    "query": {},
+    "body": {
+      "mode": "synthetic",
+      "n_clients": 10,
+      "attacker_ratio": 0.4,
+      "dirichlet_alpha": 0.5,
+      "attack": "backdoor",
+      "rounds": 2,
+      "seed": 0
+    }
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "daa1f9cee4974308832b9eaaa3c56d49"
+  },
+  "body": {
+    "id": "20261211-092617-synthetic-s0",
+    "request": {
+      "mode": "synthetic",
+      "n_clients": 10,
+      "attacker_ratio": 0.4,
+      "dirichlet_alpha": 0.5,
+      "attack": "backdoor",
+      "rounds": 2,
+      "seed": 0
+    },
+    "status": "queued",
+    "progress": 0,
+    "step": null,
+    "log_tail": [],
+    "experiment_id": null,
+    "created_utc": "2026-12-11T09:26:17Z",
+    "finished_utc": null,
+    "error": null,
+    "summary": null
+  }
+}

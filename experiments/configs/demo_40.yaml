@@ -1,0 +1,10 @@
+# Live demo (scripts/demo_40.sh): 10 clients, 40% backdoor Sybils. Client profile identical to E-2
+# (200 samples, pool 8000) so the calibrated thresholds and cached class references apply.
+name: demo_40
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 10, dirichlet_alpha: 0.5, seed: 0, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+attack: {name: backdoor, attacker_ratio: 0.4, poison_fraction: 0.25, poison_source: non_target, local_epochs: 2, local_batch_size: 8, target_label: 0}
+simulation: {n_rounds: 1}

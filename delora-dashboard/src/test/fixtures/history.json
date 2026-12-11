@@ -1,0 +1,36 @@
+{
+  "name": "history",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/clients/client-00/history",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "b7a3df1f08c84633aad21bead02a0a0c"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "client_id": "client-00",
+    "items": [
+      {
+        "round_id": "round-000",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.06870160707204763,
+          "combined": 0.1430718975082438,
+          "peer": 0.11876451374015862,
+          "projected_peer": 0.07794263750800522,
+          "spectral": 0.167379281276329
+        },
+        "reasons": [],
+        "threshold": 0.2849,
+        "threshold_statistic": "projected_peer",
+        "policy_version": "0.3.0",
+        "timestamp": "2026-12-10T18:57:47Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+dist
+coverage
+node_modules
+src/api/schema.d.ts
+src/test/fixtures
+playwright-report
+test-results

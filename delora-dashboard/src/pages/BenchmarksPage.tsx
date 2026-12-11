@@ -1,0 +1,253 @@
+/**
+ * Benchmarks (I-22): every gate as target beside measured value with status Pass / Missed /
+ * Not measured, and the series behind them. All values come from GET /results, which reads
+ * runs/<experiment>/results.json (lab runs excluded) and experiments/gates.yaml.
+ */
+import { createColumnHelper } from "@tanstack/react-table";
+import { CircleCheck, CircleDashed, CircleX } from "lucide-react";
+import { useState } from "react";
+
+import { useResults } from "../api/queries";
+import { prov } from "../app/provenance";
+import {
+  byGroup,
+  formatInUnit,
+  formatTarget,
+  GATE_STATUS,
+  gateCounts,
+  seriesGroups,
+  type Gate,
+} from "../components/benchmarks/gates";
+import { SeriesChart } from "../components/benchmarks/SeriesChart";
+import { PageHeader } from "../components/shell/PageHeader";
+import { EmptyState } from "../components/shared/EmptyState";
+import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
+import { QueryState } from "../components/shared/QueryState";
+import { StatTile } from "../components/shared/StatTile";
+import { DataTable } from "../design/primitives/DataTable";
+import { Panel } from "../design/primitives/Panel";
+import { Tabs, TabPanel } from "../design/primitives/Tabs";
+import { cn } from "../lib/cn";
+import { formatCount, formatHash } from "../lib/format";
+
+const STATUS_ICON = { pass: CircleCheck, missed: CircleX, not_measured: CircleDashed } as const;
+const STATUS_CLASS = {
+  pass: "text-allow",
+  missed: "text-block",
+  not_measured: "text-muted",
+} as const;
+const GROUP_TITLE: Record<string, string> = {
+  e2_detection: "Development seeds (E-2)",
+  e2_holdout: "Pre-registered held-out seeds (ADR-012)",
+  fedavg: "FedAvg",
+  median: "Coordinate median",
+  trimmed_mean: "Trimmed mean",
+};
+
+export function GateStatus({ status }: { status: Gate["status"] }) {
+  const Icon = STATUS_ICON[status];
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1.5 text-sm font-medium", STATUS_CLASS[status])}
+    >
+      <Icon aria-hidden className="size-4" />
+      {GATE_STATUS[status]}
+    </span>
+  );
+}
+
+const col = createColumnHelper<Gate>();
+const columns = [
+  col.accessor("name", {
+    header: "Gate",
+    cell: (c) => (
+      <span className="block py-1 whitespace-normal">
+        <span className="block">{c.getValue()}</span>
+        <span className="block text-xs text-muted">{c.row.original.target_origin}</span>
+      </span>
+    ),
+  }),
+  col.accessor((g) => g.target, {
+    id: "target",
+    header: "Target",
+    meta: { numeric: true },
+    cell: (c) => formatTarget(c.row.original),
+  }),
+  col.accessor("measured", {
+    header: "Measured",
+    meta: { numeric: true },
+    cell: (c) => {
+      const g = c.row.original;
+      if (g.measured === null || g.source === null) return <span className="text-muted">—</span>;
+      return (
+        <ProvenanceTooltip
+          source={{
+            endpoint: "GET /api/v1/results",
+            artifact: `${g.source.results_file}${g.source.manifest_sha256 ? ` · manifest ${formatHash(g.source.manifest_sha256)}` : ""}`,
+          }}
+        >
+          {formatInUnit(g.measured, g.unit)}
+        </ProvenanceTooltip>
+      );
+    },
+  }),
+  col.accessor("status", { header: "Status", cell: (c) => <GateStatus status={c.getValue()} /> }),
+  col.accessor((g) => g.source?.experiment ?? "", {
+    id: "experiment",
+    header: "Run",
+    meta: { mono: true },
+    cell: (c) => c.getValue() || "—",
+  }),
+];
+
+export default function BenchmarksPage() {
+  const results = useResults();
+  const [metric, setMetric] = useState("asr");
+  return (
+    <>
+      <PageHeader
+        title="Benchmarks"
+        description="Targets from the proposal, NFRs and pre-registered ADRs, beside what the runs measured."
+      />
+      <QueryState
+        query={results}
+        empty={(d) => d.gates.length === 0 && d.series.length === 0}
+        emptyView={
+          <Panel>
+            <EmptyState
+              title="No results yet"
+              body="Run the experiments; their results.json files appear here."
+              command="make experiments"
+            />
+          </Panel>
+        }
+      >
+        {(d) => {
+          const counts = gateCounts(d.gates);
+          const g = seriesGroups(d.series);
+          const timeGate = d.gates.find((x) => x.id === "stage1_time");
+          const scaling = g.stage1.filter((s) => s.source.experiment === "e5_scaling");
+          return (
+            <>
+              <div className="grid grid-cols-3 gap-3">
+                <StatTile
+                  label="Pass"
+                  icon={CircleCheck}
+                  tone="allow"
+                  value={formatCount(counts.pass)}
+                  source={prov.results()}
+                />
+                <StatTile
+                  label="Missed"
+                  icon={CircleX}
+                  tone="block"
+                  value={formatCount(counts.missed)}
+                  source={prov.results()}
+                />
+                <StatTile
+                  label="Not measured"
+                  icon={CircleDashed}
+                  value={formatCount(counts.not_measured)}
+                  source={prov.results()}
+                  footnote="No run measures these yet."
+                />
+              </div>
+              <Panel title="Gates" bodyClassName="p-0">
+                <div className="p-4 pt-2">
+                  <DataTable
+                    label="Benchmark gates"
+                    data={d.gates}
+                    columns={columns}
+                    getRowId={(x) => x.id}
+                  />
+                </div>
+              </Panel>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <Panel
+                  title="Detection vs attacker ratio"
+                  description="Backdoor Sybil ring, alpha 0.5, firewall policy in gates.yaml."
+                >
+                  {g.detection.length === 0 ? (
+                    <EmptyState title="Not measured yet" command="make e2" />
+                  ) : (
+                    <div className="space-y-6">
+                      {byGroup(g.detection).map(([group, series]) => (
+                        <SeriesChart
+                          key={group}
+                          title={GROUP_TITLE[group] ?? group}
+                          series={series}
+                          yDomain={[0, 1]}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </Panel>
+                <Panel
+                  title="Stage 1 time vs clients per round"
+                  description="Slowest Stage 1 run per client count."
+                >
+                  {scaling.length === 0 ? (
+                    <EmptyState
+                      title="Scaling not measured yet"
+                      body="E-5 times Stage 1 at 5, 10, 20, 40 and 60 clients."
+                      command="make scaling"
+                    />
+                  ) : (
+                    <SeriesChart
+                      title="E-5 scaling"
+                      series={scaling}
+                      reference={
+                        timeGate
+                          ? {
+                              y: timeGate.target,
+                              label: `target ${formatTarget(timeGate)} (20 clients)`,
+                            }
+                          : undefined
+                      }
+                      caption={
+                        timeGate?.measured != null
+                          ? `20-client gate: slowest Stage 1 over ${formatCount(g.stage1.length)} experiments is ${formatInUnit(timeGate.measured, "s")}.`
+                          : undefined
+                      }
+                    />
+                  )}
+                </Panel>
+              </div>
+              <Panel
+                title="Standard aggregators without the firewall (V-1)"
+                description="Global model after each round, by Sybil ratio. No firewall: the baseline the firewall must beat."
+              >
+                <Tabs
+                  label="Metric"
+                  value={metric}
+                  onValueChange={setMetric}
+                  items={[
+                    { value: "asr", label: "Attack success rate" },
+                    { value: "cta", label: "Clean accuracy" },
+                  ]}
+                >
+                  {(["asr", "cta"] as const).map((m) => (
+                    <TabPanel key={m} value={m}>
+                      <div className="grid grid-cols-1 gap-6 pt-4 lg:grid-cols-3">
+                        {byGroup(m === "asr" ? g.asr : g.cta).map(([group, series]) => (
+                          <SeriesChart
+                            key={group}
+                            title={GROUP_TITLE[group] ?? group}
+                            series={series}
+                            ordinal
+                            yDomain={m === "asr" ? [0, 1] : undefined}
+                            height={200}
+                          />
+                        ))}
+                      </div>
+                    </TabPanel>
+                  ))}
+                </Tabs>
+              </Panel>
+            </>
+          );
+        }}
+      </QueryState>
+    </>
+  );
+}

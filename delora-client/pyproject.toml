@@ -1,0 +1,21 @@
+[project]
+name = "delora-client"
+version = "0.4.0.dev0"
+description = "DeLoRA-Shield client side: LoRA training, Dirichlet partitioning, attacks and the round simulator."
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "delora-common[ml]",
+    "numpy",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+# QLoRA (4-bit NF4) path. Colab/Kaggle GPU only; never part of the default CPU install.
+gpu = ["bitsandbytes", "accelerate"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/delora_client"]

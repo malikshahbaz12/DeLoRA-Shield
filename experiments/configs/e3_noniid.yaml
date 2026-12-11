@@ -1,0 +1,15 @@
+# E-3: Non-IID stress. alpha 0.1 with 40% backdoor Sybils. Expected weak point before M4.
+name: e3_noniid
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+attack: {name: backdoor, poison_fraction: 0.25, poison_source: non_target, local_epochs: 2, local_batch_size: 8, target_label: 0}
+sweep:
+  mode: detection
+  attacks: [backdoor]
+  attacker_ratios: [0.4]
+  dirichlet_alphas: [0.1]
+  seeds: [0, 1, 2]
+  engine_variants: ["policy=policies/v1.yaml", "policy=policies/default.yaml"]

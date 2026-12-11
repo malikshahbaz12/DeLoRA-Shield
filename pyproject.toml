@@ -1,0 +1,109 @@
+[project]
+name = "delora-shield"
+version = "0.4.0.dev0"
+description = "DeLoRA-Shield: a firewall for LoRA model updates in decentralized fine-tuning (workspace root)."
+requires-python = ">=3.11,<3.12"
+readme = "README.md"
+dependencies = [
+    "delora-common[ml]",
+    "delora-client",
+    "delora-engine",
+    "delora-lab",
+    "delora-api",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "mypy",
+    "pre-commit",
+    "types-pyyaml",
+    "httpx",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["delora-common", "delora-client", "delora-engine", "delora-lab", "delora-api"]
+
+[tool.uv.sources]
+delora-common = { workspace = true }
+delora-client = { workspace = true }
+delora-engine = { workspace = true }
+delora-lab = { workspace = true }
+delora-api = { workspace = true }
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["legacy", "delora-contracts", "delora-dashboard", "notebooks", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "PL"]
+ignore = [
+    "PLR0913",  # many-argument functions are normal for experiment code
+    "PLR2004",  # magic values in tests and thresholds
+    "PLR0912",
+    "PLR0915",
+    "N803",     # math notation (X, A, B) in arguments
+    "N806",     # math notation in local variables
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    "PLC0415",  # lazy imports keep torch out of the firewall path and CLIs fast
+    "PLW2901",
+    "PLR0911",  # Stage 0 returns early per rule by design
+    "PLR0917",
+    "E501",     # the formatter owns line length; long strings stay readable
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["delora_common", "delora_client", "delora_engine", "delora_lab", "delora_api"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["PLR2004", "S101", "N802"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+exclude = ["legacy/", "tests/", "notebooks/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "datasets.*",
+    "peft.*",
+    "transformers.*",
+    "scipy.*",
+    "sklearn.*",
+    "matplotlib.*",
+    "safetensors.*",
+]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+# Moved UNCHANGED from the engine tests in I-15 (DR-002 testbed); the tests were never under
+# mypy --strict, and the move must not edit the generator.
+module = ["delora_engine.evaluation.synthetic"]
+warn_return_any = false
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["delora-common/tests", "delora-client/tests", "delora-engine/tests", "delora-lab/tests", "delora-api/tests", "tests"]
+addopts = "-m 'not slow' --strict-markers -p no:cacheprovider"
+markers = [
+    "slow: needs network/model downloads or long CPU time (run with make test-slow)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]

@@ -1,0 +1,53 @@
+{
+  "name": "policy-0.1.0",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/policies/0.1.0",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "2395660627e2491b8ee027a8df61bb64"
+  },
+  "body": {
+    "version": "0.1.0",
+    "file": "tinyllama.yaml",
+    "hash": "dc70df9543fdbb0461517811a948500ec1ca1166ef3dcb64498e615690acf557",
+    "decision_rule": "v1",
+    "active": false,
+    "effective_since": null,
+    "content": {
+      "version": "0.1.0",
+      "model": "tinyllama",
+      "lora_r": 8,
+      "stage0": {
+        "allowed_extensions": [
+          ".safetensors"
+        ],
+        "max_file_bytes": 67108864,
+        "allowed_dtypes": [
+          "F32",
+          "F16",
+          "BF16"
+        ],
+        "require_declared_hash": true
+      },
+      "stage1": {
+        "enabled": true,
+        "representation": "factors",
+        "centring": "mean",
+        "top_k": 1,
+        "peer_neighbours": 3,
+        "w_spectral": 0.5,
+        "w_peer": 0.5,
+        "tau_ratio": 0.5,
+        "tau_peer": 0.8,
+        "tau_spectral": 0.5,
+        "min_clients": 4,
+        "decision_rule": "v1",
+        "tau_projected_peer": 0.3
+      }
+    }
+  }
+}

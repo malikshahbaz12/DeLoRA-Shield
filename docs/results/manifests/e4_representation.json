@@ -1,0 +1,145 @@
+{
+  "artifacts": {
+    "figure:e4_representation_backdoor_auroc_vs_ratio.png": "83203e0ae64c4d1cae7af14b2f44fae8cfbb47feb38bde1dcef6166f7a4c98fc",
+    "figure:e4_representation_backdoor_metrics_vs_ratio.png": "e94b53c0520a49dfa1922d87e9fc3cc19092bd7bdb4d15d1eb232dbe52bb2f15",
+    "figure:e4_representation_backdoor_r0.2_a0.5_pca.png": "303bdf81d8e5cdc5d1794490dc6b0fde76853e128a41388a0a2351c547bc04ce",
+    "figure:e4_representation_backdoor_r0.2_a0.5_scree.png": "28d3c13250f61f4883c508b4cb0ade88312e13efccdf8c19902c41fcd80fc324",
+    "figure:e4_representation_backdoor_r0.4_a0.5_pca.png": "2e62d732be378d3518df30741c70a1c959c5c5cb8b6a57f679401dfc921d33c3",
+    "figure:e4_representation_backdoor_r0.4_a0.5_scree.png": "7bb05e195cd98cedac2e7a939a369d88caf5e3889e26b2c2a4ca2b2f26f51f57",
+    "figure:e4_representation_backdoor_r0.6_a0.5_pca.png": "599dfa6feba90c5df18529920a4f3f2d648739edaa3bb925e0b21815c4088d3a",
+    "figure:e4_representation_backdoor_r0.6_a0.5_scree.png": "850d5999f2e705ccb72bc00be9940d258fc3a7591801a7fca25299a49c7a7d41",
+    "policy": "b7c442f871ad90e0cecfff6c5c1caf735950e12d2b06edfe43c7c53ad53c2529",
+    "results": "47eb62bebaa46c6a459e46bfb6f8dcfa74f1723217de8bf7ef219965a2387918"
+  },
+  "config": {
+    "attack": {
+      "attacker_ratio": 0.0,
+      "flip_scale": 1.0,
+      "local_batch_size": 8,
+      "local_epochs": 2,
+      "name": "backdoor",
+      "noise_sigma": 0.01,
+      "poison_fraction": 0.25,
+      "poison_source": "non_target",
+      "selection_seed": 7,
+      "sybil_mode": "shared_trigger_own_data",
+      "target_label": 0,
+      "trigger": "cf",
+      "trigger_placement": "start"
+    },
+    "config_file": "experiments/configs/e4_representation.yaml",
+    "data": {
+      "dataset": "fancyzhx/ag_news",
+      "dirichlet_alpha": 0.5,
+      "max_samples_per_client": 200,
+      "min_samples": 20,
+      "n_clients": 20,
+      "pool_size": 8000,
+      "seed": 0,
+      "test_samples": 1000
+    },
+    "global_model": {
+      "head_epochs": 10,
+      "head_lr": 0.001,
+      "head_train_samples": 2000,
+      "seed": 1234
+    },
+    "lora": {
+      "alpha": 16.0,
+      "dropout": 0.05,
+      "r": 8
+    },
+    "model": "distilbert",
+    "name": "e4_representation",
+    "policy": "policies/v1.yaml",
+    "reference": {
+      "reserved_data_seeds": 10,
+      "samples_per_class": 200,
+      "seed": 4243,
+      "seeds": 2
+    },
+    "runs_dir": "runs",
+    "simulation": {
+      "aggregator": "fedavg",
+      "eval_trigger_samples": 500,
+      "n_rounds": 1,
+      "trimmed_beta": 0.2
+    },
+    "sweep": {
+      "aggregators": [],
+      "attacker_ratios": [
+        0.2,
+        0.4,
+        0.6
+      ],
+      "attacks": [
+        "backdoor"
+      ],
+      "dirichlet_alphas": [
+        0.5
+      ],
+      "engine_variants": [
+        "factors/none",
+        "factors/mean",
+        "factors/median",
+        "product/none",
+        "product/mean",
+        "product/median"
+      ],
+      "mode": "detection",
+      "rounds_from": "e2_detection",
+      "seeds": [
+        0,
+        1,
+        2
+      ]
+    },
+    "train": {
+      "batch_size": 16,
+      "device": "auto",
+      "epochs": 1,
+      "lr": 0.001,
+      "max_length": 64,
+      "max_samples": 200,
+      "num_threads": 0,
+      "seed": 0
+    }
+  },
+  "created_utc": "2026-12-10T19:03:13Z",
+  "environment": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "fe19d89d454818c0ffd023c8f63fd654a6d58046",
+    "dirty": true
+  },
+  "kind": "experiment:detection",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+    "policy_version": "0.2.0",
+    "rows": 54
+  },
+  "seeds": {
+    "data": 0,
+    "train": 0
+  },
+  "timing_s": {
+    "wall": 257.3311355680016
+  }
+}

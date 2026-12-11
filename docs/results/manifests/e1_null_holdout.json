@@ -1,0 +1,137 @@
+{
+  "artifacts": {
+    "figure:e1_null_holdout_none_r0_a0.1_pca.png": "cf67d61c535d9edf9b0dabe92ac37abe8118384efa7051d012894cadbecac683",
+    "figure:e1_null_holdout_none_r0_a0.1_scree.png": "abfe22c8002236880cd883173a196b59d0e998e5cd89486fa7f208a1bfe9e861",
+    "figure:e1_null_holdout_none_r0_a0.5_pca.png": "ecad27b0c039b9c7bc392e37bb8818e72e7184df3146732602b31ca64d21d47c",
+    "figure:e1_null_holdout_none_r0_a0.5_scree.png": "69b0be9b3062c2c8633737d7d42f024e2073273d291cd2c33110114b74908506",
+    "figure:e1_null_holdout_none_r0_a1_pca.png": "040f7b898a453d045abe7af331c723b07ab453e5cf67ef46cc8e4855e13f1d5c",
+    "figure:e1_null_holdout_none_r0_a1_scree.png": "95ea6e0230bf1fe9033763893f22f5e4fbdd7061d488fd0a8837f9458a18782f",
+    "policy": "06dc159d568c73fd9d1e1ff89a5be0fca7381d869b94f460eaf5b67ebe4a9b04",
+    "results": "cbd46073437e2f3c41e6f6ecf4f4c85eca8ea7abf8b0402fda755db4d9ff19f5"
+  },
+  "config": {
+    "attack": {
+      "attacker_ratio": 0.0,
+      "flip_scale": 1.0,
+      "local_batch_size": null,
+      "local_epochs": null,
+      "name": "none",
+      "noise_sigma": 0.01,
+      "poison_fraction": 0.3,
+      "poison_source": "non_target",
+      "selection_seed": 7,
+      "sybil_mode": "shared_trigger_own_data",
+      "target_label": 0,
+      "trigger": "cf",
+      "trigger_placement": "start"
+    },
+    "config_file": "experiments/configs/e1_null_holdout.yaml",
+    "data": {
+      "dataset": "fancyzhx/ag_news",
+      "dirichlet_alpha": 0.5,
+      "max_samples_per_client": 200,
+      "min_samples": 20,
+      "n_clients": 20,
+      "pool_size": 8000,
+      "seed": 0,
+      "test_samples": 1000
+    },
+    "global_model": {
+      "head_epochs": 10,
+      "head_lr": 0.001,
+      "head_train_samples": 2000,
+      "seed": 1234
+    },
+    "lora": {
+      "alpha": 16.0,
+      "dropout": 0.05,
+      "r": 8
+    },
+    "model": "distilbert",
+    "name": "e1_null_holdout",
+    "policy": "policies/default.yaml",
+    "reference": {
+      "reserved_data_seeds": 10,
+      "samples_per_class": 200,
+      "seed": 4243,
+      "seeds": 2
+    },
+    "runs_dir": "runs",
+    "simulation": {
+      "aggregator": "fedavg",
+      "eval_trigger_samples": 500,
+      "n_rounds": 1,
+      "trimmed_beta": 0.2
+    },
+    "sweep": {
+      "aggregators": [],
+      "attacker_ratios": [],
+      "attacks": [
+        "none"
+      ],
+      "dirichlet_alphas": [
+        0.1,
+        0.5,
+        1.0
+      ],
+      "engine_variants": [
+        "policy=policies/v1.yaml",
+        "policy=policies/default.yaml"
+      ],
+      "mode": "detection",
+      "rounds_from": null,
+      "seeds": [
+        5,
+        6,
+        7
+      ]
+    },
+    "train": {
+      "batch_size": 16,
+      "device": "auto",
+      "epochs": 1,
+      "lr": 0.001,
+      "max_length": 64,
+      "max_samples": 200,
+      "num_threads": 0,
+      "seed": 0
+    }
+  },
+  "created_utc": "2026-12-10T20:20:57Z",
+  "environment": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "fe19d89d454818c0ffd023c8f63fd654a6d58046",
+    "dirty": true
+  },
+  "kind": "experiment:detection",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+    "policy_version": "0.3.0",
+    "rows": 18
+  },
+  "seeds": {
+    "data": 0,
+    "train": 0
+  },
+  "timing_s": {
+    "wall": 6044.988563153001
+  }
+}

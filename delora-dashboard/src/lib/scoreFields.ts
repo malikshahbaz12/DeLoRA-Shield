@@ -1,0 +1,152 @@
+/**
+ * Score registry: how each per-client score is labelled, formatted and explained.
+ * Keys not listed here still render, under their raw name with 3 decimals.
+ */
+export interface ScoreField {
+  key: string;
+  label: string;
+  unit: string;
+  decimals: number;
+  help: string;
+  /** Which direction is more suspicious. */
+  direction: "higher-is-riskier" | "lower-is-riskier" | "neutral";
+  /** Whether the current engine produces it (false: dossier's future key). */
+  available: boolean;
+}
+
+const FIELDS: ScoreField[] = [
+  {
+    key: "spectral_score",
+    label: "Spectral score",
+    unit: "",
+    decimals: 3,
+    help: "Share of the client's centred update that lies in the round's leading spectral direction(s), between 0 and 1.",
+    direction: "higher-is-riskier",
+    available: true,
+  },
+  {
+    key: "spectral",
+    label: "Spectral score",
+    unit: "",
+    decimals: 3,
+    help: "Share of the client's centred update that lies in the round's leading spectral direction(s), between 0 and 1.",
+    direction: "higher-is-riskier",
+    available: true,
+  },
+  {
+    key: "peer_score",
+    label: "Peer score",
+    unit: "",
+    decimals: 3,
+    help: "Mean cosine similarity to the client's most similar peers; a Sybil ring pushes the same direction.",
+    direction: "higher-is-riskier",
+    available: true,
+  },
+  {
+    key: "peer",
+    label: "Peer score",
+    unit: "",
+    decimals: 3,
+    help: "Mean cosine similarity to the client's most similar peers; a Sybil ring pushes the same direction.",
+    direction: "higher-is-riskier",
+    available: true,
+  },
+  {
+    key: "projected_peer",
+    label: "Projected peer score",
+    unit: "",
+    decimals: 3,
+    help: "Peer similarity after removing the part explained by each client's label mix (decision rule v2, ADR-012). Compared with the policy threshold.",
+    direction: "higher-is-riskier",
+    available: true,
+  },
+  {
+    key: "class_energy",
+    label: "Class energy",
+    unit: "",
+    decimals: 3,
+    help: "Share of the update explained by the coordinator's class references, i.e. ordinary label skew (diagnostic).",
+    direction: "neutral",
+    available: true,
+  },
+  {
+    key: "combined",
+    label: "Combined score",
+    unit: "",
+    decimals: 3,
+    help: "Weighted sum of the spectral and peer scores; used to rank clients, never to decide verdicts.",
+    direction: "higher-is-riskier",
+    available: true,
+  },
+  {
+    key: "principal_projection_score",
+    label: "Principal projection",
+    unit: "",
+    decimals: 3,
+    help: "Squared projection on the leading direction (planned).",
+    direction: "higher-is-riskier",
+    available: false,
+  },
+  {
+    key: "residual_distance",
+    label: "Residual distance",
+    unit: "",
+    decimals: 3,
+    help: "Distance from the leading direction (planned).",
+    direction: "higher-is-riskier",
+    available: false,
+  },
+  {
+    key: "radial_distance",
+    label: "Radial distance",
+    unit: "",
+    decimals: 3,
+    help: "Deviation of the update's length from the median (planned).",
+    direction: "higher-is-riskier",
+    available: false,
+  },
+  {
+    key: "max_pairwise_cosine",
+    label: "Max pairwise cosine",
+    unit: "",
+    decimals: 3,
+    help: "Highest cosine similarity to another client (planned).",
+    direction: "higher-is-riskier",
+    available: false,
+  },
+  {
+    key: "self_temporal_cosine",
+    label: "Self temporal cosine",
+    unit: "",
+    decimals: 3,
+    help: "Similarity of this round's direction to the client's own history (M4).",
+    direction: "higher-is-riskier",
+    available: false,
+  },
+];
+
+const BY_KEY = new Map(FIELDS.map((f) => [f.key, f]));
+
+/** The registry entry for a score key; unknown keys get a raw-name entry. */
+export function scoreField(key: string): ScoreField {
+  return (
+    BY_KEY.get(key) ?? {
+      key,
+      label: key,
+      unit: "",
+      decimals: 3,
+      help: "Score reported by the engine; no description registered.",
+      direction: "neutral",
+      available: true,
+    }
+  );
+}
+
+/** Preferred display order; keys not listed keep their API order after these. */
+export const SCORE_ORDER = ["projected_peer", "peer", "spectral", "combined", "class_energy"];
+
+export function orderedScoreKeys(scores: Record<string, unknown>): string[] {
+  const keys = Object.keys(scores);
+  const known = SCORE_ORDER.filter((k) => keys.includes(k));
+  return [...known, ...keys.filter((k) => !SCORE_ORDER.includes(k))];
+}

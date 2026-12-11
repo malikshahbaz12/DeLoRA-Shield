@@ -1,0 +1,69 @@
+---
+title: DeLoRA-Shield documentation
+status: living
+owner: Waqar
+version: 1.5.0
+last_updated: 2026-12-11
+applies_to: v0.4.0
+---
+
+# DeLoRA-Shield documentation
+
+DeLoRA-Shield is a firewall for model updates in decentralized LoRA fine-tuning. Instead of
+filtering network packets it inspects every LoRA adapter a participant submits and returns
+ALLOW (merge), QUARANTINE (exclude this round, keep watching), BLOCK (exclude and slash, from
+M4/M5) or REJECT (malformed). A spectral check on the round's updates raises suspicion; a
+temporal check (M4) confirms it; only confirmed attackers are slashed (M5).
+
+## Status
+
+| Milestone | Status |
+|---|---|
+| M1 Setup & QLoRA | code complete (Colab run pending) |
+| M2 Threat simulation | complete |
+| M3 Spectral core | core complete; decision rule v1 measured recall 0 (ADR-010), replaced by v2 label-skew projection (ADR-012). Pre-registered held-out evaluation: honest FPR 0 (pass), recall 0.667 at 20% attackers against the 0.8 target (missed); see RESULTS |
+| Operations console | all nine pages, live events, Detection Lab, chain reads (I-13..I-24); see [UI README](ui/README.md) |
+| M4-M7 | planned, see [ROADMAP](process/ROADMAP.md) |
+
+## Documents
+
+| Area | Document |
+|---|---|
+| Requirements | [REQUIREMENTS](requirements/REQUIREMENTS.md), [THREAT_MODEL](requirements/THREAT_MODEL.md) |
+| Architecture | [ARCHITECTURE](architecture/ARCHITECTURE.md), [INTERFACES](architecture/INTERFACES.md), [API](architecture/API.md), [AUDIT_FINDINGS](architecture/AUDIT_FINDINGS.md), [ADRs](architecture/adr/ADR-000-template.md) |
+| Configuration | [CONFIG_REFERENCE](config/CONFIG_REFERENCE.md) |
+| Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
+| Dashboard | [UI README](ui/README.md), [UI_GUIDE](ui/UI_GUIDE.md), [DESIGN_TOKENS](ui/DESIGN_TOKENS.md), [ACCESSIBILITY](ui/ACCESSIBILITY.md), [CHAIN_VIEW](ui/CHAIN_VIEW.md), [PERFORMANCE](ui/PERFORMANCE.md) |
+| Results | [RESULTS](results/RESULTS.md) (generated) |
+| AI sessions | [MASTER_CONTEXT](ai/MASTER_CONTEXT.md) |
+
+ADRs: [001](architecture/adr/ADR-001-package-names.md) ·
+[002](architecture/adr/ADR-002-lora-registry.md) ·
+[003](architecture/adr/ADR-003-spectral-input.md) ·
+[004](architecture/adr/ADR-004-safetensors-only.md) ·
+[005](architecture/adr/ADR-005-stable-client-id.md) ·
+[006](architecture/adr/ADR-006-ground-truth-isolation.md) ·
+[007](architecture/adr/ADR-007-versioned-policy.md) ·
+[008](architecture/adr/ADR-008-measured-results-only.md) ·
+[009](architecture/adr/ADR-009-frozen-head.md) ·
+[010](architecture/adr/ADR-010-stage1-decision-rule.md) ·
+[011](architecture/adr/ADR-011-lab-package.md) ·
+[012](architecture/adr/ADR-012-label-skew-projection.md)
+
+## Quick start
+
+```bash
+make setup && make test     # see process/ENVIRONMENT.md
+make demo                   # 10-client round through the firewall
+make experiments            # regenerate every number in results/RESULTS.md
+make dev                    # API on :8000 and the console on :5173
+```
+
+## Changelog
+
+- 1.5.0 (2026-12-11): console documents and demo runbook (I-24); held-out outcome in M3 status.
+- 1.4.0 (2026-12-11): dashboard README link (I-16).
+- 1.3.0 (2026-12-11): API reference link (I-13).
+- 1.2.0 (2026-12-11): ADR-012 link; M3 status for decision rule v2.
+- 1.1.0 (2026-12-10): M3 status reflects the measured E-2 outcome.
+- 1.0.0 (2026-12-10): entry point for the 40% documentation set.

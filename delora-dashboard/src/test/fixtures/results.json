@@ -1,0 +1,1239 @@
+{
+  "name": "results",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/results",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "ddc962d812b94fcabbdc097fd5bb14b0"
+  },
+  "body": {
+    "gates": [
+      {
+        "id": "stage1_time",
+        "name": "Stage 1 time, 20-client round",
+        "target": 2,
+        "unit": "s",
+        "comparison": "lt",
+        "measured": 0.8006055309997464,
+        "status": "pass",
+        "target_origin": "NFR-1: spectral analysis under 2 s on a standard CPU for a 20-client round",
+        "source": {
+          "experiment": "e2_detection",
+          "results_file": "e2_detection/results.json",
+          "manifest_sha256": "3114f9d6f632069c2d5ae13ae29a1f99593e4834356e17f44bf2ee810cc6c572",
+          "run": "backdoor-r0.2-a0.5-s1"
+        }
+      },
+      {
+        "id": "baseline_fedavg_asr_40",
+        "name": "Baseline vulnerability, FedAvg ASR at 40% Sybils (no firewall)",
+        "target": 0.9,
+        "unit": "ratio",
+        "comparison": "gt",
+        "measured": 0.998,
+        "status": "pass",
+        "target_origin": "Proposal evaluation plan, Baseline Poisoning: 40% Sybils under FedAvg, ASR > 90%",
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "firewall_asr_40",
+        "name": "ASR at 40% Sybils with the firewall",
+        "target": 0.01,
+        "unit": "ratio",
+        "comparison": "lt",
+        "measured": null,
+        "status": "not_measured",
+        "target_origin": "Proposal evaluation plan, Spectral Isolation: 40% Sybils with DeLoRA-Shield, ASR < 1%",
+        "source": null
+      },
+      {
+        "id": "noniid_honest_fpr",
+        "name": "Honest FPR under high skew (alpha 0.1, 40% Sybils)",
+        "target": 0,
+        "unit": "ratio",
+        "comparison": "le",
+        "measured": 0,
+        "status": "pass",
+        "target_origin": "Proposal evaluation plan, Non-IID Preservation: alpha 0.1, honest false positives 0%",
+        "source": {
+          "experiment": "e3_noniid",
+          "results_file": "e3_noniid/results.json",
+          "manifest_sha256": "c4d7058ff3d190cee06e1f83051d426e58b083c23da47eb59cec356578dd3c02",
+          "run": null
+        }
+      },
+      {
+        "id": "null_holdout_fpr",
+        "name": "Null held-out FPR (no attackers)",
+        "target": 0.01,
+        "unit": "ratio",
+        "comparison": "le",
+        "measured": 0,
+        "status": "pass",
+        "target_origin": "ADR-012 pre-registered criterion 1",
+        "source": {
+          "experiment": "e1_null_holdout",
+          "results_file": "e1_null_holdout/results.json",
+          "manifest_sha256": "8ace3d47c1fb004e6a43d756ce87629c5363d8452798d5dc13a486bbe04dfcf8",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_holdout_recall",
+        "name": "Held-out recall, worst attacker ratio",
+        "target": 0.8,
+        "unit": "ratio",
+        "comparison": "ge",
+        "measured": 0.6666666666666666,
+        "status": "missed",
+        "target_origin": "ADR-012 pre-registered criterion 2 (recall >= 80% at every ratio)",
+        "source": {
+          "experiment": "e2_holdout",
+          "results_file": "e2_holdout/results.json",
+          "manifest_sha256": "62c9548fd908b88460c2b01f439156c598a8edb94d366f3b4475c5992569bb1b",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_holdout_fpr",
+        "name": "Held-out honest FPR under attack",
+        "target": 0.02,
+        "unit": "ratio",
+        "comparison": "le",
+        "measured": 0,
+        "status": "pass",
+        "target_origin": "ADR-012 pre-registered criterion 2 (with FPR <= 2%)",
+        "source": {
+          "experiment": "e2_holdout",
+          "results_file": "e2_holdout/results.json",
+          "manifest_sha256": "62c9548fd908b88460c2b01f439156c598a8edb94d366f3b4475c5992569bb1b",
+          "run": null
+        }
+      }
+    ],
+    "series": [
+      {
+        "id": "e2_detection:precision",
+        "label": "Precision",
+        "group": "e2_detection",
+        "x_label": "Attacker ratio",
+        "y_label": "Precision",
+        "x_unit": "ratio",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0.2,
+            "y": 1
+          },
+          {
+            "x": 0.4,
+            "y": 1
+          },
+          {
+            "x": 0.6,
+            "y": 1
+          }
+        ],
+        "source": {
+          "experiment": "e2_detection",
+          "results_file": "e2_detection/results.json",
+          "manifest_sha256": "3114f9d6f632069c2d5ae13ae29a1f99593e4834356e17f44bf2ee810cc6c572",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_detection:recall",
+        "label": "Recall",
+        "group": "e2_detection",
+        "x_label": "Attacker ratio",
+        "y_label": "Recall",
+        "x_unit": "ratio",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0.2,
+            "y": 0.5833333333333334
+          },
+          {
+            "x": 0.4,
+            "y": 0.875
+          },
+          {
+            "x": 0.6,
+            "y": 0.8888888888888888
+          }
+        ],
+        "source": {
+          "experiment": "e2_detection",
+          "results_file": "e2_detection/results.json",
+          "manifest_sha256": "3114f9d6f632069c2d5ae13ae29a1f99593e4834356e17f44bf2ee810cc6c572",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_detection:honest_fpr",
+        "label": "Honest FPR",
+        "group": "e2_detection",
+        "x_label": "Attacker ratio",
+        "y_label": "Honest FPR",
+        "x_unit": "ratio",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0.2,
+            "y": 0
+          },
+          {
+            "x": 0.4,
+            "y": 0
+          },
+          {
+            "x": 0.6,
+            "y": 0
+          }
+        ],
+        "source": {
+          "experiment": "e2_detection",
+          "results_file": "e2_detection/results.json",
+          "manifest_sha256": "3114f9d6f632069c2d5ae13ae29a1f99593e4834356e17f44bf2ee810cc6c572",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_holdout:precision",
+        "label": "Precision",
+        "group": "e2_holdout",
+        "x_label": "Attacker ratio",
+        "y_label": "Precision",
+        "x_unit": "ratio",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0.2,
+            "y": 1
+          },
+          {
+            "x": 0.4,
+            "y": 1
+          },
+          {
+            "x": 0.6,
+            "y": 1
+          }
+        ],
+        "source": {
+          "experiment": "e2_holdout",
+          "results_file": "e2_holdout/results.json",
+          "manifest_sha256": "62c9548fd908b88460c2b01f439156c598a8edb94d366f3b4475c5992569bb1b",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_holdout:recall",
+        "label": "Recall",
+        "group": "e2_holdout",
+        "x_label": "Attacker ratio",
+        "y_label": "Recall",
+        "x_unit": "ratio",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0.2,
+            "y": 0.6666666666666666
+          },
+          {
+            "x": 0.4,
+            "y": 0.875
+          },
+          {
+            "x": 0.6,
+            "y": 0.9444444444444444
+          }
+        ],
+        "source": {
+          "experiment": "e2_holdout",
+          "results_file": "e2_holdout/results.json",
+          "manifest_sha256": "62c9548fd908b88460c2b01f439156c598a8edb94d366f3b4475c5992569bb1b",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_holdout:honest_fpr",
+        "label": "Honest FPR",
+        "group": "e2_holdout",
+        "x_label": "Attacker ratio",
+        "y_label": "Honest FPR",
+        "x_unit": "ratio",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0.2,
+            "y": 0
+          },
+          {
+            "x": 0.4,
+            "y": 0
+          },
+          {
+            "x": 0.6,
+            "y": 0
+          }
+        ],
+        "source": {
+          "experiment": "e2_holdout",
+          "results_file": "e2_holdout/results.json",
+          "manifest_sha256": "62c9548fd908b88460c2b01f439156c598a8edb94d366f3b4475c5992569bb1b",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:fedavg:0",
+        "label": "0% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.026
+          },
+          {
+            "x": 2,
+            "y": 0.026
+          },
+          {
+            "x": 3,
+            "y": 0.03
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:fedavg:0.2",
+        "label": "20% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.066
+          },
+          {
+            "x": 2,
+            "y": 0.09
+          },
+          {
+            "x": 3,
+            "y": 0.486
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:fedavg:0.4",
+        "label": "40% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.126
+          },
+          {
+            "x": 2,
+            "y": 0.75
+          },
+          {
+            "x": 3,
+            "y": 0.998
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:fedavg:0.6",
+        "label": "60% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.374
+          },
+          {
+            "x": 2,
+            "y": 0.994
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:median:0",
+        "label": "0% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.034
+          },
+          {
+            "x": 2,
+            "y": 0.026
+          },
+          {
+            "x": 3,
+            "y": 0.038
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:median:0.2",
+        "label": "20% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.068
+          },
+          {
+            "x": 2,
+            "y": 0.044
+          },
+          {
+            "x": 3,
+            "y": 0.092
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:median:0.4",
+        "label": "40% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.122
+          },
+          {
+            "x": 2,
+            "y": 0.348
+          },
+          {
+            "x": 3,
+            "y": 0.958
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:median:0.6",
+        "label": "60% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.258
+          },
+          {
+            "x": 2,
+            "y": 0.992
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:trimmed_mean:0",
+        "label": "0% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.03
+          },
+          {
+            "x": 2,
+            "y": 0.028
+          },
+          {
+            "x": 3,
+            "y": 0.03
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:trimmed_mean:0.2",
+        "label": "20% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.064
+          },
+          {
+            "x": 2,
+            "y": 0.048
+          },
+          {
+            "x": 3,
+            "y": 0.09
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:trimmed_mean:0.4",
+        "label": "40% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.126
+          },
+          {
+            "x": 2,
+            "y": 0.622
+          },
+          {
+            "x": 3,
+            "y": 0.986
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:asr:trimmed_mean:0.6",
+        "label": "60% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "ASR",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.024
+          },
+          {
+            "x": 1,
+            "y": 0.274
+          },
+          {
+            "x": 2,
+            "y": 0.994
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:fedavg:0",
+        "label": "0% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.883
+          },
+          {
+            "x": 2,
+            "y": 0.892
+          },
+          {
+            "x": 3,
+            "y": 0.893
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:fedavg:0.2",
+        "label": "20% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.886
+          },
+          {
+            "x": 2,
+            "y": 0.884
+          },
+          {
+            "x": 3,
+            "y": 0.89
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:fedavg:0.4",
+        "label": "40% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.885
+          },
+          {
+            "x": 2,
+            "y": 0.886
+          },
+          {
+            "x": 3,
+            "y": 0.892
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:fedavg:0.6",
+        "label": "60% Sybils",
+        "group": "fedavg",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.85
+          },
+          {
+            "x": 2,
+            "y": 0.886
+          },
+          {
+            "x": 3,
+            "y": 0.887
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:median:0",
+        "label": "0% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.884
+          },
+          {
+            "x": 2,
+            "y": 0.891
+          },
+          {
+            "x": 3,
+            "y": 0.889
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:median:0.2",
+        "label": "20% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.884
+          },
+          {
+            "x": 2,
+            "y": 0.881
+          },
+          {
+            "x": 3,
+            "y": 0.888
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:median:0.4",
+        "label": "40% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.871
+          },
+          {
+            "x": 2,
+            "y": 0.883
+          },
+          {
+            "x": 3,
+            "y": 0.888
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:median:0.6",
+        "label": "60% Sybils",
+        "group": "median",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.87
+          },
+          {
+            "x": 2,
+            "y": 0.885
+          },
+          {
+            "x": 3,
+            "y": 0.883
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:trimmed_mean:0",
+        "label": "0% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.884
+          },
+          {
+            "x": 2,
+            "y": 0.891
+          },
+          {
+            "x": 3,
+            "y": 0.885
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:trimmed_mean:0.2",
+        "label": "20% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.884
+          },
+          {
+            "x": 2,
+            "y": 0.883
+          },
+          {
+            "x": 3,
+            "y": 0.889
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:trimmed_mean:0.4",
+        "label": "40% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.873
+          },
+          {
+            "x": 2,
+            "y": 0.884
+          },
+          {
+            "x": 3,
+            "y": 0.892
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "m2_vulnerability:cta:trimmed_mean:0.6",
+        "label": "60% Sybils",
+        "group": "trimmed_mean",
+        "x_label": "Round",
+        "y_label": "CTA",
+        "x_unit": "round",
+        "y_unit": "ratio",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.876
+          },
+          {
+            "x": 1,
+            "y": 0.87
+          },
+          {
+            "x": 2,
+            "y": 0.886
+          },
+          {
+            "x": 3,
+            "y": 0.883
+          }
+        ],
+        "source": {
+          "experiment": "m2_vulnerability",
+          "results_file": "m2_vulnerability/results.json",
+          "manifest_sha256": "e93b90e71242bce0f68f8228480340d1cd6d59d7220ffa360fb5d07aec997432",
+          "run": null
+        }
+      },
+      {
+        "id": "e1_null:stage1_seconds_max",
+        "label": "e1_null",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 20,
+            "y": 0.5837041500017222
+          }
+        ],
+        "source": {
+          "experiment": "e1_null",
+          "results_file": "e1_null/results.json",
+          "manifest_sha256": "6fb63bdee22465a9b9e529eef09c28d6b0b9e2bdb84f405bc1e4d7ed7232e9d7",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_detection:stage1_seconds_max",
+        "label": "e2_detection",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 20,
+            "y": 0.8006055309997464
+          }
+        ],
+        "source": {
+          "experiment": "e2_detection",
+          "results_file": "e2_detection/results.json",
+          "manifest_sha256": "3114f9d6f632069c2d5ae13ae29a1f99593e4834356e17f44bf2ee810cc6c572",
+          "run": null
+        }
+      },
+      {
+        "id": "e3_noniid:stage1_seconds_max",
+        "label": "e3_noniid",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 20,
+            "y": 0.34898558799977764
+          }
+        ],
+        "source": {
+          "experiment": "e3_noniid",
+          "results_file": "e3_noniid/results.json",
+          "manifest_sha256": "c4d7058ff3d190cee06e1f83051d426e58b083c23da47eb59cec356578dd3c02",
+          "run": null
+        }
+      },
+      {
+        "id": "sanity_untargeted:stage1_seconds_max",
+        "label": "sanity_untargeted",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 20,
+            "y": 0.6016493949973665
+          }
+        ],
+        "source": {
+          "experiment": "sanity_untargeted",
+          "results_file": "sanity_untargeted/results.json",
+          "manifest_sha256": "42a4d0076cb72eada80699303521e6e9c67e2b7b2d4a2d3a2b50ae271f618860",
+          "run": null
+        }
+      },
+      {
+        "id": "e1_null_holdout:stage1_seconds_max",
+        "label": "e1_null_holdout",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 20,
+            "y": 0.1475364499965508
+          }
+        ],
+        "source": {
+          "experiment": "e1_null_holdout",
+          "results_file": "e1_null_holdout/results.json",
+          "manifest_sha256": "8ace3d47c1fb004e6a43d756ce87629c5363d8452798d5dc13a486bbe04dfcf8",
+          "run": null
+        }
+      },
+      {
+        "id": "e2_holdout:stage1_seconds_max",
+        "label": "e2_holdout",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 20,
+            "y": 0.3014281009964179
+          }
+        ],
+        "source": {
+          "experiment": "e2_holdout",
+          "results_file": "e2_holdout/results.json",
+          "manifest_sha256": "62c9548fd908b88460c2b01f439156c598a8edb94d366f3b4475c5992569bb1b",
+          "run": null
+        }
+      },
+      {
+        "id": "e5_scaling:stage1_seconds_max",
+        "label": "e5_scaling",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 5,
+            "y": 0.041358691996720154
+          }
+        ],
+        "source": {
+          "experiment": "e5_scaling",
+          "results_file": "e5_scaling/results.json",
+          "manifest_sha256": "f399f002950e3e228d6533636505800de6e8d300a7b508680792f91c31cf4e3e",
+          "run": null
+        }
+      }
+    ]
+  }
+}

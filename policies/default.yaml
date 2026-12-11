@@ -1,0 +1,43 @@
+# DeLoRA-Shield firewall policy (ADR-007).
+# Every verdict records `version` and the sha256 of this policy's canonical form.
+# Bump `version` whenever any value changes; never edit a value without a changelog line below.
+version: "0.3.0"
+model: distilbert
+lora_r: 8
+
+stage0:
+  allowed_extensions: [".safetensors"]   # ADR-004: pickle formats (.bin/.pt/.pth) are rejected
+  max_file_bytes: 67108864                # 64 MiB; a DistilBERT q/v r=8 delta is ~0.6 MiB
+  allowed_dtypes: ["F32", "F16", "BF16"]
+  require_declared_hash: true             # file sha256 must match the round manifest declaration
+
+stage1:
+  enabled: true
+  representation: factors                 # ADR-003 default; E-4 compares factors vs product
+  centring: mean                          # ADR-003; E-4 compares none / mean / median
+  top_k: 1
+  peer_neighbours: 3                      # a ring needs >= peer_neighbours + 1 members to score high
+  w_spectral: 0.5
+  w_peer: 0.5
+  # Null calibration (ADR-010): `python -m delora_lab.calibrate --experiment e1_null --seeds 0 1 2`
+  # on 9 all-honest 20-client DistilBERT rounds (alpha 0.1 / 0.5 / 1.0 x seeds 0-2, 180 client
+  # scores), threshold = 99th percentile + 0.02. Null maxima: ratio 0.1883, peer 0.5569,
+  # spectral 0.4998. Marchenko-Pastur iid edge 0.0512 (reference only; every clean round is
+  # above it). Seeds 3-4 of E-1 are the held-out false-alarm check.
+  tau_ratio: 0.2065
+  tau_peer: 0.5715
+  tau_spectral: 0.4806
+  min_clients: 4
+  # Decision rule v2 (ADR-012): QUARANTINE iff the peer score after projecting out the
+  # coordinator's class (label-skew) directions exceeds tau_projected_peer. The v1 fields above
+  # are still computed and reported (ranking, plots) but no longer decide.
+  # Calibration: `make calibrate` on the same 9 E-1 rounds (seeds 0-2, 180 client scores),
+  # 99th percentile + 0.02. Null projected-peer max 0.2751, q99 0.2649. Fixed BEFORE the
+  # pre-registered held-out rounds (e1_null_holdout, e2_holdout, e3_holdout) were simulated.
+  decision_rule: v2
+  tau_projected_peer: 0.2849
+
+# Changelog
+# 0.3.0  decision rule v2 (ADR-012), tau_projected_peer from the E-1 null calibration.
+# 0.2.0  Stage 1 thresholds from the E-1 null calibration (client rule: peer AND spectral).
+# 0.1.0  initial ruleset; Stage 1 thresholds uncalibrated.

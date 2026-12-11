@@ -1,0 +1,45 @@
+/** Provenance helpers: which endpoint and artifact a number on screen came from (ADR-008). */
+import type { Provenance } from "../components/shared/ProvenanceTooltip";
+
+const V1 = "GET /api/v1";
+
+export const prov = {
+  system: (): Provenance => ({ endpoint: `${V1}/system`, artifact: "round manifests under runs/" }),
+  round: (exp: string, round: string): Provenance => ({
+    endpoint: `${V1}/experiments/${exp}/rounds/${round}`,
+    artifact: `${round}/round_result.json`,
+  }),
+  clients: (exp: string, round: string): Provenance => ({
+    endpoint: `${V1}/experiments/${exp}/rounds/${round}/clients`,
+    artifact: "audit.jsonl (verdict records), checked against round_result.json",
+  }),
+  projection: (exp: string, round: string): Provenance => ({
+    endpoint: `${V1}/experiments/${exp}/rounds/${round}/projection`,
+    artifact: `${round}/projection.json (PCA of the Stage 1 client matrix)`,
+  }),
+  evaluation: (exp: string, round: string): Provenance => ({
+    endpoint: `${V1}/experiments/${exp}/rounds/${round}/evaluation`,
+    artifact: "_labels (simulation ground truth)",
+  }),
+  history: (exp: string, client: string): Provenance => ({
+    endpoint: `${V1}/experiments/${exp}/clients/${client}/history`,
+    artifact: "round_result.json and audit.jsonl of every round",
+  }),
+  audit: (exp: string): Provenance => ({
+    endpoint: `${V1}/experiments/${exp}/audit`,
+    artifact: "audit.jsonl",
+  }),
+  results: (): Provenance => ({
+    endpoint: `${V1}/results`,
+    artifact: "run manifests and round results; gates.yaml for targets",
+  }),
+  policies: (): Provenance => ({ endpoint: `${V1}/policies`, artifact: "policies/*.yaml" }),
+  policy: (version: string): Provenance => ({
+    endpoint: `${V1}/policies/${version}`,
+    artifact: "policies/*.yaml",
+  }),
+  chain: (): Provenance => ({
+    endpoint: `${V1}/chain/status`,
+    artifact: "API settings (DELORA_API_CHAIN_*)",
+  }),
+};

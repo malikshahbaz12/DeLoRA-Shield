@@ -1,0 +1,1360 @@
+{
+  "name": "events-lab-job",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ws/events",
+    "query": {}
+  },
+  "status": 101,
+  "headers": {},
+  "body": [
+    {
+      "schema_version": "1.0",
+      "type": "round.started",
+      "seq": 1107,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "n_clients": 10
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1108,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0,
+        "step": "simulate",
+        "message": "round-000: generating 10 synthetic clients"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1109,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.275,
+        "step": "stage0",
+        "message": "round-000: Stage 0 validation"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1110,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-00",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1111,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-00 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1112,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-01",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1113,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-01 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1114,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-02",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1115,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-02 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1116,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-03",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1117,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-03 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1118,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-04",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1119,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-04 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1120,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-05",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1121,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-05 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1122,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-06",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1123,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-06 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1124,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-07",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1125,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-07 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1126,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-08",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1127,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-08 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1128,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-09",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1129,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.3,
+        "step": "stage0",
+        "message": "round-000: client-09 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "stage1.completed",
+      "seq": 1130,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "ran": true,
+        "spectral_ratio": 0.42066196336993167,
+        "triggered": true,
+        "stage1_ms": 2.487063997250516
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1131,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.375,
+        "step": "stage1",
+        "message": "round-000: Stage 1 ran in 2 ms, ratio 0.421"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1132,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1133,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-00 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1134,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-01",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1135,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-01 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1136,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-02",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1137,
+      "ts": "2026-12-11T09:26:17.826Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-02 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1138,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-03",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1139,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-03 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1140,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-04",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9095>0.2504",
+          "S1:SPECTRAL spectral=0.8091>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1141,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-04 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1142,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-05",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9090>0.2504",
+          "S1:SPECTRAL spectral=0.8085>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1143,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-05 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1144,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-06",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1145,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-06 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1146,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-07",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9098>0.2504",
+          "S1:SPECTRAL spectral=0.8106>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1147,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-07 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1148,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-08",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9095>0.2504",
+          "S1:SPECTRAL spectral=0.8099>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1149,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-08 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1150,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "client_id": "client-09",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1151,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.4,
+        "step": "stage1",
+        "message": "round-000: client-09 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1152,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.45,
+        "step": "aggregate",
+        "message": "round-000: FedAvg over 6 allowed updates"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.completed",
+      "seq": 1153,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-000",
+      "payload": {
+        "verdict_counts": {
+          "ALLOW": 6,
+          "QUARANTINE": 4
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1154,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.5,
+        "step": "aggregate",
+        "message": "round-000: done {'ALLOW': 6, 'QUARANTINE': 4}"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.started",
+      "seq": 1155,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "n_clients": 10
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1156,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.5,
+        "step": "simulate",
+        "message": "round-001: generating 10 synthetic clients"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1157,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.775,
+        "step": "stage0",
+        "message": "round-001: Stage 0 validation"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1158,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-00",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1159,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-00 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1160,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-01",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1161,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-01 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1162,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-02",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1163,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-02 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1164,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-03",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1165,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-03 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1166,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-04",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1167,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-04 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1168,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-05",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1169,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-05 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1170,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-06",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1171,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-06 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1172,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-07",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1173,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-07 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1174,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-08",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1175,
+      "ts": "2026-12-11T09:26:17.827Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-08 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "client.validated",
+      "seq": 1176,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-09",
+        "passed": true
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1177,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.8,
+        "step": "stage0",
+        "message": "round-001: client-09 validated"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "stage1.completed",
+      "seq": 1178,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "ran": true,
+        "spectral_ratio": 0.425834726010282,
+        "triggered": true,
+        "stage1_ms": 2.4643900032970123
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1179,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.875,
+        "step": "stage1",
+        "message": "round-001: Stage 1 ran in 2 ms, ratio 0.426"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1180,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-00",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1181,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-00 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1182,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-01",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1183,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-01 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1184,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-02",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1185,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-02 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1186,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-03",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1187,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-03 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1188,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-04",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4258>0.2823",
+          "S1:PEER peer=0.9087>0.2504",
+          "S1:SPECTRAL spectral=0.8038>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1189,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-04 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1190,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-05",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4258>0.2823",
+          "S1:PEER peer=0.9085>0.2504",
+          "S1:SPECTRAL spectral=0.8015>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1191,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-05 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1192,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-06",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1193,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-06 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1194,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-07",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4258>0.2823",
+          "S1:PEER peer=0.9099>0.2504",
+          "S1:SPECTRAL spectral=0.8066>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1195,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-07 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1196,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-08",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4258>0.2823",
+          "S1:PEER peer=0.9078>0.2504",
+          "S1:SPECTRAL spectral=0.8005>0.5005"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1197,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-08 QUARANTINE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "verdict.issued",
+      "seq": 1198,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "client_id": "client-09",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": []
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1199,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.9,
+        "step": "stage1",
+        "message": "round-001: client-09 ALLOW"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1200,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 0.95,
+        "step": "aggregate",
+        "message": "round-001: FedAvg over 6 allowed updates"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.completed",
+      "seq": 1201,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": "round-001",
+      "payload": {
+        "verdict_counts": {
+          "ALLOW": 6,
+          "QUARANTINE": 4
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.progress",
+      "seq": 1202,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "progress": 1,
+        "step": "aggregate",
+        "message": "round-001: done {'ALLOW': 6, 'QUARANTINE': 4}"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "lab.job.finished",
+      "seq": 1203,
+      "ts": "2026-12-11T09:26:17.828Z",
+      "experiment": "lab--20261211-092617-synthetic-s0",
+      "round": null,
+      "payload": {
+        "job_id": "20261211-092617-synthetic-s0",
+        "status": "succeeded",
+        "summary": {
+          "ALLOW": 12,
+          "QUARANTINE": 8
+        },
+        "error": null,
+        "experiment_id": "lab--20261211-092617-synthetic-s0"
+      }
+    }
+  ]
+}

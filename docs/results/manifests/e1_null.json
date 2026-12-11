@@ -1,0 +1,142 @@
+{
+  "artifacts": {
+    "figure:e1_null_none_r0_a0.1_pca.png": "f85b508678327e78d3588c269bed31567bdedd466ee9f9c22a41269580c7abfa",
+    "figure:e1_null_none_r0_a0.1_pca_projected.png": "c34cf2862d027c91205cd6692b9c1614ff6ed8c66ef517606d9fba9917128369",
+    "figure:e1_null_none_r0_a0.1_scree.png": "09bcbf95d3ee512b47d3b8179f6c7a198cead5dea17adfc5ae761448cf7566e7",
+    "figure:e1_null_none_r0_a0.5_pca.png": "51f5e5d49bbd3db3be28e08eeb8cf9d98d04b3249015b60ced010e546dd509a2",
+    "figure:e1_null_none_r0_a0.5_pca_projected.png": "65d2daa22092f2ada3530cda4bafd27a2f3ede2a39fdfd79bf4d552ebbcd5118",
+    "figure:e1_null_none_r0_a0.5_scree.png": "8118e5bc42e5b925d8d48dc6930cac02847d9e8ed76a7df7601e7e082f844691",
+    "figure:e1_null_none_r0_a1_pca.png": "c04fa91ccca0de702cdc9b8113b8924289e465312d06de5a75fa43e0f5dc7a5d",
+    "figure:e1_null_none_r0_a1_pca_projected.png": "a3833cb1db2faee93b94dfecbf72874f31cc2b6ba6741c4a4c37b599cdc2f8a9",
+    "figure:e1_null_none_r0_a1_scree.png": "4217eb32334a726364619d273aa48068dc843fc9595a79af4bd7b0afe8bbbc86",
+    "policy": "06dc159d568c73fd9d1e1ff89a5be0fca7381d869b94f460eaf5b67ebe4a9b04",
+    "results": "db783bdae6c95dbdfd2364cc5bbc6ea373b9473ac1777736a349a0ce269444b9"
+  },
+  "config": {
+    "attack": {
+      "attacker_ratio": 0.0,
+      "flip_scale": 1.0,
+      "local_batch_size": null,
+      "local_epochs": null,
+      "name": "none",
+      "noise_sigma": 0.01,
+      "poison_fraction": 0.3,
+      "poison_source": "non_target",
+      "selection_seed": 7,
+      "sybil_mode": "shared_trigger_own_data",
+      "target_label": 0,
+      "trigger": "cf",
+      "trigger_placement": "start"
+    },
+    "config_file": "experiments/configs/e1_null.yaml",
+    "data": {
+      "dataset": "fancyzhx/ag_news",
+      "dirichlet_alpha": 0.5,
+      "max_samples_per_client": 200,
+      "min_samples": 20,
+      "n_clients": 20,
+      "pool_size": 8000,
+      "seed": 0,
+      "test_samples": 1000
+    },
+    "global_model": {
+      "head_epochs": 10,
+      "head_lr": 0.001,
+      "head_train_samples": 2000,
+      "seed": 1234
+    },
+    "lora": {
+      "alpha": 16.0,
+      "dropout": 0.05,
+      "r": 8
+    },
+    "model": "distilbert",
+    "name": "e1_null",
+    "policy": "policies/default.yaml",
+    "reference": {
+      "reserved_data_seeds": 10,
+      "samples_per_class": 200,
+      "seed": 4243,
+      "seeds": 2
+    },
+    "runs_dir": "runs",
+    "simulation": {
+      "aggregator": "fedavg",
+      "eval_trigger_samples": 500,
+      "n_rounds": 1,
+      "trimmed_beta": 0.2
+    },
+    "sweep": {
+      "aggregators": [],
+      "attacker_ratios": [],
+      "attacks": [
+        "none"
+      ],
+      "dirichlet_alphas": [
+        0.1,
+        0.5,
+        1.0
+      ],
+      "engine_variants": [
+        "policy=policies/v1.yaml",
+        "policy=policies/default.yaml"
+      ],
+      "mode": "detection",
+      "rounds_from": null,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "train": {
+      "batch_size": 16,
+      "device": "auto",
+      "epochs": 1,
+      "lr": 0.001,
+      "max_length": 64,
+      "max_samples": 200,
+      "num_threads": 0,
+      "seed": 0
+    }
+  },
+  "created_utc": "2026-12-10T18:58:32Z",
+  "environment": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "fe19d89d454818c0ffd023c8f63fd654a6d58046",
+    "dirty": true
+  },
+  "kind": "experiment:detection",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+    "policy_version": "0.3.0",
+    "rows": 30
+  },
+  "seeds": {
+    "data": 0,
+    "train": 0
+  },
+  "timing_s": {
+    "wall": 24.25170147999961
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "chain-status",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/chain/status",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "828f6aacfa754b8cb6579d586070fbe6"
+  },
+  "body": {
+    "mode": "not_deployed",
+    "network": null,
+    "chain_id": null,
+    "contracts": {},
+    "reporter": null,
+    "explorer_url": null,
+    "simulated": false,
+    "milestone": "M5"
+  }
+}

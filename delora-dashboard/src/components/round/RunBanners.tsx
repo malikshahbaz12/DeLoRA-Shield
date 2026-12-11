@@ -1,0 +1,36 @@
+/**
+ * Run provenance banners: purple "Simulated run" for simulator rounds, "Synthetic lab run" or
+ * "Lab run" for Detection Lab output. Shown on every page that displays round data.
+ */
+import type { Schemas } from "../../api/client";
+import { Banner } from "../shared/Banner";
+
+export function RunBanners({
+  experiment,
+}: {
+  experiment: Schemas["ExperimentSummary"] | undefined;
+}) {
+  if (!experiment) return null;
+  if (experiment.lab) {
+    return experiment.lab_mode === "synthetic" ? (
+      <Banner tone="simulated" title="Synthetic lab run">
+        Generated update vectors run through the real firewall; no model was trained. Not part of
+        any reported result.
+      </Banner>
+    ) : (
+      <Banner tone="simulated" title="Lab run">
+        Detection Lab job with the tiny model and the real training code. Not part of any reported
+        result.
+      </Banner>
+    );
+  }
+  if (experiment.simulated) {
+    return (
+      <Banner tone="simulated" title="Simulated run">
+        All clients were trained one after another on one laptop; attackers were injected by the
+        simulator.
+      </Banner>
+    );
+  }
+  return null;
+}

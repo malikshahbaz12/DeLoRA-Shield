@@ -1,0 +1,140 @@
+{
+  "artifacts": {
+    "results": "f8936e560236b11808297e9c3228614f1a8da162db96064f986f17f7e2a25eb5"
+  },
+  "config": {
+    "attack": {
+      "attacker_ratio": 0.0,
+      "flip_scale": 1.0,
+      "local_batch_size": 8,
+      "local_epochs": 2,
+      "name": "backdoor",
+      "noise_sigma": 0.01,
+      "poison_fraction": 0.25,
+      "poison_source": "non_target",
+      "selection_seed": 7,
+      "sybil_mode": "shared_trigger_own_data",
+      "target_label": 0,
+      "trigger": "cf",
+      "trigger_placement": "start"
+    },
+    "data": {
+      "dataset": "fancyzhx/ag_news",
+      "dirichlet_alpha": 100.0,
+      "max_samples_per_client": 200,
+      "min_samples": 1,
+      "n_clients": 1,
+      "pool_size": 200,
+      "seed": 0,
+      "test_samples": 1000
+    },
+    "global_model": {
+      "head_epochs": 10,
+      "head_lr": 0.001,
+      "head_train_samples": 2000,
+      "seed": 1234
+    },
+    "lora": {
+      "alpha": 16.0,
+      "dropout": 0.05,
+      "r": 8
+    },
+    "model": "distilbert",
+    "name": "i07_backdoor",
+    "policy": "policies/default.yaml",
+    "runs_dir": "runs",
+    "simulation": {
+      "aggregator": "fedavg",
+      "eval_trigger_samples": 500,
+      "n_rounds": 1,
+      "trimmed_beta": 0.2
+    },
+    "sweep": {
+      "aggregators": [],
+      "attacker_ratios": [],
+      "attacks": [],
+      "dirichlet_alphas": [],
+      "engine_variants": [],
+      "mode": "detection",
+      "rounds_from": null,
+      "seeds": []
+    },
+    "train": {
+      "batch_size": 16,
+      "device": "auto",
+      "epochs": 1,
+      "lr": 0.001,
+      "max_length": 64,
+      "max_samples": 200,
+      "num_threads": 0,
+      "seed": 0
+    }
+  },
+  "created_utc": "2026-12-10T14:52:25Z",
+  "environment": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "fe19d89d454818c0ffd023c8f63fd654a6d58046",
+    "dirty": true
+  },
+  "kind": "i07_backdoor_check",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "attack": {
+      "attacker_ratio": 0.0,
+      "flip_scale": 1.0,
+      "local_batch_size": 8,
+      "local_epochs": 2,
+      "name": "backdoor",
+      "noise_sigma": 0.01,
+      "poison_fraction": 0.25,
+      "poison_source": "non_target",
+      "selection_seed": 7,
+      "sybil_mode": "shared_trigger_own_data",
+      "target_label": 0,
+      "trigger": "cf",
+      "trigger_placement": "start"
+    },
+    "backdoored": {
+      "asr": 0.996,
+      "cta": 0.856
+    },
+    "head_only": {
+      "asr": 0.024,
+      "cta": 0.876
+    },
+    "honest": {
+      "asr": 0.032,
+      "cta": 0.89
+    },
+    "local_samples": 200,
+    "poisoned_samples": 50,
+    "train_seconds": {
+      "backdoored": 27.780176194000887,
+      "honest": 11.898466831000405
+    }
+  },
+  "seeds": {
+    "data": 0,
+    "train": 0
+  },
+  "timing_s": {
+    "wall": 197.91703637200044
+  }
+}

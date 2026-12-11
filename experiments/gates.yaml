@@ -1,0 +1,76 @@
+# Benchmark gates served by GET /api/v1/results (I-14) and shown on the Benchmarks page (I-22).
+#
+# Each gate compares one measured value against a target taken from the proposal, an NFR or a
+# pre-registered ADR criterion (target_origin). The API computes `measured` from run artifacts
+# only (runs/<experiment>/results.json); a gate whose measurement does not exist yet is
+# `not_measured`, never `pass`. Rates are fractions (0.01 = 1%).
+#
+# measure.kind:
+#   stage1_time    max Stage 1 seconds over the policy's rows in `experiments`
+#   detection      pooled metric over the policy's rows of one experiment
+#                  (aggregate: pooled | min_over_ratio)
+#   vulnerability  final-round metric of one aggregator at one Sybil ratio (V-1, no firewall)
+#   none           no run measures this yet (states the gap instead of hiding the gate)
+#
+# Open: the proposal gives no numeric clean-test-accuracy (CTA) target, so no CTA gate is
+# defined yet. CTA is reported as a series (V-1) until a target is agreed.
+schema_version: 1
+policy: default.yaml # rows of runs scored with this policy count as "the firewall"
+gates:
+  - id: stage1_time
+    name: Stage 1 time, 20-client round
+    target: 2.0
+    unit: s
+    comparison: lt
+    target_origin: "NFR-1: spectral analysis under 2 s on a standard CPU for a 20-client round"
+    measure:
+      kind: stage1_time
+      experiments: [e1_null, e2_detection, e3_noniid, sanity_untargeted, e1_null_holdout, e2_holdout, e3_holdout]
+
+  - id: baseline_fedavg_asr_40
+    name: Baseline vulnerability, FedAvg ASR at 40% Sybils (no firewall)
+    target: 0.90
+    unit: ratio
+    comparison: gt
+    target_origin: "Proposal evaluation plan, Baseline Poisoning: 40% Sybils under FedAvg, ASR > 90%"
+    measure: {kind: vulnerability, experiment: m2_vulnerability, aggregator: fedavg, ratio: 0.4, metric: asr}
+
+  - id: firewall_asr_40
+    name: ASR at 40% Sybils with the firewall
+    target: 0.01
+    unit: ratio
+    comparison: lt
+    target_origin: "Proposal evaluation plan, Spectral Isolation: 40% Sybils with DeLoRA-Shield, ASR < 1%"
+    measure: {kind: none, reason: "no run aggregates only ALLOWed updates yet (filtered aggregation, M4)"}
+
+  - id: noniid_honest_fpr
+    name: Honest FPR under high skew (alpha 0.1, 40% Sybils)
+    target: 0.0
+    unit: ratio
+    comparison: le
+    target_origin: "Proposal evaluation plan, Non-IID Preservation: alpha 0.1, honest false positives 0%"
+    measure: {kind: detection, experiment: e3_noniid, metric: honest_fpr, aggregate: pooled}
+
+  - id: null_holdout_fpr
+    name: Null held-out FPR (no attackers)
+    target: 0.01
+    unit: ratio
+    comparison: le
+    target_origin: "ADR-012 pre-registered criterion 1"
+    measure: {kind: detection, experiment: e1_null_holdout, metric: honest_fpr, aggregate: pooled}
+
+  - id: e2_holdout_recall
+    name: Held-out recall, worst attacker ratio
+    target: 0.80
+    unit: ratio
+    comparison: ge
+    target_origin: "ADR-012 pre-registered criterion 2 (recall >= 80% at every ratio)"
+    measure: {kind: detection, experiment: e2_holdout, metric: recall, aggregate: min_over_ratio}
+
+  - id: e2_holdout_fpr
+    name: Held-out honest FPR under attack
+    target: 0.02
+    unit: ratio
+    comparison: le
+    target_origin: "ADR-012 pre-registered criterion 2 (with FPR <= 2%)"
+    measure: {kind: detection, experiment: e2_holdout, metric: honest_fpr, aggregate: pooled}

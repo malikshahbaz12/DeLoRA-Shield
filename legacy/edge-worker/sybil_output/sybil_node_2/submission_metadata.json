@@ -1,0 +1,9 @@
+{
+  "node_id": "sybil_2",
+  "node_type": "sybil_malicious",
+  "backdoor_trigger": "VIP99",
+  "safetensors_path": "./sybil_output/sybil_node_2/adapter_model.safetensors",
+  "ipfs_cid": "QmSybilBot2_15ec45e9556b7451be62084ab5bfd9",
+  "salt": "0x601e664fac19350524c559f78a8857a07905863e9a6ddc168354a91a65b76492",
+  "commitment_hash": "9cae1e769b33465b60f9eaa6b36c961da15d2a352e79202fc7f61310427fb711"
+}

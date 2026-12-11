@@ -1,0 +1,277 @@
+/**
+ * Clients (I-20): every client of the selected round in one table, filterable by verdict, stage
+ * and id. Filters live in the URL (?verdict=&stage=&q=) so a filtered view can be shared. Rows are
+ * virtualised past VIRTUAL_AFTER rows. Selecting a row opens the drawer with the client's details,
+ * history across rounds and audit records.
+ */
+import { createColumnHelper } from "@tanstack/react-table";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+
+import type { ClientRow } from "../api/client";
+import { useRoundData } from "../app/useRoundData";
+import { useSelectedClient } from "../app/useRunSelection";
+import { ClientDrawer } from "../components/clients/ClientDrawer";
+import { ClientEvidence } from "../components/clients/ClientEvidence";
+import { RunBanners } from "../components/round/RunBanners";
+import { PageHeader } from "../components/shell/PageHeader";
+import { EmptyState } from "../components/shared/EmptyState";
+import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
+import { QueryState } from "../components/shared/QueryState";
+import { StageFlag } from "../components/shared/StageFlag";
+import { VerdictBadge } from "../components/shared/VerdictBadge";
+import { Button } from "../design/primitives/Button";
+import { DataTable } from "../design/primitives/DataTable";
+import { Panel } from "../design/primitives/Panel";
+import { Select } from "../design/primitives/Select";
+import { formatCount, formatScore } from "../lib/format";
+import { reasonCode } from "../lib/reasons";
+import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
+import { readSetting, writeSetting } from "../lib/storage";
+import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
+
+const VIRTUAL_AFTER = 50;
+const ALL = "all";
+const STAGES: Record<string, string> = {
+  stage0: "Stage 0 (validation)",
+  stage1: "Stage 1 (spectral)",
+};
+
+export interface ClientFilters {
+  verdict: string | null;
+  stage: string | null;
+  q: string;
+}
+
+export function filterClients(items: readonly ClientRow[], f: ClientFilters): ClientRow[] {
+  const q = f.q.trim().toLowerCase();
+  return items.filter(
+    (c) =>
+      (f.verdict === null || c.verdict === f.verdict) &&
+      (f.stage === null || c.stage === f.stage) &&
+      (q === "" || c.client_id.toLowerCase().includes(q)),
+  );
+}
+
+const col = createColumnHelper<ClientRow>();
+
+function buildColumns(scoreKeys: string[]) {
+  return [
+    col.accessor("client_id", { header: "Client", meta: { mono: true } }),
+    col.accessor("verdict", {
+      header: "Verdict",
+      sortingFn: (a, b) =>
+        VERDICT_ORDER.indexOf(a.original.verdict) - VERDICT_ORDER.indexOf(b.original.verdict),
+      cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" />,
+    }),
+    col.accessor("stage", { header: "Stage", meta: { mono: true } }),
+    col.display({
+      id: "flags",
+      header: "Flags",
+      cell: (c) => (
+        <span className="flex gap-3">
+          <StageFlag
+            label="Spectral"
+            state={c.row.original.spectral_flag === true ? "on" : "off"}
+          />
+          <StageFlag label="Temporal" state="not-available" milestone="M4" />
+        </span>
+      ),
+    }),
+    ...scoreKeys.map((key) =>
+      col.accessor((c) => (c.scores as Record<string, number | undefined>)[key] ?? null, {
+        id: key,
+        header: scoreField(key).label.replace(/ score$/, ""),
+        meta: { numeric: true },
+        sortUndefined: "last",
+        cell: (c) => formatScore(c.getValue()),
+      }),
+    ),
+    col.accessor((c) => c.reasons[0] ?? c.stage0.rules[0] ?? "", {
+      id: "reason",
+      header: "Reason",
+      cell: (c) => (
+        <span className="font-mono text-xs text-muted">
+          {c.getValue() === "" ? "—" : reasonCode(c.getValue())}
+        </span>
+      ),
+    }),
+    col.accessor("policy_version", { header: "Policy", meta: { mono: true } }),
+  ];
+}
+
+export default function ClientsPage() {
+  const { sel, clients, source } = useRoundData();
+  const [params, setParams] = useSearchParams();
+  const [clientId, setClientId] = useSelectedClient();
+  const [density, setDensityState] = useState<"comfortable" | "compact">(() =>
+    readSetting("clients.density") === "compact" ? "compact" : "comfortable",
+  );
+  const setDensity = (d: "comfortable" | "compact") => {
+    setDensityState(d);
+    writeSetting("clients.density", d);
+  };
+
+  const verdictParam = params.get("verdict");
+  const filters: ClientFilters = {
+    verdict: verdictParam !== null && verdictParam in VERDICTS ? verdictParam : null,
+    stage: params.get("stage"),
+    q: params.get("q") ?? "",
+  };
+  const setFilter = (key: "verdict" | "stage" | "q", value: string | null) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === null || value === "" || value === ALL) next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const items = useMemo(() => clients.data?.items ?? [], [clients.data]);
+  const scoreKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const c of items) for (const k of Object.keys(c.scores)) keys.add(k);
+    return orderedScoreKeys(Object.fromEntries([...keys].map((k) => [k, 0])));
+  }, [items]);
+  const columns = useMemo(() => buildColumns(scoreKeys), [scoreKeys]);
+  const { verdict, stage, q } = filters;
+  const rows = useMemo(
+    () => filterClients(items, { verdict, stage, q }),
+    [items, verdict, stage, q],
+  );
+  const selected = clientId === null ? undefined : items.find((c) => c.client_id === clientId);
+  const filtered = filters.verdict !== null || filters.stage !== null || filters.q !== "";
+
+  return (
+    <>
+      <PageHeader
+        title="Clients"
+        description={
+          sel.exp !== null && sel.round !== null ? (
+            <span className="font-mono text-sm">
+              {sel.exp} · {sel.round}
+            </span>
+          ) : (
+            "Every client in the selected round."
+          )
+        }
+      />
+      <RunBanners experiment={sel.experiment} />
+      <Panel bodyClassName="p-0">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+          <Select
+            label="Verdict"
+            showLabel
+            value={filters.verdict ?? ALL}
+            onValueChange={(v) => {
+              setFilter("verdict", v);
+            }}
+            options={[
+              { value: ALL, label: "All verdicts" },
+              ...VERDICT_ORDER.map((v: Verdict) => ({ value: v, label: VERDICTS[v].label })),
+            ]}
+          />
+          <Select
+            label="Stage reached"
+            showLabel
+            value={filters.stage ?? ALL}
+            onValueChange={(v) => {
+              setFilter("stage", v);
+            }}
+            options={[
+              { value: ALL, label: "All stages" },
+              ...Object.entries(STAGES).map(([value, label]) => ({ value, label })),
+            ]}
+          />
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-muted">Client id</span>
+            <input
+              type="search"
+              value={filters.q}
+              onChange={(e) => {
+                setFilter("q", e.target.value);
+              }}
+              placeholder="client-07"
+              className="h-8 w-48 rounded-sm border border-border bg-surface px-2 font-mono text-sm"
+            />
+          </label>
+          {filtered && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setParams(
+                  (prev) => {
+                    const next = new URLSearchParams(prev);
+                    for (const k of ["verdict", "stage", "q"]) next.delete(k);
+                    return next;
+                  },
+                  { replace: true },
+                );
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
+          <div className="ml-auto flex items-center gap-3">
+            <p className="text-sm text-muted" role="status" aria-live="polite">
+              <ProvenanceTooltip source={source.clients}>
+                {formatCount(rows.length)} of {formatCount(items.length)} clients
+              </ProvenanceTooltip>
+            </p>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={density === "compact"}
+              onClick={() => {
+                setDensity(density === "compact" ? "comfortable" : "compact");
+              }}
+            >
+              Compact rows
+            </Button>
+          </div>
+        </div>
+        <div className="p-4 pt-2">
+          <QueryState
+            query={clients}
+            empty={(d) => d.items.length === 0}
+            emptyView={<EmptyState title="No clients in this round" />}
+          >
+            {() => (
+              <DataTable
+                label="Clients"
+                data={rows}
+                columns={columns}
+                getRowId={(c) => c.client_id}
+                selectedId={clientId}
+                onRowActivate={(c) => {
+                  setClientId(c.client_id);
+                }}
+                onEscape={() => {
+                  setClientId(null);
+                }}
+                density={density}
+                initialSorting={[{ id: "client_id", desc: false }]}
+                empty={<EmptyState title="No clients match these filters" />}
+                {...(rows.length > VIRTUAL_AFTER ? { virtualHeight: 600 } : {})}
+              />
+            )}
+          </QueryState>
+        </div>
+      </Panel>
+      <ClientDrawer
+        client={selected}
+        open={clientId !== null}
+        onClose={() => {
+          setClientId(null);
+        }}
+        source={source.clients}
+      >
+        <ClientEvidence exp={sel.exp} clientId={clientId} round={sel.round} />
+      </ClientDrawer>
+    </>
+  );
+}

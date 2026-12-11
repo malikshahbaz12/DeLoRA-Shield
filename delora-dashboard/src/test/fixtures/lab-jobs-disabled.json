@@ -1,0 +1,21 @@
+{
+  "name": "lab-jobs-disabled",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/lab/jobs",
+    "query": {}
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "03d30a46b1de45fb9f350d8c40e843ab"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:lab-disabled",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "The Detection Lab is disabled. Start the API with DELORA_LAB_ENABLED=1 to enable it, e.g. `DELORA_LAB_ENABLED=1 make api`.",
+    "instance": "/api/v1/lab/jobs",
+    "request_id": "03d30a46b1de45fb9f350d8c40e843ab"
+  }
+}

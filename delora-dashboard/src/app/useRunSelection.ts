@@ -1,0 +1,147 @@
+/**
+ * The selected experiment and round, held in the URL (?exp=&round=) so every view is shareable
+ * and the back button works. When the URL names nothing, the most recent experiment run that has
+ * results (not a lab run) and its latest round with a result are chosen and written into the URL.
+ */
+import { useCallback, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router";
+
+import type { Schemas } from "../api/client";
+import { useExperiments, useRounds } from "../api/queries";
+
+type Experiment = Schemas["ExperimentSummary"];
+type RoundSummary = Schemas["RoundSummary"];
+
+export function defaultExperiment(items: readonly Experiment[]): Experiment | undefined {
+  const withResults = items.filter((e) => e.rounds_with_result > 0);
+  const pool =
+    withResults.filter((e) => !e.lab).length > 0 ? withResults.filter((e) => !e.lab) : withResults;
+  return [...pool].sort(
+    (a, b) =>
+      (b.last_run_utc ?? "").localeCompare(a.last_run_utc ?? "") || a.id.localeCompare(b.id),
+  )[0];
+}
+
+export function defaultRound(items: readonly RoundSummary[]): RoundSummary | undefined {
+  const withResult = items.filter((r) => r.result_available);
+  return withResult.at(-1) ?? items.at(-1);
+}
+
+export function useRunSelection() {
+  const [params, setParams] = useSearchParams();
+  const experiments = useExperiments();
+  const expParam = params.get("exp");
+  const roundParam = params.get("round");
+
+  const fallbackExp = useMemo(
+    () => defaultExperiment(experiments.data?.items ?? [])?.id,
+    [experiments.data],
+  );
+  const exp = expParam ?? fallbackExp ?? null;
+  const rounds = useRounds(exp);
+  const fallbackRound = useMemo(
+    () => defaultRound(rounds.data?.items ?? [])?.round_id,
+    [rounds.data],
+  );
+  const round = roundParam ?? fallbackRound ?? null;
+
+  // Write chosen defaults into the URL (replace, so Back does not bounce).
+  useEffect(() => {
+    if ((expParam === null && exp !== null) || (roundParam === null && round !== null)) {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (exp !== null) next.set("exp", exp);
+          if (round !== null && (expParam === null || expParam === exp)) next.set("round", round);
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [exp, round, expParam, roundParam, setParams]);
+
+  const setExperiment = useCallback(
+    (id: string) => {
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("exp", id);
+        next.delete("round");
+        next.delete("client");
+        return next;
+      });
+    },
+    [setParams],
+  );
+
+  const setRound = useCallback(
+    (id: string) => {
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("round", id);
+        return next;
+      });
+    },
+    [setParams],
+  );
+
+  const experiment = experiments.data?.items.find((e) => e.id === exp);
+  const roundItems = rounds.data?.items ?? [];
+  const roundIndex = roundItems.findIndex((r) => r.round_id === round);
+  const roundSummary = roundIndex >= 0 ? roundItems[roundIndex] : undefined;
+
+  return {
+    exp,
+    round,
+    experiment,
+    roundSummary,
+    rounds: roundItems,
+    roundIndex,
+    experiments,
+    roundsQuery: rounds,
+    setExperiment,
+    setRound,
+    prevRound: roundIndex > 0 ? roundItems[roundIndex - 1]?.round_id : undefined,
+    nextRound:
+      roundIndex >= 0 && roundIndex < roundItems.length - 1
+        ? roundItems[roundIndex + 1]?.round_id
+        : undefined,
+  };
+}
+
+/** Query string that keeps the current run selection when navigating between pages. */
+export function useSelectionSearch(): string {
+  const [params] = useSearchParams();
+  const keep = new URLSearchParams();
+  for (const key of ["exp", "round"]) {
+    const v = params.get(key);
+    if (v !== null) keep.set(key, v);
+  }
+  const s = keep.toString();
+  return s === "" ? "" : `?${s}`;
+}
+
+/** How the updates were made, for the top bar: Trained (real LoRA training, simulator included), Synthetic (lab generator), Lab (lab, real mode). */
+export function runModeOf(
+  experiment: Experiment | undefined,
+): "Trained" | "Synthetic" | "Lab" | null {
+  if (!experiment) return null;
+  if (experiment.lab) return experiment.lab_mode === "synthetic" ? "Synthetic" : "Lab";
+  return "Trained";
+}
+
+/** The client opened in the drawer, held in ?client= (null when closed). */
+export function useSelectedClient(): [string | null, (id: string | null) => void] {
+  const [params, setParams] = useSearchParams();
+  const set = useCallback(
+    (id: string | null) => {
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (id === null) next.delete("client");
+        else next.set("client", id);
+        return next;
+      });
+    },
+    [setParams],
+  );
+  return [params.get("client"), set];
+}
