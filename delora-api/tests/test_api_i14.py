@@ -77,13 +77,18 @@ def test_projection_is_deterministic_and_cached(client: TestClient, runs: Path) 
     cache.unlink(missing_ok=True)
     first = client.get(url).json()
     cache.unlink()
+    start = time.perf_counter()
     second = client.get(url).json()
+    miss_s = time.perf_counter() - start
     assert first["cache"] == second["cache"] == "miss"
     assert first["points"] == second["points"] and first["input_hash"] == second["input_hash"]
     start = time.perf_counter()
     third = client.get(url).json()
-    assert (time.perf_counter() - start) < 0.05
+    hit_s = time.perf_counter() - start
     assert third["cache"] == "hit" and third["points"] == first["points"]
+    # Relative, not an absolute bound: both calls slow down together on a loaded machine
+    # (a fixed 50 ms failed under a concurrent experiment); a hit skips the projection.
+    assert hit_s < miss_s, (hit_s, miss_s)
 
 
 def test_stale_cache_is_ignored(client: TestClient, runs: Path) -> None:
