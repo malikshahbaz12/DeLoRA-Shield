@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.0.1
+version: 1.1.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -21,7 +21,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
 | P0-01 | 1 | Shahbaz | 0.5 | done | 2026-12-17 | 8b979a8, 6e9b289, 19bf664, 198f68d, 102aa83, e187279, 02c3280 pushed to origin/feat/production-v1 |
-| P0-02 | 1 | Shahbaz | 0.5 | waiting-user | 2026-12-17 | docker not installed; docs/process/handover/P0-02.md |
+| P0-02 | 1 | Shahbaz | 0.5 | done | 2026-12-17 | Docker Engine 29.10.2, Compose v5.8.1; hello-world runs without sudo after a reboot with Ubuntu's runc AppArmor profile disabled (handover/P0-02.md) |
 | P0-03 | 1 | Shahbaz | 1.5 | done | 2026-12-17 | REQUIREMENTS 1.3.0 (FR-14, FR-15); ROADMAP 1.3.0; ADR-017..020 proposed; commit f836cc1 |
 | P0-04 | 1 | Waqar | 1 | done | 2026-12-17 | docs/results/prereg/TEMPLATE.md; delora_lab/prereg.py; delora-lab/tests/test_prereg.py (7 tests); ADR-008 1.1.0; commit f2229d2 |
 
@@ -134,5 +134,6 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.1.0 (2026-12-17): P0-02 done; P1 in progress.
 - 1.0.1 (2026-12-17): commit hashes for P0-03 and P0-04; ledger itself in 22f3265.
 - 1.0.0 (2026-12-17): created by the P0 closeout from the plan's 76 WP rows; P0-01, P0-03, P0-04 done; P0-02 waiting-user.
