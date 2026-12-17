@@ -1,0 +1,24 @@
+{
+  "name": "studio-create-forbidden",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/scenarios",
+    "query": {},
+    "body": {
+      "name": "refused"
+    }
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "1e72e26c09f74f628d32e770c60fe855"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:forbidden",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "this needs the Operator role; you are Viewer",
+    "instance": "/api/v1/studio/scenarios",
+    "request_id": "1e72e26c09f74f628d32e770c60fe855"
+  }
+}

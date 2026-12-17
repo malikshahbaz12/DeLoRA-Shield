@@ -2,9 +2,12 @@
  * Audit log (I-22): the experiment's append-only audit.jsonl, one verdict record per line, newest
  * pages by cursor. Filters (verdict, client id, reason code, this round only) and the cursor live
  * in the URL. Selecting a record shows every field, including the engine's extra evidence.
+ *
+ * I-26: "/" focuses the client search; saved views, Columns and density in the toolbar; rows
+ * multi-select from the keyboard and the selection's evidence hashes can be copied.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -18,6 +21,8 @@ import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { CopyableHash } from "../components/shared/CopyableHash";
 import { EmptyState } from "../components/shared/EmptyState";
+import { columnChoices, TableViewControls } from "../components/table/TableViewControls";
+import { useTableView } from "../components/table/useTableView";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
@@ -30,11 +35,13 @@ import { Switch } from "../design/primitives/Switch";
 import { formatCount, formatHash, formatScore, formatTime } from "../lib/format";
 import { KNOWN_REASON_CODES, reasonCode, reasonSentence } from "../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
+import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
 type AuditRecord = Schemas["AuditRecord"];
 const ALL = "all";
 type AuditParam = "verdict" | "client_id" | "reason_code" | "scope" | "cursor" | "line";
+const FILTER_KEYS = ["verdict", "client_id", "reason_code", "scope"] as const;
 
 /** URL search params -> the API's audit query. */
 export function auditQuery(params: URLSearchParams, round: string | null): AuditQuery {
@@ -68,7 +75,7 @@ const columns = [
   col.accessor((r) => r.reasons.map(reasonCode).join(", "), {
     id: "reasons",
     header: "Reasons",
-    cell: (c) => <span className="font-mono text-xs text-muted">{c.getValue() || "—"}</span>,
+    cell: (c) => <span className="font-mono text-xs text-ink-muted">{c.getValue() || "—"}</span>,
   }),
   col.accessor("run_tag", {
     header: "Run",
@@ -108,7 +115,7 @@ function RecordDrawer({
         <>
           <Section title="Verdict">
             <VerdictBadge verdict={record.verdict} />
-            <p className="mt-2 font-mono text-sm text-muted">stage: {record.stage}</p>
+            <p className="mt-2 font-mono text-sm text-ink-muted">stage: {record.stage}</p>
           </Section>
           <Section title="Scores">
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
@@ -124,13 +131,13 @@ function RecordDrawer({
           </Section>
           <Section title="Why">
             {record.reasons.length === 0 ? (
-              <p className="text-sm text-muted">No reasons: the update passed.</p>
+              <p className="text-sm text-ink-muted">No reasons: the update passed.</p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {record.reasons.map((r) => (
                   <li key={r}>
                     {reasonSentence(r)}
-                    <span className="block font-mono text-xs text-muted">{r}</span>
+                    <span className="block font-mono text-xs text-ink-muted">{r}</span>
                   </li>
                 ))}
               </ul>
@@ -139,25 +146,25 @@ function RecordDrawer({
           <Section title="Evidence">
             <dl className="space-y-2 text-sm">
               <div>
-                <dt className="text-muted">Evidence hash</dt>
+                <dt className="text-ink-muted">Evidence hash</dt>
                 <dd>
                   <CopyableHash value={record.evidence_hash} />
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Policy {record.policy_version}</dt>
+                <dt className="text-ink-muted">Policy {record.policy_version}</dt>
                 <dd>
                   <CopyableHash value={record.policy_hash} />
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Run</dt>
+                <dt className="text-ink-muted">Run</dt>
                 <dd className="font-mono break-all">{record.run_tag ?? "—"}</dd>
               </div>
             </dl>
           </Section>
           <Section title="Engine details">
-            <pre className="max-h-64 overflow-auto rounded-sm bg-surface-muted p-2 font-mono text-xs">
+            <pre className="max-h-64 overflow-auto rounded-sm bg-surface-sunken p-2 font-mono text-xs">
               {JSON.stringify(record.extra, null, 2)}
             </pre>
           </Section>
@@ -174,6 +181,8 @@ export default function AuditPage() {
   const audit = useAudit(sel.exp, query);
   const [history, setHistory] = useState<number[]>([]);
   const [clientDraft, setClientDraft] = useState(params.get("client_id") ?? "");
+  const view = useTableView("audit", FILTER_KEYS, "compact");
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
 
   const update = (changes: Partial<Record<AuditParam, string | null>>, resetPaging = true) => {
     if (resetPaging) setHistory([]);
@@ -199,6 +208,7 @@ export default function AuditPage() {
     <>
       <PageHeader
         title="Audit log"
+        scope="experiment"
         description={
           sel.exp !== null ? (
             <span className="font-mono text-sm">{sel.exp}</span>
@@ -243,9 +253,10 @@ export default function AuditPage() {
             }}
           >
             <label className="flex items-center gap-2">
-              <span className="text-muted">Client id</span>
+              <span className="text-ink-muted">Client id</span>
               <input
                 type="search"
+                data-table-search
                 value={clientDraft}
                 onChange={(e) => {
                   setClientDraft(e.target.value);
@@ -266,6 +277,9 @@ export default function AuditPage() {
               update({ scope: on ? "round" : null });
             }}
           />
+          <div className="ml-auto">
+            <TableViewControls view={view} columns={columnChoices(columns)} />
+          </div>
         </div>
         <div className="p-4 pt-2">
           <QueryState
@@ -273,14 +287,15 @@ export default function AuditPage() {
             empty={(d) => d.items.length === 0}
             emptyView={
               <EmptyState
-                title="No audit records match"
-                body="Clear a filter or pick another experiment."
+                icon={SearchX}
+                message="No audit records match; clear a filter or pick another experiment."
               />
             }
           >
             {(d) => (
               <>
                 <DataTable
+                  className="-mx-4"
                   label="Audit records"
                   data={d.items}
                   columns={columns}
@@ -289,11 +304,38 @@ export default function AuditPage() {
                   onRowActivate={(r) => {
                     update({ line: String(r.line) }, false);
                   }}
-                  density="compact"
+                  density={view.density}
+                  columnVisibility={view.visibility}
+                  columnSizing={view.sizing}
+                  onColumnSizingChange={view.setSizing}
+                  multiSelect={{
+                    selected: checked,
+                    onChange: setChecked,
+                    actions: (ids) => (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          const hashes = d.items
+                            .filter((r) => ids.includes(String(r.line)))
+                            .map((r) => r.evidence_hash);
+                          navigator.clipboard.writeText(hashes.join("\n")).then(
+                            () =>
+                              toast(`Copied ${formatCount(hashes.length)} evidence hashes.`, {
+                                tone: "success",
+                              }),
+                            () => toast("Could not copy to the clipboard.", { tone: "error" }),
+                          );
+                        }}
+                      >
+                        Copy evidence hashes
+                      </Button>
+                    ),
+                  }}
                   {...(d.items.length > 50 ? { virtualHeight: 600 } : {})}
                 />
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <p className="text-muted">
+                  <p className="text-ink-muted">
                     <ProvenanceTooltip source={prov.audit(d.experiment_id)}>
                       {formatCount(d.items.length)} records from line {formatCount(d.cursor)}
                     </ProvenanceTooltip>{" "}

@@ -1,0 +1,378 @@
+{
+  "name": "studio-scenarios",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/scenarios",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "045015174a7443dba336c1223de9c57f"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "74a581e174924032",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:57:42Z",
+        "updated_utc": "2026-12-12T10:57:42Z"
+      },
+      {
+        "id": "d46df0fafc57425d",
+        "name": "Late ring",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 3,
+        "rounds": 6,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:57:38Z",
+        "updated_utc": "2026-12-12T10:57:38Z"
+      },
+      {
+        "id": "d415bb61f8584f70",
+        "name": "Warnings",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 3,
+        "n_nodes": 3,
+        "n_malicious": 2,
+        "rings": {
+          "lonely": 1,
+          "ring-b": 1
+        },
+        "created_utc": "2026-12-12T10:57:38Z",
+        "updated_utc": "2026-12-12T10:57:38Z"
+      },
+      {
+        "id": "1a0101f394854f2f",
+        "name": "Sybil 40% (seed 7)",
+        "description": "20 nodes; 8 form one backdoor ring.",
+        "mode": "synthetic",
+        "seed": 7,
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:57:38Z",
+        "updated_utc": "2026-12-12T10:57:38Z"
+      },
+      {
+        "id": "129c7ff6e15640cf",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:57:38Z",
+        "updated_utc": "2026-12-12T10:57:38Z"
+      },
+      {
+        "id": "f520861ebf0c4eb6",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:56:29Z",
+        "updated_utc": "2026-12-12T10:56:29Z"
+      },
+      {
+        "id": "7b3c21557dee4704",
+        "name": "Late ring",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 3,
+        "rounds": 6,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:56:25Z",
+        "updated_utc": "2026-12-12T10:56:25Z"
+      },
+      {
+        "id": "b86a8b40df6a4d99",
+        "name": "Warnings",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 3,
+        "n_nodes": 3,
+        "n_malicious": 2,
+        "rings": {
+          "lonely": 1,
+          "ring-b": 1
+        },
+        "created_utc": "2026-12-12T10:56:25Z",
+        "updated_utc": "2026-12-12T10:56:25Z"
+      },
+      {
+        "id": "d749080491bc4ee5",
+        "name": "Sybil 40% (seed 7)",
+        "description": "20 nodes; 8 form one backdoor ring.",
+        "mode": "synthetic",
+        "seed": 7,
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:56:25Z",
+        "updated_utc": "2026-12-12T10:56:25Z"
+      },
+      {
+        "id": "c7c865b4428e42c5",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:56:25Z",
+        "updated_utc": "2026-12-12T10:56:25Z"
+      },
+      {
+        "id": "1eef820834bc4037",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:35:45Z",
+        "updated_utc": "2026-12-12T10:35:46Z"
+      },
+      {
+        "id": "5a9f41f752184c69",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 6,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:35:45Z",
+        "updated_utc": "2026-12-12T10:35:46Z"
+      },
+      {
+        "id": "b5fd19439aae4a7f",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:23:25Z",
+        "updated_utc": "2026-12-12T10:23:26Z"
+      },
+      {
+        "id": "9ceecdcc1fa048a0",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 6,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:23:25Z",
+        "updated_utc": "2026-12-12T10:23:26Z"
+      },
+      {
+        "id": "a145920cbd594191",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:22:18Z",
+        "updated_utc": "2026-12-12T10:22:19Z"
+      },
+      {
+        "id": "85faa333936e4293",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 6,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:19:10Z",
+        "updated_utc": "2026-12-12T10:19:11Z"
+      },
+      {
+        "id": "d01d906d81c14285",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:19:10Z",
+        "updated_utc": "2026-12-12T10:19:10Z"
+      },
+      {
+        "id": "5311d21b93be422c",
+        "name": "Late ring",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 3,
+        "rounds": 6,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T10:13:27Z",
+        "updated_utc": "2026-12-12T10:13:27Z"
+      },
+      {
+        "id": "ce343e74179041ea",
+        "name": "Warnings",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 3,
+        "n_nodes": 3,
+        "n_malicious": 2,
+        "rings": {
+          "lonely": 1,
+          "ring-b": 1
+        },
+        "created_utc": "2026-12-12T10:13:26Z",
+        "updated_utc": "2026-12-12T10:13:27Z"
+      },
+      {
+        "id": "690dd39d942b444a",
+        "name": "Sybil 40% (seed 7)",
+        "description": "20 nodes; 8 form one backdoor ring.",
+        "mode": "synthetic",
+        "seed": 7,
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:13:26Z",
+        "updated_utc": "2026-12-12T10:13:26Z"
+      },
+      {
+        "id": "fe0d4eca6a544041",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T10:13:26Z",
+        "updated_utc": "2026-12-12T10:13:26Z"
+      },
+      {
+        "id": "1338c9df826c4a9c",
+        "name": "Late ring",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 3,
+        "rounds": 6,
+        "n_nodes": 12,
+        "n_malicious": 0,
+        "rings": {},
+        "created_utc": "2026-12-12T09:57:16Z",
+        "updated_utc": "2026-12-12T09:57:16Z"
+      },
+      {
+        "id": "c61b6f471b694181",
+        "name": "Warnings",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 3,
+        "n_nodes": 3,
+        "n_malicious": 2,
+        "rings": {
+          "lonely": 1,
+          "ring-b": 1
+        },
+        "created_utc": "2026-12-12T09:57:16Z",
+        "updated_utc": "2026-12-12T09:57:16Z"
+      },
+      {
+        "id": "a97ce83756a64244",
+        "name": "Sybil 40% (seed 7)",
+        "description": "20 nodes; 8 form one backdoor ring.",
+        "mode": "synthetic",
+        "seed": 7,
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T09:57:16Z",
+        "updated_utc": "2026-12-12T09:57:16Z"
+      },
+      {
+        "id": "339d4af608474377",
+        "name": "Untitled scenario",
+        "description": "",
+        "mode": "synthetic",
+        "seed": 0,
+        "rounds": 5,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "rings": {
+          "ring-a": 8
+        },
+        "created_utc": "2026-12-12T09:57:16Z",
+        "updated_utc": "2026-12-12T09:57:16Z"
+      }
+    ]
+  }
+}

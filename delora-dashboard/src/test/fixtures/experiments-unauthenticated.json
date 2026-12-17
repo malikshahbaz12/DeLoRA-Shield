@@ -1,0 +1,21 @@
+{
+  "name": "experiments-unauthenticated",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments",
+    "query": {}
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "ead64b1d296d455db5060d5068bc4853"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:unauthenticated",
+    "title": "Unauthorized",
+    "status": 401,
+    "detail": "sign in first",
+    "instance": "/api/v1/experiments",
+    "request_id": "ead64b1d296d455db5060d5068bc4853"
+  }
+}

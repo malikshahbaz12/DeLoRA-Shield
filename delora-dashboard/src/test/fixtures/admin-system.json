@@ -1,0 +1,65 @@
+{
+  "name": "admin-system",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/admin/system",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "89936d42255d411fb6e16d5fdac95e1f"
+  },
+  "body": {
+    "deployment_mode": "local",
+    "started_utc": "2026-12-13T11:44:40Z",
+    "uptime_s": 5.5,
+    "versions": {
+      "api": "0.5.0.dev0",
+      "engine": "0.4.0.dev0",
+      "python": "3.11.18",
+      "database": "sqlite",
+      "schema_revision": "0003",
+      "schema_head": "0003"
+    },
+    "readiness": {
+      "status": "ready",
+      "checks": {
+        "database": {
+          "status": "ok",
+          "detail": "schema 0003"
+        },
+        "worker": {
+          "status": "ok",
+          "detail": "1 worker online"
+        },
+        "runs_dir": {
+          "status": "ok",
+          "detail": null
+        }
+      }
+    },
+    "queue": [],
+    "workers": [
+      {
+        "id": "recording-host-30821-3f4b37",
+        "hostname": "recording-host",
+        "pid": 30821,
+        "concurrency": 1,
+        "started_utc": "2026-12-13T11:44:41Z",
+        "heartbeat_utc": "2026-12-13T11:44:41Z",
+        "heartbeat_age_s": 3.8,
+        "online": true
+      }
+    ],
+    "disk": {
+      "runs_bytes": 1063566010,
+      "runs_files": 6331,
+      "filesystem_total_bytes": 249792131072,
+      "filesystem_free_bytes": 160919085056,
+      "measured_utc": "2026-12-13T11:44:45Z"
+    },
+    "recent_errors": [],
+    "recent_failed_jobs": []
+  }
+}

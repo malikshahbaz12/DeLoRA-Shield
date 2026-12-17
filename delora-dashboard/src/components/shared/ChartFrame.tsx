@@ -35,11 +35,11 @@ export function ChartFrame({
 }: ChartFrameProps) {
   const [view, setView] = useState<"chart" | "table">(defaultView);
   return (
-    <figure className="m-0">
+    <figure>
       <div className="mb-2 flex items-start justify-between gap-3">
         <div>
           <figcaption className="text-base font-medium">{title}</figcaption>
-          {units !== undefined && <p className="text-xs text-muted">{units}</p>}
+          {units !== undefined && <p className="text-xs text-ink-muted">{units}</p>}
         </div>
         <div className="flex items-center gap-2">
           {actions}
@@ -52,17 +52,17 @@ export function ChartFrame({
             }}
           >
             {view === "chart" ? (
-              <Table2 aria-hidden className="size-3.5" />
+              <Table2 aria-hidden className="size-4" />
             ) : (
-              <ChartColumn aria-hidden className="size-3.5" />
+              <ChartColumn aria-hidden className="size-4" />
             )}
             {view === "chart" ? "Table view" : "Chart view"}
           </Button>
         </div>
       </div>
       <div className="tabular">{view === "chart" ? children : table}</div>
-      {caption !== undefined && <p className="mt-2 font-mono text-xs text-muted">{caption}</p>}
-      <p className="mt-1 text-xs text-muted">
+      {caption !== undefined && <p className="mt-2 font-mono text-xs text-ink-muted">{caption}</p>}
+      <p className="mt-1 text-xs text-ink-muted">
         Source: <span className="font-mono">{source.endpoint}</span>
         {source.artifact !== undefined && <span className="font-mono"> · {source.artifact}</span>}
       </p>

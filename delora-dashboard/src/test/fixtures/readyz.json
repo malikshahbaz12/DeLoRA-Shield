@@ -1,0 +1,30 @@
+{
+  "name": "readyz",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/readyz",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "05b4851c802b4232a47cb5b364681fcc"
+  },
+  "body": {
+    "status": "ready",
+    "checks": {
+      "database": {
+        "status": "ok",
+        "detail": "schema 0003"
+      },
+      "worker": {
+        "status": "ok",
+        "detail": "1 worker online"
+      },
+      "runs_dir": {
+        "status": "ok",
+        "detail": null
+      }
+    }
+  }
+}

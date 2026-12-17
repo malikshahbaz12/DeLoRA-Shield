@@ -1,6 +1,8 @@
-/** A shell command in mono with a copy button ("Copied" for 1.5 s). */
+/** A shell command in mono with a copy button (the icon turns to a check for 1.5 s; a toast confirms, I-26). */
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
+
+import { toast } from "../../lib/toast";
 
 export function CopyCommand({ command }: { command: string }) {
   const [copied, setCopied] = useState(false);
@@ -14,7 +16,7 @@ export function CopyCommand({ command }: { command: string }) {
     };
   }, [copied]);
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-muted pl-2">
+    <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-sunken pl-2">
       <code className="font-mono text-sm">{command}</code>
       <button
         type="button"
@@ -23,23 +25,21 @@ export function CopyCommand({ command }: { command: string }) {
           navigator.clipboard.writeText(command).then(
             () => {
               setCopied(true);
+              toast("Command copied.", { tone: "success" });
             },
             () => {
               setCopied(false);
             },
           );
         }}
-        className="inline-flex size-7 items-center justify-center rounded-sm text-muted hover:text-text"
+        className="inline-flex size-8 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
       >
         {copied ? (
-          <Check aria-hidden className="size-3.5 text-allow" />
+          <Check aria-hidden className="size-4 text-allow" />
         ) : (
-          <Copy aria-hidden className="size-3.5" />
+          <Copy aria-hidden className="size-4" />
         )}
       </button>
-      <span aria-live="polite" className={copied ? "pr-2 text-xs text-allow" : "sr-only"}>
-        {copied ? "Copied" : ""}
-      </span>
     </span>
   );
 }

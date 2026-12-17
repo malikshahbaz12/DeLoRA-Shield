@@ -8,15 +8,15 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "8c1676027c07420384430a760e32d0ab"
+    "x-request-id": "ac980595b34f41bd92e5a53100fdd47a"
   },
   "body": {
     "api_version": "0.5.0.dev0",
     "round_result_schema": "1.0",
     "run_mode": "SINGLE_HOST_SEQUENTIAL_SIMULATION",
     "run_mode_evidence": {
-      "rounds_scanned": 102,
-      "simulated_rounds": 102,
+      "rounds_scanned": 141,
+      "simulated_rounds": 141,
       "distinct_hosts": 1
     },
     "host": {

@@ -1,0 +1,574 @@
+/**
+ * Scenario builder (I-30), three columns:
+ *   left   the scenario: name, mode, seed, rounds; duplicate, delete, start a session;
+ *   middle the nodes, with "Add node", "Add honest nodes" and "Add Sybil ring";
+ *   right  the composition: designated roles (rings: solid = honest, dashed = malicious), rings.
+ * Warnings from the API (more than 60% malicious, a one-node ring, ...) sit above the columns.
+ * Every write goes to /api/v1/studio and the page shows the scenario the API returns.
+ */
+import { createColumnHelper } from "@tanstack/react-table";
+import { Copy, Download, FileUp, GitCompare, Play, Plus, Trash2, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+
+import type { ApiError, Schemas } from "../api/client";
+import {
+  STUDIO_API,
+  scenarioExportUrl,
+  useAddNode,
+  useBulkNodes,
+  useCreateComparison,
+  useCapabilities,
+  useDeleteNode,
+  useDeleteScenario,
+  useDuplicateScenario,
+  usePatchNode,
+  usePatchScenario,
+  useScenario,
+  useStartSession,
+  type RosterNode,
+} from "../api/queries";
+import { PageHeader } from "../components/shell/PageHeader";
+import { Banner } from "../components/shared/Banner";
+import { EmptyState } from "../components/shared/EmptyState";
+import { ErrorState } from "../components/shared/ErrorState";
+import { QueryState } from "../components/shared/QueryState";
+import { BulkNodesDialog } from "../components/studio/BulkNodesDialog";
+import { ChoiceField, NumberField, TextField } from "../components/studio/fields";
+import { useCan } from "../api/account";
+import { Can } from "../components/account/Can";
+import { ImportDialog } from "../components/studio/ImportDialog";
+import { NodeDrawer } from "../components/studio/NodeDrawer";
+import { RoleRing } from "../components/studio/RoleRing";
+import {
+  maxNodes,
+  nextRingId,
+  type Role,
+  type StudioOptions,
+} from "../components/studio/studioForm";
+import { Button } from "../design/primitives/Button";
+import { DataTable } from "../design/primitives/DataTable";
+import { Panel } from "../design/primitives/Panel";
+import { formatCount, formatRate } from "../lib/format";
+import { MODE_LABEL } from "./StudioPage";
+
+type Scenario = Schemas["Scenario"];
+type Capabilities = Schemas["Capabilities"];
+
+const col = createColumnHelper<RosterNode>();
+const roundsText = (n: RosterNode) =>
+  n.leave_round !== null && n.leave_round !== undefined
+    ? `${String(n.join_round)}–${String(n.leave_round - 1)}`
+    : n.join_round > 0
+      ? `from ${String(n.join_round)}`
+      : "all";
+
+function nodeColumns(caps: Capabilities) {
+  const label = (id: string | null | undefined) =>
+    id ? (caps.attacks.find((a) => a.id === id)?.label ?? id) : "—";
+  return [
+    col.accessor("designated_role", {
+      header: "Role",
+      cell: (c) => <RoleRing kind={c.getValue()} showLabel />,
+    }),
+    col.accessor("node_id", { header: "Node", meta: { mono: true } }),
+    col.accessor((n) => label(n.profile?.attack), { id: "attack", header: "Attack" }),
+    col.accessor((n) => n.profile?.ring_id ?? "—", {
+      id: "ring",
+      header: "Ring",
+      meta: { mono: true },
+    }),
+    col.accessor(roundsText, { id: "rounds", header: "Rounds" }),
+    col.accessor(
+      (n) => (n.designated_role === "malicious" ? String(n.profile?.start_round ?? 0) : "—"),
+      { id: "start", header: "Attacks from", meta: { numeric: true } },
+    ),
+    col.accessor((n) => n.profile?.sample_count ?? null, {
+      id: "samples",
+      header: "Samples",
+      meta: { numeric: true },
+      cell: (c) => formatCount(c.getValue()),
+    }),
+    col.accessor(
+      (n) =>
+        n.profile?.data_profile?.kind === "dirichlet"
+          ? `skew α ${String(n.profile.data_profile.alpha)}`
+          : "IID",
+      { id: "data", header: "Data" },
+    ),
+  ];
+}
+
+function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilities }) {
+  const patch = usePatchScenario(scenario.id);
+  const dup = useDuplicateScenario();
+  const del = useDeleteScenario();
+  const start = useStartSession();
+  const compare = useCreateComparison();
+  const navigate = useNavigate();
+  const can = useCan();
+  const editable = can("patchScenario");
+  const [importing, setImporting] = useState(false);
+  const [name, setName] = useState(scenario.name);
+  const [rounds, setRounds] = useState<number | null>(scenario.rounds);
+  const [seed, setSeed] = useState<number | null>(scenario.seed);
+  const maxRounds = caps.studio.limits.rounds;
+  const roundsError =
+    rounds === null || Number.isNaN(rounds) || !Number.isInteger(rounds)
+      ? "Enter a whole number"
+      : rounds < 1 || rounds > maxRounds
+        ? `1 to ${String(maxRounds)}`
+        : undefined;
+  const seedError =
+    seed === null || Number.isNaN(seed) || !Number.isInteger(seed) || seed < 0
+      ? "A whole number, 0 or more"
+      : undefined;
+  const dirty = name !== scenario.name || rounds !== scenario.rounds || seed !== scenario.seed;
+  const err: ApiError | null =
+    patch.error ?? dup.error ?? del.error ?? start.error ?? compare.error;
+  const fileLink =
+    "inline-flex h-8 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-sunken";
+  return (
+    <Panel title="Scenario">
+      <form
+        className="space-y-3"
+        aria-label="Scenario settings"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (roundsError || seedError || name.trim() === "") return;
+          patch.mutate({ name: name.trim(), rounds: rounds ?? 1, seed: seed ?? 0 });
+        }}
+      >
+        <fieldset disabled={!editable} className="contents">
+          <TextField
+            label="Name"
+            mono={false}
+            value={name}
+            onChange={setName}
+            error={name.trim() === "" ? "Required" : undefined}
+          />
+          <ChoiceField
+            label="Mode"
+            hint={
+              scenario.mode === "synthetic"
+                ? `Generated updates; a round takes well under a second. Up to ${String(caps.studio.limits.synthetic_nodes)} nodes.`
+                : `Trains a LoRA adapter per node; minutes per round. Up to ${String(caps.studio.limits.real_nodes)} nodes.`
+            }
+            value={scenario.mode}
+            onChange={(v) => {
+              patch.mutate({ mode: v as Scenario["mode"] });
+            }}
+            options={caps.studio.modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <NumberField
+              label="Rounds"
+              value={rounds}
+              onChange={setRounds}
+              min={1}
+              max={maxRounds}
+              step={1}
+              error={roundsError}
+            />
+            <NumberField
+              label="Seed"
+              value={seed}
+              onChange={setSeed}
+              min={0}
+              step={1}
+              error={seedError}
+            />
+          </div>
+          {editable && (
+            <Button type="submit" size="sm" disabled={!dirty} loading={patch.isPending}>
+              Save
+            </Button>
+          )}
+        </fieldset>
+      </form>
+      <Can op="startStudioSession">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+          <Button
+            variant="primary"
+            disabled={scenario.n_nodes === 0}
+            loading={start.isPending}
+            onClick={() => {
+              start.mutate(scenario.id, {
+                onSuccess: (s) => {
+                  void navigate(`/studio/sessions/${s.id}`);
+                },
+              });
+            }}
+          >
+            <Play aria-hidden className="size-4" />
+            Start session
+          </Button>
+          <Button
+            size="sm"
+            disabled={scenario.n_nodes === 0}
+            loading={compare.isPending}
+            title="Run this scenario through FedAvg, median, trimmed mean and the firewall with trimmed mean, on the identical roster and seed"
+            onClick={() => {
+              compare.mutate(
+                { scenario_id: scenario.id },
+                {
+                  onSuccess: (c) => {
+                    void navigate(`/studio/comparisons/${c.id}`);
+                  },
+                },
+              );
+            }}
+          >
+            <GitCompare aria-hidden className="size-4" />
+            Compare aggregators
+          </Button>
+          <Button
+            size="sm"
+            loading={dup.isPending}
+            onClick={() => {
+              dup.mutate(scenario.id, {
+                onSuccess: (s) => {
+                  void navigate(`/studio/scenarios/${s.id}`);
+                },
+              });
+            }}
+          >
+            <Copy aria-hidden className="size-4" />
+            Duplicate
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            loading={del.isPending}
+            onClick={() => {
+              if (
+                !window.confirm(`Delete scenario "${scenario.name}"? Sessions keep their copy.`)
+              ) {
+                return;
+              }
+              del.mutate(scenario.id, {
+                onSuccess: () => {
+                  void navigate("/studio");
+                },
+              });
+            }}
+          >
+            <Trash2 aria-hidden className="size-4" />
+            Delete
+          </Button>
+        </div>
+      </Can>
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <span className="text-sm text-ink-muted">Scenario file</span>
+        <Can
+          op="exportScenario"
+          fallback={<span className="text-sm text-ink-muted">Analyst role or higher</span>}
+        >
+          <a className={fileLink} href={scenarioExportUrl(scenario.id)} download>
+            <Download aria-hidden className="size-4" />
+            Export YAML
+          </a>
+        </Can>
+        <Can op="reimportScenario">
+          <Button
+            size="sm"
+            onClick={() => {
+              setImporting(true);
+            }}
+          >
+            <FileUp aria-hidden className="size-4" />
+            Re-import…
+          </Button>
+        </Can>
+        <ImportDialog
+          open={importing}
+          onOpenChange={setImporting}
+          scenarioId={scenario.id}
+          onDone={(sc) => {
+            setName(sc.name);
+            setRounds(sc.rounds);
+            setSeed(sc.seed);
+          }}
+        />
+      </div>
+      {scenario.n_nodes === 0 && (
+        <p className="mt-2 text-xs text-ink-muted">Add at least one node to start a session.</p>
+      )}
+      {err !== null && (
+        <div className="mt-3">
+          <ErrorState error={err} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function CompositionPanel({ scenario }: { scenario: Scenario }) {
+  const honest = scenario.n_nodes - scenario.n_malicious;
+  const share = scenario.n_nodes === 0 ? null : scenario.n_malicious / scenario.n_nodes;
+  const rings = Object.entries(scenario.rings).sort(([a], [b]) => a.localeCompare(b));
+  const loners = scenario.nodes.filter(
+    (n) => n.designated_role === "malicious" && !n.profile?.ring_id,
+  ).length;
+  return (
+    <Panel title="Composition" description="Designated role (you assigned).">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <dt className="text-ink-muted">Nodes</dt>
+        <dd className="text-right font-mono" data-testid="n-nodes">
+          {formatCount(scenario.n_nodes)}
+        </dd>
+        <dt>
+          <RoleRing kind="honest" showLabel />
+        </dt>
+        <dd className="text-right font-mono">{formatCount(honest)}</dd>
+        <dt>
+          <RoleRing kind="malicious" showLabel />
+        </dt>
+        <dd className="text-right font-mono" data-testid="n-malicious">
+          {formatCount(scenario.n_malicious)}
+        </dd>
+        <dt className="text-ink-muted">Malicious share</dt>
+        <dd className="text-right font-mono">{share === null ? "—" : formatRate(share)}</dd>
+      </dl>
+      <h3 className="mt-4 mb-2 text-sm font-medium">Rings</h3>
+      {rings.length === 0 && loners === 0 ? (
+        <p className="text-sm text-ink-muted">No malicious nodes.</p>
+      ) : (
+        <ul className="space-y-1 text-sm">
+          {rings.map(([ring, n]) => (
+            <li key={ring} className="flex justify-between gap-2">
+              <span className="font-mono">{ring}</span>
+              <span className="font-mono">{formatCount(n)} members</span>
+            </li>
+          ))}
+          {loners > 0 && (
+            <li className="flex justify-between gap-2 text-ink-muted">
+              <span>Acting alone</span>
+              <span className="font-mono">{formatCount(loners)}</span>
+            </li>
+          )}
+        </ul>
+      )}
+      <p className="mt-4 text-xs text-ink-muted">
+        The firewall never sees these roles: it gets each node&apos;s update and id only.
+      </p>
+    </Panel>
+  );
+}
+
+function suggestId(nodes: readonly RosterNode[]): string {
+  const used = new Set(nodes.map((n) => n.node_id));
+  for (let i = nodes.length + 1; ; i++) {
+    const id = `node-${String(i).padStart(2, "0")}`;
+    if (!used.has(id)) return id;
+  }
+}
+
+function NodesPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilities }) {
+  const add = useAddNode(scenario.id);
+  const bulk = useBulkNodes(scenario.id);
+  const patch = usePatchNode(scenario.id);
+  const del = useDeleteNode(scenario.id);
+  const [drawer, setDrawer] = useState<{ editing: RosterNode | null } | null>(null);
+  const [bulkRole, setBulkRole] = useState<Role | null>(null);
+  const editable = useCan()("patchScenarioNode");
+  const options: StudioOptions = {
+    caps,
+    mode: scenario.mode,
+    rounds: scenario.rounds,
+    takenIds: scenario.nodes.map((n) => n.node_id),
+    editing: drawer?.editing?.node_id,
+  };
+  const columns = useMemo(() => nodeColumns(caps), [caps]);
+  const full = scenario.n_nodes >= maxNodes(caps, scenario.mode);
+  const nodeError: ApiError | null = drawer?.editing ? (patch.error ?? del.error) : add.error;
+  return (
+    <Panel
+      title="Nodes"
+      description={`${formatCount(scenario.n_nodes)} of at most ${formatCount(maxNodes(caps, scenario.mode))}.${editable ? " Select a node to edit it." : ""}`}
+      actions={
+        editable && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              disabled={full}
+              onClick={() => {
+                add.reset();
+                setDrawer({ editing: null });
+              }}
+            >
+              <Plus aria-hidden className="size-4" />
+              Add node
+            </Button>
+            <Button
+              size="sm"
+              disabled={full}
+              onClick={() => {
+                bulk.reset();
+                setBulkRole("honest");
+              }}
+            >
+              <Users aria-hidden className="size-4" />
+              Add honest nodes
+            </Button>
+            <Button
+              size="sm"
+              disabled={full}
+              onClick={() => {
+                bulk.reset();
+                setBulkRole("malicious");
+              }}
+            >
+              <Users aria-hidden className="size-4" />
+              Add Sybil ring
+            </Button>
+          </div>
+        )
+      }
+    >
+      {scenario.nodes.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          message="No nodes yet: add honest nodes, then a Sybil ring, or add nodes one by one."
+        />
+      ) : (
+        <DataTable
+          label="Scenario nodes"
+          data={scenario.nodes}
+          columns={columns}
+          getRowId={(n) => n.node_id}
+          selectedId={drawer?.editing?.node_id ?? null}
+          {...(editable
+            ? {
+                onRowActivate: (n: RosterNode) => {
+                  patch.reset();
+                  del.reset();
+                  setDrawer({ editing: n });
+                },
+              }
+            : {})}
+          density="compact"
+          caption={
+            <span className="text-xs text-ink-muted">
+              Source: GET {STUDIO_API}/scenarios/{scenario.id}
+            </span>
+          }
+        />
+      )}
+      <NodeDrawer
+        open={drawer !== null}
+        onOpenChange={(o) => {
+          if (!o) setDrawer(null);
+        }}
+        options={options}
+        nodes={scenario.nodes}
+        editing={drawer?.editing ?? null}
+        suggestedId={suggestId(scenario.nodes)}
+        pending={add.isPending || patch.isPending}
+        error={nodeError}
+        onSubmit={(node) => {
+          const done = {
+            onSuccess: () => {
+              setDrawer(null);
+            },
+          };
+          if (drawer?.editing) {
+            patch.mutate(
+              {
+                nodeId: node.node_id,
+                body: {
+                  designated_role: node.designated_role,
+                  join_round: node.join_round,
+                  leave_round: node.leave_round ?? null,
+                  ...(node.profile ? { profile: node.profile } : {}),
+                },
+              },
+              done,
+            );
+          } else {
+            add.mutate(node, done);
+          }
+        }}
+        {...(drawer?.editing
+          ? {
+              onDelete: () => {
+                const id = drawer.editing?.node_id;
+                if (id)
+                  del.mutate(id, {
+                    onSuccess: () => {
+                      setDrawer(null);
+                    },
+                  });
+              },
+            }
+          : {})}
+      />
+      <BulkNodesDialog
+        open={bulkRole !== null}
+        onOpenChange={(o) => {
+          if (!o) setBulkRole(null);
+        }}
+        kind={bulkRole ?? "honest"}
+        options={options}
+        existing={scenario.n_nodes}
+        ringId={nextRingId(scenario.nodes)}
+        pending={bulk.isPending}
+        error={bulk.error}
+        onSubmit={(body) => {
+          bulk.mutate(body, {
+            onSuccess: () => {
+              setBulkRole(null);
+            },
+          });
+        }}
+      />
+    </Panel>
+  );
+}
+
+export default function ScenarioBuilderPage() {
+  const { scenarioId = "" } = useParams();
+  const scenario = useScenario(scenarioId);
+  const caps = useCapabilities();
+  const title = scenario.data?.name ?? "Scenario";
+  return (
+    <>
+      <PageHeader
+        title={title}
+        description="Build the network: who takes part, which nodes you designate malicious, and how they attack."
+        trail={[{ label: "Studio", to: "/studio" }]}
+      />
+      <QueryState query={scenario}>
+        {(sc) => (
+          <QueryState query={caps}>
+            {(c) => (
+              <div className="space-y-6">
+                {sc.warnings.length > 0 && (
+                  <Banner tone="warning" title="Check this scenario">
+                    {sc.warnings.map((w) => (
+                      <span key={w} className="block">
+                        {w}
+                      </span>
+                    ))}
+                  </Banner>
+                )}
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                  <div className="xl:col-span-3">
+                    <SettingsPanel key={sc.updated_utc} scenario={sc} caps={c} />
+                  </div>
+                  <div className="min-w-0 xl:col-span-6">
+                    <NodesPanel scenario={sc} caps={c} />
+                  </div>
+                  <div className="xl:col-span-3">
+                    <CompositionPanel scenario={sc} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </QueryState>
+        )}
+      </QueryState>
+    </>
+  );
+}

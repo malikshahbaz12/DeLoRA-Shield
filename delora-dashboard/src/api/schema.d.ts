@@ -4,1782 +4,6350 @@
  */
 
 export interface paths {
-  "/api/v1/chain/status": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/admin/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions, uptime, readiness, queue, workers, disk use, recent errors (Admin) */
+        get: operations["getSystemStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get Chain Status */
-    get: operations["getChainStatus"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/admin/user-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The user action audit, newest first */
+        get: operations["listUserActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Experiments */
-    get: operations["listExperiments"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments/{experiment_id}/audit": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/admin/user-actions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The whole user action audit as CSV or JSONL, oldest first */
+        get: operations["exportUserActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Audit */
-    get: operations["listAudit"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments/{experiment_id}/clients/{client_id}/history": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["listUsers"];
+        put?: never;
+        /** Create User */
+        post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get History */
-    get: operations["getClientHistory"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments/{experiment_id}/rounds": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a user's role or status, reset the password or lift a lockout */
+        patch: operations["patchUser"];
+        trace?: never;
     };
-    /** List Rounds */
-    get: operations["listRounds"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments/{experiment_id}/rounds/{round_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in (server mode); sets the session cookie */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get Round */
-    get: operations["getRound"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments/{experiment_id}/rounds/{round_id}/clients": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign out this browser */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Clients */
-    get: operations["listClients"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments/{experiment_id}/rounds/{round_id}/evaluation": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who am I */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Simulation ground truth overlay (simulated runs only, ADR-006) */
-    get: operations["getEvaluation"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/experiments/{experiment_id}/rounds/{round_id}/projection": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change your own password; your other sessions are signed out */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get Projection */
-    get: operations["getProjection"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/health": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Capabilities
+         * @description What this deployment can do: firewall stages (Stage 2 only if the engine reports it),
+         *     attacks with parameter schemas, aggregators, run modes, lab and studio, auth and chain.
+         */
+        get: operations["getCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get Health */
-    get: operations["getHealth"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/lab/jobs": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/chain/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Chain Status */
+        get: operations["getChainStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Lab Jobs */
-    get: operations["listLabJobs"];
-    put?: never;
-    /** Create Lab Job */
-    post: operations["createLabJob"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/lab/jobs/{job_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Experiments */
+        get: operations["listExperiments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get Lab Job */
-    get: operations["getLabJob"];
-    put?: never;
-    post?: never;
-    /** Cancel Lab Job */
-    delete: operations["cancelLabJob"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/policies": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/experiments/{experiment_id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Audit */
+        get: operations["listAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** List Policies */
-    get: operations["listPolicies"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/policies/{version}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/experiments/{experiment_id}/clients/{client_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get History */
+        get: operations["getClientHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get Policy */
-    get: operations["getPolicy"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/results": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/experiments/{experiment_id}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rounds */
+        get: operations["listRounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get Results */
-    get: operations["getResults"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/system": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/experiments/{experiment_id}/rounds/{round_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Round */
+        get: operations["getRound"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Get System */
-    get: operations["getSystem"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
+    "/api/v1/experiments/{experiment_id}/rounds/{round_id}/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Clients */
+        get: operations["listClients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/rounds/{round_id}/evaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Simulation ground truth overlay (simulated runs only, ADR-006) */
+        get: operations["getEvaluation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/rounds/{round_id}/projection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Projection */
+        get: operations["getProjection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Health */
+        get: operations["getHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/healthz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liveness: the process answers */
+        get: operations["getHealthz"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Lab Jobs */
+        get: operations["listLabJobs"];
+        put?: never;
+        /** Create Lab Job */
+        post: operations["createLabJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lab Job */
+        get: operations["getLabJob"];
+        put?: never;
+        post?: never;
+        /** Cancel Lab Job */
+        delete: operations["cancelLabJob"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Lab Job
+         * @description Queue an interrupted job again (its worker died or stopped). Attempt counts up.
+         */
+        post: operations["retryLabJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your saved views and console preferences */
+        get: operations["getPreferences"];
+        /** Replace your saved views and console preferences (at most 64 KiB) */
+        put: operations["putPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Policies */
+        get: operations["listPolicies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/policies/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Policy */
+        get: operations["getPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readyz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness: database at head, a worker online (when needed), RUNS_DIR writable */
+        get: operations["getReadyz"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Results */
+        get: operations["getResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Comparisons */
+        get: operations["listComparisons"];
+        put?: never;
+        /**
+         * Create Comparison
+         * @description Run the scenario once per arm, all from one frozen snapshot (identical roster and seed):
+         *     FedAvg, coordinate median and trimmed mean without the firewall, and the firewall followed
+         *     by trimmed mean. Every arm is a session, queued to run to the end.
+         */
+        post: operations["createComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Comparison
+         * @description Every arm's session, scoreboard and per-round series (detection; CTA and ASR in real
+         *     mode), and whether every arm still holds the identical roster and seed.
+         */
+        get: operations["getComparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/comparisons/{comparison_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Comparison */
+        post: operations["stopComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Presets */
+        get: operations["listStudioPresets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/presets/{preset_id}/instantiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Instantiate Preset
+         * @description Create a scenario from a preset; ``seed`` picks which positions are malicious.
+         */
+        post: operations["instantiateStudioPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scenarios */
+        get: operations["listScenarios"];
+        put?: never;
+        /** Create Scenario */
+        post: operations["createScenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Scenario
+         * @description A new scenario from a file (validated like every API edit): 201. ``dry_run``: only
+         *     report what the file holds, create nothing: 200.
+         */
+        post: operations["importScenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scenario */
+        get: operations["getScenario"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Scenario
+         * @description Delete a scenario and its nodes. Sessions keep their frozen snapshot.
+         */
+        delete: operations["deleteScenario"];
+        options?: never;
+        head?: never;
+        /** Patch Scenario */
+        patch: operations["patchScenario"];
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/{scenario_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate Scenario */
+        post: operations["duplicateScenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/{scenario_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Scenario
+         * @description The scenario as a YAML file: settings and every node with every field.
+         */
+        get: operations["exportScenario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/{scenario_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reimport Scenario
+         * @description Replace the scenario's settings and nodes with a file's. ``dry_run`` returns the diff
+         *     (settings changed; nodes added, removed and changed, field by field) and changes nothing.
+         */
+        post: operations["reimportScenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/{scenario_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Nodes */
+        get: operations["listScenarioNodes"];
+        put?: never;
+        /** Add Node */
+        post: operations["addScenarioNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/{scenario_id}/nodes/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Nodes
+         * @description Add ``count`` nodes with one role and profile (with ``profile.ring_id``: one ring).
+         */
+        post: operations["bulkAddScenarioNodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/scenarios/{scenario_id}/nodes/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Node */
+        delete: operations["deleteScenarioNode"];
+        options?: never;
+        head?: never;
+        /** Patch Node */
+        patch: operations["patchScenarioNode"];
+        trace?: never;
+    };
+    "/api/v1/studio/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sessions */
+        get: operations["listStudioSessions"];
+        put?: never;
+        /**
+         * Start Session
+         * @description Freeze the scenario into a new session (status ``ready``). Nothing runs until step/run.
+         */
+        post: operations["startStudioSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["getStudioSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Session */
+        get: operations["exportSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Session Node
+         * @description Add a node to the live roster; it takes part from the next round.
+         */
+        post: operations["addSessionNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/nodes/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Session Nodes */
+        post: operations["bulkAddSessionNodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/nodes/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Session Node */
+        delete: operations["deleteSessionNode"];
+        options?: never;
+        head?: never;
+        /** Patch Session Node */
+        patch: operations["patchSessionNode"];
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause Session
+         * @description Pause after the current round (``pausing``), or at once when nothing is running.
+         */
+        post: operations["pauseStudioSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session Report
+         * @description Scenario, roster, scoreboard with charts, verdicts per round, the comparison (for an
+         *     arm), gates touched, every manifest, result and policy hash, and the software versions.
+         */
+        get: operations["getSessionReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Session
+         * @description Queue every remaining round.
+         */
+        post: operations["resumeStudioSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session Rounds */
+        get: operations["listSessionRounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Session
+         * @description Queue ``rounds`` more rounds (capped at the session's last round).
+         */
+        post: operations["runStudioSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/scoreboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session Scoreboard
+         * @description Designated role x merged/excluded over the completed rounds, with precision, recall,
+         *     honest false-positive rate and time per round.
+         */
+        get: operations["getSessionScoreboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Step Session
+         * @description Queue one round.
+         */
+        post: operations["stepStudioSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Session
+         * @description End the session after the current round (``stopping``), or at once.
+         */
+        post: operations["stopStudioSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session Timeline */
+        get: operations["getSessionTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get System */
+        get: operations["getSystem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prometheus metrics (server mode: bearer DELORA_METRICS_TOKEN) */
+        get: operations["getMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** AggregateInfo */
-    AggregateInfo: {
-      /**
-       * Artifact
-       * @description Aggregate file in the round folder.
-       */
-      artifact: string;
-      /**
-       * Excluded
-       * @description Updates left out (lab aggregate).
-       */
-      excluded?: number | null;
-      /**
-       * Included
-       * @description Updates merged (lab aggregate).
-       */
-      included?: number | null;
-      /**
-       * Method
-       * @description Aggregation method, when the artifact records it.
-       */
-      method: string | null;
+    schemas: {
+        /** AggregateInfo */
+        AggregateInfo: {
+            /**
+             * Artifact
+             * @description Aggregate file in the round folder.
+             */
+            artifact: string;
+            /**
+             * Excluded
+             * @description Updates left out (lab aggregate).
+             */
+            excluded?: number | null;
+            /**
+             * Included
+             * @description Updates merged (lab aggregate).
+             */
+            included?: number | null;
+            /**
+             * Method
+             * @description Aggregation method, when the artifact records it.
+             */
+            method: string | null;
+        };
+        /** AggregatorCapability */
+        AggregatorCapability: {
+            /** Available */
+            available: boolean;
+            /** Id */
+            id: string;
+            /** Milestone */
+            milestone: string | null;
+            /** Name */
+            name: string;
+        };
+        /** ArmRound */
+        ArmRound: {
+            /**
+             * Asr
+             * @description Attack success rate after the round (real mode).
+             */
+            asr: number | null;
+            /**
+             * Cta
+             * @description Clean test accuracy after the round (real mode).
+             */
+            cta: number | null;
+            /** Honest */
+            honest: number;
+            /** Honest Excluded */
+            honest_excluded: number;
+            /**
+             * Malicious
+             * @description Node-rounds you designated malicious.
+             */
+            malicious: number;
+            /** Malicious Merged */
+            malicious_merged: number;
+            /** Round Index */
+            round_index: number;
+        };
+        /** AttackCapability */
+        AttackCapability: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Implemented */
+            implemented: boolean;
+            /** Label */
+            label: string;
+            /** Milestone */
+            milestone: string | null;
+            /** Params */
+            params: components["schemas"]["AttackParam"][];
+        };
+        /**
+         * AttackParam
+         * @description One AttackSettings field, as JSON schema (type, default, minimum/maximum or
+         *     exclusiveMinimum, enum, minLength, anyOf for optional values).
+         */
+        AttackParam: {
+            /** Default */
+            default?: unknown;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Type */
+            type?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AuditPage */
+        AuditPage: {
+            /**
+             * Audit Log
+             * @description Audit log path relative to RUNS_DIR.
+             */
+            audit_log: string;
+            /** Cursor */
+            cursor: number;
+            /** Experiment Id */
+            experiment_id: string;
+            /** Items */
+            items: components["schemas"]["AuditRecord"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page; null at end.
+             */
+            next_cursor: number | null;
+        };
+        /** AuditRecord */
+        AuditRecord: {
+            /** Client Id */
+            client_id: string;
+            /** Evidence Hash */
+            evidence_hash: string;
+            /** Extra */
+            extra: {
+                [key: string]: unknown;
+            };
+            /**
+             * Line
+             * @description 0-based line number in the audit log (the cursor unit).
+             */
+            line: number;
+            /** Policy Hash */
+            policy_hash: string;
+            /** Policy Version */
+            policy_version: string;
+            /** Reasons */
+            reasons: string[];
+            /** Round Id */
+            round_id: string;
+            /** Run Tag */
+            run_tag: string | null;
+            /** Scores */
+            scores: {
+                [key: string]: number;
+            };
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "stage0" | "stage1" | "stage2";
+            /** Timestamp */
+            timestamp: string | null;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** AuthCapability */
+        AuthCapability: {
+            /**
+             * Idle Timeout S
+             * @description Server mode: idle sign-out after this long.
+             */
+            idle_timeout_s: number | null;
+            /**
+             * Mode
+             * @description none: local mode, no sign-in (loopback only); password: accounts (I-33).
+             * @enum {string}
+             */
+            mode: "none" | "password";
+            /**
+             * Roles
+             * @description Roles, least to most: viewer, analyst, operator, admin.
+             */
+            roles: string[];
+        };
+        /** Capabilities */
+        Capabilities: {
+            /** Aggregators */
+            aggregators: components["schemas"]["AggregatorCapability"][];
+            /** Api Version */
+            api_version: string;
+            /** Attacks */
+            attacks: components["schemas"]["AttackCapability"][];
+            auth: components["schemas"]["AuthCapability"];
+            chain: components["schemas"]["ChainCapability"];
+            /**
+             * Deployment Mode
+             * @enum {string}
+             */
+            deployment_mode: "local" | "server";
+            lab: components["schemas"]["LabCapability"];
+            /**
+             * Run Modes
+             * @description How updates can be produced: synthetic vectors or real LoRA training.
+             */
+            run_modes: ("synthetic" | "real")[];
+            /** Stages */
+            stages: components["schemas"]["StageCapability"][];
+            studio: components["schemas"]["StudioCapability"];
+        };
+        /** ChainCapability */
+        ChainCapability: {
+            /**
+             * Available
+             * @description Contracts are deployed or simulated.
+             */
+            available: boolean;
+            /** Mode */
+            mode: string;
+            /** Network */
+            network: string | null;
+        };
+        /** ChainStamp */
+        ChainStamp: {
+            /**
+             * Milestone
+             * @description Milestone in which the chain tier is delivered.
+             */
+            milestone: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_deployed" | "anvil" | "sepolia" | "simulated";
+        };
+        /** ChainStatus */
+        ChainStatus: {
+            /** Chain Id */
+            chain_id: number | null;
+            /**
+             * Contracts
+             * @description Contract name -> address.
+             */
+            contracts: {
+                [key: string]: string;
+            };
+            /**
+             * Explorer Url
+             * @description Block explorer base URL, where one exists.
+             */
+            explorer_url: string | null;
+            /**
+             * Milestone
+             * @description Milestone that delivers the chain tier.
+             */
+            milestone: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "not_deployed" | "anvil" | "sepolia" | "simulated";
+            /**
+             * Network
+             * @description Human name of the network, if any.
+             */
+            network: string | null;
+            /**
+             * Reporter
+             * @description Authorised reporter address.
+             */
+            reporter: string | null;
+            /** Simulated */
+            simulated: boolean;
+        };
+        /** Check */
+        Check: {
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "fail" | "not_required";
+        };
+        /** ClientHistory */
+        ClientHistory: {
+            /** Client Id */
+            client_id: string;
+            /** Experiment Id */
+            experiment_id: string;
+            /** Items */
+            items: components["schemas"]["HistoryPoint"][];
+        };
+        /** ClientList */
+        ClientList: {
+            /**
+             * Audit Log
+             * @description Audit log path relative to RUNS_DIR.
+             */
+            audit_log: string;
+            /** Experiment Id */
+            experiment_id: string;
+            /** Items */
+            items: components["schemas"]["ClientRow"][];
+            /** Round Id */
+            round_id: string;
+            /** Run Tag */
+            run_tag: string | null;
+        };
+        /** ClientRow */
+        ClientRow: {
+            /** Client Id */
+            client_id: string;
+            /** Evidence Hash */
+            evidence_hash: string;
+            /** Policy Hash */
+            policy_hash: string;
+            /** Policy Version */
+            policy_version: string;
+            /** Reasons */
+            reasons: string[];
+            /** Scores */
+            scores: {
+                [key: string]: number;
+            };
+            /**
+             * Spectral Flag
+             * @description Stage 1 flagged the client; null when Stage 0 rejected it first.
+             */
+            spectral_flag: boolean | null;
+            /**
+             * Stage
+             * @description Stage that decided.
+             * @enum {string}
+             */
+            stage: "stage0" | "stage1" | "stage2";
+            stage0: components["schemas"]["Stage0Result"];
+            /**
+             * Temporal Flag
+             * @description Stage 2 is not available before M4; always null.
+             */
+            temporal_flag: null;
+            /**
+             * Timestamp
+             * @description Audit line timestamp (UTC).
+             */
+            timestamp: string | null;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** ClientTruth */
+        ClientTruth: {
+            /** Client Id */
+            client_id: string;
+            /**
+             * Role
+             * @description Simulation ground truth (honest or the attack name).
+             */
+            role: string;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** Comparison */
+        Comparison: {
+            /** Arms */
+            arms: components["schemas"]["ComparisonArm"][];
+            /** Created Utc */
+            created_utc: string;
+            /** Id */
+            id: string;
+            /**
+             * Identical
+             * @description Every arm started from the same scenario snapshot: roster and seed (checked).
+             */
+            identical: boolean;
+            /**
+             * Metrics
+             * @description What the arms measure: detection; asr and cta in real.
+             */
+            metrics: string[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "real";
+            /** N Malicious */
+            n_malicious: number;
+            /** N Nodes */
+            n_nodes: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Rounds */
+            rounds: number;
+            /** Scenario Id */
+            scenario_id: string | null;
+            /** Seed */
+            seed: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "finished" | "stopped" | "failed" | "partial";
+        };
+        /** ComparisonArm */
+        ComparisonArm: {
+            arm: components["schemas"]["delora_api__studio__models__ArmInfo"];
+            /** Honest Fpr */
+            honest_fpr: number | null;
+            matrix: components["schemas"]["Confusion"];
+            /** Precision */
+            precision: number | null;
+            /** Recall */
+            recall: number | null;
+            /** Rounds */
+            rounds: components["schemas"]["ArmRound"][];
+            session: components["schemas"]["Session"];
+        };
+        /** ComparisonIn */
+        ComparisonIn: {
+            /**
+             * Arms
+             * @description Arm ids; default every arm in capabilities.
+             */
+            arms?: string[] | null;
+            /** Scenario Id */
+            scenario_id: string;
+        };
+        /** ComparisonList */
+        ComparisonList: {
+            /** Items */
+            items: components["schemas"]["Comparison"][];
+        };
+        /** ComparisonRef */
+        ComparisonRef: {
+            /**
+             * Arm
+             * @description Arm id, e.g. fedavg or firewall_trimmed_mean.
+             */
+            arm: string;
+            /** Id */
+            id: string;
+        };
+        /**
+         * Confusion
+         * @description Designated role x outcome. Positive = excluded (not merged: quarantined, blocked or
+         *     rejected).
+         */
+        Confusion: {
+            /** Honest Excluded */
+            honest_excluded: number;
+            /** Honest Merged */
+            honest_merged: number;
+            /** Malicious Excluded */
+            malicious_excluded: number;
+            /** Malicious Merged */
+            malicious_merged: number;
+        };
+        /**
+         * DataProfile
+         * @description A node's local label distribution.
+         */
+        DataProfile: {
+            /**
+             * Alpha
+             * @description Dirichlet concentration (kind=dirichlet only).
+             * @default 0.5
+             */
+            alpha: number;
+            /**
+             * Kind
+             * @description iid or Dirichlet label skew.
+             * @default iid
+             * @enum {string}
+             */
+            kind: "iid" | "dirichlet";
+        };
+        /** DiskUsage */
+        DiskUsage: {
+            /** Filesystem Free Bytes */
+            filesystem_free_bytes: number;
+            /** Filesystem Total Bytes */
+            filesystem_total_bytes: number;
+            /** Measured Utc */
+            measured_utc: string;
+            /**
+             * Runs Bytes
+             * @description Total size of the files under RUNS_DIR.
+             */
+            runs_bytes: number;
+            /** Runs Files */
+            runs_files: number;
+        };
+        /** ExperimentList */
+        ExperimentList: {
+            /** Items */
+            items: components["schemas"]["ExperimentSummary"][];
+        };
+        /** ExperimentSummary */
+        ExperimentSummary: {
+            /**
+             * Experiment
+             * @description Experiment name from the config.
+             */
+            experiment: string;
+            /**
+             * Id
+             * @description Indexed id, e.g. e2_detection--backdoor-r0_4-a0_5-s0.
+             */
+            id: string;
+            /**
+             * Lab
+             * @description Created by the Detection Lab (manifest `lab: true`).
+             */
+            lab: boolean;
+            /**
+             * Lab Mode
+             * @description Detection Lab mode (manifest `mode`); null for experiment runs.
+             */
+            lab_mode?: ("synthetic" | "real") | null;
+            /**
+             * Last Run Utc
+             * @description Latest round manifest `created_utc`.
+             */
+            last_run_utc: string | null;
+            /** Round Count */
+            round_count: number;
+            /**
+             * Rounds With Result
+             * @description Rounds that have a round_result.json.
+             */
+            rounds_with_result: number;
+            /**
+             * Simulated
+             * @description Any round manifest is simulated.
+             */
+            simulated: boolean;
+            /**
+             * Variant
+             * @description Sweep variant folder, if any.
+             */
+            variant: string | null;
+        };
+        /** FailedJob */
+        FailedJob: {
+            /** Error */
+            error: string | null;
+            /** Finished Utc */
+            finished_utc: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+        };
+        /** FieldChange */
+        FieldChange: {
+            /** After */
+            after: string | number | null;
+            /** Before */
+            before: string | number | null;
+            /** Field */
+            field: string;
+        };
+        /** Gate */
+        Gate: {
+            /**
+             * Comparison
+             * @enum {string}
+             */
+            comparison: "lt" | "le" | "gt" | "ge";
+            /** Id */
+            id: string;
+            /** Measured */
+            measured: number | null;
+            /** Name */
+            name: string;
+            source: components["schemas"]["ResultSource"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "missed" | "not_measured";
+            /** Target */
+            target: number;
+            /**
+             * Target Origin
+             * @description Where the target comes from (proposal, ADR, NFR).
+             */
+            target_origin: string;
+            /** Unit */
+            unit: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Health */
+        Health: {
+            /** Api Version */
+            api_version: string;
+            /** Runs Dir Readable */
+            runs_dir_readable: boolean;
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
+        };
+        /** HistoryPoint */
+        HistoryPoint: {
+            /** Policy Version */
+            policy_version: string;
+            /** Reasons */
+            reasons: string[];
+            /** Round Id */
+            round_id: string;
+            /** Scores */
+            scores: {
+                [key: string]: number;
+            };
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "stage0" | "stage1" | "stage2";
+            /**
+             * Threshold
+             * @description Deciding threshold of that round's run.
+             */
+            threshold: number | null;
+            /** Threshold Statistic */
+            threshold_statistic: string | null;
+            /** Timestamp */
+            timestamp: string | null;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** HostStamp */
+        HostStamp: {
+            /** Platform */
+            platform: string;
+            /** Processor */
+            processor: string;
+            /** Python */
+            python: string;
+        };
+        /** InstantiateIn */
+        InstantiateIn: {
+            /** Name */
+            name?: string | null;
+            /** Seed */
+            seed?: number | null;
+        };
+        /** LabCapability */
+        LabCapability: {
+            /**
+             * Attacks
+             * @description Attack ids a lab job accepts (a subset of attacks).
+             */
+            attacks: string[];
+            /** Enabled */
+            enabled: boolean;
+            limits: components["schemas"]["LabLimits"];
+            /** Modes */
+            modes: ("synthetic" | "real")[];
+            /**
+             * Worker Online
+             * @description A worker heartbeat is newer than the stale limit.
+             */
+            worker_online: boolean;
+        };
+        /** LabJob */
+        LabJob: {
+            /**
+             * Attempt
+             * @description 1, then +1 for each retry of an interrupted job.
+             * @default 1
+             */
+            attempt: number;
+            /** Created Utc */
+            created_utc: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Experiment Id
+             * @description Result run id (lab--<job id>) once written.
+             */
+            experiment_id: string | null;
+            /** Finished Utc */
+            finished_utc: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Log Tail
+             * @description Last 200 log lines.
+             */
+            log_tail: string[];
+            /** Progress */
+            progress: number;
+            request: components["schemas"]["LabJobRequest"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted";
+            /**
+             * Step
+             * @description Current step: simulate, stage0, stage1 or aggregate.
+             */
+            step: string | null;
+            /**
+             * Summary
+             * @description Verdict counts over all rounds.
+             */
+            summary: {
+                [key: string]: number;
+            } | null;
+        };
+        /** LabJobList */
+        LabJobList: {
+            /** Items */
+            items: components["schemas"]["LabJob"][];
+            /**
+             * Running
+             * @description The job holding the lab slot (queued or running).
+             */
+            running: string | null;
+        };
+        /** LabJobRequest */
+        LabJobRequest: {
+            /**
+             * Attack
+             * @enum {string}
+             */
+            attack: "backdoor" | "noise" | "sign_flip";
+            /**
+             * Attacker Ratio
+             * @description 0.1 to 0.6 in steps of 0.1.
+             */
+            attacker_ratio: number;
+            /**
+             * Dirichlet Alpha
+             * @description One of 0.1 (high skew), 0.5, 1.0 (near IID).
+             */
+            dirichlet_alpha: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "real";
+            /** N Clients */
+            n_clients: number;
+            /** Rounds */
+            rounds: number;
+            /** Seed */
+            seed: number;
+        };
+        /** LabLimits */
+        LabLimits: {
+            attacker_ratio: components["schemas"]["Range"];
+            /** Dirichlet Alpha */
+            dirichlet_alpha: number[];
+            n_clients: components["schemas"]["Range"];
+            rounds: components["schemas"]["Range"];
+            seed: components["schemas"]["Range"];
+        };
+        /** Liveness */
+        Liveness: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
+        };
+        /** LoginIn */
+        LoginIn: {
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * Me
+         * @description Who the console is talking as. ``auth`` is ``none`` in local mode (no sign-in; the local
+         *     operator has every permission) and ``session`` in server mode.
+         */
+        Me: {
+            /**
+             * Auth
+             * @enum {string}
+             */
+            auth: "none" | "session";
+            /**
+             * Csrf Token
+             * @description Send it as X-CSRF-Token on every request that changes something.
+             */
+            csrf_token: string | null;
+            /** Idle Timeout S */
+            idle_timeout_s: number | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "server";
+            password_policy: components["schemas"]["PasswordPolicy"];
+            /**
+             * Permissions
+             * @description Operation ids this user may call.
+             */
+            permissions: string[];
+            user: components["schemas"]["MeUser"] | null;
+        };
+        /** MeUser */
+        MeUser: {
+            /** Id */
+            id: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "analyst" | "operator" | "admin";
+            /** Username */
+            username: string;
+        };
+        /**
+         * NodeBulk
+         * @description ``count`` nodes with the same role and profile, named ``<id_prefix>-NN`` after the
+         *     highest number already used with that prefix. With ``profile.ring_id`` they form one ring.
+         */
+        NodeBulk: {
+            /** Count */
+            count: number;
+            /**
+             * Designated Role
+             * @default honest
+             * @enum {string}
+             */
+            designated_role: "honest" | "malicious";
+            /**
+             * Id Prefix
+             * @default node
+             */
+            id_prefix: string;
+            /**
+             * Join Round
+             * @default 0
+             */
+            join_round: number;
+            /** Leave Round */
+            leave_round?: number | null;
+            profile?: components["schemas"]["NodeProfile"];
+        };
+        /** NodeChange */
+        NodeChange: {
+            /**
+             * Fields
+             * @description Changed fields, e.g. join_round or profile.attack.
+             */
+            fields: string[];
+            /** Node Id */
+            node_id: string;
+        };
+        /** NodeList */
+        NodeList: {
+            /** Items */
+            items: components["schemas"]["RosterNode"][];
+        };
+        /**
+         * NodePatch
+         * @description Fields to change; ``leave_round: null`` clears it.
+         */
+        NodePatch: {
+            /** Designated Role */
+            designated_role?: ("honest" | "malicious") | null;
+            /** Join Round */
+            join_round?: number | null;
+            /** Leave Round */
+            leave_round?: number | null;
+            profile?: components["schemas"]["NodeProfile"] | null;
+        };
+        /**
+         * NodeProfile
+         * @description How a node behaves. The malicious fields must stay at their defaults for honest nodes.
+         */
+        NodeProfile: {
+            /**
+             * Attack
+             * @description Registry attack id (malicious only).
+             */
+            attack?: string | null;
+            /**
+             * Attack Params
+             * @description AttackSettings fields the attack reads.
+             */
+            attack_params?: {
+                [key: string]: unknown;
+            };
+            data_profile?: components["schemas"]["DataProfile"];
+            /**
+             * Identity Rotation
+             * @description Fresh id every attacking round.
+             * @default false
+             */
+            identity_rotation: boolean;
+            /**
+             * Ring Id
+             * @description Sybil ring.
+             */
+            ring_id?: string | null;
+            /**
+             * Sample Count
+             * @description Local training samples.
+             * @default 200
+             */
+            sample_count: number;
+            /**
+             * Start Round
+             * @description Sleeper: first round it attacks.
+             * @default 0
+             */
+            start_round: number;
+        };
+        /** PasswordChangeIn */
+        PasswordChangeIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** PasswordPolicy */
+        PasswordPolicy: {
+            /** Breached List Size */
+            breached_list_size: number;
+            /** Max Length */
+            max_length: number;
+            /** Min Length */
+            min_length: number;
+        };
+        /** PolicyDetail */
+        PolicyDetail: {
+            /** Active */
+            active: boolean;
+            /**
+             * Content
+             * @description The policy YAML as validated JSON.
+             */
+            content: {
+                [key: string]: unknown;
+            };
+            /** Decision Rule */
+            decision_rule: string;
+            /**
+             * Effective Since
+             * @description Timestamp of the first audit record citing this policy hash (null: unused).
+             */
+            effective_since: string | null;
+            /** File */
+            file: string;
+            /** Hash */
+            hash: string;
+            /** Version */
+            version: string;
+        };
+        /** PolicyList */
+        PolicyList: {
+            /** Items */
+            items: components["schemas"]["PolicySummary"][];
+        };
+        /** PolicyStamp */
+        PolicyStamp: {
+            /** Decision Rule */
+            decision_rule: string;
+            /**
+             * File
+             * @description Policy file name inside POLICIES_DIR.
+             */
+            file: string;
+            /**
+             * Hash
+             * @description sha256 of the canonical policy (delora_common.policy).
+             */
+            hash: string;
+            /** Version */
+            version: string;
+        };
+        /** PolicySummary */
+        PolicySummary: {
+            /** Active */
+            active: boolean;
+            /** Decision Rule */
+            decision_rule: string;
+            /**
+             * Effective Since
+             * @description Timestamp of the first audit record citing this policy hash (null: unused).
+             */
+            effective_since: string | null;
+            /** File */
+            file: string;
+            /** Hash */
+            hash: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * Preferences
+         * @description Console preferences of one user. ``views`` holds the saved table views by page (the
+         *     console's ``delora.table.<page>`` entries); other keys are kept as sent.
+         */
+        Preferences: {
+            /** Views */
+            views?: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** Preset */
+        Preset: {
+            /** Available */
+            available: boolean;
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /**
+             * Milestone
+             * @description Why it is unavailable, e.g. needs Stage 2 (M4).
+             */
+            milestone: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "real";
+            /** N Malicious */
+            n_malicious: number;
+            /** N Nodes */
+            n_nodes: number;
+            /** Name */
+            name: string;
+            /** Rounds */
+            rounds: number;
+        };
+        /** PresetList */
+        PresetList: {
+            /** Items */
+            items: components["schemas"]["Preset"][];
+        };
+        /**
+         * Problem
+         * @description RFC 9457 problem details, plus the request id.
+         */
+        Problem: {
+            /** Detail */
+            detail: string;
+            /** Instance */
+            instance: string;
+            /** Request Id */
+            request_id: string;
+            /** Status */
+            status: number;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string;
+        };
+        /** Projection */
+        Projection: {
+            /**
+             * Cache
+             * @enum {string}
+             */
+            cache: "hit" | "miss" | "disabled";
+            /** Centring */
+            centring: string;
+            /**
+             * Excluded
+             * @description Clients Stage 0 rejected (not in the matrix).
+             */
+            excluded: string[];
+            /** Experiment Id */
+            experiment_id: string;
+            /** Explained Variance Ratio */
+            explained_variance_ratio: number[];
+            /**
+             * Input Hash
+             * @description sha256 of the input files and projection settings.
+             */
+            input_hash: string;
+            /** N Components */
+            n_components: number;
+            /** Points */
+            points: components["schemas"]["ProjectionPoint"][];
+            /** Random State */
+            random_state: number;
+            /** Representation */
+            representation: string;
+            /** Round Id */
+            round_id: string;
+        };
+        /** ProjectionPoint */
+        ProjectionPoint: {
+            /** Client Id */
+            client_id: string;
+            /**
+             * Normalised
+             * @description raw / max |raw| over all clients and axes: in [-1, 1], aspect preserved.
+             */
+            normalised: number[];
+            /**
+             * Raw
+             * @description PCA coordinates [x, y, z].
+             */
+            raw: number[];
+            /** @description Engine verdict of the primary run (colour source). */
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** QueueRow */
+        QueueRow: {
+            /** Kind */
+            kind: string;
+            /** Queued */
+            queued: number;
+            /** Running */
+            running: number;
+        };
+        /** Range */
+        Range: {
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+            /** Step */
+            step?: number | null;
+        };
+        /** Readiness */
+        Readiness: {
+            /**
+             * Checks
+             * @description database, worker, runs_dir: ok, fail or not_required, with a short reason.
+             */
+            checks: {
+                [key: string]: components["schemas"]["Check"];
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "not_ready";
+        };
+        /** RecentError */
+        RecentError: {
+            /** Error Type */
+            error_type: string | null;
+            /** Job Id */
+            job_id: string | null;
+            /** Logger */
+            logger: string;
+            /** Message */
+            message: string;
+            /** Request Id */
+            request_id: string | null;
+            /** Ts */
+            ts: string;
+        };
+        /** ResultSource */
+        ResultSource: {
+            /** Experiment */
+            experiment: string;
+            /** Manifest Sha256 */
+            manifest_sha256: string | null;
+            /**
+             * Results File
+             * @description Relative to RUNS_DIR.
+             */
+            results_file: string;
+            /**
+             * Run
+             * @description Variant folder the value comes from.
+             */
+            run?: string | null;
+        };
+        /** Results */
+        Results: {
+            /** Gates */
+            gates: components["schemas"]["Gate"][];
+            /** Series */
+            series: components["schemas"]["Series"][];
+        };
+        /** RosterNode */
+        RosterNode: {
+            /**
+             * Designated Role
+             * @enum {string}
+             */
+            designated_role: "honest" | "malicious";
+            /**
+             * Join Round
+             * @default 0
+             */
+            join_round: number;
+            /**
+             * Leave Round
+             * @description First round it no longer takes part.
+             */
+            leave_round?: number | null;
+            /** Node Id */
+            node_id: string;
+            profile?: components["schemas"]["NodeProfile"];
+        };
+        /** RoundDetail */
+        RoundDetail: {
+            /** @description Evidence that this round's updates were merged; null when no aggregate artifact exists (the firewall-in-the-loop merge arrives in M4). */
+            aggregate?: components["schemas"]["AggregateInfo"] | null;
+            /** Experiment Id */
+            experiment_id: string;
+            /**
+             * Manifest Sha256
+             * @description sha256 of the round manifest.json bytes.
+             */
+            manifest_sha256: string;
+            result: components["schemas"]["RoundResult"];
+            /** Round Id */
+            round_id: string;
+        };
+        /** RoundEvaluation */
+        RoundEvaluation: {
+            /** Clients */
+            clients: components["schemas"]["ClientTruth"][];
+            /** Experiment Id */
+            experiment_id: string;
+            /** F1 */
+            f1: number | null;
+            /** Fn */
+            fn: number;
+            /** Fp */
+            fp: number;
+            /** Honest Fpr */
+            honest_fpr: number | null;
+            /**
+             * Overlay
+             * @constant
+             */
+            overlay: "simulation_ground_truth";
+            /** Precision */
+            precision: number | null;
+            /** Recall */
+            recall: number | null;
+            /** Rejected */
+            rejected: number;
+            /** Round Id */
+            round_id: string;
+            /** Run Tag */
+            run_tag: string | null;
+            /** Tn */
+            tn: number;
+            /** Tp */
+            tp: number;
+        };
+        /** RoundList */
+        RoundList: {
+            /** Experiment Id */
+            experiment_id: string;
+            /** Items */
+            items: components["schemas"]["RoundSummary"][];
+        };
+        /** RoundNode */
+        RoundNode: {
+            /**
+             * Attacking
+             * @description Malicious and past its start round in this round.
+             */
+            attacking: boolean;
+            /**
+             * Designated Role
+             * @description The role you assigned (studio database only).
+             * @enum {string}
+             */
+            designated_role: "honest" | "malicious";
+            /** Merged */
+            merged: boolean;
+            /** Node Id */
+            node_id: string;
+            /** Reasons */
+            reasons: string[];
+            /** Stage */
+            stage: string | null;
+            /**
+             * Submitted Id
+             * @description The id the firewall saw (rotation changes it).
+             */
+            submitted_id: string;
+            /**
+             * Verdict
+             * @description None in a baseline arm: no firewall ran.
+             */
+            verdict: string | null;
+        };
+        /**
+         * RoundResult
+         * @description ``runs/<exp>/<round>/round_result.json`` (I-13, IF-ENGINE-4).
+         *
+         *     Values Stage 0/1 already hold for the round's primary firewall run, nothing recomputed.
+         *     No ground truth (ADR-006). ``stage1`` fields are null when Stage 1 did not run.
+         */
+        RoundResult: {
+            /** Centring */
+            centring: string | null;
+            /** Created Utc */
+            created_utc: string;
+            /** Decision Rule */
+            decision_rule: string | null;
+            /** Eigenvalues */
+            eigenvalues: number[] | null;
+            /** Experiment */
+            experiment: string;
+            /** Gap */
+            gap: number | null;
+            /** N Clients */
+            n_clients: number;
+            /** Policy Hash */
+            policy_hash: string;
+            /** Policy Version */
+            policy_version: string;
+            /** Representation */
+            representation: string | null;
+            /** Round Id */
+            round_id: string;
+            /** Run Tag */
+            run_tag?: string | null;
+            /**
+             * Schema Version
+             * @default 1.0
+             */
+            schema_version: string;
+            /** Simulated */
+            simulated: boolean;
+            /**
+             * Simulated Source
+             * @enum {string}
+             */
+            simulated_source: "manifest" | "legacy_simulator_manifest" | "absent";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "pipeline" | "backfill";
+            /** Spectral Ratio */
+            spectral_ratio: number | null;
+            /** Stage1 Ms */
+            stage1_ms: number | null;
+            threshold: components["schemas"]["Threshold"] | null;
+            /** Verdict Counts */
+            verdict_counts: {
+                [key: string]: number;
+            };
+        };
+        /** RoundScore */
+        RoundScore: {
+            /** Honest Fpr */
+            honest_fpr: number | null;
+            matrix: components["schemas"]["Confusion"];
+            /** Precision */
+            precision: number | null;
+            /** Recall */
+            recall: number | null;
+            /** Round Index */
+            round_index: number;
+            /** Wall Ms */
+            wall_ms: number | null;
+        };
+        /** RoundSummary */
+        RoundSummary: {
+            /**
+             * Created Utc
+             * @description Round manifest `created_utc`.
+             */
+            created_utc: string | null;
+            /** Decision Rule */
+            decision_rule: string | null;
+            /** N Clients */
+            n_clients: number | null;
+            /** Policy Version */
+            policy_version: string | null;
+            /** Result Available */
+            result_available: boolean;
+            /** Round Id */
+            round_id: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Simulated Source */
+            simulated_source: string;
+            /** Verdict Counts */
+            verdict_counts: {
+                [key: string]: number;
+            } | null;
+        };
+        /** RunIn */
+        RunIn: {
+            /** Rounds */
+            rounds: number;
+        };
+        /** RunModeEvidence */
+        RunModeEvidence: {
+            /**
+             * Distinct Hosts
+             * @description Distinct manifest `environment` stamps.
+             */
+            distinct_hosts: number;
+            /**
+             * Rounds Scanned
+             * @description Round manifests read under RUNS_DIR.
+             */
+            rounds_scanned: number;
+            /**
+             * Simulated Rounds
+             * @description Of those, rounds whose manifest is simulated.
+             */
+            simulated_rounds: number;
+        };
+        /** Scenario */
+        Scenario: {
+            /** Created Utc */
+            created_utc: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "real";
+            /**
+             * N Malicious
+             * @description Nodes you designated malicious.
+             */
+            n_malicious: number;
+            /** N Nodes */
+            n_nodes: number;
+            /** Name */
+            name: string;
+            /** Nodes */
+            nodes: components["schemas"]["RosterNode"][];
+            /**
+             * Rings
+             * @description Ring id -> members.
+             */
+            rings: {
+                [key: string]: number;
+            };
+            /** Rounds */
+            rounds: number;
+            /** Seed */
+            seed: number;
+            /** Updated Utc */
+            updated_utc: string;
+            /**
+             * Warnings
+             * @description Advisories, e.g. more than 60% malicious or a one-node ring.
+             */
+            warnings: string[];
+        };
+        /** ScenarioDiff */
+        ScenarioDiff: {
+            /** Added */
+            added: string[];
+            /** Changed */
+            changed: components["schemas"]["NodeChange"][];
+            /** Removed */
+            removed: string[];
+            /** Settings */
+            settings: components["schemas"]["FieldChange"][];
+            /** Unchanged */
+            unchanged: number;
+        };
+        /** ScenarioImportIn */
+        ScenarioImportIn: {
+            /**
+             * Dry Run
+             * @description Only compute the diff; change nothing.
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Yaml
+             * @description A scenario file (schema_version 1).
+             */
+            yaml: string;
+        };
+        /** ScenarioImportResult */
+        ScenarioImportResult: {
+            /** Applied */
+            applied: boolean;
+            diff: components["schemas"]["ScenarioDiff"];
+            /** @description The scenario after the import (None: dry run). */
+            scenario: components["schemas"]["Scenario"] | null;
+        };
+        /** ScenarioIn */
+        ScenarioIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Mode
+             * @default synthetic
+             * @enum {string}
+             */
+            mode: "synthetic" | "real";
+            /** Name */
+            name: string;
+            /**
+             * Rounds
+             * @default 5
+             */
+            rounds: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+        };
+        /** ScenarioList */
+        ScenarioList: {
+            /** Items */
+            items: components["schemas"]["ScenarioSummary"][];
+        };
+        /** ScenarioPatch */
+        ScenarioPatch: {
+            /** Description */
+            description?: string | null;
+            /** Mode */
+            mode?: ("synthetic" | "real") | null;
+            /** Name */
+            name?: string | null;
+            /** Rounds */
+            rounds?: number | null;
+            /** Seed */
+            seed?: number | null;
+        };
+        /** ScenarioSummary */
+        ScenarioSummary: {
+            /** Created Utc */
+            created_utc: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "real";
+            /**
+             * N Malicious
+             * @description Nodes you designated malicious.
+             */
+            n_malicious: number;
+            /** N Nodes */
+            n_nodes: number;
+            /** Name */
+            name: string;
+            /**
+             * Rings
+             * @description Ring id -> members.
+             */
+            rings: {
+                [key: string]: number;
+            };
+            /** Rounds */
+            rounds: number;
+            /** Seed */
+            seed: number;
+            /** Updated Utc */
+            updated_utc: string;
+        };
+        /** Scoreboard */
+        Scoreboard: {
+            /** Definition */
+            definition: string;
+            /**
+             * Honest Fpr
+             * @description Honest node-rounds that were excluded.
+             */
+            honest_fpr: number | null;
+            /** @description Summed over node-rounds. */
+            matrix: components["schemas"]["Confusion"];
+            /** Max Wall Ms */
+            max_wall_ms: number | null;
+            /** Mean Wall Ms */
+            mean_wall_ms: number | null;
+            /**
+             * Precision
+             * @description Excluded nodes that you designated malicious.
+             */
+            precision: number | null;
+            /**
+             * Recall
+             * @description Malicious node-rounds that were excluded.
+             */
+            recall: number | null;
+            /** Rounds */
+            rounds: components["schemas"]["RoundScore"][];
+            /** Rounds Completed */
+            rounds_completed: number;
+            /** Session Id */
+            session_id: string;
+        };
+        /** Series */
+        Series: {
+            /**
+             * Group
+             * @description Small-multiple panel (e.g. aggregator).
+             */
+            group?: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+            source: components["schemas"]["ResultSource"];
+            /** X Label */
+            x_label: string;
+            /** X Unit */
+            x_unit: string;
+            /** Y Label */
+            y_label: string;
+            /** Y Unit */
+            y_unit: string;
+        };
+        /** SeriesPoint */
+        SeriesPoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number | null;
+        };
+        /** Session */
+        Session: {
+            /** @description Set when the session is one arm of an aggregator comparison. */
+            comparison?: components["schemas"]["ComparisonRef"] | null;
+            /** Created Utc */
+            created_utc: string;
+            /**
+             * Current Round
+             * @description Rounds completed; the next round's index.
+             */
+            current_round: number;
+            /** Error */
+            error: string | null;
+            /**
+             * Experiment Id
+             * @description Run id of the session's rounds (studio--<id>); null for a baseline comparison arm, which runs no firewall and so is not a run.
+             */
+            experiment_id: string | null;
+            /** Id */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "real";
+            /** Name */
+            name: string;
+            /**
+             * Nodes
+             * @description Roster for the next round.
+             */
+            nodes: components["schemas"]["RosterNode"][];
+            /**
+             * Rounds
+             * @description Rounds in the session (from the scenario snapshot).
+             */
+            rounds: number;
+            /** Scenario Id */
+            scenario_id: string | null;
+            /** Seed */
+            seed: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "queued" | "running" | "pausing" | "paused" | "stopping" | "stopped" | "finished" | "failed";
+            /**
+             * Target Round
+             * @description Rounds completed when the current run stops.
+             */
+            target_round: number | null;
+            /** Updated Utc */
+            updated_utc: string;
+        };
+        /** SessionIn */
+        SessionIn: {
+            /** Scenario Id */
+            scenario_id: string;
+        };
+        /** SessionList */
+        SessionList: {
+            /** Items */
+            items: components["schemas"]["Session"][];
+        };
+        /** SessionRound */
+        SessionRound: {
+            /** Excluded */
+            excluded: number;
+            /** Experiment Id */
+            experiment_id: string | null;
+            /** Finished Utc */
+            finished_utc: string | null;
+            /** Merged */
+            merged: number;
+            /** Nodes */
+            nodes: components["schemas"]["RoundNode"][];
+            /** Round Id */
+            round_id: string;
+            /** Round Index */
+            round_index: number;
+            /** Started Utc */
+            started_utc: string | null;
+            /** Status */
+            status: string;
+            /** Timing Ms */
+            timing_ms: {
+                [key: string]: number;
+            };
+            /** Verdict Counts */
+            verdict_counts: {
+                [key: string]: number;
+            };
+            /** Wall Ms */
+            wall_ms: number | null;
+        };
+        /** SessionRoundList */
+        SessionRoundList: {
+            /** Items */
+            items: components["schemas"]["SessionRound"][];
+        };
+        /** Stage0Result */
+        Stage0Result: {
+            /** Passed */
+            passed: boolean;
+            /**
+             * Rules
+             * @description Failed Stage 0 rules as `CODE detail` (empty if passed).
+             */
+            rules: string[];
+        };
+        /** StageCapability */
+        StageCapability: {
+            /**
+             * Available
+             * @description True only if the engine reports the stage implemented.
+             */
+            available: boolean;
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "stage0" | "stage1" | "stage2";
+            /**
+             * Milestone
+             * @description When an unavailable stage arrives, e.g. M4.
+             */
+            milestone: string | null;
+            /** Name */
+            name: string;
+        };
+        /** StudioCapability */
+        StudioCapability: {
+            /**
+             * Comparison Arms
+             * @description Aggregator comparison arms (I-32), in display order.
+             */
+            comparison_arms: components["schemas"]["delora_api__capabilities__ArmInfo"][];
+            /**
+             * Enabled
+             * @description Shares the lab switch (DELORA_LAB_ENABLED).
+             */
+            enabled: boolean;
+            limits: components["schemas"]["StudioLimits"];
+            /**
+             * Milestone
+             * @description Set while the Studio is not built yet.
+             */
+            milestone: string | null;
+            /** Modes */
+            modes: ("synthetic" | "real")[];
+            /**
+             * Presets
+             * @description Preset ids (GET /studio/presets for details).
+             */
+            presets: string[];
+        };
+        /** StudioLimits */
+        StudioLimits: {
+            /**
+             * Dirichlet Alpha
+             * @description Label-skew choices the console offers.
+             */
+            dirichlet_alpha: number[];
+            /**
+             * Real Nodes
+             * @description Most nodes in a real (LoRA training) scenario.
+             */
+            real_nodes: number;
+            /**
+             * Rounds
+             * @description Most rounds in a session.
+             */
+            rounds: number;
+            /** @description A node's local training samples. */
+            sample_count: components["schemas"]["Range"];
+            /**
+             * Synthetic Nodes
+             * @description Most nodes in a synthetic scenario.
+             */
+            synthetic_nodes: number;
+        };
+        /** SystemInfo */
+        SystemInfo: {
+            active_policy: components["schemas"]["PolicyStamp"] | null;
+            /** Api Version */
+            api_version: string;
+            chain: components["schemas"]["ChainStamp"];
+            /** @description Environment stamp of the simulator host. */
+            host: components["schemas"]["HostStamp"] | null;
+            /** Lab Enabled */
+            lab_enabled: boolean;
+            /** Round Result Schema */
+            round_result_schema: string;
+            /**
+             * Run Mode
+             * @description Derived from round manifests; see docs/architecture/API.md (IF-API-2).
+             * @enum {string}
+             */
+            run_mode: "SINGLE_HOST_SEQUENTIAL_SIMULATION" | "MIXED" | "NO_RUNS";
+            run_mode_evidence: components["schemas"]["RunModeEvidence"];
+        };
+        /** SystemStatus */
+        SystemStatus: {
+            /** Deployment Mode */
+            deployment_mode: string;
+            /** @description None when RUNS_DIR does not exist. */
+            disk: components["schemas"]["DiskUsage"] | null;
+            /** Queue */
+            queue: components["schemas"]["QueueRow"][];
+            readiness: components["schemas"]["Readiness"];
+            /**
+             * Recent Errors
+             * @description The last 50 ERROR log lines of this API process, newest first.
+             */
+            recent_errors: components["schemas"]["RecentError"][];
+            /** Recent Failed Jobs */
+            recent_failed_jobs: components["schemas"]["FailedJob"][];
+            /** Started Utc */
+            started_utc: string;
+            /** Uptime S */
+            uptime_s: number;
+            versions: components["schemas"]["Versions"];
+            /**
+             * Workers
+             * @description Workers that have not stopped.
+             */
+            workers: components["schemas"]["WorkerRow"][];
+        };
+        /**
+         * Threshold
+         * @description The deciding Stage 1 threshold of a run and how it was derived.
+         */
+        Threshold: {
+            /** Method */
+            method: string;
+            /** Statistic */
+            statistic: string;
+            /** Value */
+            value: number;
+        };
+        /** Timeline */
+        Timeline: {
+            /** Nodes */
+            nodes: components["schemas"]["TimelineNode"][];
+            /** Rounds */
+            rounds: components["schemas"]["TimelineRound"][];
+            /** Session Id */
+            session_id: string;
+        };
+        /** TimelineCell */
+        TimelineCell: {
+            /** Merged */
+            merged: boolean | null;
+            /** Round Index */
+            round_index: number;
+            /** Submitted Id */
+            submitted_id: string | null;
+            /**
+             * Verdict
+             * @description None: the node did not take part.
+             */
+            verdict: string | null;
+        };
+        /** TimelineNode */
+        TimelineNode: {
+            /** Cells */
+            cells: components["schemas"]["TimelineCell"][];
+            /**
+             * Designated Role
+             * @enum {string}
+             */
+            designated_role: "honest" | "malicious";
+            /** Node Id */
+            node_id: string;
+        };
+        /** TimelineRound */
+        TimelineRound: {
+            /**
+             * Added
+             * @description Nodes new in this round.
+             */
+            added: string[];
+            /**
+             * Changed
+             * @description Nodes whose role or profile changed.
+             */
+            changed: string[];
+            /** Experiment Id */
+            experiment_id: string | null;
+            /**
+             * Removed
+             * @description Nodes in the previous round, not in this one.
+             */
+            removed: string[];
+            /** Round Index */
+            round_index: number;
+            /** Verdict Counts */
+            verdict_counts: {
+                [key: string]: number;
+            };
+            /** Wall Ms */
+            wall_ms: number | null;
+        };
+        /** UserAction */
+        UserAction: {
+            /** Action */
+            action: string;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Ip */
+            ip: string | null;
+            /** Request Id */
+            request_id: string | null;
+            /** Target */
+            target: string | null;
+            /** Ts */
+            ts: string | null;
+            /** User */
+            user: string | null;
+        };
+        /** UserActionPage */
+        UserActionPage: {
+            /** Actions */
+            actions: components["schemas"]["UserAction"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** UserIn */
+        UserIn: {
+            /** Password */
+            password: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "analyst" | "operator" | "admin";
+            /** Username */
+            username: string;
+        };
+        /** UserList */
+        UserList: {
+            /** Users */
+            users: components["schemas"]["UserOut"][];
+        };
+        /** UserOut */
+        UserOut: {
+            /** Created Utc */
+            created_utc: string | null;
+            /** Disabled */
+            disabled: boolean;
+            /** Id */
+            id: string;
+            /** Last Login Utc */
+            last_login_utc: string | null;
+            /** Locked Until */
+            locked_until: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "analyst" | "operator" | "admin";
+            /** Username */
+            username: string;
+        };
+        /** UserPatch */
+        UserPatch: {
+            /** Disabled */
+            disabled?: boolean | null;
+            /** Password */
+            password?: string | null;
+            /** Role */
+            role?: ("viewer" | "analyst" | "operator" | "admin") | null;
+            /**
+             * Unlock
+             * @default false
+             */
+            unlock: boolean;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
+        /**
+         * Verdict
+         * @description Firewall verdicts.
+         *
+         *     ALLOW: merged. QUARANTINE: excluded this round, kept under watch (suspicion only).
+         *     BLOCK: excluded and slashed (needs spike AND persistent direction; M4/M5).
+         *     REJECT: failed Stage 0 validation; never reached the math.
+         * @enum {string}
+         */
+        Verdict: "ALLOW" | "QUARANTINE" | "BLOCK" | "REJECT";
+        /** Versions */
+        Versions: {
+            /** Api */
+            api: string;
+            /**
+             * Database
+             * @description Database dialect: sqlite or postgresql.
+             */
+            database: string;
+            /** Engine */
+            engine: string;
+            /** Python */
+            python: string;
+            /** Schema Head */
+            schema_head: string | null;
+            /** Schema Revision */
+            schema_revision: string | null;
+        };
+        /** WorkerRow */
+        WorkerRow: {
+            /** Concurrency */
+            concurrency: number;
+            /** Heartbeat Age S */
+            heartbeat_age_s: number;
+            /** Heartbeat Utc */
+            heartbeat_utc: string | null;
+            /** Hostname */
+            hostname: string;
+            /** Id */
+            id: string;
+            /** Online */
+            online: boolean;
+            /** Pid */
+            pid: number;
+            /** Started Utc */
+            started_utc: string | null;
+        };
+        /** ArmInfo */
+        delora_api__capabilities__ArmInfo: {
+            /**
+             * Aggregator
+             * @description Engine aggregator (delora_engine.aggregation).
+             */
+            aggregator: string;
+            /**
+             * Firewall
+             * @description True: only the updates the firewall allowed are merged.
+             */
+            firewall: boolean;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Trimmed Beta
+             * @description Trim fraction per end (trimmed mean only).
+             */
+            trimmed_beta: number | null;
+        };
+        /** ArmInfo */
+        delora_api__studio__models__ArmInfo: {
+            /**
+             * Aggregator
+             * @description Engine aggregator (delora_engine.aggregation).
+             */
+            aggregator: string;
+            /**
+             * Firewall
+             * @description True: only the updates the firewall allowed are merged.
+             */
+            firewall: boolean;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
     };
-    /** AuditPage */
-    AuditPage: {
-      /**
-       * Audit Log
-       * @description Audit log path relative to RUNS_DIR.
-       */
-      audit_log: string;
-      /** Cursor */
-      cursor: number;
-      /** Experiment Id */
-      experiment_id: string;
-      /** Items */
-      items: components["schemas"]["AuditRecord"][];
-      /** Limit */
-      limit: number;
-      /**
-       * Next Cursor
-       * @description Pass as `cursor` for the next page; null at end.
-       */
-      next_cursor: number | null;
-    };
-    /** AuditRecord */
-    AuditRecord: {
-      /** Client Id */
-      client_id: string;
-      /** Evidence Hash */
-      evidence_hash: string;
-      /** Extra */
-      extra: {
-        [key: string]: unknown;
-      };
-      /**
-       * Line
-       * @description 0-based line number in the audit log (the cursor unit).
-       */
-      line: number;
-      /** Policy Hash */
-      policy_hash: string;
-      /** Policy Version */
-      policy_version: string;
-      /** Reasons */
-      reasons: string[];
-      /** Round Id */
-      round_id: string;
-      /** Run Tag */
-      run_tag: string | null;
-      /** Scores */
-      scores: {
-        [key: string]: number;
-      };
-      /**
-       * Stage
-       * @enum {string}
-       */
-      stage: "stage0" | "stage1" | "stage2";
-      /** Timestamp */
-      timestamp: string | null;
-      verdict: components["schemas"]["Verdict"];
-    };
-    /** ChainStamp */
-    ChainStamp: {
-      /**
-       * Milestone
-       * @description Milestone in which the chain tier is delivered.
-       */
-      milestone: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "not_deployed" | "anvil" | "sepolia" | "simulated";
-    };
-    /** ChainStatus */
-    ChainStatus: {
-      /** Chain Id */
-      chain_id: number | null;
-      /**
-       * Contracts
-       * @description Contract name -> address.
-       */
-      contracts: {
-        [key: string]: string;
-      };
-      /**
-       * Explorer Url
-       * @description Block explorer base URL, where one exists.
-       */
-      explorer_url: string | null;
-      /**
-       * Milestone
-       * @description Milestone that delivers the chain tier.
-       */
-      milestone: string;
-      /**
-       * Mode
-       * @enum {string}
-       */
-      mode: "not_deployed" | "anvil" | "sepolia" | "simulated";
-      /**
-       * Network
-       * @description Human name of the network, if any.
-       */
-      network: string | null;
-      /**
-       * Reporter
-       * @description Authorised reporter address.
-       */
-      reporter: string | null;
-      /** Simulated */
-      simulated: boolean;
-    };
-    /** ClientHistory */
-    ClientHistory: {
-      /** Client Id */
-      client_id: string;
-      /** Experiment Id */
-      experiment_id: string;
-      /** Items */
-      items: components["schemas"]["HistoryPoint"][];
-    };
-    /** ClientList */
-    ClientList: {
-      /**
-       * Audit Log
-       * @description Audit log path relative to RUNS_DIR.
-       */
-      audit_log: string;
-      /** Experiment Id */
-      experiment_id: string;
-      /** Items */
-      items: components["schemas"]["ClientRow"][];
-      /** Round Id */
-      round_id: string;
-      /** Run Tag */
-      run_tag: string | null;
-    };
-    /** ClientRow */
-    ClientRow: {
-      /** Client Id */
-      client_id: string;
-      /** Evidence Hash */
-      evidence_hash: string;
-      /** Policy Hash */
-      policy_hash: string;
-      /** Policy Version */
-      policy_version: string;
-      /** Reasons */
-      reasons: string[];
-      /** Scores */
-      scores: {
-        [key: string]: number;
-      };
-      /**
-       * Spectral Flag
-       * @description Stage 1 flagged the client; null when Stage 0 rejected it first.
-       */
-      spectral_flag: boolean | null;
-      /**
-       * Stage
-       * @description Stage that decided.
-       * @enum {string}
-       */
-      stage: "stage0" | "stage1" | "stage2";
-      stage0: components["schemas"]["Stage0Result"];
-      /**
-       * Temporal Flag
-       * @description Stage 2 is not available before M4; always null.
-       */
-      temporal_flag: null;
-      /**
-       * Timestamp
-       * @description Audit line timestamp (UTC).
-       */
-      timestamp: string | null;
-      verdict: components["schemas"]["Verdict"];
-    };
-    /** ClientTruth */
-    ClientTruth: {
-      /** Client Id */
-      client_id: string;
-      /**
-       * Role
-       * @description Simulation ground truth (honest or the attack name).
-       */
-      role: string;
-      verdict: components["schemas"]["Verdict"];
-    };
-    /** ExperimentList */
-    ExperimentList: {
-      /** Items */
-      items: components["schemas"]["ExperimentSummary"][];
-    };
-    /** ExperimentSummary */
-    ExperimentSummary: {
-      /**
-       * Experiment
-       * @description Experiment name from the config.
-       */
-      experiment: string;
-      /**
-       * Id
-       * @description Indexed id, e.g. e2_detection--backdoor-r0_4-a0_5-s0.
-       */
-      id: string;
-      /**
-       * Lab
-       * @description Created by the Detection Lab (manifest `lab: true`).
-       */
-      lab: boolean;
-      /**
-       * Lab Mode
-       * @description Detection Lab mode (manifest `mode`); null for experiment runs.
-       */
-      lab_mode?: ("synthetic" | "real") | null;
-      /**
-       * Last Run Utc
-       * @description Latest round manifest `created_utc`.
-       */
-      last_run_utc: string | null;
-      /** Round Count */
-      round_count: number;
-      /**
-       * Rounds With Result
-       * @description Rounds that have a round_result.json.
-       */
-      rounds_with_result: number;
-      /**
-       * Simulated
-       * @description Any round manifest is simulated.
-       */
-      simulated: boolean;
-      /**
-       * Variant
-       * @description Sweep variant folder, if any.
-       */
-      variant: string | null;
-    };
-    /** Gate */
-    Gate: {
-      /**
-       * Comparison
-       * @enum {string}
-       */
-      comparison: "lt" | "le" | "gt" | "ge";
-      /** Id */
-      id: string;
-      /** Measured */
-      measured: number | null;
-      /** Name */
-      name: string;
-      source: components["schemas"]["ResultSource"] | null;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "pass" | "missed" | "not_measured";
-      /** Target */
-      target: number;
-      /**
-       * Target Origin
-       * @description Where the target comes from (proposal, ADR, NFR).
-       */
-      target_origin: string;
-      /** Unit */
-      unit: string;
-    };
-    /** HTTPValidationError */
-    HTTPValidationError: {
-      /** Detail */
-      detail?: components["schemas"]["ValidationError"][];
-    };
-    /** Health */
-    Health: {
-      /** Api Version */
-      api_version: string;
-      /** Runs Dir Readable */
-      runs_dir_readable: boolean;
-      /**
-       * Status
-       * @constant
-       */
-      status: "ok";
-    };
-    /** HistoryPoint */
-    HistoryPoint: {
-      /** Policy Version */
-      policy_version: string;
-      /** Reasons */
-      reasons: string[];
-      /** Round Id */
-      round_id: string;
-      /** Scores */
-      scores: {
-        [key: string]: number;
-      };
-      /**
-       * Stage
-       * @enum {string}
-       */
-      stage: "stage0" | "stage1" | "stage2";
-      /**
-       * Threshold
-       * @description Deciding threshold of that round's run.
-       */
-      threshold: number | null;
-      /** Threshold Statistic */
-      threshold_statistic: string | null;
-      /** Timestamp */
-      timestamp: string | null;
-      verdict: components["schemas"]["Verdict"];
-    };
-    /** HostStamp */
-    HostStamp: {
-      /** Platform */
-      platform: string;
-      /** Processor */
-      processor: string;
-      /** Python */
-      python: string;
-    };
-    /** LabJob */
-    LabJob: {
-      /** Created Utc */
-      created_utc: string;
-      /** Error */
-      error: string | null;
-      /**
-       * Experiment Id
-       * @description Result run id (lab--<job id>) once written.
-       */
-      experiment_id: string | null;
-      /** Finished Utc */
-      finished_utc: string | null;
-      /** Id */
-      id: string;
-      /**
-       * Log Tail
-       * @description Last 200 log lines.
-       */
-      log_tail: string[];
-      /** Progress */
-      progress: number;
-      request: components["schemas"]["LabJobRequest"];
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-      /**
-       * Step
-       * @description Current step: simulate, stage0, stage1 or aggregate.
-       */
-      step: string | null;
-      /**
-       * Summary
-       * @description Verdict counts over all rounds.
-       */
-      summary: {
-        [key: string]: number;
-      } | null;
-    };
-    /** LabJobList */
-    LabJobList: {
-      /** Items */
-      items: components["schemas"]["LabJob"][];
-      /** Running */
-      running: string | null;
-    };
-    /** LabJobRequest */
-    LabJobRequest: {
-      /**
-       * Attack
-       * @enum {string}
-       */
-      attack: "backdoor" | "noise" | "sign_flip";
-      /**
-       * Attacker Ratio
-       * @description 0.1 to 0.6 in steps of 0.1.
-       */
-      attacker_ratio: number;
-      /**
-       * Dirichlet Alpha
-       * @description One of 0.1 (high skew), 0.5, 1.0 (near IID).
-       */
-      dirichlet_alpha: number;
-      /**
-       * Mode
-       * @enum {string}
-       */
-      mode: "synthetic" | "real";
-      /** N Clients */
-      n_clients: number;
-      /** Rounds */
-      rounds: number;
-      /** Seed */
-      seed: number;
-    };
-    /** PolicyDetail */
-    PolicyDetail: {
-      /** Active */
-      active: boolean;
-      /**
-       * Content
-       * @description The policy YAML as validated JSON.
-       */
-      content: {
-        [key: string]: unknown;
-      };
-      /** Decision Rule */
-      decision_rule: string;
-      /**
-       * Effective Since
-       * @description Timestamp of the first audit record citing this policy hash (null: unused).
-       */
-      effective_since: string | null;
-      /** File */
-      file: string;
-      /** Hash */
-      hash: string;
-      /** Version */
-      version: string;
-    };
-    /** PolicyList */
-    PolicyList: {
-      /** Items */
-      items: components["schemas"]["PolicySummary"][];
-    };
-    /** PolicyStamp */
-    PolicyStamp: {
-      /** Decision Rule */
-      decision_rule: string;
-      /**
-       * File
-       * @description Policy file name inside POLICIES_DIR.
-       */
-      file: string;
-      /**
-       * Hash
-       * @description sha256 of the canonical policy (delora_common.policy).
-       */
-      hash: string;
-      /** Version */
-      version: string;
-    };
-    /** PolicySummary */
-    PolicySummary: {
-      /** Active */
-      active: boolean;
-      /** Decision Rule */
-      decision_rule: string;
-      /**
-       * Effective Since
-       * @description Timestamp of the first audit record citing this policy hash (null: unused).
-       */
-      effective_since: string | null;
-      /** File */
-      file: string;
-      /** Hash */
-      hash: string;
-      /** Version */
-      version: string;
-    };
-    /**
-     * Problem
-     * @description RFC 9457 problem details, plus the request id.
-     */
-    Problem: {
-      /** Detail */
-      detail: string;
-      /** Instance */
-      instance: string;
-      /** Request Id */
-      request_id: string;
-      /** Status */
-      status: number;
-      /** Title */
-      title: string;
-      /** Type */
-      type: string;
-    };
-    /** Projection */
-    Projection: {
-      /**
-       * Cache
-       * @enum {string}
-       */
-      cache: "hit" | "miss" | "disabled";
-      /** Centring */
-      centring: string;
-      /**
-       * Excluded
-       * @description Clients Stage 0 rejected (not in the matrix).
-       */
-      excluded: string[];
-      /** Experiment Id */
-      experiment_id: string;
-      /** Explained Variance Ratio */
-      explained_variance_ratio: number[];
-      /**
-       * Input Hash
-       * @description sha256 of the input files and projection settings.
-       */
-      input_hash: string;
-      /** N Components */
-      n_components: number;
-      /** Points */
-      points: components["schemas"]["ProjectionPoint"][];
-      /** Random State */
-      random_state: number;
-      /** Representation */
-      representation: string;
-      /** Round Id */
-      round_id: string;
-    };
-    /** ProjectionPoint */
-    ProjectionPoint: {
-      /** Client Id */
-      client_id: string;
-      /**
-       * Normalised
-       * @description raw / max |raw| over all clients and axes: in [-1, 1], aspect preserved.
-       */
-      normalised: number[];
-      /**
-       * Raw
-       * @description PCA coordinates [x, y, z].
-       */
-      raw: number[];
-      /** @description Engine verdict of the primary run (colour source). */
-      verdict: components["schemas"]["Verdict"];
-    };
-    /** ResultSource */
-    ResultSource: {
-      /** Experiment */
-      experiment: string;
-      /** Manifest Sha256 */
-      manifest_sha256: string | null;
-      /**
-       * Results File
-       * @description Relative to RUNS_DIR.
-       */
-      results_file: string;
-      /**
-       * Run
-       * @description Variant folder the value comes from.
-       */
-      run?: string | null;
-    };
-    /** Results */
-    Results: {
-      /** Gates */
-      gates: components["schemas"]["Gate"][];
-      /** Series */
-      series: components["schemas"]["Series"][];
-    };
-    /** RoundDetail */
-    RoundDetail: {
-      /** @description Evidence that this round's updates were merged; null when no aggregate artifact exists (the firewall-in-the-loop merge arrives in M4). */
-      aggregate?: components["schemas"]["AggregateInfo"] | null;
-      /** Experiment Id */
-      experiment_id: string;
-      /**
-       * Manifest Sha256
-       * @description sha256 of the round manifest.json bytes.
-       */
-      manifest_sha256: string;
-      result: components["schemas"]["RoundResult"];
-      /** Round Id */
-      round_id: string;
-    };
-    /** RoundEvaluation */
-    RoundEvaluation: {
-      /** Clients */
-      clients: components["schemas"]["ClientTruth"][];
-      /** Experiment Id */
-      experiment_id: string;
-      /** F1 */
-      f1: number | null;
-      /** Fn */
-      fn: number;
-      /** Fp */
-      fp: number;
-      /** Honest Fpr */
-      honest_fpr: number | null;
-      /**
-       * Overlay
-       * @constant
-       */
-      overlay: "simulation_ground_truth";
-      /** Precision */
-      precision: number | null;
-      /** Recall */
-      recall: number | null;
-      /** Rejected */
-      rejected: number;
-      /** Round Id */
-      round_id: string;
-      /** Run Tag */
-      run_tag: string | null;
-      /** Tn */
-      tn: number;
-      /** Tp */
-      tp: number;
-    };
-    /** RoundList */
-    RoundList: {
-      /** Experiment Id */
-      experiment_id: string;
-      /** Items */
-      items: components["schemas"]["RoundSummary"][];
-    };
-    /**
-     * RoundResult
-     * @description ``runs/<exp>/<round>/round_result.json`` (I-13, IF-ENGINE-4).
-     *
-     *     Values Stage 0/1 already hold for the round's primary firewall run, nothing recomputed.
-     *     No ground truth (ADR-006). ``stage1`` fields are null when Stage 1 did not run.
-     */
-    RoundResult: {
-      /** Centring */
-      centring: string | null;
-      /** Created Utc */
-      created_utc: string;
-      /** Decision Rule */
-      decision_rule: string | null;
-      /** Eigenvalues */
-      eigenvalues: number[] | null;
-      /** Experiment */
-      experiment: string;
-      /** Gap */
-      gap: number | null;
-      /** N Clients */
-      n_clients: number;
-      /** Policy Hash */
-      policy_hash: string;
-      /** Policy Version */
-      policy_version: string;
-      /** Representation */
-      representation: string | null;
-      /** Round Id */
-      round_id: string;
-      /** Run Tag */
-      run_tag?: string | null;
-      /**
-       * Schema Version
-       * @default 1.0
-       */
-      schema_version: string;
-      /** Simulated */
-      simulated: boolean;
-      /**
-       * Simulated Source
-       * @enum {string}
-       */
-      simulated_source: "manifest" | "legacy_simulator_manifest" | "absent";
-      /**
-       * Source
-       * @enum {string}
-       */
-      source: "pipeline" | "backfill";
-      /** Spectral Ratio */
-      spectral_ratio: number | null;
-      /** Stage1 Ms */
-      stage1_ms: number | null;
-      threshold: components["schemas"]["Threshold"] | null;
-      /** Verdict Counts */
-      verdict_counts: {
-        [key: string]: number;
-      };
-    };
-    /** RoundSummary */
-    RoundSummary: {
-      /**
-       * Created Utc
-       * @description Round manifest `created_utc`.
-       */
-      created_utc: string | null;
-      /** Decision Rule */
-      decision_rule: string | null;
-      /** N Clients */
-      n_clients: number | null;
-      /** Policy Version */
-      policy_version: string | null;
-      /** Result Available */
-      result_available: boolean;
-      /** Round Id */
-      round_id: string;
-      /** Simulated */
-      simulated: boolean;
-      /** Simulated Source */
-      simulated_source: string;
-      /** Verdict Counts */
-      verdict_counts: {
-        [key: string]: number;
-      } | null;
-    };
-    /** RunModeEvidence */
-    RunModeEvidence: {
-      /**
-       * Distinct Hosts
-       * @description Distinct manifest `environment` stamps.
-       */
-      distinct_hosts: number;
-      /**
-       * Rounds Scanned
-       * @description Round manifests read under RUNS_DIR.
-       */
-      rounds_scanned: number;
-      /**
-       * Simulated Rounds
-       * @description Of those, rounds whose manifest is simulated.
-       */
-      simulated_rounds: number;
-    };
-    /** Series */
-    Series: {
-      /**
-       * Group
-       * @description Small-multiple panel (e.g. aggregator).
-       */
-      group?: string | null;
-      /** Id */
-      id: string;
-      /** Label */
-      label: string;
-      /** Points */
-      points: components["schemas"]["SeriesPoint"][];
-      source: components["schemas"]["ResultSource"];
-      /** X Label */
-      x_label: string;
-      /** X Unit */
-      x_unit: string;
-      /** Y Label */
-      y_label: string;
-      /** Y Unit */
-      y_unit: string;
-    };
-    /** SeriesPoint */
-    SeriesPoint: {
-      /** X */
-      x: number;
-      /** Y */
-      y: number | null;
-    };
-    /** Stage0Result */
-    Stage0Result: {
-      /** Passed */
-      passed: boolean;
-      /**
-       * Rules
-       * @description Failed Stage 0 rules as `CODE detail` (empty if passed).
-       */
-      rules: string[];
-    };
-    /** SystemInfo */
-    SystemInfo: {
-      active_policy: components["schemas"]["PolicyStamp"] | null;
-      /** Api Version */
-      api_version: string;
-      chain: components["schemas"]["ChainStamp"];
-      /** @description Environment stamp of the simulator host. */
-      host: components["schemas"]["HostStamp"] | null;
-      /** Lab Enabled */
-      lab_enabled: boolean;
-      /** Round Result Schema */
-      round_result_schema: string;
-      /**
-       * Run Mode
-       * @description Derived from round manifests; see docs/architecture/API.md (IF-API-2).
-       * @enum {string}
-       */
-      run_mode: "SINGLE_HOST_SEQUENTIAL_SIMULATION" | "MIXED" | "NO_RUNS";
-      run_mode_evidence: components["schemas"]["RunModeEvidence"];
-    };
-    /**
-     * Threshold
-     * @description The deciding Stage 1 threshold of a run and how it was derived.
-     */
-    Threshold: {
-      /** Method */
-      method: string;
-      /** Statistic */
-      statistic: string;
-      /** Value */
-      value: number;
-    };
-    /** ValidationError */
-    ValidationError: {
-      /** Context */
-      ctx?: Record<string, never>;
-      /** Input */
-      input?: unknown;
-      /** Location */
-      loc: (string | number)[];
-      /** Message */
-      msg: string;
-      /** Error Type */
-      type: string;
-    };
-    /**
-     * Verdict
-     * @description Firewall verdicts.
-     *
-     *     ALLOW: merged. QUARANTINE: excluded this round, kept under watch (suspicion only).
-     *     BLOCK: excluded and slashed (needs spike AND persistent direction; M4/M5).
-     *     REJECT: failed Stage 0 validation; never reached the math.
-     * @enum {string}
-     */
-    Verdict: "ALLOW" | "QUARANTINE" | "BLOCK" | "REJECT";
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  getChainStatus: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    getSystemStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStatus"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listUserActions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                user?: string | null;
+                action?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["ChainStatus"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserActionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
     };
-  };
-  listExperiments: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    exportUserActions: {
+        parameters: {
+            query?: {
+                format?: "csv" | "jsonl";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["ExperimentList"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserList"];
+                };
+            };
         };
-      };
     };
-  };
-  listAudit: {
-    parameters: {
-      query?: {
-        /** @description Line offset; use next_cursor of the last page. */
-        cursor?: number;
-        limit?: number;
-        verdict?: components["schemas"]["Verdict"] | null;
-        client_id?: string | null;
-        round?: string | null;
-        /** @description e.g. S1:SKEW_PROJECTED_PEER */
-        reason_code?: string | null;
-      };
-      header?: never;
-      path: {
-        experiment_id: string;
-      };
-      cookie?: never;
+    createUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    patchUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["AuditPage"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPatch"];
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  getClientHistory: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        experiment_id: string;
-        client_id: string;
-      };
-      cookie?: never;
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Locked */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["ClientHistory"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  listRounds: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        experiment_id: string;
-      };
-      cookie?: never;
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["RoundList"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeIn"];
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  getRound: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        experiment_id: string;
-        round_id: string;
-      };
-      cookie?: never;
+    getCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    getChainStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["RoundDetail"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainStatus"];
+                };
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  listClients: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        experiment_id: string;
-        round_id: string;
-      };
-      cookie?: never;
+    listExperiments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentList"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listAudit: {
+        parameters: {
+            query?: {
+                /** @description Line offset; use next_cursor of the last page. */
+                cursor?: number;
+                limit?: number;
+                verdict?: components["schemas"]["Verdict"] | null;
+                client_id?: string | null;
+                round?: string | null;
+                /** @description e.g. S1:SKEW_PROJECTED_PEER */
+                reason_code?: string | null;
+            };
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["ClientList"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Audit log disagrees with round_result.json. */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  getEvaluation: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        experiment_id: string;
-        round_id: string;
-      };
-      cookie?: never;
+    getClientHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientHistory"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listRounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["RoundEvaluation"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundList"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  getProjection: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        experiment_id: string;
-        round_id: string;
-      };
-      cookie?: never;
+    getRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundDetail"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listClients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                round_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["Projection"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientList"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Audit log disagrees with round_result.json. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Projection not possible for this run. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
     };
-  };
-  getHealth: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    getEvaluation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundEvaluation"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    getProjection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                round_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["Health"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Projection"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Projection not possible for this run. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
-      };
     };
-  };
-  listLabJobs: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    getHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    getHealthz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["LabJobList"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Liveness"];
+                };
+            };
         };
-      };
-      /** @description Lab disabled; the detail says how to enable it. */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unknown job. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
     };
-  };
-  createLabJob: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    listLabJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabJobList"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
     };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LabJobRequest"];
-      };
+    createLabJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabJob"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A lab run is already in progress (detail names it). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        headers: {
-          [name: string]: unknown;
+    getLabJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["LabJob"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabJob"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Lab disabled; the detail says how to enable it. */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unknown job. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description A lab run is already in progress (detail names it). */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  getLabJob: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        job_id: string;
-      };
-      cookie?: never;
+    cancelLabJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabJob"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    retryLabJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["LabJob"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabJob"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not interrupted (only an interrupted job can be retried), or another lab run is in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
-      /** @description Lab disabled; the detail says how to enable it. */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unknown job. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  cancelLabJob: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        job_id: string;
-      };
-      cookie?: never;
+    getPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    putPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["LabJob"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
         };
-      };
-      /** @description Lab disabled; the detail says how to enable it. */
-      403: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Unknown job. */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  listPolicies: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    listPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyList"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    getPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: string;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["PolicyList"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyDetail"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
-      };
     };
-  };
-  getPolicy: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        version: string;
-      };
-      cookie?: never;
+    getReadyz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Readiness"];
+                };
+            };
+            /** @description Not ready; see the failed checks. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Readiness"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    getResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["PolicyDetail"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Results"];
+                };
+            };
         };
-      };
-      /** @description Unknown id (problem+json). */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
     };
-  };
-  getResults: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listComparisons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["Results"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonList"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
-      };
     };
-  };
-  getSystem: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    createComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["SystemInfo"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComparisonIn"];
+            };
         };
-      };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No worker or the database is not ready (unchanged from sessions). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown or repeated arm (invalid-arms), or an invalid roster. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
     };
-  };
+    getComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown comparison. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stopComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown comparison. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStudioPresets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetList"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    instantiateStudioPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstantiateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown preset. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The preset needs a stage this engine lacks (preset-unavailable). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listScenarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioList"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioImportResult"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patchScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    duplicateScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scenario file (schema_version 1), as an attachment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/yaml": string;
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reimportScenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioImportResult"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listScenarioNodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeList"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addScenarioNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RosterNode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A node id is already in use (node-exists). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    bulkAddScenarioNodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeBulk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A node id is already in use (node-exists). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteScenarioNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A node id is already in use (node-exists). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patchScenarioNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A node id is already in use (node-exists). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listStudioSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startStudioSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown scenario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The scenario has no nodes or an invalid roster. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getStudioSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportSession: {
+        parameters: {
+            query: {
+                /** @description What to export. */
+                table: "scoreboard" | "verdicts";
+                /** @description csv or jsonl (one JSON per line). */
+                format?: "csv" | "jsonl";
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The table as an attachment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addSessionNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RosterNode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Node id in use, or the session has ended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    bulkAddSessionNodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeBulk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Node id in use, or the session has ended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteSessionNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patchSessionNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session or node. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pauseStudioSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSessionReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A printable, self-contained HTML report (A4 print stylesheet). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resumeStudioSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The session is busy (session-busy) or has ended (session-ended). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listSessionRounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionRoundList"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runStudioSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The session is busy (session-busy) or has ended (session-ended). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSessionScoreboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scoreboard"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stepStudioSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The session is busy (session-busy) or has ended (session-ended). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stopStudioSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSessionTimeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown session. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+        };
+    };
+    getMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prometheus text exposition format 0.0.4. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Server mode: missing or wrong bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Server mode without DELORA_METRICS_TOKEN. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
 }

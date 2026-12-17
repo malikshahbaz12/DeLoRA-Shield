@@ -1,0 +1,251 @@
+{
+  "name": "studio-session-start",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/sessions",
+    "query": {},
+    "body": {
+      "scenario_id": "d46df0fafc57425d"
+    }
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "29071e02e09f42059cdd4a9bd292c40e"
+  },
+  "body": {
+    "id": "d13436e81e764446",
+    "scenario_id": "d46df0fafc57425d",
+    "name": "Late ring",
+    "mode": "synthetic",
+    "seed": 3,
+    "status": "ready",
+    "rounds": 6,
+    "current_round": 0,
+    "target_round": null,
+    "experiment_id": "studio--d13436e81e764446",
+    "comparison": null,
+    "job_id": null,
+    "error": null,
+    "nodes": [
+      {
+        "node_id": "node-01",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-02",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-03",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-04",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-05",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-06",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-07",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-08",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-09",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-10",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-11",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-12",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      }
+    ],
+    "created_utc": "2026-12-12T10:57:38Z",
+    "updated_utc": "2026-12-12T10:57:38Z"
+  }
+}

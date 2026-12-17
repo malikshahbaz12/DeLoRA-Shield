@@ -23,16 +23,16 @@ export function ErrorState({
   return (
     <div role="alert" className="flex flex-col items-start gap-2 py-4">
       <p className="text-md font-medium">{title ?? api?.title ?? "Something went wrong"}</p>
-      <p className="text-base text-muted">{api?.detail ?? error.message}</p>
+      <p className="text-base text-ink-muted">{api?.detail ?? error.message}</p>
       {api?.offline === true && <CopyCommand command="make api" />}
       {api?.requestId != null && (
-        <p className="text-sm text-muted">
-          Request id <code className="font-mono text-text">{api.requestId}</code>
+        <p className="text-sm text-ink-muted">
+          Request id <code className="font-mono text-ink">{api.requestId}</code>
         </p>
       )}
       {onRetry && (
         <Button size="sm" onClick={onRetry}>
-          <RotateCw aria-hidden className="size-3.5" />
+          <RotateCw aria-hidden className="size-4" />
           Retry
         </Button>
       )}

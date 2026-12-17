@@ -8,7 +8,7 @@
   "status": 404,
   "headers": {
     "content-type": "application/problem+json",
-    "x-request-id": "11147245859a45faba2ab2445ed145a3"
+    "x-request-id": "7e2dacb402e3492e87d628e78f4abfbb"
   },
   "body": {
     "type": "urn:delora-shield:problem:unknown-job",
@@ -16,6 +16,6 @@
     "status": 404,
     "detail": "no lab job 'no-such-job'",
     "instance": "/api/v1/lab/jobs/no-such-job",
-    "request_id": "11147245859a45faba2ab2445ed145a3"
+    "request_id": "7e2dacb402e3492e87d628e78f4abfbb"
   }
 }

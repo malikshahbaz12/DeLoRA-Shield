@@ -1,0 +1,21 @@
+{
+  "name": "studio-scenarios-disabled",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/scenarios",
+    "query": {}
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "8dbbf2ea2a5746078d085da96643aadb"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:studio-disabled",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "The Studio is disabled. It runs rounds in delora_worker like the Detection Lab: start the API with DELORA_LAB_ENABLED=1, e.g. `DELORA_LAB_ENABLED=1 make api`, and run `make worker`.",
+    "instance": "/api/v1/studio/scenarios",
+    "request_id": "8dbbf2ea2a5746078d085da96643aadb"
+  }
+}

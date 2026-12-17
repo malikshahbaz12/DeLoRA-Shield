@@ -58,3 +58,30 @@ export function formatTime(iso: string | null | undefined): { local: string; utc
   });
   return { local, utc: date.toISOString().replace(".000Z", "Z") };
 }
+
+const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+
+/** Sizes in powers of 1024 with 1 decimal above bytes, e.g. 1536 -> "1.5 KB". */
+export function formatBytes(bytes: number | null | undefined): string {
+  if (!finite(bytes) || bytes < 0) return DASH;
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return unit === 0 ? `${Math.round(value)} B` : `${value.toFixed(1)} ${BYTE_UNITS[unit]}`;
+}
+
+/** Long spans (uptime): "3 d 4 h", "5 h 12 min", "7 min", "42 s". */
+export function formatSpanS(seconds: number | null | undefined): string {
+  if (!finite(seconds) || seconds < 0) return DASH;
+  const s = Math.floor(seconds);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d} d ${h} h`;
+  if (h > 0) return `${h} h ${m} min`;
+  if (m > 0) return `${m} min`;
+  return `${s} s`;
+}

@@ -1,0 +1,53 @@
+{
+  "name": "admin-users",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/admin/users",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "a099189612184bc6bc0bad9d5c6f3e28"
+  },
+  "body": {
+    "users": [
+      {
+        "id": "368dfc3a-4a93-44f9-bbf1-4c95868be4e0",
+        "username": "admin",
+        "role": "admin",
+        "disabled": false,
+        "locked_until": null,
+        "created_utc": "2026-12-12T11:50:08.659300Z",
+        "last_login_utc": "2026-12-12T11:50:26.630346Z"
+      },
+      {
+        "id": "689e5e7d-383e-4e1a-996c-eb03808b1532",
+        "username": "analyst-1",
+        "role": "analyst",
+        "disabled": false,
+        "locked_until": null,
+        "created_utc": "2026-12-12T11:50:26.828278Z",
+        "last_login_utc": "2026-12-12T11:50:27.004550Z"
+      },
+      {
+        "id": "de86b29c-182d-4778-9184-f364755b7581",
+        "username": "operator-1",
+        "role": "operator",
+        "disabled": false,
+        "locked_until": null,
+        "created_utc": "2026-12-12T11:50:26.892385Z",
+        "last_login_utc": "2026-12-12T11:50:27.094077Z"
+      },
+      {
+        "id": "34ca041b-7cc4-44da-8946-e9f4ef2689d5",
+        "username": "viewer-1",
+        "role": "viewer",
+        "disabled": false,
+        "locked_until": null,
+        "created_utc": "2026-12-12T11:50:26.764899Z",
+        "last_login_utc": "2026-12-12T11:50:26.906642Z"
+      }
+    ]
+  }
+}

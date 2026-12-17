@@ -1,0 +1,22 @@
+{
+  "name": "studio-instantiate-unavailable",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/presets/identity-rotation/instantiate",
+    "query": {},
+    "body": {}
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "7b90704e05d546c4a73a210623c03d21"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:preset-unavailable",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Identity rotation needs Stage 2, which arrives in M4",
+    "instance": "/api/v1/studio/presets/identity-rotation/instantiate",
+    "request_id": "7b90704e05d546c4a73a210623c03d21"
+  }
+}

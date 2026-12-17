@@ -6,7 +6,7 @@
  * A simulated chain (DELORA_CHAIN_SIMULATED=1) is watermarked on every view.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { Blocks, CircleCheck, CircleX } from "lucide-react";
+import { Activity, Blocks, CircleCheck, CircleX, FileCode } from "lucide-react";
 
 import { useChainStatus } from "../api/queries";
 import { prov } from "../app/provenance";
@@ -62,7 +62,7 @@ function Watermark() {
       aria-hidden
       className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
     >
-      <span className="-rotate-12 text-xl font-semibold tracking-widest text-simulated opacity-20 select-none">
+      <span className="-rotate-12 text-xl font-semibold text-ink opacity-10 select-none">
         SIMULATED CHAIN
       </span>
     </div>
@@ -93,7 +93,7 @@ export default function ChainPage() {
                     the RoundCoordinator's current round, commitments, reveals, finalised rounds and
                     slashing reports, read directly from the chain.
                   </p>
-                  <p className="text-muted">
+                  <p className="text-ink-muted">
                     To point the console at a local Anvil deployment, start the API with:
                   </p>
                   <CopyCommand
@@ -101,7 +101,7 @@ export default function ChainPage() {
                       'DELORA_API_CHAIN_RPC_URL=http://127.0.0.1:8545 DELORA_API_CHAIN_ID=31337 DELORA_API_CHAIN_CONTRACTS=\'{"RoundCoordinator":"0x…","SlashingEngine":"0x…"}\' make api'
                     }
                   />
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-ink-muted">
                     Source: <span className="font-mono">{prov.chain().endpoint}</span>
                   </p>
                 </div>
@@ -110,27 +110,30 @@ export default function ChainPage() {
           }
           const sim = s.simulated;
           return (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {sim && (
-                <Banner tone="simulated" title="Simulated chain">
+                <Banner tone="simulated" title="Chain simulation mode">
                   Contract addresses and events are not from a real network. Nothing here is on any
                   chain.
                 </Banner>
               )}
-              <Panel title="Network" actions={<Blocks aria-hidden className="size-4 text-muted" />}>
+              <Panel
+                title="Network"
+                actions={<Blocks aria-hidden className="size-4 text-ink-muted" />}
+              >
                 <div className="relative">
                   {sim && <Watermark />}
                   <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
                     <div>
-                      <dt className="text-muted">Mode</dt>
+                      <dt className="text-ink-muted">Mode</dt>
                       <dd className="font-medium">{MODE_LABEL[s.mode]}</dd>
                     </div>
                     <div>
-                      <dt className="text-muted">Configured chain id</dt>
+                      <dt className="text-ink-muted">Configured chain id</dt>
                       <dd className="font-mono">{s.chain_id ?? "—"}</dd>
                     </div>
                     <div>
-                      <dt className="text-muted">Latest block</dt>
+                      <dt className="text-ink-muted">Latest block</dt>
                       <dd className="font-mono">
                         {reads.data ? (
                           <ProvenanceTooltip
@@ -149,7 +152,7 @@ export default function ChainPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted">Current round (RoundCoordinator)</dt>
+                      <dt className="text-ink-muted">Current round (RoundCoordinator)</dt>
                       <dd className="font-mono">
                         {reads.data?.currentRoundId != null
                           ? reads.data.currentRoundId.toString()
@@ -157,13 +160,13 @@ export default function ChainPage() {
                       </dd>
                     </div>
                     <div className="sm:col-span-2">
-                      <dt className="text-muted">RPC endpoint</dt>
+                      <dt className="text-ink-muted">RPC endpoint</dt>
                       <dd className="font-mono break-all">
                         {url ?? "None: set VITE_CHAIN_RPC_URL"}
                       </dd>
                     </div>
                     <div className="sm:col-span-2">
-                      <dt className="text-muted">Authorised reporter</dt>
+                      <dt className="text-ink-muted">Authorised reporter</dt>
                       <dd>
                         {s.reporter !== null ? (
                           <CopyableHash value={s.reporter} label="reporter address" />
@@ -192,7 +195,7 @@ export default function ChainPage() {
                 <div className="relative">
                   {sim && <Watermark />}
                   {Object.keys(s.contracts).length === 0 ? (
-                    <EmptyState title="No contract addresses configured" />
+                    <EmptyState icon={FileCode} message="No contract addresses are configured." />
                   ) : (
                     <ul className="divide-y divide-border text-sm">
                       {Object.entries(s.contracts).map(([name, address]) => {
@@ -206,7 +209,7 @@ export default function ChainPage() {
                             <span className="flex items-center gap-4">
                               <CopyableHash value={address} label={`${name} address`} />
                               {has === undefined ? (
-                                <span className="text-muted">
+                                <span className="text-ink-muted">
                                   {sim ? "Not on any chain" : "Not checked"}
                                 </span>
                               ) : has ? (
@@ -251,19 +254,20 @@ export default function ChainPage() {
                   {reads.data ? (
                     reads.data.events.length === 0 ? (
                       <EmptyState
-                        title="No round or slashing events in this block range"
-                        body="Rounds appear here once the coordinator starts them on chain (M5)."
+                        icon={Activity}
+                        message="No round or slashing events in this block range yet; they start in M5."
                       />
                     ) : (
                       <>
                         <DataTable
+                          className="-mx-4"
                           label="Chain events"
                           data={reads.data.events}
                           columns={eventColumns}
                           getRowId={(e) => e.key}
                           density="compact"
                         />
-                        <p className="mt-2 text-xs text-muted">
+                        <p className="mt-2 text-xs text-ink-muted">
                           {formatCount(reads.data.events.length)}{" "}
                           {reads.data.events.length === 1 ? "event" : "events"} · read with
                           eth_getLogs from {url}
@@ -271,7 +275,7 @@ export default function ChainPage() {
                       </>
                     )
                   ) : (
-                    <p className="py-4 text-sm text-muted">
+                    <p className="py-4 text-sm text-ink-muted">
                       {sim
                         ? "A simulated chain has no events to read."
                         : reads.isPending

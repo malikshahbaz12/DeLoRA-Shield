@@ -1,0 +1,37 @@
+{
+  "name": "lab-retry",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/lab/jobs/20261211-140218-real-s3/retry",
+    "query": {}
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "2fb8ff1c70d848059d7ca1be89b8d2e7"
+  },
+  "body": {
+    "id": "20261211-140218-real-s3",
+    "request": {
+      "mode": "real",
+      "n_clients": 6,
+      "attacker_ratio": 0.4,
+      "dirichlet_alpha": 0.5,
+      "attack": "backdoor",
+      "rounds": 1,
+      "seed": 3
+    },
+    "status": "queued",
+    "progress": 0,
+    "step": null,
+    "log_tail": [
+      "loading DistilBERT, data and the global adapter"
+    ],
+    "experiment_id": null,
+    "created_utc": "2026-12-11T14:02:18Z",
+    "finished_utc": null,
+    "error": null,
+    "summary": null,
+    "attempt": 2
+  }
+}

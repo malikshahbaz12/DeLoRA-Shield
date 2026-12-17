@@ -35,10 +35,12 @@ export function ProvenanceTooltip({
           <span className="block font-medium">Source</span>
           <span className="block font-mono text-xs break-all">{source.endpoint}</span>
           {source.artifact !== undefined && (
-            <span className="block font-mono text-xs break-all text-muted">{source.artifact}</span>
+            <span className="block font-mono text-xs break-all text-ink-muted">
+              {source.artifact}
+            </span>
           )}
           {source.note !== undefined && (
-            <span className="block text-xs text-muted">{source.note}</span>
+            <span className="block text-xs text-ink-muted">{source.note}</span>
           )}
         </span>
       }

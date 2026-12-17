@@ -36,8 +36,8 @@ export function Tabs({ value, onValueChange, items, children, label, className }
             value={item.value}
             disabled={item.disabled === true}
             className={cn(
-              "-mb-px border-b-2 border-transparent px-1 py-2 text-base text-muted",
-              "hover:text-text data-[state=active]:border-accent data-[state=active]:text-text",
+              "-mb-px border-b-2 border-transparent px-1 py-2 text-base text-ink-muted",
+              "hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink",
               "disabled:opacity-50",
             )}
           >

@@ -17,10 +17,10 @@
   "status": 202,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "daa1f9cee4974308832b9eaaa3c56d49"
+    "x-request-id": "2c770b4af35e4714990cac5d83e1b68a"
   },
   "body": {
-    "id": "20261211-092617-synthetic-s0",
+    "id": "20261211-140215-synthetic-s0",
     "request": {
       "mode": "synthetic",
       "n_clients": 10,
@@ -35,9 +35,10 @@
     "step": null,
     "log_tail": [],
     "experiment_id": null,
-    "created_utc": "2026-12-11T09:26:17Z",
+    "created_utc": "2026-12-11T14:02:15Z",
     "finished_utc": null,
     "error": null,
-    "summary": null
+    "summary": null,
+    "attempt": 1
   }
 }

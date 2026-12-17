@@ -35,15 +35,15 @@ export function Switch({
         aria-describedby={description !== undefined ? `${id}-d` : undefined}
         className={cn(
           "relative mt-0.5 inline-flex h-4 w-7 shrink-0 items-center rounded-full border border-border",
-          "bg-surface-muted data-[state=checked]:border-accent data-[state=checked]:bg-accent disabled:opacity-50",
+          "bg-surface-sunken data-[state=checked]:border-accent data-[state=checked]:bg-accent disabled:opacity-50",
         )}
       >
-        <R.Thumb className="block size-3 translate-x-0.5 rounded-full bg-text data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-surface" />
+        <R.Thumb className="block size-3 translate-x-0.5 rounded-full bg-ink data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-surface" />
       </R.Root>
       <span className="text-base">
         <label htmlFor={id}>{label}</label>
         {description !== undefined && (
-          <span id={`${id}-d`} className="block text-sm text-muted">
+          <span id={`${id}-d`} className="block text-sm text-ink-muted">
             {description}
           </span>
         )}

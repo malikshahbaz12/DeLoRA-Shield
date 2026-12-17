@@ -1,66 +1,55 @@
 @import "tailwindcss";
 
 /*
- * DeLoRA-Shield design tokens (I-17). Values come from the INTERFACE MASTER; every token is
- * documented in docs/ui/DESIGN_TOKENS.md and checked for WCAG contrast by tokens.test.ts.
+ * DeLoRA-Shield design tokens (I-25): one light theme, values from the PRODUCTION ADDENDUM.
+ * Every token is documented in docs/ui/DESIGN_TOKENS.md and checked for WCAG contrast by
+ * tokens.test.ts. There is one theme, no theme switch, and no colour of its own for
+ * simulated data (it is drawn neutrally, see Banner and SimulatedTag).
  *
- * Raw values live in --ds-* custom properties so the theme can switch at runtime
- * ([data-theme="dark"] on <html>). The @theme block maps them onto Tailwind utilities
- * (bg-surface, text-muted, border-border, ...). Tailwind's default palette, radii, shadows and
- * type scale are cleared, so only these tokens can be used.
+ * Raw values live in --ds-* custom properties so charts and the 3D view can read real colours
+ * (tokenValue). The @theme block maps them onto Tailwind utilities (bg-canvas, text-ink-muted,
+ * border-border-strong, ...). Tailwind's default palette, radii, shadows and type scale are
+ * cleared, so only these tokens can be used. scripts/check-single-theme.ts enforces the rules
+ * in docs/ui/DESIGN_TOKENS.md (banned hues, colour blends and theme switching).
  */
 
 :root {
   color-scheme: light;
-  --ds-bg: #f8fafc;
+  --ds-canvas: #f5f6f8;
   --ds-surface: #ffffff;
-  --ds-surface-muted: #f1f5f9;
-  --ds-border: #e2e8f0;
-  --ds-text: #0f172a;
-  --ds-text-muted: #475569;
+  --ds-surface-sunken: #eef0f3;
+  --ds-border: #dde1e6;
+  --ds-border-strong: #c3c9d1;
+  --ds-ink: #141a23;
+  --ds-ink-muted: #4b5563;
+  --ds-ink-subtle: #6b7280; /* 14 px and up only */
   --ds-accent: #1d4ed8;
-  --ds-allow: #15803d;
-  --ds-allow-bg: #dcfce7;
-  --ds-quarantine: #b45309;
-  --ds-quarantine-bg: #fef3c7;
-  --ds-block: #b91c1c;
-  --ds-block-bg: #fee2e2;
-  --ds-reject: #475569;
-  --ds-reject-bg: #f1f5f9;
-  --ds-simulated: #7c3aed;
-  --ds-shadow-popover: 0 4px 12px rgb(15 23 42 / 0.12);
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-  --ds-bg: #0b1120;
-  --ds-surface: #111827;
-  --ds-surface-muted: #1e293b;
-  --ds-border: #334155;
-  --ds-text: #e2e8f0;
-  --ds-text-muted: #94a3b8;
-  --ds-accent: #60a5fa;
-  --ds-allow: #4ade80;
-  --ds-allow-bg: #052e16;
-  --ds-quarantine: #fbbf24;
-  --ds-quarantine-bg: #451a03;
-  --ds-block: #f87171;
-  --ds-block-bg: #450a0a;
-  --ds-reject: #94a3b8;
-  --ds-reject-bg: #1e293b;
-  --ds-simulated: #a78bfa;
-  --ds-shadow-popover: 0 4px 12px rgb(0 0 0 / 0.5);
+  --ds-accent-hover: #1e40af;
+  --ds-accent-weak: #e8eefc;
+  --ds-allow: #157f3d;
+  --ds-allow-bg: #e7f5ec;
+  --ds-quarantine: #a15c07;
+  --ds-quarantine-bg: #fdf3e1;
+  --ds-block: #b42318;
+  --ds-block-bg: #fdecea;
+  --ds-reject: #475467;
+  --ds-reject-bg: #f0f2f5;
+  --ds-shadow-overlay: 0 4px 16px rgb(20 26 35 / 0.08);
 }
 
 @theme inline {
   --color-*: initial;
-  --color-bg: var(--ds-bg);
+  --color-canvas: var(--ds-canvas);
   --color-surface: var(--ds-surface);
-  --color-surface-muted: var(--ds-surface-muted);
+  --color-surface-sunken: var(--ds-surface-sunken);
   --color-border: var(--ds-border);
-  --color-text: var(--ds-text);
-  --color-muted: var(--ds-text-muted);
+  --color-border-strong: var(--ds-border-strong);
+  --color-ink: var(--ds-ink);
+  --color-ink-muted: var(--ds-ink-muted);
+  --color-ink-subtle: var(--ds-ink-subtle);
   --color-accent: var(--ds-accent);
+  --color-accent-hover: var(--ds-accent-hover);
+  --color-accent-weak: var(--ds-accent-weak);
   --color-allow: var(--ds-allow);
   --color-allow-bg: var(--ds-allow-bg);
   --color-quarantine: var(--ds-quarantine);
@@ -69,12 +58,12 @@
   --color-block-bg: var(--ds-block-bg);
   --color-reject: var(--ds-reject);
   --color-reject-bg: var(--ds-reject-bg);
-  --color-simulated: var(--ds-simulated);
   --color-transparent: transparent;
   --color-current: currentColor;
 
+  /* One shadow, for popovers, drawers and dialogs only. */
   --shadow-*: initial;
-  --shadow-popover: var(--ds-shadow-popover);
+  --shadow-overlay: var(--ds-shadow-overlay);
 }
 
 @theme {
@@ -82,7 +71,7 @@
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  /* Type scale 12/13/14/16/20/24 with line heights on the 4 px grid. */
+  /* Type scale 12/13/14/16/20/24/32 with line heights on the 4 px grid. */
   --text-*: initial;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
@@ -96,6 +85,12 @@
   --text-lg--line-height: 28px;
   --text-xl: 24px;
   --text-xl--line-height: 32px;
+  --text-2xl: 32px;
+  --text-2xl--line-height: 40px;
+
+  /* Headings at 20 px and above. */
+  --tracking-*: initial;
+  --tracking-heading: -0.01em;
 
   /* 4 px spacing grid: p-1 = 4 px, p-6 = 24 px. */
   --spacing: 4px;
@@ -103,6 +98,11 @@
   --radius-*: initial;
   --radius-sm: 4px;
   --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Control heights: sm 32 px, md 36 px. */
+  --spacing-control-sm: 32px;
+  --spacing-control-md: 36px;
 
   /* Layout constants from the INTERFACE MASTER. */
   --spacing-topbar: 48px;
@@ -115,12 +115,13 @@
 
 @layer base {
   html {
-    background: var(--ds-bg);
-    color: var(--ds-text);
+    background: var(--ds-canvas);
+    color: var(--ds-ink);
     font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
   }
 
   /* 2 px focus ring in the accent colour with a 2 px offset, on every focusable element. */
@@ -131,6 +132,10 @@
 
   a {
     color: var(--ds-accent);
+  }
+
+  a:hover {
+    color: var(--ds-accent-hover);
   }
 
   code,

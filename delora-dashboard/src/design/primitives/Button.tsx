@@ -1,6 +1,6 @@
 /**
  * Button. Variants: primary (accent fill, one per view), secondary (bordered), ghost (text only),
- * danger (destructive). Sizes sm (28 px) and md (32 px). `loading` disables it and shows a spinner
+ * danger (destructive). Sizes sm (32 px) and md (36 px), the only control heights. `loading` disables it and shows a spinner
  * while keeping the label, so screen readers hear the same name.
  *
  *   <Button variant="primary" onClick={run} loading={job.isPending}>Run scenario</Button>
@@ -20,23 +20,34 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-surface border border-accent hover:opacity-90",
-  secondary: "bg-surface text-text border border-border hover:bg-surface-muted",
-  ghost: "bg-transparent text-text border border-transparent hover:bg-surface-muted",
+  primary:
+    "bg-accent text-surface border border-accent hover:bg-accent-hover hover:border-accent-hover",
+  secondary: "bg-surface text-ink border border-border hover:bg-surface-sunken",
+  ghost: "bg-transparent text-ink border border-transparent hover:bg-surface-sunken",
   danger: "bg-surface text-block border border-block hover:bg-block-bg",
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: "h-7 px-2 text-sm gap-1",
-  md: "h-8 px-3 text-base gap-2",
+  sm: "h-8 px-3 text-sm gap-2",
+  md: "h-9 px-4 text-base gap-2",
 };
 
-export const buttonClass = (variant: ButtonVariant = "secondary", size: ButtonSize = "md") =>
+/** Square icon-only sizes: the same heights, no horizontal padding. */
+const ICON_SIZE: Record<ButtonSize, string> = {
+  sm: "size-8",
+  md: "size-9",
+};
+
+export const buttonClass = (
+  variant: ButtonVariant = "secondary",
+  size: ButtonSize = "md",
+  iconOnly = false,
+) =>
   cn(
-    "inline-flex items-center justify-center rounded-sm font-medium whitespace-nowrap",
+    "inline-flex shrink-0 items-center justify-center rounded-sm font-medium whitespace-nowrap",
     "disabled:cursor-not-allowed disabled:opacity-50",
     VARIANT[variant],
-    SIZE[size],
+    iconOnly ? ICON_SIZE[size] : SIZE[size],
   );
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -61,7 +72,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cn(buttonClass(variant, size), className)}
       {...rest}
     >
-      {loading && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
+      {loading && <LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin" />}
       {children}
     </button>
   );

@@ -49,7 +49,7 @@ export function QueryState<T>({
       <div>
         <p
           role="status"
-          className="mb-2 inline-flex items-center gap-1 rounded-sm bg-quarantine-bg px-2 py-0.5 text-xs text-text"
+          className="mb-2 inline-flex items-center gap-1 rounded-sm bg-quarantine-bg px-2 py-0.5 text-xs text-ink"
         >
           Stale: showing data loaded {formatTime(new Date(query.dataUpdatedAt).toISOString()).local}
           ; {query.error.title}

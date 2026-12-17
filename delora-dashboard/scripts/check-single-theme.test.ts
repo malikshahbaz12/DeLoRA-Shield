@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+
+import { isPurple, violations } from "./check-single-theme.js";
+
+describe("check-single-theme", () => {
+  it("flags purple hex values and accepts the token palette", () => {
+    for (const hex of ["#7c3aed", "#A78BFA", "#9333ea", "#c026d3", "#a0f"]) {
+      expect(isPurple(hex), hex).toBe(true);
+    }
+    for (const hex of ["#1d4ed8", "#1e40af", "#e8eefc", "#141a23", "#b42318", "#475467", "#fff"]) {
+      expect(isPurple(hex), hex).toBe(false);
+    }
+  });
+
+  it("flags colour blends, dark variants and theme attributes", () => {
+    expect(violations('<div className="bg-linear-to-r from-x" />')).not.toEqual([]);
+    expect(violations("background: linear-gradient(red, blue);")).not.toEqual([]);
+    expect(violations('<div className="dark:bg-surface" />')).not.toEqual([]);
+    expect(violations('<html data-theme="dark">')).not.toEqual([]);
+    expect(violations("@media (prefers-color-scheme: dark) {}")).not.toEqual([]);
+    expect(violations("color: purple;")).not.toEqual([]);
+  });
+
+  it("does not flag ordinary code", () => {
+    expect(
+      violations('<div className="bg-surface text-ink-muted hover:bg-surface-sunken" />'),
+    ).toEqual([]);
+    expect(violations("const darkness = 1; // not a variant")).toEqual([]);
+  });
+});

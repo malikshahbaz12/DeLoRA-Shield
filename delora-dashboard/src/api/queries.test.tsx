@@ -3,11 +3,22 @@ import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
+import type { Schemas } from "./client";
 import { body, fixture } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
 import { testQueryClient } from "../test/render";
-import { STALE, useClients, useLabJobs, useRound, useRounds, useSystem } from "./queries";
+import {
+  STALE,
+  useCapabilities,
+  useClients,
+  useLabJobs,
+  useRetryLabJob,
+  useRound,
+  useRounds,
+  useStageCapability,
+  useSystem,
+} from "./queries";
 
 const EXP = "e2_detection--backdoor-r0_4-a0_5-s0";
 
@@ -71,5 +82,51 @@ describe("query hooks", () => {
     });
     expect(result.current.error?.status).toBe(403);
     expect(result.current.failureCount).toBe(1);
+  });
+
+  it("useCapabilities returns the recorded /capabilities response", async () => {
+    const { Wrapper } = wrapper();
+    const { result } = renderHook(() => useCapabilities(), { wrapper: Wrapper });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(result.current.data).toEqual(fixture("capabilities").body);
+    expect(STALE.capabilities).toBe(10_000);
+  });
+
+  it("useStageCapability picks one stage, undefined until capabilities arrive", async () => {
+    const { Wrapper } = wrapper();
+    const { result } = renderHook(() => useStageCapability("stage2"), { wrapper: Wrapper });
+    expect(result.current).toBeUndefined();
+    const recorded = (body("capabilities") as Schemas["Capabilities"]).stages.find(
+      (st) => st.id === "stage2",
+    );
+    await waitFor(() => {
+      expect(result.current).toEqual(recorded);
+    });
+  });
+
+  it("useRetryLabJob posts the retry and returns the re-queued job", async () => {
+    const { Wrapper } = wrapper();
+    const job = fixture("lab-retry");
+    const id = (job.body as Schemas["LabJob"]).id;
+    const { result } = renderHook(() => useRetryLabJob(), { wrapper: Wrapper });
+    result.current.mutate(id);
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(result.current.data).toEqual(job.body);
+  });
+
+  it("useRetryLabJob exposes the 409 when the job is not interrupted", async () => {
+    server.use(fixtureHandler("lab-retry-conflict"));
+    const { Wrapper } = wrapper();
+    const id = (body("lab-retry") as Schemas["LabJob"]).id;
+    const { result } = renderHook(() => useRetryLabJob(), { wrapper: Wrapper });
+    result.current.mutate(id);
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(result.current.error?.status).toBe(409);
   });
 });

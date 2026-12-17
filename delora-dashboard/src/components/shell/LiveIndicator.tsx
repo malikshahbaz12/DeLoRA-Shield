@@ -26,7 +26,7 @@ export function LiveIndicator() {
           status === "offline" && "bg-reject",
         )}
       />
-      <span className={status === "live" ? "text-text" : "text-muted"}>{LABEL[status]}</span>
+      <span className={status === "live" ? "text-ink" : "text-ink-muted"}>{LABEL[status]}</span>
     </span>
   );
 }

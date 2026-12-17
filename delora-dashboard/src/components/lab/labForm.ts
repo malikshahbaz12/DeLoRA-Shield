@@ -1,48 +1,103 @@
 /**
- * Detection Lab form schema (I-21). Mirrors the API's LabJobRequest validation
- * (delora-api lab/models.py) so a request the form accepts is one the API accepts.
+ * Detection Lab form schema (I-21, I-27). Every limit and choice comes from
+ * GET /api/v1/capabilities (`lab.limits`, `lab.modes`, `lab.attacks`, attack labels), which the API
+ * derives from its own LabJobRequest validation, so a request the form accepts is one the API
+ * accepts and nothing here is hardcoded.
  */
 import { z } from "zod";
 
-export const ALPHAS = [0.1, 0.5, 1.0] as const;
-export const RATIOS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] as const;
-export const ATTACKS = ["backdoor", "noise", "sign_flip"] as const;
+import type { Schemas } from "../../api/client";
+import type { LabJobRequest } from "../../api/queries";
 
-export const ATTACK_LABEL: Record<(typeof ATTACKS)[number], string> = {
-  backdoor: "Backdoor (Sybil ring, targeted)",
-  noise: "Noise (untargeted)",
-  sign_flip: "Sign flip (untargeted)",
-};
+type Capabilities = Schemas["Capabilities"];
+type Range = Schemas["Range"];
 
-export const labFormSchema = z.object({
-  mode: z.enum(["synthetic", "real"]),
-  n_clients: z
+/** The choices the form offers, read from capabilities. */
+export interface LabOptions {
+  modes: LabJobRequest["mode"][];
+  attacks: { value: LabJobRequest["attack"]; label: string }[];
+  ratios: number[];
+  alphas: number[];
+  limits: Schemas["LabLimits"];
+}
+
+const EPS = 1e-9;
+const isIn = (list: readonly number[], v: number) => list.some((x) => Math.abs(x - v) < EPS);
+
+/** min, min + step, ... max (rounded to the step's precision so 0.1 * 3 prints as 0.3). */
+export function steps(range: Range): number[] {
+  if (range.step === null || range.step === undefined || range.step <= 0) return [range.min];
+  const decimals = (String(range.step).split(".")[1] ?? "").length;
+  const out: number[] = [];
+  for (let v = range.min; v <= range.max + EPS; v += range.step) {
+    out.push(Number(v.toFixed(decimals)));
+  }
+  return out;
+}
+
+export function labOptions(caps: Capabilities): LabOptions {
+  const known = new Map(caps.attacks.map((a) => [a.id, a]));
+  return {
+    modes: caps.lab.modes,
+    attacks: caps.lab.attacks.map((id) => ({
+      value: id as LabJobRequest["attack"],
+      label: known.get(id)?.label ?? id,
+    })),
+    ratios: steps(caps.lab.limits.attacker_ratio),
+    alphas: caps.lab.limits.dirichlet_alpha,
+    limits: caps.lab.limits,
+  };
+}
+
+const list = (xs: readonly (string | number)[]) =>
+  xs.length <= 2
+    ? xs.map(String).join(" or ")
+    : `${xs.slice(0, -1).map(String).join(", ")} or ${String(xs[xs.length - 1])}`;
+
+function whole(range: Range, noun: string) {
+  return z
     .number({ error: "Enter a whole number" })
     .int("Enter a whole number")
-    .min(5, "At least 5 clients")
-    .max(20, "At most 20 clients"),
-  attacker_ratio: z
-    .number()
-    .refine((v) => RATIOS.some((r) => Math.abs(r - v) < 1e-9), "Choose 0.1 to 0.6 in steps of 0.1"),
-  dirichlet_alpha: z
-    .number()
-    .refine((v) => ALPHAS.some((a) => Math.abs(a - v) < 1e-9), "Choose 0.1, 0.5 or 1.0"),
-  attack: z.enum(ATTACKS),
-  rounds: z
-    .number({ error: "Enter a whole number" })
-    .int("Enter a whole number")
-    .min(1, "At least 1 round")
-    .max(5, "At most 5 rounds"),
-  seed: z
-    .number({ error: "Enter a whole number" })
-    .int("Enter a whole number")
-    .min(0, "Seed must be 0 or more")
-    .max(2 ** 31 - 1, "Seed is too large"),
-});
+    .min(range.min, `At least ${String(range.min)} ${noun}`)
+    .max(range.max, `At most ${String(range.max)} ${noun}`);
+}
 
-export type LabForm = z.infer<typeof labFormSchema>;
+export function labFormSchema(options: LabOptions) {
+  const { limits, ratios, alphas, modes, attacks } = options;
+  const attackIds: string[] = attacks.map((a) => a.value);
+  return z.object({
+    mode: z.custom<LabJobRequest["mode"]>(
+      (v) => typeof v === "string" && (modes as string[]).includes(v),
+      `Choose ${list(modes)}`,
+    ),
+    n_clients: whole(limits.n_clients, "clients"),
+    attacker_ratio: z
+      .number()
+      .refine(
+        (v) => isIn(ratios, v),
+        `Choose ${String(limits.attacker_ratio.min)} to ${String(limits.attacker_ratio.max)} in steps of ${String(limits.attacker_ratio.step)}`,
+      ),
+    dirichlet_alpha: z.number().refine((v) => isIn(alphas, v), `Choose ${list(alphas)}`),
+    attack: z.custom<LabJobRequest["attack"]>(
+      (v) => typeof v === "string" && attackIds.includes(v),
+      `Choose ${list(attackIds)}`,
+    ),
+    rounds: whole(limits.rounds, "rounds"),
+    seed: z
+      .number({ error: "Enter a whole number" })
+      .int("Enter a whole number")
+      .min(limits.seed.min, `Seed must be ${String(limits.seed.min)} or more`)
+      .max(limits.seed.max, "Seed is too large"),
+  });
+}
 
-export const LAB_DEFAULTS: LabForm = {
+export type LabForm = z.infer<ReturnType<typeof labFormSchema>>;
+
+/**
+ * The form's starting values and the palette's quick run: a small synthetic backdoor round.
+ * These are request defaults, not results; the API validates them like any other request.
+ */
+export const LAB_DEFAULTS: LabJobRequest = {
   mode: "synthetic",
   n_clients: 10,
   attacker_ratio: 0.4,
@@ -51,3 +106,14 @@ export const LAB_DEFAULTS: LabForm = {
   rounds: 2,
   seed: 0,
 };
+
+/** "5 to 20" */
+export const rangeHint = (r: Range) => `${String(r.min)} to ${String(r.max)}`;
+
+/** Alpha choices: the lowest is the most skewed, 1.0 and above is near IID. */
+export function alphaLabel(a: number, alphas: readonly number[]): string {
+  const text = Number.isInteger(a) ? a.toFixed(1) : String(a);
+  if (a === Math.min(...alphas)) return `${text} (high skew)`;
+  if (a >= 1) return `${text} (near IID)`;
+  return text;
+}

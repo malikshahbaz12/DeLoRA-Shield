@@ -8,6 +8,7 @@
  * | useHealth               |       10 s | liveness probe                                       |
  * | useSystem               |       30 s | versions and run mode change only on restart         |
  * | useChainStatus          |       30 s | configuration; changes only on restart               |
+ * | useCapabilities         |       10 s | features change on restart; worker liveness changes  |
  * | useExperiments          |       10 s | new runs appear while experiments are running        |
  * | useRounds               |       10 s | rounds are appended while a run is in progress       |
  * | useRound                |       10 s | same cadence as rounds                               |
@@ -19,12 +20,15 @@
  * | useResults              |      5 min | aggregates of finished experiments                   |
  * | usePolicies / usePolicy |      5 min | policy files are versioned and immutable             |
  * | useLabJobs / useLabJob  |        2 s | job progress; the events stream also invalidates it  |
+ * | Studio scenarios/presets|       10 s | edited only from the console                          |
+ * | Studio sessions/results |        2 s | rounds land while a session runs; events invalidate  |
  *
  * Errors are always ApiError (src/api/client.ts), carrying the request id.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, unwrap } from "./client";
+import { api, apiBaseUrl, offlineError, toApiError, unwrap } from "./client";
+import type { ApiError, Schemas } from "./client";
 import type { operations } from "./schema";
 
 const SECOND = 1_000;
@@ -36,6 +40,9 @@ export const STALE = {
   health: 10 * SECOND,
   system: 30 * SECOND,
   chain: 30 * SECOND,
+  capabilities: 10 * SECOND,
+  readiness: 10 * SECOND,
+  systemStatus: 10 * SECOND,
   experiments: 10 * SECOND,
   rounds: 10 * SECOND,
   clients: 10 * SECOND,
@@ -46,6 +53,8 @@ export const STALE = {
   results: 5 * MINUTE,
   policies: 5 * MINUTE,
   lab: 2 * SECOND,
+  studio: 10 * SECOND,
+  session: 2 * SECOND,
 } as const;
 
 export type AuditQuery = NonNullable<operations["listAudit"]["parameters"]["query"]>;
@@ -57,6 +66,9 @@ export const keys = {
   health: () => ["health"] as const,
   system: () => ["system"] as const,
   chain: () => ["chain"] as const,
+  capabilities: () => ["capabilities"] as const,
+  readiness: () => ["readiness"] as const,
+  systemStatus: () => ["admin", "system"] as const,
   experiments: () => ["experiments"] as const,
   experiment: (exp: string) => ["experiment", exp] as const,
   rounds: (exp: string) => ["experiment", exp, "rounds"] as const,
@@ -73,6 +85,17 @@ export const keys = {
   policy: (version: string) => ["policies", version] as const,
   labJobs: () => ["lab", "jobs"] as const,
   labJob: (id: string) => ["lab", "jobs", id] as const,
+  studio: () => ["studio"] as const,
+  presets: () => ["studio", "presets"] as const,
+  scenarios: () => ["studio", "scenarios"] as const,
+  scenario: (id: string) => ["studio", "scenarios", id] as const,
+  sessions: () => ["studio", "sessions"] as const,
+  session: (id: string) => ["studio", "sessions", id] as const,
+  sessionRounds: (id: string) => ["studio", "sessions", id, "rounds"] as const,
+  scoreboard: (id: string) => ["studio", "sessions", id, "scoreboard"] as const,
+  timeline: (id: string) => ["studio", "sessions", id, "timeline"] as const,
+  comparisons: () => ["studio", "comparisons"] as const,
+  comparison: (id: string) => ["studio", "comparisons", id] as const,
 };
 
 const enabledFor = (...ids: (string | null | undefined)[]): boolean =>
@@ -96,12 +119,70 @@ export function useSystem() {
   });
 }
 
+/** How often the top bar re-reads /readyz (API and worker status, I-34). */
+export const READINESS_POLL_MS = 15 * SECOND;
+
+/**
+ * GET /readyz. A 503 still carries the checks (that is the point), so it resolves to the body;
+ * only a network failure or another status is an error.
+ */
+export function useReadiness() {
+  return useQuery({
+    queryKey: keys.readiness(),
+    queryFn: async ({ signal }): Promise<Schemas["Readiness"]> => {
+      let result;
+      try {
+        result = await api.GET("/api/v1/readyz", { signal });
+      } catch (cause) {
+        throw offlineError(cause);
+      }
+      if (result.data !== undefined) return result.data;
+      if (result.response.status === 503) return result.error; // not ready: still the checks
+      throw toApiError(result.error, result.response);
+    },
+    staleTime: STALE.readiness,
+    refetchInterval: READINESS_POLL_MS,
+    retry: false,
+  });
+}
+
+/** GET /admin/system: the Admin System page (I-34). */
+export function useSystemStatus() {
+  return useQuery({
+    queryKey: keys.systemStatus(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/system", { signal })),
+    staleTime: STALE.systemStatus,
+    refetchInterval: STALE.systemStatus,
+  });
+}
+
 export function useChainStatus() {
   return useQuery({
     queryKey: keys.chain(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/chain/status", { signal })),
     staleTime: STALE.chain,
   });
+}
+
+/**
+ * What this deployment can do (I-27): firewall stages, attacks with parameter schemas, lab limits,
+ * worker liveness. The console reads features from here instead of hardcoding them. Re-polled with
+ * /system so "no worker running" clears once a worker starts.
+ */
+export function useCapabilities() {
+  return useQuery({
+    queryKey: keys.capabilities(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/capabilities", { signal })),
+    staleTime: STALE.capabilities,
+    refetchInterval: SYSTEM_POLL_MS,
+  });
+}
+
+export type StageId = Schemas["StageCapability"]["id"];
+
+/** One firewall stage's availability, or undefined while capabilities load (or failed). */
+export function useStageCapability(id: StageId): Schemas["StageCapability"] | undefined {
+  return useCapabilities().data?.stages.find((s) => s.id === id);
 }
 
 export function useExperiments() {
@@ -286,7 +367,9 @@ export function useCreateLabJob() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: LabJobRequest) => unwrap(api.POST("/api/v1/lab/jobs", { body })),
-    onSettled: () => client.invalidateQueries({ queryKey: keys.labJobs() }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.labJobs() });
+    },
   });
 }
 
@@ -295,6 +378,464 @@ export function useCancelLabJob() {
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(api.DELETE("/api/v1/lab/jobs/{job_id}", { params: { path: { job_id: id } } })),
-    onSettled: () => client.invalidateQueries({ queryKey: keys.labJobs() }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.labJobs() });
+    },
+  });
+}
+
+/** Re-queue an interrupted job (202). 409 when it is not interrupted or another run holds the lab. */
+export function useRetryLabJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST("/api/v1/lab/jobs/{job_id}/retry", { params: { path: { job_id: id } } })),
+    // keys.labJobs() is a prefix of every keys.labJob(id): one call refreshes the list and the job.
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.labJobs() });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- Studio (I-29, I-30)
+
+export type RosterNode = Schemas["RosterNode"];
+export type NodeBulk =
+  operations["bulkAddScenarioNodes"]["requestBody"]["content"]["application/json"];
+export type NodePatch = Schemas["NodePatch"];
+export type ScenarioIn = Schemas["ScenarioIn"];
+export type ScenarioPatch = Schemas["ScenarioPatch"];
+/** A 403 means the Studio is off on this API (it shares DELORA_LAB_ENABLED with the lab). */
+const notWhenDisabled = (count: number, error: ApiError) => error.status !== 403 && count < 2;
+
+/** The Studio routes' prefix, for "Source:" captions. */
+export const STUDIO_API = "/api/v1/studio";
+
+export function useStudioPresets() {
+  return useQuery({
+    queryKey: keys.presets(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/presets", { signal })),
+    staleTime: STALE.studio,
+    retry: notWhenDisabled,
+  });
+}
+
+export function useScenarios() {
+  return useQuery({
+    queryKey: keys.scenarios(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/scenarios", { signal })),
+    staleTime: STALE.studio,
+    retry: notWhenDisabled,
+  });
+}
+
+export function useScenario(id: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.scenario(id ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/studio/scenarios/{scenario_id}", {
+          params: { path: { scenario_id: id ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.studio,
+    enabled: enabledFor(id),
+    retry: notWhenDisabled,
+  });
+}
+
+/** After a scenario write: store the returned scenario and refresh the list. */
+function useScenarioWrite<V>(fn: (vars: V) => Promise<Schemas["Scenario"]>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (sc) => {
+      client.setQueryData(keys.scenario(sc.id), sc);
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+    },
+  });
+}
+
+/** Omitted fields take the API's defaults (ScenarioIn), so the console does not repeat them. */
+export function useCreateScenario() {
+  return useScenarioWrite((body: Pick<ScenarioIn, "name"> & Partial<ScenarioIn>) =>
+    unwrap(api.POST("/api/v1/studio/scenarios", { body: body as ScenarioIn })),
+  );
+}
+
+export function usePatchScenario(id: string) {
+  return useScenarioWrite((body: ScenarioPatch) =>
+    unwrap(
+      api.PATCH("/api/v1/studio/scenarios/{scenario_id}", {
+        params: { path: { scenario_id: id } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function useDuplicateScenario() {
+  return useScenarioWrite((id: string) =>
+    unwrap(
+      api.POST("/api/v1/studio/scenarios/{scenario_id}/duplicate", {
+        params: { path: { scenario_id: id } },
+      }),
+    ),
+  );
+}
+
+export function useInstantiatePreset() {
+  return useScenarioWrite(({ preset, seed }: { preset: string; seed?: number }) =>
+    unwrap(
+      api.POST("/api/v1/studio/presets/{preset_id}/instantiate", {
+        params: { path: { preset_id: preset } },
+        body: seed === undefined ? {} : { seed },
+      }),
+    ),
+  );
+}
+
+export function useDeleteScenario() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error, response } = await api.DELETE("/api/v1/studio/scenarios/{scenario_id}", {
+        params: { path: { scenario_id: id } },
+      });
+      if (!response.ok) throw toApiError(error, response);
+      return id;
+    },
+    onSuccess: (id) => {
+      client.removeQueries({ queryKey: keys.scenario(id) });
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+    },
+  });
+}
+
+export function useAddNode(scenarioId: string) {
+  return useScenarioWrite((body: RosterNode) =>
+    unwrap(
+      api.POST("/api/v1/studio/scenarios/{scenario_id}/nodes", {
+        params: { path: { scenario_id: scenarioId } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function useBulkNodes(scenarioId: string) {
+  return useScenarioWrite((body: NodeBulk) =>
+    unwrap(
+      api.POST("/api/v1/studio/scenarios/{scenario_id}/nodes/bulk", {
+        params: { path: { scenario_id: scenarioId } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function usePatchNode(scenarioId: string) {
+  return useScenarioWrite(({ nodeId, body }: { nodeId: string; body: NodePatch }) =>
+    unwrap(
+      api.PATCH("/api/v1/studio/scenarios/{scenario_id}/nodes/{node_id}", {
+        params: { path: { scenario_id: scenarioId, node_id: nodeId } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function useDeleteNode(scenarioId: string) {
+  return useScenarioWrite((nodeId: string) =>
+    unwrap(
+      api.DELETE("/api/v1/studio/scenarios/{scenario_id}/nodes/{node_id}", {
+        params: { path: { scenario_id: scenarioId, node_id: nodeId } },
+      }),
+    ),
+  );
+}
+
+export function useStudioSessions(enabled = true) {
+  return useQuery({
+    queryKey: keys.sessions(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/sessions", { signal })),
+    staleTime: STALE.session,
+    enabled,
+    retry: notWhenDisabled,
+  });
+}
+
+const ACTIVE_SESSION = new Set(["queued", "running", "pausing", "stopping"]);
+
+/** A session; polled every 2 s while rounds are queued or running (events also invalidate it). */
+export function useStudioSession(id: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.session(id ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/studio/sessions/{session_id}", {
+          params: { path: { session_id: id ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.session,
+    enabled: enabledFor(id),
+    retry: notWhenDisabled,
+    refetchInterval: (q) =>
+      q.state.data !== undefined && ACTIVE_SESSION.has(q.state.data.status) ? STALE.session : false,
+  });
+}
+
+export function useStartSession() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (scenarioId: string) =>
+      unwrap(api.POST("/api/v1/studio/sessions", { body: { scenario_id: scenarioId } })),
+    onSuccess: (ss) => {
+      client.setQueryData(keys.session(ss.id), ss);
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.sessions(), exact: true });
+    },
+  });
+}
+
+export type SessionControl = "step" | "run" | "resume" | "pause" | "stop";
+
+/** Step, run n, resume, pause or stop a session; the response is the session's new state. */
+export function useSessionControl(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ action, rounds }: { action: SessionControl; rounds?: number }) => {
+      const path = { params: { path: { session_id: id } } };
+      switch (action) {
+        case "step":
+          return unwrap(api.POST("/api/v1/studio/sessions/{session_id}/step", path));
+        case "run":
+          return unwrap(
+            api.POST("/api/v1/studio/sessions/{session_id}/run", {
+              ...path,
+              body: { rounds: rounds ?? 1 },
+            }),
+          );
+        case "resume":
+          return unwrap(api.POST("/api/v1/studio/sessions/{session_id}/resume", path));
+        case "pause":
+          return unwrap(api.POST("/api/v1/studio/sessions/{session_id}/pause", path));
+        case "stop":
+          return unwrap(api.POST("/api/v1/studio/sessions/{session_id}/stop", path));
+      }
+    },
+    onSuccess: (ss) => {
+      client.setQueryData(keys.session(ss.id), ss);
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.sessions(), exact: true });
+    },
+  });
+}
+
+function useSessionWrite<V>(id: string, fn: (vars: V) => Promise<Schemas["Session"]>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (ss) => {
+      client.setQueryData(keys.session(ss.id), ss);
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.timeline(id) });
+    },
+  });
+}
+
+export function useAddSessionNode(id: string) {
+  return useSessionWrite(id, (body: RosterNode) =>
+    unwrap(
+      api.POST("/api/v1/studio/sessions/{session_id}/nodes", {
+        params: { path: { session_id: id } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function useBulkSessionNodes(id: string) {
+  return useSessionWrite(id, (body: NodeBulk) =>
+    unwrap(
+      api.POST("/api/v1/studio/sessions/{session_id}/nodes/bulk", {
+        params: { path: { session_id: id } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function usePatchSessionNode(id: string) {
+  return useSessionWrite(id, ({ nodeId, body }: { nodeId: string; body: NodePatch }) =>
+    unwrap(
+      api.PATCH("/api/v1/studio/sessions/{session_id}/nodes/{node_id}", {
+        params: { path: { session_id: id, node_id: nodeId } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function useDeleteSessionNode(id: string) {
+  return useSessionWrite(id, (nodeId: string) =>
+    unwrap(
+      api.DELETE("/api/v1/studio/sessions/{session_id}/nodes/{node_id}", {
+        params: { path: { session_id: id, node_id: nodeId } },
+      }),
+    ),
+  );
+}
+
+export function useSessionRounds(id: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.sessionRounds(id ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/studio/sessions/{session_id}/rounds", {
+          params: { path: { session_id: id ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.session,
+    enabled: enabledFor(id),
+  });
+}
+
+export function useScoreboard(id: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.scoreboard(id ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/studio/sessions/{session_id}/scoreboard", {
+          params: { path: { session_id: id ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.session,
+    enabled: enabledFor(id),
+  });
+}
+
+export function useTimeline(id: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.timeline(id ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/studio/sessions/{session_id}/timeline", {
+          params: { path: { session_id: id ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.session,
+    enabled: enabledFor(id),
+  });
+}
+
+// ---- I-32: scenario files and aggregator comparisons
+
+export type ScenarioImportResult = Schemas["ScenarioImportResult"];
+
+/** A new scenario from a file; `dry_run` only reports what the file holds. */
+export function useImportScenario() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { yaml: string; dry_run: boolean }) =>
+      unwrap(api.POST("/api/v1/studio/scenarios/import", { body })),
+    onSuccess: (res) => {
+      if (res.scenario) client.setQueryData(keys.scenario(res.scenario.id), res.scenario);
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+    },
+  });
+}
+
+/** Replace a scenario with a file's contents; `dry_run` returns the diff and changes nothing. */
+export function useReimportScenario(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { yaml: string; dry_run: boolean }) =>
+      unwrap(
+        api.POST("/api/v1/studio/scenarios/{scenario_id}/import", {
+          params: { path: { scenario_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: (res) => {
+      if (res.scenario) client.setQueryData(keys.scenario(id), res.scenario);
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+    },
+  });
+}
+
+export function scenarioExportUrl(id: string): string {
+  return `${apiBaseUrl()}/api/v1/studio/scenarios/${id}/export`;
+}
+
+export function useCreateComparison() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { scenario_id: string; arms?: string[] }) =>
+      unwrap(api.POST("/api/v1/studio/comparisons", { body })),
+    onSuccess: (c) => {
+      client.setQueryData(keys.comparison(c.id), c);
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.studio() });
+    },
+  });
+}
+
+export function useComparisons(enabled = true) {
+  return useQuery({
+    queryKey: keys.comparisons(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/comparisons", { signal })),
+    staleTime: STALE.studio,
+    enabled,
+    retry: notWhenDisabled,
+  });
+}
+
+export function useComparison(id: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.comparison(id ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/studio/comparisons/{comparison_id}", {
+          params: { path: { comparison_id: id ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.session,
+    enabled: enabledFor(id),
+    retry: notWhenDisabled,
+    refetchInterval: (q) => (q.state.data?.status === "running" ? STALE.session : false),
+  });
+}
+
+export function useStopComparison(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/api/v1/studio/comparisons/{comparison_id}/stop", {
+          params: { path: { comparison_id: id } },
+        }),
+      ),
+    onSuccess: (c) => {
+      client.setQueryData(keys.comparison(id), c);
+    },
   });
 }

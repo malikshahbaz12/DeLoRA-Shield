@@ -1,0 +1,31 @@
+{
+  "name": "studio-scenario-create",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/scenarios",
+    "query": {},
+    "body": {
+      "name": "Untitled scenario"
+    }
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "bf30301fa12244d88f65d812151756e3"
+  },
+  "body": {
+    "id": "129c7ff6e15640cf",
+    "name": "Untitled scenario",
+    "description": "",
+    "mode": "synthetic",
+    "seed": 0,
+    "rounds": 5,
+    "n_nodes": 0,
+    "n_malicious": 0,
+    "rings": {},
+    "created_utc": "2026-12-12T10:57:38Z",
+    "updated_utc": "2026-12-12T10:57:38Z",
+    "nodes": [],
+    "warnings": []
+  }
+}

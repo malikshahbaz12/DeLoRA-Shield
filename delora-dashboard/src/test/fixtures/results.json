@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "ddc962d812b94fcabbdc097fd5bb14b0"
+    "x-request-id": "c17a376e46e646f7aeaf81507c9972b4"
   },
   "body": {
     "gates": [
@@ -1214,6 +1214,27 @@
         }
       },
       {
+        "id": "e3_holdout:stage1_seconds_max",
+        "label": "e3_holdout",
+        "group": "stage1_time",
+        "x_label": "Clients per round",
+        "y_label": "Stage 1 time (max per client count)",
+        "x_unit": "clients",
+        "y_unit": "s",
+        "points": [
+          {
+            "x": 20,
+            "y": 0.08072314299352001
+          }
+        ],
+        "source": {
+          "experiment": "e3_holdout",
+          "results_file": "e3_holdout/results.json",
+          "manifest_sha256": "0f3f02559d32f3897fec0f661843f5170259564c78d93bb104711202c75f9e8e",
+          "run": null
+        }
+      },
+      {
         "id": "e5_scaling:stage1_seconds_max",
         "label": "e5_scaling",
         "group": "stage1_time",
@@ -1224,13 +1245,29 @@
         "points": [
           {
             "x": 5,
-            "y": 0.041358691996720154
+            "y": 0.04585426099947654
+          },
+          {
+            "x": 10,
+            "y": 0.03861323899764102
+          },
+          {
+            "x": 20,
+            "y": 0.06795119500020519
+          },
+          {
+            "x": 40,
+            "y": 0.11763766800140729
+          },
+          {
+            "x": 60,
+            "y": 0.18535455399978673
           }
         ],
         "source": {
           "experiment": "e5_scaling",
           "results_file": "e5_scaling/results.json",
-          "manifest_sha256": "f399f002950e3e228d6533636505800de6e8d300a7b508680792f91c31cf4e3e",
+          "manifest_sha256": "c782290407a49c3f726c8beb682f691626d8635c7b3da622796087e3264599e2",
           "run": null
         }
       }

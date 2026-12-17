@@ -9,23 +9,13 @@ export const PAGES = [
   ["/", "Overview"],
   ["/spectral", "Spectral"],
   ["/clients", "Clients"],
-  ["/lab", "Detection Lab"],
+  ["/studio", "Studio"],
   ["/benchmarks", "Benchmarks"],
   ["/audit", "Audit log"],
   ["/policy", "Policy"],
   ["/chain", "Chain and ledger"],
   ["/settings", "Settings"],
 ] as const;
-
-export async function setTheme(page: Page, theme: "light" | "dark") {
-  await page.addInitScript((t) => {
-    try {
-      window.localStorage.setItem("delora.theme", t);
-    } catch {
-      /* storage blocked */
-    }
-  }, theme);
-}
 
 /**
  * The Settings design reference fetches a missing round on purpose, to show a real 404 error

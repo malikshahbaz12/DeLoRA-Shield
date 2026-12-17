@@ -30,7 +30,7 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
           side={side}
           sideOffset={4}
           collisionPadding={8}
-          className="z-50 max-w-80 rounded-sm border border-border bg-surface px-2 py-1 text-sm text-text shadow-popover"
+          className="z-50 max-w-80 rounded-sm border border-border bg-surface px-2 py-1 text-sm text-ink shadow-overlay"
         >
           {content}
         </R.Content>

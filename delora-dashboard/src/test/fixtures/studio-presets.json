@@ -1,0 +1,116 @@
+{
+  "name": "studio-presets",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/presets",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "150f4c2e069d4d8db9aec1e863a887a4"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "clean-20",
+        "name": "Clean 20",
+        "description": "20 honest nodes with IID data: the false-positive baseline.",
+        "mode": "synthetic",
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 0,
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "sybil-20",
+        "name": "Sybil ring 20%",
+        "description": "20 nodes; 4 form one backdoor ring (shared trigger and target).",
+        "mode": "synthetic",
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 4,
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "sybil-40",
+        "name": "Sybil ring 40%",
+        "description": "20 nodes; 8 form one backdoor ring.",
+        "mode": "synthetic",
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "sybil-60",
+        "name": "Sybil ring 60%",
+        "description": "20 nodes; 12 form one backdoor ring: a malicious majority.",
+        "mode": "synthetic",
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 12,
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "noniid-ring-40",
+        "name": "Non-IID (alpha 0.1) with a 40% ring",
+        "description": "20 nodes with strongly skewed labels (Dirichlet alpha 0.1); 8 form a backdoor ring.",
+        "mode": "synthetic",
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "sleeper-ring-r3",
+        "name": "Sleeper ring from round 3",
+        "description": "20 nodes; an 8-node ring behaves honestly until round 3 (index 2), then attacks.",
+        "mode": "synthetic",
+        "rounds": 6,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "late-ring-r4",
+        "name": "Late-joining ring at round 4",
+        "description": "12 honest nodes; an 8-node ring joins at round 4 (index 3).",
+        "mode": "synthetic",
+        "rounds": 6,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "identity-rotation",
+        "name": "Identity rotation",
+        "description": "20 nodes; an 8-node ring submits under a fresh identity every round. Meaningful only with Stage 2 (temporal memory), which tracks identities over rounds.",
+        "mode": "synthetic",
+        "rounds": 6,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "available": false,
+        "milestone": "Needs Stage 2 (M4)"
+      },
+      {
+        "id": "mixed",
+        "name": "Mixed attacks",
+        "description": "20 nodes: a 4-node backdoor ring, 2 noise and 2 sign-flip attackers, 4 honest nodes with skewed labels (alpha 0.5).",
+        "mode": "synthetic",
+        "rounds": 3,
+        "n_nodes": 20,
+        "n_malicious": 8,
+        "available": true,
+        "milestone": null
+      }
+    ]
+  }
+}

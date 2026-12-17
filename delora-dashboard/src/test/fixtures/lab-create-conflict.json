@@ -17,14 +17,14 @@
   "status": 409,
   "headers": {
     "content-type": "application/problem+json",
-    "x-request-id": "d577271b669e43b2a80d214ce114943b"
+    "x-request-id": "03bdb6a265a84bf680828c9ac5ea5920"
   },
   "body": {
     "type": "urn:delora-shield:problem:lab-busy",
     "title": "Conflict",
     "status": 409,
-    "detail": "a lab run is already in progress: job '20261211-092616-synthetic-s1'",
+    "detail": "a lab run is already in progress: job '20261211-140215-synthetic-s1'",
     "instance": "/api/v1/lab/jobs",
-    "request_id": "d577271b669e43b2a80d214ce114943b"
+    "request_id": "03bdb6a265a84bf680828c9ac5ea5920"
   }
 }

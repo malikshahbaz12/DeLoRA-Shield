@@ -2,11 +2,14 @@ import {
   Blocks,
   FlaskConical,
   Gauge,
+  History,
   LayoutDashboard,
   Orbit,
   ScrollText,
+  Server,
   Settings,
   SlidersHorizontal,
+  UserCog,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -21,6 +24,19 @@ export interface RouteSpec {
   title: string;
   description: string;
   icon: LucideIcon;
+  load: () => Promise<{ default: ComponentType }>;
+  /**
+   * The API operation the page needs (I-33). Without that permission the page is left out of
+   * the navigation and shows "Not available to your role" when opened directly.
+   */
+  need?: string;
+  /** Only with accounts (server mode): local mode has no users to manage. */
+  serverOnly?: boolean;
+}
+
+/** A route that is not in the navigation (a detail page or a redirect). */
+export interface HiddenRouteSpec {
+  path: string;
   load: () => Promise<{ default: ComponentType }>;
 }
 
@@ -47,11 +63,11 @@ export const ROUTES: readonly RouteSpec[] = [
     load: () => import("../pages/ClientsPage"),
   },
   {
-    path: "/lab",
-    title: "Detection Lab",
+    path: "/studio",
+    title: "Studio",
     icon: FlaskConical,
-    description: "Run a scenario through the firewall.",
-    load: () => import("../pages/LabPage"),
+    description: "Build a network node by node and run it round by round; quick runs.",
+    load: () => import("../pages/StudioPage"),
   },
   {
     path: "/benchmarks",
@@ -73,6 +89,7 @@ export const ROUTES: readonly RouteSpec[] = [
     icon: SlidersHorizontal,
     description: "The firewall policy files and their thresholds.",
     load: () => import("../pages/PolicyPage"),
+    need: "listPolicies",
   },
   {
     path: "/chain",
@@ -85,7 +102,44 @@ export const ROUTES: readonly RouteSpec[] = [
     path: "/settings",
     title: "Settings",
     icon: Settings,
-    description: "Theme, API connection and the design reference.",
+    description: "API connection, keyboard shortcuts and the design reference.",
     load: () => import("../pages/SettingsPage"),
   },
+  {
+    path: "/admin/users",
+    title: "Users",
+    icon: UserCog,
+    description: "Accounts and their roles (server mode, Admin).",
+    load: () => import("../pages/UsersPage"),
+    need: "listUsers",
+    serverOnly: true,
+  },
+  {
+    path: "/admin/activity",
+    title: "User activity",
+    icon: History,
+    description: "Who signed in and what they did in the console (Admin).",
+    load: () => import("../pages/UserActivityPage"),
+    need: "listUserActions",
+  },
+  {
+    path: "/admin/system",
+    title: "System",
+    icon: Server,
+    description:
+      "Versions, uptime, readiness, job queue, workers, disk use and recent errors (Admin).",
+    load: () => import("../pages/SystemPage"),
+    need: "getSystemStatus",
+  },
+];
+
+/**
+ * Pages reached from another page, not from the navigation. The Detection Lab became the Studio's
+ * Quick run tab (I-30): /lab redirects to /studio?mode=quick, keeping its query.
+ */
+export const HIDDEN_ROUTES: readonly HiddenRouteSpec[] = [
+  { path: "/studio/scenarios/:scenarioId", load: () => import("../pages/ScenarioBuilderPage") },
+  { path: "/studio/sessions/:sessionId", load: () => import("../pages/StudioSessionPage") },
+  { path: "/studio/comparisons/:comparisonId", load: () => import("../pages/ComparisonPage") },
+  { path: "/lab", load: () => import("../pages/LabRedirect") },
 ];

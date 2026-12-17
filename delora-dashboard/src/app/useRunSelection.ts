@@ -4,7 +4,7 @@
  * results (not a lab run) and its latest round with a result are chosen and written into the URL.
  */
 import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigation, useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
 import { useExperiments, useRounds } from "../api/queries";
@@ -45,8 +45,14 @@ export function useRunSelection() {
   );
   const round = roundParam ?? fallbackRound ?? null;
 
+  // A navigation to a lazy page keeps the old location rendered until the page's chunk loads.
+  // Writing defaults then would navigate to the old page and cancel the pending one (seen as
+  // "New scenario" landing back on /studio); wait until the router is idle.
+  const navigating = useNavigation().state !== "idle";
+
   // Write chosen defaults into the URL (replace, so Back does not bounce).
   useEffect(() => {
+    if (navigating) return;
     if ((expParam === null && exp !== null) || (roundParam === null && round !== null)) {
       setParams(
         (prev) => {
@@ -58,7 +64,7 @@ export function useRunSelection() {
         { replace: true },
       );
     }
-  }, [exp, round, expParam, roundParam, setParams]);
+  }, [exp, round, expParam, roundParam, setParams, navigating]);
 
   const setExperiment = useCallback(
     (id: string) => {

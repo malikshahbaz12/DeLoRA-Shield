@@ -4,7 +4,7 @@
 export interface Fixture {
   name: string;
   request: {
-    method: "GET" | "POST" | "DELETE";
+    method: "GET" | "POST" | "PATCH" | "DELETE";
     path: string;
     query: Record<string, string>;
     body?: unknown;

@@ -1,0 +1,30 @@
+{
+  "name": "readyz-no-worker",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/readyz",
+    "query": {}
+  },
+  "status": 503,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "aeddb1d83dc1459a94eca5d7f53a98dd"
+  },
+  "body": {
+    "status": "not_ready",
+    "checks": {
+      "database": {
+        "status": "ok",
+        "detail": "schema 0003"
+      },
+      "worker": {
+        "status": "fail",
+        "detail": "no worker heartbeat in the last 30 s"
+      },
+      "runs_dir": {
+        "status": "ok",
+        "detail": null
+      }
+    }
+  }
+}

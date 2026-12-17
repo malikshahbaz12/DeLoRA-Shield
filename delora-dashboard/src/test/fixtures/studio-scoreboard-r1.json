@@ -1,0 +1,44 @@
+{
+  "name": "studio-scoreboard-r1",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/sessions/d13436e81e764446/scoreboard",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "ef8fbf2d4b674e379ea6ddb4e5fc38c4"
+  },
+  "body": {
+    "session_id": "d13436e81e764446",
+    "rounds_completed": 1,
+    "matrix": {
+      "malicious_excluded": 0,
+      "malicious_merged": 0,
+      "honest_excluded": 0,
+      "honest_merged": 12
+    },
+    "precision": null,
+    "recall": null,
+    "honest_fpr": 0,
+    "rounds": [
+      {
+        "round_index": 0,
+        "matrix": {
+          "malicious_excluded": 0,
+          "malicious_merged": 0,
+          "honest_excluded": 0,
+          "honest_merged": 12
+        },
+        "precision": null,
+        "recall": null,
+        "honest_fpr": 0,
+        "wall_ms": 88.09892499994021
+      }
+    ],
+    "mean_wall_ms": 88.09892499994021,
+    "max_wall_ms": 88.09892499994021,
+    "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks."
+  }
+}

@@ -1,6 +1,6 @@
 /**
- * Design reference (I-17): every primitive and shared component in every state, in both themes
- * side by side. Data is the live API's (the selected round, and a real 404 for the error state):
+ * Design reference (I-17, single theme since I-25): every primitive and shared component in every
+ * state. Data is the live API's (the selected round, and a real 404 for the error state):
  * fixtures stay in src/test/ (ADR-008), so nothing here is invented.
  */
 import { createColumnHelper } from "@tanstack/react-table";
@@ -40,7 +40,7 @@ const MISSING_ROUND = "round-does-not-exist";
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[140px_1fr] items-start gap-3 border-b border-border py-3 last:border-0">
-      <span className="pt-1 text-sm text-muted">{label}</span>
+      <span className="pt-1 text-sm text-ink-muted">{label}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>
     </div>
   );
@@ -140,7 +140,7 @@ function Specimens() {
           <Banner tone="warning" title="Warning">
             Something needs attention.
           </Banner>
-          <Banner tone="simulated" title="Simulated run">
+          <Banner tone="simulated" title="Simulator run">
             Clients trained sequentially on one host.
           </Banner>
           <Banner tone="not-available" title="Not yet available">
@@ -159,7 +159,10 @@ function Specimens() {
             <Skeleton className="h-5 w-2/3" />
           </div>
           <div className="rounded-sm border border-border px-3">
-            <EmptyState title="Empty" body="Nothing recorded yet." command="make e2" />
+            <EmptyState
+              message="Nothing recorded yet; run E-2 to fill this view."
+              command="make e2"
+            />
           </div>
           <div className="rounded-sm border border-border px-3">
             {missing.isError ? (
@@ -193,10 +196,10 @@ function Specimens() {
           className="w-full"
         >
           <TabPanel value="one">
-            <p className="text-sm text-muted">First tab.</p>
+            <p className="text-sm text-ink-muted">First tab.</p>
           </TabPanel>
           <TabPanel value="two">
-            <p className="text-sm text-muted">Second tab.</p>
+            <p className="text-sm text-ink-muted">Second tab.</p>
           </TabPanel>
         </Tabs>
       </Row>
@@ -224,7 +227,7 @@ function Specimens() {
           label="Filters"
           trigger={
             <Button size="sm">
-              <Filter aria-hidden className="size-3.5" />
+              <Filter aria-hidden className="size-4" />
               Popover
             </Button>
           }
@@ -323,23 +326,8 @@ function Specimens() {
 
 export function DesignReference() {
   return (
-    <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
-      <div
-        data-theme="light"
-        className="rounded-md border border-border bg-bg p-4 text-text"
-        aria-label="Light theme"
-      >
-        <p className="mb-2 text-sm font-semibold">Light</p>
-        <Specimens />
-      </div>
-      <div
-        data-theme="dark"
-        className="rounded-md border border-border bg-bg p-4 text-text"
-        aria-label="Dark theme"
-      >
-        <p className="mb-2 text-sm font-semibold">Dark</p>
-        <Specimens />
-      </div>
+    <div className="rounded-md border border-border bg-canvas p-4 text-ink">
+      <Specimens />
     </div>
   );
 }

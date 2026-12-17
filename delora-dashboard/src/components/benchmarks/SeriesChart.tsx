@@ -40,9 +40,8 @@ export function seriesStyles(
       dash: DASHES[(n - 1 - i) % DASHES.length] ?? "",
     }));
   }
-  const inks = [colors.text, colors.accent, colors.muted];
   return Array.from({ length: n }, (_, i) => ({
-    stroke: inks[i % inks.length] ?? colors.text,
+    stroke: colors.series[i % colors.series.length] ?? colors.text,
     opacity: 1,
     dash: DASHES[i % DASHES.length] ?? "",
   }));
@@ -98,12 +97,12 @@ export function SeriesChart({
         <table className="w-full text-sm">
           <caption className="sr-only">{title}</caption>
           <thead>
-            <tr className="border-b border-border text-muted">
-              <th scope="col" className="py-1 text-left font-medium">
+            <tr className="border-b border-border text-ink-muted">
+              <th scope="col" className="py-2 pr-3 text-left text-xs font-medium">
                 {first.x_label}
               </th>
               {series.map((s) => (
-                <th key={s.id} scope="col" className="py-1 text-right font-medium">
+                <th key={s.id} scope="col" className="py-2 text-right text-xs font-medium">
                   {s.label}
                 </th>
               ))}
@@ -111,10 +110,13 @@ export function SeriesChart({
           </thead>
           <tbody className="font-mono">
             {rows.map((r) => (
-              <tr key={String(r.x)} className="border-b border-border last:border-0">
-                <td className="py-1">{fx(r.x ?? 0)}</td>
+              <tr
+                key={String(r.x)}
+                className="border-b border-border last:border-0 hover:bg-surface-sunken"
+              >
+                <td className="py-1.5">{fx(r.x ?? 0)}</td>
                 {series.map((s) => (
-                  <td key={s.id} className="py-1 text-right">
+                  <td key={s.id} className="py-1.5 text-right font-mono">
                     {fy(r[s.id] ?? null)}
                   </td>
                 ))}
@@ -160,7 +162,7 @@ export function SeriesChart({
               tickFormatter={fx}
               tick={{ fill: colors.muted, fontSize: 12 }}
               tickLine={false}
-              axisLine={{ stroke: colors.border }}
+              axisLine={{ stroke: colors.muted }}
             />
             <YAxis
               domain={yDomain ?? [0, "auto"]}

@@ -10,7 +10,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("block animate-pulse rounded-sm bg-surface-muted", className)}
+      className={cn("block animate-pulse rounded-sm bg-surface-sunken", className)}
     />
   );
 }

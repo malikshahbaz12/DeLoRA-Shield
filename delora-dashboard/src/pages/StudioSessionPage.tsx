@@ -1,0 +1,673 @@
+/**
+ * Live run console (I-31) for one Studio session.
+ *
+ * Control bar: Run round · Run 5 · Run to end · Pause · Stop · speed · round counter · Simulated.
+ * At "Fast" the worker runs the remaining rounds back to back; at a paced speed the console
+ * queues one round at a time and waits that long between rounds, so each move can be followed.
+ * Network view: a tile per node grouped by verdict in the viewed round (FLIP move, 150 ms), with
+ * its designated role as a ring and a verdict history strip. Tabs: Spectral (the round's
+ * projection with the role overlay), Scoreboard (role x merged/excluded from the API) and Timeline
+ * (scrub to any finished round). Roster edits (add, change, remove nodes, add a Sybil ring) apply
+ * from the next round.
+ */
+import {
+  Download,
+  FastForward,
+  FileText,
+  Pause,
+  Play,
+  Plus,
+  SkipForward,
+  Square,
+  Users,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+
+import { apiBaseUrl, type ApiError, type Schemas } from "../api/client";
+import {
+  useAddSessionNode,
+  useBulkSessionNodes,
+  useCapabilities,
+  useDeleteSessionNode,
+  usePatchSessionNode,
+  useProjection,
+  useScoreboard,
+  useSessionControl,
+  useSessionRounds,
+  useStudioSession,
+  useTimeline,
+  type RosterNode,
+  type SessionControl,
+} from "../api/queries";
+import { PageHeader } from "../components/shell/PageHeader";
+import { Banner } from "../components/shared/Banner";
+import { EmptyState } from "../components/shared/EmptyState";
+import { ErrorState } from "../components/shared/ErrorState";
+import { QueryState } from "../components/shared/QueryState";
+import { SimulatedTag } from "../components/shared/SimulatedTag";
+import { VerdictBadge } from "../components/shared/VerdictBadge";
+import { ClusterScatter2D } from "../components/spectral/ClusterScatter2D";
+import { BulkNodesDialog } from "../components/studio/BulkNodesDialog";
+import { tilesAt } from "../components/studio/network";
+import { NetworkView } from "../components/studio/NetworkView";
+import { NodeDrawer } from "../components/studio/NodeDrawer";
+import { ROLE_LABEL, RoleRing } from "../components/studio/RoleRing";
+import { ScoreboardPanel, TimelinePanel } from "../components/studio/SessionPanels";
+import { maxNodes, nextRingId, type StudioOptions } from "../components/studio/studioForm";
+import { Button } from "../design/primitives/Button";
+import { Panel } from "../design/primitives/Panel";
+import { Select } from "../design/primitives/Select";
+import { TabPanel, Tabs } from "../design/primitives/Tabs";
+import { useCan } from "../api/account";
+import { Can } from "../components/account/Can";
+import { cn } from "../lib/cn";
+import { reasonSentence } from "../lib/reasons";
+import { SESSION_STATUS } from "./StudioPage";
+
+type Session = Schemas["Session"];
+type Capabilities = Schemas["Capabilities"];
+
+const IDLE = new Set<Session["status"]>(["ready", "paused"]);
+/** Rounds queued by the "Run N" button (the I-31 control bar). */
+const RUN_BATCH = 5;
+const ACTIVE = new Set<Session["status"]>(["queued", "running", "pausing", "stopping"]);
+const ENDED = new Set<Session["status"]>(["finished", "stopped", "failed"]);
+
+/** Pause between rounds at a paced speed; "fast" queues every remaining round at once. */
+export const SPEEDS = [
+  { value: "fast", label: "Fast (back to back)" },
+  { value: "1000", label: "1 round per second" },
+  { value: "3000", label: "1 round per 3 seconds" },
+] as const;
+type Speed = (typeof SPEEDS)[number]["value"];
+
+const roundId = (i: number) => `round-${String(i).padStart(3, "0")}`;
+
+function ControlBar({ session }: { session: Session }) {
+  const control = useSessionControl(session.id);
+  const [speed, setSpeed] = useState<Speed>("fast");
+  const [auto, setAuto] = useState(false);
+  const left = session.rounds - session.current_round;
+  const idle = IDLE.has(session.status);
+  const ended = ENDED.has(session.status);
+  const act = useCallback(
+    (action: SessionControl, rounds?: number) => {
+      control.mutate(rounds === undefined ? { action } : { action, rounds });
+    },
+    [control],
+  );
+
+  // Paced "Run to end": one round at a time, waiting `speed` ms after each.
+  const { status, current_round: done } = session;
+  const pending = control.isPending;
+  // Paced running ends by itself when the session ends or every round has run.
+  const paced = auto && !ENDED.has(status) && done < session.rounds;
+  useEffect(() => {
+    if (!paced || !IDLE.has(status) || pending) return;
+    const t = window.setTimeout(
+      () => {
+        act("step");
+      },
+      done === 0 ? 0 : Number(speed),
+    );
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [paced, status, done, pending, speed, act]);
+
+  const err: ApiError | null = control.error;
+  return (
+    <div className="space-y-2">
+      <div
+        role="toolbar"
+        aria-label="Run controls"
+        className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface p-2"
+      >
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={!idle || left <= 0 || paced}
+          onClick={() => {
+            act("step");
+          }}
+        >
+          <Play aria-hidden className="size-4" />
+          Run round
+        </Button>
+        <Button
+          size="sm"
+          disabled={!idle || left <= 0 || paced}
+          onClick={() => {
+            act("run", RUN_BATCH);
+          }}
+        >
+          <SkipForward aria-hidden className="size-4" />
+          Run {RUN_BATCH}
+        </Button>
+        <Button
+          size="sm"
+          disabled={!idle || left <= 0 || paced}
+          onClick={() => {
+            if (speed === "fast") act("resume");
+            else setAuto(true);
+          }}
+        >
+          <FastForward aria-hidden className="size-4" />
+          Run to end
+        </Button>
+        <Button
+          size="sm"
+          disabled={!(paced || session.status === "queued" || session.status === "running")}
+          onClick={() => {
+            setAuto(false);
+            if (ACTIVE.has(session.status)) act("pause");
+          }}
+        >
+          <Pause aria-hidden className="size-4" />
+          Pause
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          disabled={ended || session.status === "stopping"}
+          onClick={() => {
+            setAuto(false);
+            act("stop");
+          }}
+        >
+          <Square aria-hidden className="size-4" />
+          Stop
+        </Button>
+        <Select
+          label="Speed"
+          value={speed}
+          onValueChange={(v) => {
+            setSpeed(v as Speed);
+          }}
+          options={SPEEDS}
+          disabled={paced}
+        />
+        <span className="ml-auto flex items-center gap-3 text-sm">
+          <span aria-live="polite" data-testid="session-status">
+            {paced && IDLE.has(session.status) ? "Running (paced)" : SESSION_STATUS[session.status]}
+          </span>
+          <span className="font-mono" data-testid="round-counter">
+            Round {session.current_round} of {session.rounds}
+          </span>
+          <SimulatedTag />
+        </span>
+      </div>
+      {err !== null && <ErrorState error={err} />}
+      {session.status === "failed" && session.error !== null && (
+        <Banner tone="warning" title="The session failed">
+          {session.error}
+        </Banner>
+      )}
+    </div>
+  );
+}
+
+function NodeDetail({ tile }: { tile: ReturnType<typeof tilesAt>[number] }) {
+  const r = tile.result;
+  return (
+    <div className="space-y-2 text-sm" data-testid="node-detail">
+      <p className="flex flex-wrap items-center gap-3">
+        <span className="font-mono font-medium">{tile.nodeId}</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="text-ink-muted">Designated role (you assigned):</span>
+          <RoleRing kind={tile.role} showLabel />
+        </span>
+        {r?.verdict && <VerdictBadge verdict={r.verdict} size="sm" />}
+      </p>
+      {r ? (
+        <>
+          <p className="text-ink-muted">
+            {r.verdict === null ? "No firewall in this comparison arm" : `Stage ${r.stage ?? ""}`}
+            {r.submitted_id !== tile.nodeId && (
+              <>
+                {" "}
+                · submitted as <span className="font-mono">{r.submitted_id}</span>
+              </>
+            )}{" "}
+            · {r.merged ? "merged" : "excluded"}
+            {tile.role === "malicious" &&
+              (r.attacking ? " · attacking this round" : " · not attacking yet")}
+          </p>
+          {r.reasons.length > 0 && (
+            <ul className="list-disc pl-5">
+              {r.reasons.map((x) => (
+                <li key={x}>{reasonSentence(x)}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="text-ink-muted">Not in the viewed round.</p>
+      )}
+    </div>
+  );
+}
+
+function SpectralTab({ session, view }: { session: Session; view: number | null }) {
+  if (session.experiment_id === null) {
+    return (
+      <EmptyState message="This comparison arm runs no firewall, so there is no spectral projection." />
+    );
+  }
+  return <SpectralView session={session} experiment={session.experiment_id} view={view} />;
+}
+
+function SpectralView({
+  session,
+  experiment,
+  view,
+}: {
+  session: Session;
+  experiment: string;
+  view: number | null;
+}) {
+  const rounds = useSessionRounds(session.id);
+  const projection = useProjection(
+    view === null ? null : experiment,
+    view === null ? null : roundId(view),
+  );
+  const roles = useMemo(() => {
+    const m = new Map<string, "honest" | "malicious">();
+    const r = rounds.data?.items.find((x) => x.round_index === view);
+    r?.nodes.forEach((n) => m.set(n.submitted_id, n.designated_role));
+    return m;
+  }, [rounds.data, view]);
+  if (view === null) return <p className="text-sm text-ink-muted">No round has run yet.</p>;
+  return (
+    <QueryState
+      query={projection}
+      errorView={(e) =>
+        e.status === 404 || e.status === 422 ? (
+          <EmptyState message="No projection for this round (fewer than two nodes reached Stage 1)." />
+        ) : undefined
+      }
+    >
+      {(p) => (
+        <div className="space-y-2">
+          <p className="text-sm text-ink-muted">
+            Round {view}: the firewall&apos;s projection; rings show the designated role (you
+            assigned): solid = honest, dashed = malicious.
+          </p>
+          <ClusterScatter2D
+            projection={p}
+            selectedId={null}
+            onSelect={() => undefined}
+            attackers={null}
+            roles={roles}
+            topScores={() => ""}
+          />
+        </div>
+      )}
+    </QueryState>
+  );
+}
+
+function RosterEditor({
+  session,
+  caps,
+  editing,
+  onEdit,
+}: {
+  session: Session;
+  caps: Capabilities;
+  editing: RosterNode | null | undefined;
+  onEdit: (n: RosterNode | null | undefined) => void;
+}) {
+  const add = useAddSessionNode(session.id);
+  const bulk = useBulkSessionNodes(session.id);
+  const patch = usePatchSessionNode(session.id);
+  const del = useDeleteSessionNode(session.id);
+  const [ring, setRing] = useState(false);
+  const ended = ENDED.has(session.status);
+  const running = ACTIVE.has(session.status);
+  const next = session.current_round + (running ? 1 : 0);
+  const options: StudioOptions = {
+    caps,
+    mode: session.mode,
+    rounds: session.rounds,
+    takenIds: session.nodes.map((n) => n.node_id),
+    editing: editing?.node_id,
+  };
+  const full = session.nodes.length >= maxNodes(caps, session.mode);
+  const err: ApiError | null = editing ? (patch.error ?? del.error) : add.error;
+  if (session.comparison) {
+    return (
+      <p className="text-xs text-ink-muted">
+        This session is one arm of an aggregator comparison: its roster stays identical to the other
+        arms&apos; and cannot be edited.
+      </p>
+    );
+  }
+  const close = {
+    onSuccess: () => {
+      onEdit(undefined);
+    },
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          disabled={ended || full}
+          onClick={() => {
+            add.reset();
+            onEdit(null);
+          }}
+        >
+          <Plus aria-hidden className="size-4" />
+          Add node
+        </Button>
+        <Button
+          size="sm"
+          disabled={ended || full}
+          onClick={() => {
+            bulk.reset();
+            setRing(true);
+          }}
+        >
+          <Users aria-hidden className="size-4" />
+          Add Sybil ring
+        </Button>
+        <span className="text-xs text-ink-muted">
+          {ended
+            ? "The session has ended; its roster is final."
+            : `Edits apply from the next round (round ${String(next)}). Select a tile to change or remove its node.`}
+        </span>
+      </div>
+      <NodeDrawer
+        open={editing !== undefined}
+        onOpenChange={(o) => {
+          if (!o) onEdit(undefined);
+        }}
+        options={options}
+        nodes={session.nodes}
+        editing={editing ?? null}
+        suggestedId={`node-${String(session.nodes.length + 1).padStart(2, "0")}`}
+        pending={add.isPending || patch.isPending}
+        error={err}
+        onSubmit={(node) => {
+          if (editing) {
+            patch.mutate(
+              {
+                nodeId: node.node_id,
+                body: {
+                  designated_role: node.designated_role,
+                  join_round: node.join_round,
+                  leave_round: node.leave_round ?? null,
+                  ...(node.profile ? { profile: node.profile } : {}),
+                },
+              },
+              close,
+            );
+          } else add.mutate(node, close);
+        }}
+        {...(editing
+          ? {
+              onDelete: () => {
+                del.mutate(editing.node_id, close);
+              },
+            }
+          : {})}
+      />
+      <BulkNodesDialog
+        open={ring}
+        onOpenChange={setRing}
+        kind="malicious"
+        options={{ ...options, editing: undefined }}
+        existing={session.nodes.length}
+        ringId={nextRingId(session.nodes)}
+        pending={bulk.isPending}
+        error={bulk.error}
+        onSubmit={(body) => {
+          bulk.mutate(body, {
+            onSuccess: () => {
+              setRing(false);
+            },
+          });
+        }}
+      />
+    </div>
+  );
+}
+
+const TABS = [
+  { value: "spectral", label: "Spectral" },
+  { value: "scoreboard", label: "Scoreboard" },
+  { value: "timeline", label: "Timeline" },
+] as const;
+
+function Console({ session, caps }: { session: Session; caps: Capabilities }) {
+  const rounds = useSessionRounds(session.id);
+  const board = useScoreboard(session.id);
+  const timeline = useTimeline(session.id);
+  const [params, setParams] = useSearchParams();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState<RosterNode | null | undefined>(undefined);
+  const items = rounds.data?.items ?? [];
+  const latest = items.length > 0 ? (items[items.length - 1]?.round_index ?? null) : null;
+  const pinned = params.get("view");
+  const view =
+    pinned !== null && items.some((r) => String(r.round_index) === pinned)
+      ? Number(pinned)
+      : latest;
+  const tabParam = params.get("tab");
+  const tab = tabParam !== null && TABS.some((t) => t.value === tabParam) ? tabParam : "scoreboard";
+  const set = (key: string, value: string | null) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+      return next;
+    });
+  };
+  // Keep the results in step with the session: when its round count moves, refetch them.
+  const { refetch: r1 } = rounds;
+  const { refetch: r2 } = board;
+  const { refetch: r3 } = timeline;
+  useEffect(() => {
+    void r1();
+    void r2();
+    void r3();
+  }, [session.current_round, session.status, r1, r2, r3]);
+  const tiles = tilesAt(session, items, view);
+  const tile = tiles.find((t) => t.nodeId === selected);
+  const roster = session.nodes.find((n) => n.node_id === selected);
+  return (
+    <div className="space-y-6">
+      <Can
+        op="stepStudioSession"
+        fallback={
+          <p className="text-sm text-ink-muted">
+            Running and changing sessions needs the Operator role; you can watch this one.
+          </p>
+        }
+      >
+        <ControlBar session={session} />
+      </Can>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-8">
+          <Panel
+            title="Network"
+            description={
+              view === null
+                ? "Before the first round: every node in the roster is waiting."
+                : `Round ${String(view)}${view === latest ? " (latest)" : ""}, ${session.experiment_id === null ? "no firewall in this arm: every update is merged" : "grouped by the firewall's verdict"}. Rings: designated role (you assigned), solid = honest, dashed = malicious.`
+            }
+            actions={
+              pinned !== null && view !== latest ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    set("view", null);
+                  }}
+                >
+                  Back to latest
+                </Button>
+              ) : undefined
+            }
+          >
+            <NetworkView tiles={tiles} selectedId={selected} onSelect={setSelected} />
+          </Panel>
+        </div>
+        <div className="space-y-6 xl:col-span-4">
+          <Panel title="Node" description="Select a tile.">
+            {tile ? (
+              <div className="space-y-3">
+                <NodeDetail tile={tile} />
+                {roster && !ENDED.has(session.status) && !session.comparison && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setEditing(roster);
+                    }}
+                  >
+                    Change {roster.node_id}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-ink-muted">No node selected.</p>
+            )}
+          </Panel>
+          <Panel
+            title="Roster"
+            description={`${String(session.nodes.length)} nodes for the next round.`}
+          >
+            <Can op="addSessionNode">
+              <RosterEditor session={session} caps={caps} editing={editing} onEdit={setEditing} />
+            </Can>
+            <p className="mt-3 flex flex-wrap gap-3 text-xs text-ink-muted">
+              <RoleRing kind="honest" showLabel />
+              <RoleRing kind="malicious" showLabel />
+              <span>
+                {ROLE_LABEL.malicious}:{" "}
+                {String(session.nodes.filter((n) => n.designated_role === "malicious").length)}
+              </span>
+            </p>
+          </Panel>
+        </div>
+      </div>
+      <Tabs
+        label="Session results"
+        value={tab}
+        onValueChange={(v) => {
+          set("tab", v);
+        }}
+        items={TABS}
+      >
+        <TabPanel value="spectral">
+          <SpectralTab session={session} view={view} />
+        </TabPanel>
+        <TabPanel value="scoreboard">
+          <QueryState query={board}>{(b) => <ScoreboardPanel board={b} />}</QueryState>
+        </TabPanel>
+        <TabPanel value="timeline">
+          <QueryState query={timeline}>
+            {(t) => (
+              <TimelinePanel
+                timeline={t}
+                view={view}
+                onView={(r) => {
+                  set("view", r === latest ? null : String(r));
+                }}
+              />
+            )}
+          </QueryState>
+        </TabPanel>
+      </Tabs>
+    </div>
+  );
+}
+
+/** Links to the session's report (printable HTML) and its CSV/JSONL exports (I-32). */
+export function ReportLinks({ session }: { session: Session }) {
+  const can = useCan();
+  if (!can("getSessionReport")) return null;
+  const base = `${apiBaseUrl()}/api/v1/studio/sessions/${session.id}`;
+  const link =
+    "inline-flex h-8 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-sunken";
+  const files = [
+    ["scoreboard", "csv", "Scoreboard CSV"],
+    ["scoreboard", "jsonl", "Scoreboard JSONL"],
+    ["verdicts", "csv", "Verdicts CSV"],
+    ["verdicts", "jsonl", "Verdicts JSONL"],
+  ] as const;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <a className={link} href={`${base}/report`} target="_blank" rel="noopener">
+        <FileText aria-hidden className="size-4" />
+        Report
+      </a>
+      <details className="relative">
+        <summary className={cn(link, "cursor-pointer list-none")}>
+          <Download aria-hidden className="size-4" />
+          Export
+        </summary>
+        <ul className="absolute right-0 z-20 mt-1 w-48 rounded-md border border-border bg-surface p-1 shadow-overlay">
+          {files.map(([table, format, label]) => (
+            <li key={label}>
+              <a
+                className="block rounded-sm px-2 py-1.5 text-sm hover:bg-surface-sunken"
+                href={`${base}/export?table=${table}&format=${format}`}
+                download
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+export default function StudioSessionPage() {
+  const { sessionId = "" } = useParams();
+  const session = useStudioSession(sessionId);
+  const caps = useCapabilities();
+  const s = session.data;
+  const arm = s?.comparison
+    ? caps.data?.studio.comparison_arms.find((a) => a.id === s.comparison?.arm)
+    : undefined;
+  return (
+    <>
+      <PageHeader
+        title={s?.name ?? "Session"}
+        description={
+          s ? (
+            <>
+              Session {s.id} · {s.experiment_id ? `run ${s.experiment_id}` : "no run (no firewall)"}{" "}
+              · {s.mode}
+              {s.comparison && (
+                <>
+                  {" "}
+                  · arm{" "}
+                  <Link
+                    className="text-accent underline"
+                    to={`/studio/comparisons/${s.comparison.id}`}
+                  >
+                    {arm?.label ?? s.comparison.arm}
+                  </Link>{" "}
+                  of a comparison
+                </>
+              )}
+            </>
+          ) : (
+            "A Studio session."
+          )
+        }
+        trail={[{ label: "Studio", to: "/studio" }]}
+        actions={s ? <ReportLinks session={s} /> : undefined}
+      />
+      <QueryState query={session}>
+        {(s) => <QueryState query={caps}>{(c) => <Console session={s} caps={c} />}</QueryState>}
+      </QueryState>
+    </>
+  );
+}

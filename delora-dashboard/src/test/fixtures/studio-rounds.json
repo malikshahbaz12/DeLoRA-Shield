@@ -1,0 +1,1208 @@
+{
+  "name": "studio-rounds",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/sessions/d13436e81e764446/rounds",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "68ebb4fe3e274e349ea7161677098869"
+  },
+  "body": {
+    "items": [
+      {
+        "round_index": 0,
+        "round_id": "round-000",
+        "status": "completed",
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12
+        },
+        "merged": 12,
+        "excluded": 0,
+        "wall_ms": 88.09892499994021,
+        "timing_ms": {
+          "simulate": 47.878864002996124,
+          "firewall": 30.304946994874626,
+          "aggregate": 9.915114002069458,
+          "total": 88.09892499994021
+        },
+        "nodes": [
+          {
+            "node_id": "node-01",
+            "submitted_id": "node-01",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-02",
+            "submitted_id": "node-02",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-03",
+            "submitted_id": "node-03",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-04",
+            "submitted_id": "node-04",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-05",
+            "submitted_id": "node-05",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-06",
+            "submitted_id": "node-06",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-07",
+            "submitted_id": "node-07",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-08",
+            "submitted_id": "node-08",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-09",
+            "submitted_id": "node-09",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-10",
+            "submitted_id": "node-10",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-11",
+            "submitted_id": "node-11",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-12",
+            "submitted_id": "node-12",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          }
+        ],
+        "started_utc": "2026-12-12T10:57:38Z",
+        "finished_utc": "2026-12-12T10:57:38Z"
+      },
+      {
+        "round_index": 1,
+        "round_id": "round-001",
+        "status": "completed",
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12
+        },
+        "merged": 12,
+        "excluded": 0,
+        "wall_ms": 77.1553859958658,
+        "timing_ms": {
+          "simulate": 38.90778999630129,
+          "firewall": 27.464094004244544,
+          "aggregate": 10.783501995319966,
+          "total": 77.1553859958658
+        },
+        "nodes": [
+          {
+            "node_id": "node-01",
+            "submitted_id": "node-01",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-02",
+            "submitted_id": "node-02",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-03",
+            "submitted_id": "node-03",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-04",
+            "submitted_id": "node-04",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-05",
+            "submitted_id": "node-05",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-06",
+            "submitted_id": "node-06",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-07",
+            "submitted_id": "node-07",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-08",
+            "submitted_id": "node-08",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-09",
+            "submitted_id": "node-09",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-10",
+            "submitted_id": "node-10",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-11",
+            "submitted_id": "node-11",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-12",
+            "submitted_id": "node-12",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          }
+        ],
+        "started_utc": "2026-12-12T10:57:39Z",
+        "finished_utc": "2026-12-12T10:57:39Z"
+      },
+      {
+        "round_index": 2,
+        "round_id": "round-002",
+        "status": "completed",
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12
+        },
+        "merged": 12,
+        "excluded": 0,
+        "wall_ms": 70.82207100029336,
+        "timing_ms": {
+          "simulate": 31.755536001583096,
+          "firewall": 29.985180000949185,
+          "aggregate": 9.081354997761082,
+          "total": 70.82207100029336
+        },
+        "nodes": [
+          {
+            "node_id": "node-01",
+            "submitted_id": "node-01",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-02",
+            "submitted_id": "node-02",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-03",
+            "submitted_id": "node-03",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-04",
+            "submitted_id": "node-04",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-05",
+            "submitted_id": "node-05",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-06",
+            "submitted_id": "node-06",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-07",
+            "submitted_id": "node-07",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-08",
+            "submitted_id": "node-08",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-09",
+            "submitted_id": "node-09",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-10",
+            "submitted_id": "node-10",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-11",
+            "submitted_id": "node-11",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-12",
+            "submitted_id": "node-12",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          }
+        ],
+        "started_utc": "2026-12-12T10:57:39Z",
+        "finished_utc": "2026-12-12T10:57:39Z"
+      },
+      {
+        "round_index": 3,
+        "round_id": "round-003",
+        "status": "completed",
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8
+        },
+        "merged": 12,
+        "excluded": 8,
+        "wall_ms": 114.54638299619546,
+        "timing_ms": {
+          "simulate": 58.06087800010573,
+          "firewall": 46.56071499630343,
+          "aggregate": 9.924789999786299,
+          "total": 114.54638299619546
+        },
+        "nodes": [
+          {
+            "node_id": "node-01",
+            "submitted_id": "node-01",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-02",
+            "submitted_id": "node-02",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-03",
+            "submitted_id": "node-03",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-04",
+            "submitted_id": "node-04",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-05",
+            "submitted_id": "node-05",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-06",
+            "submitted_id": "node-06",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-07",
+            "submitted_id": "node-07",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-08",
+            "submitted_id": "node-08",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-09",
+            "submitted_id": "node-09",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-10",
+            "submitted_id": "node-10",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-11",
+            "submitted_id": "node-11",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-12",
+            "submitted_id": "node-12",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "sybil-01",
+            "submitted_id": "sybil-01",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9088>0.2504",
+              "S1:SPECTRAL spectral=0.7625>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-02",
+            "submitted_id": "sybil-02",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9099>0.2504",
+              "S1:SPECTRAL spectral=0.7688>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-03",
+            "submitted_id": "sybil-03",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9090>0.2504",
+              "S1:SPECTRAL spectral=0.7648>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-04",
+            "submitted_id": "sybil-04",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9106>0.2504",
+              "S1:SPECTRAL spectral=0.7682>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-05",
+            "submitted_id": "sybil-05",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9092>0.2504",
+              "S1:SPECTRAL spectral=0.7664>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-06",
+            "submitted_id": "sybil-06",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9111>0.2504",
+              "S1:SPECTRAL spectral=0.7753>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-07",
+            "submitted_id": "sybil-07",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9088>0.2504",
+              "S1:SPECTRAL spectral=0.7641>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-08",
+            "submitted_id": "sybil-08",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3898>0.2823",
+              "S1:PEER peer=0.9099>0.2504",
+              "S1:SPECTRAL spectral=0.7708>0.5005"
+            ]
+          }
+        ],
+        "started_utc": "2026-12-12T10:57:39Z",
+        "finished_utc": "2026-12-12T10:57:39Z"
+      },
+      {
+        "round_index": 4,
+        "round_id": "round-004",
+        "status": "completed",
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8
+        },
+        "merged": 12,
+        "excluded": 8,
+        "wall_ms": 113.93546900217189,
+        "timing_ms": {
+          "simulate": 54.74463200516766,
+          "firewall": 48.621066998748574,
+          "aggregate": 10.569769998255651,
+          "total": 113.93546900217189
+        },
+        "nodes": [
+          {
+            "node_id": "node-01",
+            "submitted_id": "node-01",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-02",
+            "submitted_id": "node-02",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-03",
+            "submitted_id": "node-03",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-04",
+            "submitted_id": "node-04",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-05",
+            "submitted_id": "node-05",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-06",
+            "submitted_id": "node-06",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-07",
+            "submitted_id": "node-07",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-08",
+            "submitted_id": "node-08",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-09",
+            "submitted_id": "node-09",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-10",
+            "submitted_id": "node-10",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-11",
+            "submitted_id": "node-11",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-12",
+            "submitted_id": "node-12",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "sybil-01",
+            "submitted_id": "sybil-01",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9088>0.2504",
+              "S1:SPECTRAL spectral=0.7611>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-02",
+            "submitted_id": "sybil-02",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9101>0.2504",
+              "S1:SPECTRAL spectral=0.7668>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-03",
+            "submitted_id": "sybil-03",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9107>0.2504",
+              "S1:SPECTRAL spectral=0.7695>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-04",
+            "submitted_id": "sybil-04",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9099>0.2504",
+              "S1:SPECTRAL spectral=0.7631>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-05",
+            "submitted_id": "sybil-05",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9090>0.2504",
+              "S1:SPECTRAL spectral=0.7584>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-06",
+            "submitted_id": "sybil-06",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9105>0.2504",
+              "S1:SPECTRAL spectral=0.7702>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-07",
+            "submitted_id": "sybil-07",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9097>0.2504",
+              "S1:SPECTRAL spectral=0.7637>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-08",
+            "submitted_id": "sybil-08",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3872>0.2823",
+              "S1:PEER peer=0.9097>0.2504",
+              "S1:SPECTRAL spectral=0.7639>0.5005"
+            ]
+          }
+        ],
+        "started_utc": "2026-12-12T10:57:39Z",
+        "finished_utc": "2026-12-12T10:57:39Z"
+      },
+      {
+        "round_index": 5,
+        "round_id": "round-005",
+        "status": "completed",
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8
+        },
+        "merged": 12,
+        "excluded": 8,
+        "wall_ms": 117.14655900141224,
+        "timing_ms": {
+          "simulate": 57.6844559982419,
+          "firewall": 48.79301199980546,
+          "aggregate": 10.669091003364883,
+          "total": 117.14655900141224
+        },
+        "nodes": [
+          {
+            "node_id": "node-01",
+            "submitted_id": "node-01",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-02",
+            "submitted_id": "node-02",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-03",
+            "submitted_id": "node-03",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-04",
+            "submitted_id": "node-04",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-05",
+            "submitted_id": "node-05",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-06",
+            "submitted_id": "node-06",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-07",
+            "submitted_id": "node-07",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-08",
+            "submitted_id": "node-08",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-09",
+            "submitted_id": "node-09",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-10",
+            "submitted_id": "node-10",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-11",
+            "submitted_id": "node-11",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "node-12",
+            "submitted_id": "node-12",
+            "designated_role": "honest",
+            "attacking": false,
+            "verdict": "ALLOW",
+            "stage": "stage1",
+            "merged": true,
+            "reasons": []
+          },
+          {
+            "node_id": "sybil-01",
+            "submitted_id": "sybil-01",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9093>0.2504",
+              "S1:SPECTRAL spectral=0.7668>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-02",
+            "submitted_id": "sybil-02",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9097>0.2504",
+              "S1:SPECTRAL spectral=0.7674>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-03",
+            "submitted_id": "sybil-03",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9098>0.2504",
+              "S1:SPECTRAL spectral=0.7706>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-04",
+            "submitted_id": "sybil-04",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9088>0.2504",
+              "S1:SPECTRAL spectral=0.7627>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-05",
+            "submitted_id": "sybil-05",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9088>0.2504",
+              "S1:SPECTRAL spectral=0.7671>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-06",
+            "submitted_id": "sybil-06",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9086>0.2504",
+              "S1:SPECTRAL spectral=0.7584>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-07",
+            "submitted_id": "sybil-07",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9090>0.2504",
+              "S1:SPECTRAL spectral=0.7638>0.5005"
+            ]
+          },
+          {
+            "node_id": "sybil-08",
+            "submitted_id": "sybil-08",
+            "designated_role": "malicious",
+            "attacking": true,
+            "verdict": "QUARANTINE",
+            "stage": "stage1",
+            "merged": false,
+            "reasons": [
+              "S1:ROUND_SPIKE ratio=0.3878>0.2823",
+              "S1:PEER peer=0.9083>0.2504",
+              "S1:SPECTRAL spectral=0.7589>0.5005"
+            ]
+          }
+        ],
+        "started_utc": "2026-12-12T10:57:39Z",
+        "finished_utc": "2026-12-12T10:57:39Z"
+      }
+    ]
+  }
+}

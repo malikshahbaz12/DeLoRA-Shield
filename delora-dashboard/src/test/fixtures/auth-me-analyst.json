@@ -1,0 +1,67 @@
+{
+  "name": "auth-me-analyst",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "2d53f6e85c544d9683b723459e5dca71"
+  },
+  "body": {
+    "mode": "server",
+    "auth": "session",
+    "user": {
+      "id": "689e5e7d-383e-4e1a-996c-eb03808b1532",
+      "username": "analyst-1",
+      "role": "analyst"
+    },
+    "csrf_token": "h6gR2lm-h2DPjKYCyDnihZEyJtfTB7NcDUJhsq1SJK0",
+    "permissions": [
+      "changePassword",
+      "events_ws",
+      "exportScenario",
+      "exportSession",
+      "getCapabilities",
+      "getChainStatus",
+      "getClientHistory",
+      "getComparison",
+      "getEvaluation",
+      "getHealth",
+      "getLabJob",
+      "getMe",
+      "getPreferences",
+      "getProjection",
+      "getResults",
+      "getRound",
+      "getScenario",
+      "getSessionReport",
+      "getSessionScoreboard",
+      "getSessionTimeline",
+      "getStudioSession",
+      "getSystem",
+      "listAudit",
+      "listClients",
+      "listComparisons",
+      "listExperiments",
+      "listLabJobs",
+      "listRounds",
+      "listScenarioNodes",
+      "listScenarios",
+      "listSessionRounds",
+      "listStudioPresets",
+      "listStudioSessions",
+      "login",
+      "logout",
+      "putPreferences"
+    ],
+    "idle_timeout_s": 43200,
+    "password_policy": {
+      "min_length": 12,
+      "max_length": 128,
+      "breached_list_size": 46887
+    }
+  }
+}

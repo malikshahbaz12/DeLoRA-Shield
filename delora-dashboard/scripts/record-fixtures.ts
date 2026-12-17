@@ -1,7 +1,7 @@
 /**
  * Record real API responses into src/test/fixtures/ (I-16, ADR-008).
  *
- * Usage (with the API running, e.g. `make api`):
+ * Usage (with the API and a worker running, e.g. `make api` and `make worker`):
  *   npm run record-fixtures -- [--api http://127.0.0.1:8000] [--exp <experiment id>] [--round <round id>]
  *
  * Every fixture is a response the API actually returned: status, the headers the UI reads, and the
@@ -10,6 +10,7 @@
  * too, because the UI must render them.
  */
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { hostname } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -31,6 +32,36 @@ const { values } = parseArgs({
     /** APIs configured for a local Anvil chain and for a simulated chain (chain-status variants). */
     "api-chain": { type: "string" },
     "api-chain-simulated": { type: "string" },
+    /**
+     * A second lab-enabled API on its own DATABASE_URL, with one worker whose pid is given by
+     * --interrupt-worker-pid: records a real interrupted job (the worker is sent SIGTERM mid-run),
+     * its retry, and capabilities with no worker online.
+     */
+    "api-interrupt": { type: "string" },
+    "interrupt-worker-pid": { type: "string" },
+    /** Record Studio scenarios, nodes, presets and a full session (needs a running worker). */
+    studio: { type: "boolean", default: false },
+    /**
+     * Keep the other fixtures and record only the Studio ones plus capabilities (with
+     * --api-no-lab: the 403 answer; with --api-no-worker: capabilities with no worker online).
+     */
+    "only-studio": { type: "boolean", default: false },
+    "api-no-worker": { type: "string" },
+    /**
+     * I-33: an API in server mode (DELORA_MODE=server) with an Admin created by
+     * `delora-admin create-user`. Its username is --server-admin; the password is read from the
+     * DELORA_RECORD_PASSWORD environment variable (never from the command line). The recorder
+     * creates one Viewer, Analyst and Operator with that password if they do not exist.
+     */
+    "api-server": { type: "string" },
+    "server-admin": { type: "string", default: "admin" },
+    /** Keep the other fixtures and record only the account ones (local /auth/me, --api-server). */
+    "only-auth": { type: "boolean", default: false },
+    /**
+     * I-34: keep the other fixtures and record only readiness and the Admin System page (with
+     * --api-no-worker: readiness with no worker online).
+     */
+    "only-ops": { type: "boolean", default: false },
   },
 });
 const apiBase = values.api.replace(/\/+$/, "");
@@ -38,7 +69,7 @@ const apiBase = values.api.replace(/\/+$/, "");
 export interface Fixture {
   name: string;
   request: {
-    method: "GET" | "POST" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     path: string;
     query: Record<string, string>;
     body?: unknown;
@@ -49,27 +80,41 @@ export interface Fixture {
 }
 
 const KEPT_HEADERS = ["content-type", "x-request-id"];
+const RECORDING_HOST = "recording-host";
 
 async function record(
   name: string,
   apiPath: string,
   query: Record<string, string> = {},
-  init: { method?: "GET" | "POST" | "DELETE"; body?: unknown; base?: string } = {},
+  init: {
+    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    body?: unknown;
+    base?: string;
+    /** A signed-in session (server mode): its cookie and CSRF token are sent. */
+    session?: Session;
+  } = {},
 ) {
   const method = init.method ?? "GET";
   const url = new URL((init.base ?? apiBase) + apiPath);
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers["content-type"] = "application/json";
+  if (init.session !== undefined) {
+    headers.cookie = init.session.cookie;
+    headers["x-csrf-token"] = init.session.csrf;
+  }
   const response = await fetch(url, {
     method,
-    ...(init.body === undefined
-      ? {}
-      : { body: JSON.stringify(init.body), headers: { "content-type": "application/json" } }),
+    headers,
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   });
-  const text = await response.text();
-  const headers: Record<string, string> = {};
+  // The recording machine's name (worker ids, the System page's host column) is replaced, so a
+  // committed fixture never names it. Nothing else in a response is changed.
+  const text = (await response.text()).replaceAll(hostname(), RECORDING_HOST);
+  const kept: Record<string, string> = {};
   for (const key of KEPT_HEADERS) {
     const value = response.headers.get(key);
-    if (value !== null) headers[key] = value;
+    if (value !== null) kept[key] = value;
   }
   const fixture: Fixture = {
     name,
@@ -80,8 +125,14 @@ async function record(
       ...(init.body === undefined ? {} : { body: init.body }),
     },
     status: response.status,
-    headers,
-    body: text === "" ? null : (JSON.parse(text) as unknown),
+    headers: kept,
+    // JSON answers are stored parsed; files (a YAML scenario, an HTML report) as text.
+    body:
+      text === ""
+        ? null
+        : (response.headers.get("content-type") ?? "").includes("json")
+          ? (JSON.parse(text) as unknown)
+          : text,
   };
   await writeFile(path.join(outDir, `${name}.json`), JSON.stringify(fixture, null, 2) + "\n");
   console.log(`${String(response.status).padEnd(4)} ${name}  ${apiPath}`);
@@ -95,8 +146,45 @@ function field(body: unknown, key: string): unknown {
   return (body as Record<string, unknown>)[key];
 }
 
+async function recordOps() {
+  await record("readyz", "/api/v1/readyz");
+  await record("admin-system", "/api/v1/admin/system");
+  if (values["api-no-worker"] !== undefined) {
+    const base = values["api-no-worker"].replace(/\/+$/, "");
+    await record("readyz-no-worker", "/api/v1/readyz", {}, { base });
+  }
+}
+
 async function main() {
   await mkdir(outDir, { recursive: true });
+  if (values["only-ops"]) {
+    await recordOps();
+    return;
+  }
+  if (values["only-auth"]) {
+    await record("auth-me", "/api/v1/auth/me");
+    if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
+    return;
+  }
+  if (values["only-studio"]) {
+    await record("capabilities", "/api/v1/capabilities");
+    if (values["api-no-worker"] !== undefined) {
+      const base = values["api-no-worker"].replace(/\/+$/, "");
+      await record("capabilities-no-worker", "/api/v1/capabilities", {}, { base });
+    }
+    if (values["api-no-lab"] !== undefined) {
+      await record(
+        "studio-scenarios-disabled",
+        `${STUDIO}/scenarios`,
+        {},
+        {
+          base: values["api-no-lab"],
+        },
+      );
+    }
+    await recordStudio();
+    return;
+  }
   for (const file of await readdir(outDir)) {
     if (file.endsWith(".json")) await rm(path.join(outDir, file));
   }
@@ -105,8 +193,11 @@ async function main() {
   const e = encodeURIComponent(exp);
 
   await record("health", "/api/v1/health");
+  await record("auth-me", "/api/v1/auth/me");
   await record("system", "/api/v1/system");
   await record("chain-status", "/api/v1/chain/status");
+  await record("capabilities", "/api/v1/capabilities");
+  await recordOps();
   await record("experiments", "/api/v1/experiments");
   await record("results", "/api/v1/results");
   const policies = await record("policies", "/api/v1/policies");
@@ -160,6 +251,23 @@ async function main() {
     );
   }
   if (values.lab) await recordLab();
+  if (values.studio) await recordStudio();
+  if (values["api-no-lab"] !== undefined) {
+    await record(
+      "studio-scenarios-disabled",
+      `${STUDIO}/scenarios`,
+      {},
+      {
+        base: values["api-no-lab"],
+      },
+    );
+  }
+  if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
+  if (values["api-interrupt"] !== undefined) {
+    const pid = Number(values["interrupt-worker-pid"]);
+    if (!Number.isInteger(pid)) throw new Error("--api-interrupt needs --interrupt-worker-pid");
+    await recordInterrupted(values["api-interrupt"].replace(/\/+$/, ""), pid);
+  }
 
   const meta = {
     recorded_at_utc: new Date().toISOString(),
@@ -255,6 +363,480 @@ async function recordLab() {
   await record("lab-job", `${LAB_JOBS}/${doneId}`);
   await record("lab-jobs", LAB_JOBS);
   await record("lab-job-missing", `${LAB_JOBS}/no-such-job`);
+}
+
+async function poll<T>(
+  url: string,
+  done: (body: T) => boolean,
+  tries = 600,
+  everyMs = 500,
+): Promise<T> {
+  for (let i = 0; i < tries; i++) {
+    const body = (await (await fetch(url)).json()) as T;
+    if (done(body)) return body;
+    await new Promise((resolve) => setTimeout(resolve, everyMs));
+  }
+  throw new Error(`timed out waiting on ${url}`);
+}
+
+/**
+ * A real interrupted job: a real-mode run (minutes) is started, its worker is stopped with SIGTERM
+ * once the job is running, and the worker marks the job interrupted. Then the retry (202) and a
+ * second retry of the now-queued job (409) are recorded, and the queued retry is cancelled.
+ */
+async function recordInterrupted(base: string, workerPid: number) {
+  const request = {
+    mode: "real",
+    n_clients: 6,
+    attacker_ratio: 0.4,
+    dirichlet_alpha: 0.5,
+    attack: "backdoor",
+    rounds: 1,
+    seed: 3,
+  };
+  const created = await fetch(base + LAB_JOBS, {
+    method: "POST",
+    body: JSON.stringify(request),
+    headers: { "content-type": "application/json" },
+  });
+  if (created.status !== 202) throw new Error(`interrupt API answered ${String(created.status)}`);
+  const id = field(await created.json(), "id") as string;
+  await poll<{ status: string; step: string | null }>(
+    `${base}${LAB_JOBS}/${id}`,
+    (j) => j.status === "running" && j.step !== null,
+  );
+  process.kill(workerPid, "SIGTERM");
+  await poll<{ status: string }>(`${base}${LAB_JOBS}/${id}`, (j) => j.status === "interrupted");
+  await record("lab-job-interrupted", `${LAB_JOBS}/${id}`, {}, { base });
+  await record("capabilities-no-worker", "/api/v1/capabilities", {}, { base });
+  await record("lab-retry", `${LAB_JOBS}/${id}/retry`, {}, { method: "POST", base });
+  await record("lab-retry-conflict", `${LAB_JOBS}/${id}/retry`, {}, { method: "POST", base });
+  await fetch(`${base}${LAB_JOBS}/${id}`, { method: "DELETE" });
+}
+
+// ---------------------------------------------------------------- Studio (I-29..I-31)
+
+const STUDIO = "/api/v1/studio";
+type Json = Record<string, unknown>;
+
+// ---------------------------------------------------------------- accounts (I-33)
+
+interface Session {
+  cookie: string;
+  csrf: string;
+}
+
+async function signIn(base: string, username: string, password: string): Promise<Session> {
+  const response = await fetch(`${base}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!response.ok) throw new Error(`sign-in as ${username} answered ${String(response.status)}`);
+  const setCookie = response.headers.get("set-cookie") ?? "";
+  const cookie = setCookie.split(";")[0] ?? "";
+  const me = (await response.json()) as { csrf_token: string };
+  return { cookie, csrf: me.csrf_token };
+}
+
+/**
+ * Server mode: the signed-out answers, a failed sign-in, /auth/me for every role, the Users and
+ * User activity pages, a refused weak password, a role refusal and per-user preferences.
+ */
+async function recordServer(rawBase: string) {
+  const base = rawBase.replace(/\/+$/, "");
+  const password = process.env.DELORA_RECORD_PASSWORD;
+  if (password === undefined || password === "") {
+    throw new Error("--api-server needs DELORA_RECORD_PASSWORD (the Admin's password)");
+  }
+  const admin = values["server-admin"];
+  await record("auth-me-signed-out", "/api/v1/auth/me", {}, { base });
+  await record("experiments-unauthenticated", "/api/v1/experiments", {}, { base });
+  await record(
+    "auth-login-failed",
+    "/api/v1/auth/login",
+    {},
+    { base, method: "POST", body: { username: admin, password: "not-the-password" } },
+  );
+  const root = await signIn(base, admin, password);
+  for (const role of ["viewer", "analyst", "operator"]) {
+    const response = await fetch(`${base}/api/v1/admin/users`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: root.cookie,
+        "x-csrf-token": root.csrf,
+      },
+      body: JSON.stringify({ username: `${role}-1`, password, role }),
+    });
+    if (!response.ok && response.status !== 409) {
+      throw new Error(`creating ${role}-1 answered ${String(response.status)}`);
+    }
+  }
+  await record(
+    "admin-user-weak-password",
+    "/api/v1/admin/users",
+    {},
+    {
+      base,
+      method: "POST",
+      session: root,
+      body: { username: "weak-1", password: "password1234", role: "viewer" },
+    },
+  );
+  await record("auth-me-admin", "/api/v1/auth/me", {}, { base, session: root });
+  for (const role of ["viewer", "analyst", "operator"]) {
+    const session = await signIn(base, `${role}-1`, password);
+    await record(`auth-me-${role}`, "/api/v1/auth/me", {}, { base, session });
+    if (role === "analyst") {
+      await record(
+        "preferences-saved",
+        "/api/v1/me/preferences",
+        {},
+        {
+          base,
+          method: "PUT",
+          session,
+          body: {
+            views: {
+              clients: [
+                {
+                  name: "Quarantined only",
+                  filters: { verdict: "QUARANTINE" },
+                  hidden: [],
+                  density: "compact",
+                  sizing: {},
+                },
+              ],
+            },
+          },
+        },
+      );
+      await record("preferences", "/api/v1/me/preferences", {}, { base, session });
+    }
+    if (role === "viewer") {
+      await record(
+        "studio-create-forbidden",
+        `${STUDIO}/scenarios`,
+        {},
+        { base, method: "POST", session, body: { name: "refused" } },
+      );
+    }
+  }
+  await record("admin-users", "/api/v1/admin/users", {}, { base, session: root });
+  await record(
+    "admin-user-actions",
+    "/api/v1/admin/user-actions",
+    { limit: "100", offset: "0" },
+    { base, session: root },
+  );
+  await record(
+    "admin-user-actions-auth",
+    "/api/v1/admin/user-actions",
+    { limit: "100", offset: "0", action: "auth." },
+    { base, session: root },
+  );
+}
+
+async function send(method: "POST" | "PATCH" | "DELETE", apiPath: string, body?: unknown) {
+  const response = await fetch(apiBase + apiPath, {
+    method,
+    ...(body === undefined
+      ? {}
+      : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+  });
+  if (!response.ok) throw new Error(`${method} ${apiPath} answered ${String(response.status)}`);
+  return (await response.json()) as Json;
+}
+
+/** The profile the console sends for a malicious ring (every field, as the form does). */
+function ringProfile(ring: string) {
+  return {
+    sample_count: 200,
+    data_profile: { kind: "iid", alpha: 0.1 },
+    attack: "backdoor",
+    attack_params: {
+      trigger: "cf",
+      trigger_placement: "start",
+      poison_fraction: 0.3,
+      target_label: 0,
+      sybil_mode: "shared_trigger_own_data",
+      poison_source: "non_target",
+    },
+    ring_id: ring,
+    start_round: 0,
+    identity_rotation: false,
+  };
+}
+
+async function settled(id: string, until: (s: Json) => boolean) {
+  return poll<Json>(`${apiBase}${STUDIO}/sessions/${id}`, until, 600, 200);
+}
+
+/**
+ * Real Studio responses: presets, scenarios and node edits (with the API's warnings and a 422
+ * range rejection), and a full session in which an 8-node Sybil ring joins a 12-node network at
+ * round 3, recorded with its live events.
+ */
+async function recordStudio() {
+  await record("studio-presets", `${STUDIO}/presets`);
+  const a = await record(
+    "studio-instantiate",
+    `${STUDIO}/presets/sybil-40/instantiate`,
+    {},
+    { method: "POST", body: { seed: 7, name: "Sybil 40%" } },
+  );
+  const aId = field(a.body, "id") as string;
+  await record(
+    "studio-instantiate-unavailable",
+    `${STUDIO}/presets/identity-rotation/instantiate`,
+    {},
+    {
+      method: "POST",
+      body: {},
+    },
+  );
+
+  // B: the 20-node, 40% Sybil network built by hand (12 honest, then an 8-node ring).
+  const b = await record(
+    "studio-scenario-create",
+    `${STUDIO}/scenarios`,
+    {},
+    {
+      method: "POST",
+      body: { name: "Untitled scenario" },
+    },
+  );
+  const bId = field(b.body, "id") as string;
+  await record("studio-scenario-empty", `${STUDIO}/scenarios/${bId}`);
+  await record(
+    "studio-bulk-honest",
+    `${STUDIO}/scenarios/${bId}/nodes/bulk`,
+    {},
+    {
+      method: "POST",
+      body: { count: 12, id_prefix: "node", designated_role: "honest", join_round: 0 },
+    },
+  );
+  await record(
+    "studio-bulk-ring",
+    `${STUDIO}/scenarios/${bId}/nodes/bulk`,
+    {},
+    {
+      method: "POST",
+      body: {
+        count: 8,
+        id_prefix: "sybil",
+        designated_role: "malicious",
+        join_round: 0,
+        profile: ringProfile("ring-a"),
+      },
+    },
+  );
+  await record(
+    "studio-node-invalid",
+    `${STUDIO}/scenarios/${bId}/nodes`,
+    {},
+    {
+      method: "POST",
+      body: { node_id: "node-21", designated_role: "honest", profile: { sample_count: 5 } },
+    },
+  );
+  await record("studio-scenario", `${STUDIO}/scenarios/${bId}`);
+  await record(
+    "studio-scenario-patch",
+    `${STUDIO}/scenarios/${aId}`,
+    {},
+    {
+      method: "PATCH",
+      body: { name: "Sybil 40% (seed 7)" },
+    },
+  );
+  const dup = await record(
+    "studio-scenario-duplicate",
+    `${STUDIO}/scenarios/${aId}/duplicate`,
+    {},
+    {
+      method: "POST",
+    },
+  );
+  await record(
+    "studio-scenario-delete",
+    `${STUDIO}/scenarios/${field(dup.body, "id") as string}`,
+    {},
+    {
+      method: "DELETE",
+    },
+  );
+
+  // C: warnings (a one-node ring, then more than 60% malicious) and single-node edits.
+  const c = await send("POST", `${STUDIO}/scenarios`, { name: "Warnings", rounds: 3 });
+  const cId = c.id as string;
+  await record(
+    "studio-node-add",
+    `${STUDIO}/scenarios/${cId}/nodes`,
+    {},
+    {
+      method: "POST",
+      body: { node_id: "h-01", designated_role: "honest" },
+    },
+  );
+  await send("POST", `${STUDIO}/scenarios/${cId}/nodes`, {
+    node_id: "solo",
+    designated_role: "malicious",
+    profile: ringProfile("lonely"),
+  });
+  await send("POST", `${STUDIO}/scenarios/${cId}/nodes/bulk`, {
+    count: 2,
+    id_prefix: "r2",
+    designated_role: "malicious",
+    profile: ringProfile("ring-b"),
+  });
+  await record("studio-scenario-warnings", `${STUDIO}/scenarios/${cId}`);
+  await record(
+    "studio-node-patch",
+    `${STUDIO}/scenarios/${cId}/nodes/h-01`,
+    {},
+    {
+      method: "PATCH",
+      body: { join_round: 1 },
+    },
+  );
+  await record(
+    "studio-node-delete",
+    `${STUDIO}/scenarios/${cId}/nodes/r2-02`,
+    {},
+    {
+      method: "DELETE",
+    },
+  );
+
+  // D: 12 honest nodes, 6 rounds; the session adds an 8-node ring before round 3.
+  const d = await send("POST", `${STUDIO}/scenarios`, { name: "Late ring", rounds: 6, seed: 3 });
+  const dId = d.id as string;
+  await send("POST", `${STUDIO}/scenarios/${dId}/nodes/bulk`, { count: 12, id_prefix: "node" });
+  const started = await record(
+    "studio-session-start",
+    `${STUDIO}/sessions`,
+    {},
+    {
+      method: "POST",
+      body: { scenario_id: dId },
+    },
+  );
+  const sId = field(started.body, "id") as string;
+  const S = `${STUDIO}/sessions/${sId}`;
+  await record("studio-session-ready", S);
+  await record("studio-session-step", `${S}/step`, {}, { method: "POST" });
+  await settled(sId, (x) => x.status === "paused" && x.current_round === 1);
+  await record("studio-session-r1", S);
+  await record("studio-rounds-r1", `${S}/rounds`);
+  await record("studio-scoreboard-r1", `${S}/scoreboard`);
+  await record("studio-timeline-r1", `${S}/timeline`);
+  await record("studio-session-run", `${S}/run`, {}, { method: "POST", body: { rounds: 2 } });
+  await settled(sId, (x) => x.status === "paused" && x.current_round === 3);
+  await record(
+    "studio-session-bulk",
+    `${S}/nodes/bulk`,
+    {},
+    {
+      method: "POST",
+      body: {
+        count: 8,
+        id_prefix: "sybil",
+        designated_role: "malicious",
+        join_round: 0,
+        profile: ringProfile("ring-a"),
+      },
+    },
+  );
+  await record("studio-session-r3", S);
+  await recordEvents("events-studio", "", async () => {
+    await record("studio-session-resume", `${S}/resume`, {}, { method: "POST" });
+    await settled(sId, (x) => x.status === "finished");
+  });
+  await record("studio-session", S);
+  await record("studio-rounds", `${S}/rounds`);
+  await record("studio-scoreboard", `${S}/scoreboard`);
+  await record("studio-timeline", `${S}/timeline`);
+  await record("studio-session-step-ended", `${S}/step`, {}, { method: "POST" });
+  const exp = encodeURIComponent(`studio--${sId}`);
+  await record("studio-projection", `/api/v1/experiments/${exp}/rounds/round-005/projection`);
+
+  // A second session on D, stopped before it runs.
+  const s2 = await send("POST", `${STUDIO}/sessions`, { scenario_id: dId });
+  await record(
+    "studio-session-stop",
+    `${STUDIO}/sessions/${s2.id as string}/stop`,
+    {},
+    {
+      method: "POST",
+    },
+  );
+
+  // I-32: scenario files. B's file: a dry run as a new scenario, the same file re-imported onto
+  // C (a real diff), an import that creates a scenario, and a file the API refuses.
+  const file = (await record("studio-scenario-export", `${STUDIO}/scenarios/${bId}/export`))
+    .body as string;
+  await record(
+    "studio-import-dry",
+    `${STUDIO}/scenarios/import`,
+    {},
+    { method: "POST", body: { yaml: file, dry_run: true } },
+  );
+  await record(
+    "studio-reimport-dry",
+    `${STUDIO}/scenarios/${cId}/import`,
+    {},
+    { method: "POST", body: { yaml: file, dry_run: true } },
+  );
+  await record(
+    "studio-import",
+    `${STUDIO}/scenarios/import`,
+    {},
+    { method: "POST", body: { yaml: file, dry_run: false } },
+  );
+  await record(
+    "studio-import-invalid",
+    `${STUDIO}/scenarios/import`,
+    {},
+    {
+      method: "POST",
+      body: { yaml: "schema_version: 2\nkind: delora-studio-scenario\n", dry_run: true },
+    },
+  );
+
+  // I-32: an aggregator comparison of B (12 honest, an 8-node ring), every arm run to the end.
+  const cmp = await record(
+    "studio-comparison-create",
+    `${STUDIO}/comparisons`,
+    {},
+    { method: "POST", body: { scenario_id: bId } },
+  );
+  const cmpId = field(cmp.body, "id") as string;
+  await poll<Json>(
+    `${apiBase}${STUDIO}/comparisons/${cmpId}`,
+    (x) => x.status !== "running",
+    600,
+    200,
+  );
+  const done = await record("studio-comparison", `${STUDIO}/comparisons/${cmpId}`);
+  await record("studio-comparisons", `${STUDIO}/comparisons`);
+  const arms = field(done.body, "arms") as { arm: { id: string }; session: { id: string } }[];
+  const baseline = arms.find((a) => a.arm.id === "fedavg")?.session.id ?? "";
+  await record("studio-session-baseline", `${STUDIO}/sessions/${baseline}`);
+  await record("studio-rounds-baseline", `${STUDIO}/sessions/${baseline}/rounds`);
+  await record("studio-scoreboard-baseline", `${STUDIO}/sessions/${baseline}/scoreboard`);
+  await record("studio-timeline-baseline", `${STUDIO}/sessions/${baseline}/timeline`);
+  await record(
+    "studio-arm-node-refused",
+    `${STUDIO}/sessions/${baseline}/nodes`,
+    {},
+    { method: "POST", body: { node_id: "late-01", designated_role: "honest" } },
+  );
+
+  await record("studio-sessions", `${STUDIO}/sessions`);
+  await record("studio-scenarios", `${STUDIO}/scenarios`);
 }
 
 main().catch((error: unknown) => {

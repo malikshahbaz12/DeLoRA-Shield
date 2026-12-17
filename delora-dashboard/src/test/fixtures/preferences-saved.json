@@ -1,0 +1,43 @@
+{
+  "name": "preferences-saved",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/me/preferences",
+    "query": {},
+    "body": {
+      "views": {
+        "clients": [
+          {
+            "name": "Quarantined only",
+            "filters": {
+              "verdict": "QUARANTINE"
+            },
+            "hidden": [],
+            "density": "compact",
+            "sizing": {}
+          }
+        ]
+      }
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "7a45eacbb82643cba135502463dface5"
+  },
+  "body": {
+    "views": {
+      "clients": [
+        {
+          "name": "Quarantined only",
+          "filters": {
+            "verdict": "QUARANTINE"
+          },
+          "hidden": [],
+          "density": "compact",
+          "sizing": {}
+        }
+      ]
+    }
+  }
+}

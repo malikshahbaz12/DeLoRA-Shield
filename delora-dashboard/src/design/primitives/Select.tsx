@@ -49,7 +49,7 @@ export function Select({
         className,
       )}
     >
-      <span className={showLabel ? "text-muted" : "sr-only"}>{label}</span>
+      <span className={showLabel ? "text-ink-muted" : "sr-only"}>{label}</span>
       <R.Root
         {...(value !== undefined ? { value } : {})}
         onValueChange={onValueChange}
@@ -59,7 +59,7 @@ export function Select({
           aria-label={label}
           className={cn(
             "inline-flex h-8 min-w-0 items-center justify-between gap-2 rounded-sm border border-border",
-            "bg-surface px-2 text-base text-text hover:bg-surface-muted disabled:opacity-50",
+            "bg-surface px-2 text-base text-ink hover:bg-surface-sunken disabled:opacity-50",
             mono && "font-mono text-sm",
             stacked && "w-full",
           )}
@@ -68,14 +68,14 @@ export function Select({
             <R.Value placeholder={placeholder} />
           </span>
           <R.Icon>
-            <ChevronDown aria-hidden className="size-4 text-muted" />
+            <ChevronDown aria-hidden className="size-4 text-ink-muted" />
           </R.Icon>
         </R.Trigger>
         <R.Portal>
           <R.Content
             position="popper"
             sideOffset={4}
-            className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-border bg-surface shadow-popover"
+            className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-border bg-surface shadow-overlay"
           >
             <R.Viewport className="p-1">
               {options.map((o) => (
@@ -85,7 +85,7 @@ export function Select({
                   disabled={o.disabled === true}
                   className={cn(
                     "relative flex h-8 cursor-default items-center rounded-sm pr-2 pl-7 text-base outline-none select-none",
-                    "data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted",
+                    "data-[disabled]:opacity-50 data-[highlighted]:bg-surface-sunken",
                     mono && "font-mono text-sm",
                   )}
                 >

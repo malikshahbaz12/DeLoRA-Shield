@@ -1,0 +1,25 @@
+{
+  "name": "studio-arm-node-refused",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/sessions/a6285d8041ff4dc4/nodes",
+    "query": {},
+    "body": {
+      "node_id": "late-01",
+      "designated_role": "honest"
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "648464e6483745219829cadc87292f55"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:comparison-arm",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "this session is an arm of an aggregator comparison: its roster stays identical to the other arms' and cannot be edited",
+    "instance": "/api/v1/studio/sessions/a6285d8041ff4dc4/nodes",
+    "request_id": "648464e6483745219829cadc87292f55"
+  }
+}

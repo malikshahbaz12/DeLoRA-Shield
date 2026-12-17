@@ -1,6 +1,6 @@
 /**
- * Run provenance banners: purple "Simulated run" for simulator rounds, "Synthetic lab run" or
- * "Lab run" for Detection Lab output. Shown on every page that displays round data.
+ * Run provenance banners, all in the neutral Simulated treatment: "Simulator run" for simulator
+ * rounds, "Synthetic lab run" or "Lab run" for Detection Lab output. Shown on every page that displays round data.
  */
 import type { Schemas } from "../../api/client";
 import { Banner } from "../shared/Banner";
@@ -26,7 +26,7 @@ export function RunBanners({
   }
   if (experiment.simulated) {
     return (
-      <Banner tone="simulated" title="Simulated run">
+      <Banner tone="simulated" title="Simulator run">
         All clients were trained one after another on one laptop; attackers were injected by the
         simulator.
       </Banner>

@@ -1,19 +1,32 @@
 /**
- * Detection Lab (I-21): run a small simulated round through the real firewall and watch it.
+ * Detection Lab (I-21), the Studio's Quick run tab since I-30 (/studio?mode=quick; /lab
+ * redirects there): run a small simulated round through the real firewall and watch it.
  * Synthetic mode generates update vectors (seconds); real mode trains the tiny model (minutes).
  * Lab runs are labelled as such everywhere and never feed reported results.
- * States: lab disabled (403, with the command to enable it), busy (409 names the running job),
- * running (progress from live events, cancel), finished (verdict summary, link to the run).
+ * Jobs run on the delora-worker queue (I-27); the form's choices and limits come from
+ * GET /api/v1/capabilities.
+ * States: lab disabled (403, with the command to enable it), no worker running (jobs wait in the
+ * queue), busy (409 names the running job), running (progress from live events, cancel),
+ * interrupted (the worker stopped; retry), finished (verdict summary, link to the run).
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createColumnHelper } from "@tanstack/react-table";
-import { FlaskConical, Play, Square } from "lucide-react";
+import { FlaskConical, Play, RotateCcw, Square } from "lucide-react";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { Link, useSearchParams } from "react-router";
 
 import type { ApiError, Schemas } from "../api/client";
-import { useCancelLabJob, useCreateLabJob, useLabJob, useLabJobs } from "../api/queries";
-import { PageHeader } from "../components/shell/PageHeader";
+import type { LabJobRequest } from "../api/queries";
+import {
+  useCancelLabJob,
+  useCapabilities,
+  useCreateLabJob,
+  useLabJob,
+  useLabJobs,
+  useRetryLabJob,
+} from "../api/queries";
+import { useCan } from "../api/account";
+import { Can } from "../components/account/Can";
 import { Banner } from "../components/shared/Banner";
 import { CopyCommand } from "../components/shared/CopyCommand";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -22,13 +35,13 @@ import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import {
-  ALPHAS,
-  ATTACKS,
-  ATTACK_LABEL,
   LAB_DEFAULTS,
-  RATIOS,
+  alphaLabel,
   labFormSchema,
+  labOptions,
+  rangeHint,
   type LabForm,
+  type LabOptions,
 } from "../components/lab/labForm";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
@@ -42,7 +55,12 @@ type LabJob = Schemas["LabJob"];
 const ACTIVE = new Set(["queued", "running"]);
 const JOBS_SOURCE = {
   endpoint: "GET /api/v1/lab/jobs",
-  artifact: "lab job state (API memory) and runs/lab/",
+  artifact: "the jobs table (DATABASE_URL) and runs/lab/",
+};
+
+const MODE_LABEL: Record<LabJobRequest["mode"], string> = {
+  synthetic: "Synthetic",
+  real: "Real (tiny model)",
 };
 
 const STATUS_LABEL: Record<LabJob["status"], string> = {
@@ -51,6 +69,7 @@ const STATUS_LABEL: Record<LabJob["status"], string> = {
   succeeded: "Finished",
   failed: "Failed",
   cancelled: "Cancelled",
+  interrupted: "Interrupted",
 };
 
 function Field({
@@ -71,7 +90,7 @@ function Field({
     <div className="flex flex-col gap-1 text-sm">
       {children({ describedBy, invalid: error !== undefined })}
       {hint !== undefined && (
-        <p id={`${id}-hint`} className="text-xs text-muted">
+        <p id={`${id}-hint`} className="text-xs text-ink-muted">
           {hint}
         </p>
       )}
@@ -84,6 +103,13 @@ function Field({
   );
 }
 
+/** The API's reason as a sentence: capital first letter, closing full stop. */
+function sentence(text: string): string {
+  const t = text.trim();
+  const capital = t.charAt(0).toUpperCase() + t.slice(1);
+  return /[.!?]$/.test(capital) ? capital : `${capital}.`;
+}
+
 const inputClass = (invalid: boolean) =>
   cn(
     "h-8 w-full rounded-sm border bg-surface px-2 font-mono text-sm",
@@ -91,15 +117,18 @@ const inputClass = (invalid: boolean) =>
   );
 
 function LabFormPanel({
+  options,
   disabled,
   onCreated,
 }: {
+  options: LabOptions;
   disabled: boolean;
   onCreated: (id: string) => void;
 }) {
   const create = useCreateLabJob();
+  const { limits } = options;
   const { control, register, handleSubmit, formState } = useForm<LabForm>({
-    resolver: zodResolver(labFormSchema),
+    resolver: zodResolver(labFormSchema(options)),
     defaultValues: LAB_DEFAULTS,
     mode: "onChange",
   });
@@ -144,10 +173,7 @@ function LabFormPanel({
                   onValueChange={(v) => {
                     field.onChange(v);
                   }}
-                  options={[
-                    { value: "synthetic", label: "Synthetic" },
-                    { value: "real", label: "Real (tiny model)" },
-                  ]}
+                  options={options.modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
                 />
               )}
             </Field>
@@ -167,21 +193,21 @@ function LabFormPanel({
                   onValueChange={(v) => {
                     field.onChange(v);
                   }}
-                  options={ATTACKS.map((a) => ({ value: a, label: ATTACK_LABEL[a] }))}
+                  options={options.attacks}
                 />
               )}
             </Field>
           )}
         />
-        <Field label="Clients" error={e.n_clients?.message} hint="5 to 20">
+        <Field label="Clients" error={e.n_clients?.message} hint={rangeHint(limits.n_clients)}>
           {({ describedBy, invalid }) => (
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Clients</span>
+              <span className="text-ink-muted">Clients</span>
               <input
                 type="number"
                 inputMode="numeric"
-                min={5}
-                max={20}
+                min={limits.n_clients.min}
+                max={limits.n_clients.max}
                 className={inputClass(invalid)}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
@@ -204,7 +230,7 @@ function LabFormPanel({
                   onValueChange={(v) => {
                     field.onChange(Number(v));
                   }}
-                  options={RATIOS.map((r) => ({ value: String(r), label: formatRate(r) }))}
+                  options={options.ratios.map((r) => ({ value: String(r), label: formatRate(r) }))}
                 />
               )}
             </Field>
@@ -224,29 +250,24 @@ function LabFormPanel({
                   onValueChange={(v) => {
                     field.onChange(Number(v));
                   }}
-                  options={ALPHAS.map((a) => ({
+                  options={options.alphas.map((a) => ({
                     value: String(a),
-                    label:
-                      a === 0.1
-                        ? `${String(a)} (high skew)`
-                        : a === 1
-                          ? `${a.toFixed(1)} (near IID)`
-                          : String(a),
+                    label: alphaLabel(a, options.alphas),
                   }))}
                 />
               )}
             </Field>
           )}
         />
-        <Field label="Rounds" error={e.rounds?.message} hint="1 to 5">
+        <Field label="Rounds" error={e.rounds?.message} hint={rangeHint(limits.rounds)}>
           {({ describedBy, invalid }) => (
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Rounds</span>
+              <span className="text-ink-muted">Rounds</span>
               <input
                 type="number"
                 inputMode="numeric"
-                min={1}
-                max={5}
+                min={limits.rounds.min}
+                max={limits.rounds.max}
                 className={inputClass(invalid)}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
@@ -258,11 +279,12 @@ function LabFormPanel({
         <Field label="Seed" error={e.seed?.message}>
           {({ describedBy, invalid }) => (
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Seed</span>
+              <span className="text-ink-muted">Seed</span>
               <input
                 type="number"
                 inputMode="numeric"
-                min={0}
+                min={limits.seed.min}
+                max={limits.seed.max}
                 className={inputClass(invalid)}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
@@ -301,7 +323,7 @@ function Progress({ value, label }: { value: number; label: string }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
-      className="h-2 w-full rounded-sm bg-surface-muted"
+      className="h-2 w-full rounded-sm bg-surface-sunken"
     >
       <div
         className="h-2 rounded-sm bg-accent"
@@ -314,6 +336,8 @@ function Progress({ value, label }: { value: number; label: string }) {
 function JobPanel({ id }: { id: string }) {
   const job = useLabJob(id);
   const cancel = useCancelLabJob();
+  const retry = useRetryLabJob();
+  const can = useCan();
   return (
     <Panel title="Run" description={<span className="font-mono">{id}</span>}>
       <QueryState query={job}>
@@ -327,15 +351,15 @@ function JobPanel({ id }: { id: string }) {
                   {STATUS_LABEL[j.status]}
                 </span>
                 {j.step !== null && (
-                  <span className="font-mono text-sm text-muted">step: {j.step}</span>
+                  <span className="font-mono text-sm text-ink-muted">step: {j.step}</span>
                 )}
                 <span
-                  className="ml-auto font-mono text-xs text-muted"
+                  className="ml-auto font-mono text-xs text-ink-muted"
                   title={formatTime(j.created_utc).utc}
                 >
                   started {formatTime(j.created_utc).local}
                 </span>
-                {active && (
+                {active && can("cancelLabJob") && (
                   <Button
                     size="sm"
                     variant="danger"
@@ -362,25 +386,51 @@ function JobPanel({ id }: { id: string }) {
                     ["Attackers", formatRate(j.request.attacker_ratio)],
                     ["Alpha", String(j.request.dirichlet_alpha)],
                     ["Rounds", formatCount(j.request.rounds)],
+                    ...(j.attempt > 1 ? [["Attempt", formatCount(j.attempt)] as const] : []),
                   ] as const
                 ).map(([k, v]) => (
                   <div key={k}>
-                    <dt className="text-xs text-muted">{k}</dt>
+                    <dt className="text-xs text-ink-muted">{k}</dt>
                     <dd className="font-mono">{v}</dd>
                   </div>
                 ))}
               </dl>
               {j.status === "cancelled" && (
-                <p className="text-sm text-muted">Cancelled; partial rounds were deleted.</p>
+                <p className="text-sm text-ink-muted">Cancelled; partial rounds were deleted.</p>
               )}
-              {j.error !== null && (
-                <Banner tone="warning" title="The run failed">
-                  {j.error}
+              {j.status === "interrupted" ? (
+                <Banner
+                  tone="warning"
+                  title="The run was interrupted"
+                  actions={
+                    can("retryLabJob") && (
+                      <Button
+                        size="sm"
+                        loading={retry.isPending}
+                        onClick={() => {
+                          retry.mutate(j.id);
+                        }}
+                      >
+                        <RotateCcw aria-hidden className="size-3.5" />
+                        Retry
+                      </Button>
+                    )
+                  }
+                >
+                  {sentence(j.error ?? "the worker stopped while the run was in progress")} Partial
+                  rounds were deleted; Retry runs it again from the first round.
                 </Banner>
+              ) : (
+                j.error !== null && (
+                  <Banner tone="warning" title="The run failed">
+                    {j.error}
+                  </Banner>
+                )
               )}
+              {retry.error !== null && <ErrorState error={retry.error} />}
               {j.status === "succeeded" && (
                 <div className="space-y-2">
-                  <p className="text-sm text-muted">Verdicts over all rounds</p>
+                  <p className="text-sm text-ink-muted">Verdicts over all rounds</p>
                   <ul className="flex flex-wrap gap-4" aria-label="Verdict summary">
                     {VERDICT_ORDER.filter((v) => v in summary).map((v: Verdict) => (
                       <li key={v} className="flex items-center gap-2">
@@ -412,7 +462,7 @@ function JobPanel({ id }: { id: string }) {
                 <summary className="cursor-pointer text-sm">
                   Log ({formatCount(j.log_tail.length)} lines)
                 </summary>
-                <pre className="mt-2 max-h-64 overflow-auto rounded-sm bg-surface-muted p-2 font-mono text-xs">
+                <pre className="mt-2 max-h-64 overflow-auto rounded-sm bg-surface-sunken p-2 font-mono text-xs">
                   {j.log_tail.join("\n")}
                 </pre>
               </details>
@@ -444,8 +494,10 @@ const jobColumns = [
   }),
 ];
 
-export default function LabPage() {
+/** The Studio's Quick run tab (I-30): the Detection Lab of I-21, unchanged in behaviour. */
+export function QuickRun() {
   const jobs = useLabJobs();
+  const caps = useCapabilities();
   const [params, setParams] = useSearchParams();
   const selected = params.get("job") ?? jobs.data?.running ?? jobs.data?.items[0]?.id ?? null;
   const setJob = (id: string) => {
@@ -459,16 +511,12 @@ export default function LabPage() {
   if (jobs.isError && jobs.error.status === 403) {
     return (
       <>
-        <PageHeader
-          title="Detection Lab"
-          description="Run a small simulated round through the real firewall."
-        />
         <Panel title="The Detection Lab is disabled">
           <div className="space-y-3">
             <p className="text-base">{jobs.error.detail}</p>
             <CopyCommand command="DELORA_LAB_ENABLED=1 make api" />
             {jobs.error.requestId !== null && (
-              <p className="font-mono text-xs text-muted">request {jobs.error.requestId}</p>
+              <p className="font-mono text-xs text-ink-muted">request {jobs.error.requestId}</p>
             )}
           </div>
         </Panel>
@@ -478,49 +526,73 @@ export default function LabPage() {
 
   const busy = jobs.data?.running != null;
   return (
-    <>
-      <PageHeader
-        title="Detection Lab"
-        description="Run a small simulated round through the real firewall and watch the verdicts."
-      />
+    <div className="space-y-6">
+      <p className="text-base text-ink-muted">
+        Quick run: a small round with a ratio of attackers, run through the real firewall.
+      </p>
       <Banner tone="simulated" title="Lab runs are not results">
         Every lab run is labelled as such and is never part of a reported result. Attackers are
         injected by the simulator.
       </Banner>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      {caps.data?.lab.enabled === true && !caps.data.lab.worker_online && (
+        <Banner
+          tone="warning"
+          title="No worker is running"
+          actions={<CopyCommand command="make worker" />}
+        >
+          Lab runs wait in the queue until a worker picks them up; make dev starts one with the API.
+        </Banner>
+      )}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="xl:col-span-5">
           <Panel
             title="New run"
-            actions={<FlaskConical aria-hidden className="size-4 text-muted" />}
+            actions={<FlaskConical aria-hidden className="size-4 text-ink-muted" />}
           >
-            <LabFormPanel disabled={busy} onCreated={setJob} />
+            <QueryState query={caps}>
+              {(c) => (
+                <Can
+                  op="createLabJob"
+                  fallback={
+                    <Panel title="Quick run">
+                      <p className="text-sm text-ink-muted">
+                        Starting runs needs the Operator role. Runs that others start appear here.
+                      </p>
+                    </Panel>
+                  }
+                >
+                  <LabFormPanel options={labOptions(c)} disabled={busy} onCreated={setJob} />
+                </Can>
+              )}
+            </QueryState>
             {busy && (
-              <p className="mt-3 text-sm text-muted">
+              <p className="mt-3 text-sm text-ink-muted">
                 One lab run at a time: wait for the current run or cancel it.
               </p>
             )}
           </Panel>
         </div>
-        <div className="space-y-4 xl:col-span-7">
+        <div className="space-y-6 xl:col-span-7">
           {selected !== null ? (
             <JobPanel id={selected} />
           ) : (
             <Panel title="Run">
               <EmptyState
-                title="No lab runs yet"
-                body="Start a run with the form; its progress appears here."
+                icon={FlaskConical}
+                message="No lab run selected; start one with the form and its progress appears here."
               />
             </Panel>
           )}
-          <Panel title="Runs" description="Lab jobs since the API started." bodyClassName="p-0">
+          <Panel title="Runs" description="Lab jobs, newest first." bodyClassName="p-0">
             <div className="p-4 pt-2">
               <QueryState
                 query={jobs}
                 empty={(d) => d.items.length === 0}
-                emptyView={<EmptyState title="No lab runs yet" />}
+                emptyView={<EmptyState icon={FlaskConical} message="No lab runs yet." />}
               >
                 {(d) => (
                   <DataTable
+                    className="-mx-4"
                     label="Lab runs"
                     data={d.items}
                     columns={jobColumns}
@@ -530,7 +602,7 @@ export default function LabPage() {
                       setJob(j.id);
                     }}
                     caption={
-                      <span className="text-xs text-muted">Source: {JOBS_SOURCE.endpoint}</span>
+                      <span className="text-xs text-ink-muted">Source: {JOBS_SOURCE.endpoint}</span>
                     }
                   />
                 )}
@@ -539,6 +611,6 @@ export default function LabPage() {
           </Panel>
         </div>
       </div>
-    </>
+    </div>
   );
 }

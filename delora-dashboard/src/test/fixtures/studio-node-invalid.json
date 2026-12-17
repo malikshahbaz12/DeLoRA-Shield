@@ -1,0 +1,28 @@
+{
+  "name": "studio-node-invalid",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/scenarios/129c7ff6e15640cf/nodes",
+    "query": {},
+    "body": {
+      "node_id": "node-21",
+      "designated_role": "honest",
+      "profile": {
+        "sample_count": 5
+      }
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "035e68c5944a402ca37ca547a005ec10"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:validation",
+    "title": "Unprocessable Entity",
+    "status": 422,
+    "detail": "invalid request: body.profile.sample_count",
+    "instance": "/api/v1/studio/scenarios/129c7ff6e15640cf/nodes",
+    "request_id": "035e68c5944a402ca37ca547a005ec10"
+  }
+}

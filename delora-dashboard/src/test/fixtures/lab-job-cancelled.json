@@ -2,16 +2,16 @@
   "name": "lab-job-cancelled",
   "request": {
     "method": "GET",
-    "path": "/api/v1/lab/jobs/20261211-092616-synthetic-s1",
+    "path": "/api/v1/lab/jobs/20261211-140215-synthetic-s1",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "0daba74d8be84ac197df8a96c84157e4"
+    "x-request-id": "50a2154aa8ce4ac6b1ba3187808a586b"
   },
   "body": {
-    "id": "20261211-092616-synthetic-s1",
+    "id": "20261211-140215-synthetic-s1",
     "request": {
       "mode": "synthetic",
       "n_clients": 20,
@@ -26,9 +26,10 @@
     "step": null,
     "log_tail": [],
     "experiment_id": null,
-    "created_utc": "2026-12-11T09:26:16Z",
-    "finished_utc": "2026-12-11T09:26:17Z",
+    "created_utc": "2026-12-11T14:02:15Z",
+    "finished_utc": "2026-12-11T14:02:15Z",
     "error": null,
-    "summary": null
+    "summary": null,
+    "attempt": 1
   }
 }

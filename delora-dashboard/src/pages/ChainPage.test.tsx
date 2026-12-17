@@ -41,7 +41,7 @@ describe("Chain page", () => {
   it("watermarks a simulated chain and never claims code is deployed", async () => {
     server.use(fixtureHandler("chain-status-simulated"));
     renderRoute("/chain" + RUN);
-    expect(await screen.findByText("Simulated chain")).toBeInTheDocument();
+    expect(await screen.findByText("Chain simulation mode")).toBeInTheDocument();
     expect(screen.getAllByText("SIMULATED CHAIN").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Not on any chain")).toHaveLength(
       Object.keys(simulated.contracts).length,

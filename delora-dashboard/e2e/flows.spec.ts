@@ -46,12 +46,12 @@ test("Spectral renders the 3D view with WebGL and selecting a client opens the d
   expect(errors).toEqual([]);
 });
 
-test("Detection Lab runs a synthetic job end to end, or explains how to enable it", async ({
+test("Studio Quick run runs a synthetic job end to end, or explains how to enable it", async ({
   page,
   request,
 }) => {
   const jobs = await request.get(`${API_URL}/api/v1/lab/jobs`);
-  await page.goto("/lab");
+  await page.goto("/studio?mode=quick");
   if (jobs.status() === 403) {
     await expect(page.getByText("The Detection Lab is disabled")).toBeVisible();
     await expect(page.getByText("DELORA_LAB_ENABLED=1 make api")).toBeVisible();
@@ -78,12 +78,18 @@ test("Audit log pages forward and back", async ({ page }) => {
   await expect(page).not.toHaveURL(/cursor=/);
 });
 
-test("the theme toggle switches every token and is remembered", async ({ page }) => {
+test("there is one light theme and no theme switch (I-25)", async ({ page }) => {
   await page.goto(`/?${PINNED}`);
-  const html = page.locator("html");
-  const before = await html.getAttribute("data-theme");
-  await page.getByRole("button", { name: /theme/i }).click();
-  await expect(html).not.toHaveAttribute("data-theme", before ?? "");
-  await page.reload();
-  await expect(html).not.toHaveAttribute("data-theme", before ?? "");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(await page.locator("html").getAttribute("data-theme")).toBeNull();
+  await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: /theme/i })).toHaveCount(0);
+  const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+  expect(scheme).toBe("light");
+  // Even with a dark preference the page stays on the light tokens.
+  await page.emulateMedia({ colorScheme: "dark" });
+  const canvas = await page.evaluate(
+    () => getComputedStyle(document.documentElement).backgroundColor,
+  );
+  expect(canvas).toBe("rgb(245, 246, 248)");
 });

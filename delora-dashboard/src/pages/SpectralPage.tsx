@@ -4,6 +4,7 @@
  * Colours come from engine verdicts only; the simulation ground-truth overlay is opt-in, shown only
  * for simulated runs that have /evaluation, and draws rings without recolouring (ADR-006).
  */
+import { Orbit, Users } from "lucide-react";
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -51,7 +52,7 @@ function Legend({ overlay }: { overlay: boolean }) {
           <svg width="16" height="16" aria-hidden>
             <Mark2D verdict={v} x={8} y={8} r={5} fill={colorOf[v]} stroke={colors.surface} />
           </svg>
-          {VERDICTS[v].label} <span className="text-xs text-muted">({VERDICTS[v].shape})</span>
+          {VERDICTS[v].label} <span className="text-xs text-ink-muted">({VERDICTS[v].shape})</span>
         </li>
       ))}
       <li className="flex items-center gap-2">
@@ -134,11 +135,10 @@ export default function SpectralPage() {
   if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
     return (
       <>
-        <PageHeader title="Spectral" description="Why clients were flagged." />
+        <PageHeader title="Spectral" scope="round" description="Why clients were flagged." />
         <Panel>
           <EmptyState
-            title="No runs yet"
-            body="Run an experiment or the demo; its rounds appear here."
+            message="No runs yet; run the demo and its rounds appear here."
             command="make demo"
           />
         </Panel>
@@ -150,6 +150,7 @@ export default function SpectralPage() {
     <>
       <PageHeader
         title="Spectral"
+        scope="round"
         description={
           sel.exp !== null && sel.round !== null ? (
             <span className="font-mono text-sm">
@@ -163,8 +164,8 @@ export default function SpectralPage() {
       <RunBanners experiment={sel.experiment} />
       <RoundPhaseStepper round={round.data} />
 
-      <div className="grid grid-cols-1 gap-4 min-[1280px]:grid-cols-12">
-        <div className="space-y-4 min-[1280px]:col-span-5">
+      <div className="grid grid-cols-1 gap-6 min-[1280px]:grid-cols-12">
+        <div className="space-y-6 min-[1280px]:col-span-5">
           <Panel title="Spectrum">
             <QueryState query={round}>
               {(d) => <EigenScreeChart result={d.result} source={source.round} />}
@@ -174,7 +175,7 @@ export default function SpectralPage() {
             <QueryState
               query={clients}
               empty={(d) => d.items.length === 0}
-              emptyView={<EmptyState title="No clients in this round" />}
+              emptyView={<EmptyState icon={Users} message="No clients in this round." />}
             >
               {(c) => (
                 <QueryState query={round}>
@@ -193,7 +194,7 @@ export default function SpectralPage() {
             </QueryState>
           </Panel>
         </div>
-        <div className="space-y-4 min-[1280px]:col-span-7">
+        <div className="space-y-6 min-[1280px]:col-span-7">
           <Panel
             title="Clients in PCA space"
             description="First three principal components of the Stage 1 client matrix. Select a client for details."
@@ -251,15 +252,15 @@ export default function SpectralPage() {
               empty={(d) => d.points.length === 0}
               emptyView={
                 <EmptyState
-                  title="No projection"
-                  body="Fewer than two clients reached Stage 1 in this round."
+                  icon={Orbit}
+                  message="No projection: fewer than two clients reached Stage 1 in this round."
                 />
               }
             >
               {(p) => (
                 <div className="space-y-3">
                   {!webgl && (
-                    <p className="text-sm text-muted" role="note">
+                    <p className="text-sm text-ink-muted" role="note">
                       3D view unavailable on this device; showing PC1 by PC2.
                     </p>
                   )}
@@ -288,7 +289,7 @@ export default function SpectralPage() {
                       />
                     </Suspense>
                   )}
-                  <p className="font-mono text-xs text-muted">
+                  <p className="font-mono text-xs text-ink-muted">
                     {axisLabels(p).join(" · ")} ·{" "}
                     {formatRate(p.explained_variance_ratio.slice(0, 3).reduce((a, b) => a + b, 0))}{" "}
                     of variance · {p.points.length} clients
@@ -297,7 +298,7 @@ export default function SpectralPage() {
                       : ""}{" "}
                     · input {formatHash(p.input_hash)}
                   </p>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-ink-muted">
                     Source: <span className="font-mono">{prov.projection(exp, rid).endpoint}</span>
                   </p>
                 </div>
@@ -317,7 +318,7 @@ export default function SpectralPage() {
                   }}
                 />
               ) : (
-                <p className="text-xs text-muted">
+                <p className="text-xs text-ink-muted">
                   {simulated
                     ? "No ground truth recorded for this round."
                     : "Ground truth exists only for simulated runs."}

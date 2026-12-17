@@ -1,24 +1,125 @@
-/** Page header: 20 px title, one-line description, optional actions. */
+/**
+ * Page header, the one pattern for every page (I-25, docs/ui/POLISH_CHECKLIST.md):
+ * breadcrumb (12 px ink-muted) · title (24 px 600) · description (14 px ink-muted) · actions on the
+ * right. The breadcrumb starts at the console home and keeps the selected run in its link.
+ *
+ * With a scope (I-26) the breadcrumb continues into the selected run: Console / Clients /
+ * experiment / round / client. Each crumb links to that level (dropping what is below it); the
+ * last one is the current location.
+ */
 import type { ReactNode } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
+
+import { useSelectionSearch } from "../../app/useRunSelection";
+
+export interface Crumb {
+  label: string;
+  to?: string;
+}
+
+export type CrumbScope = "experiment" | "round";
+
+/** The crumbs below the page title for the selected run, deepest last. */
+export function scopeCrumbs(
+  params: URLSearchParams,
+  scope: CrumbScope | undefined,
+): { label: string; search: string; mono: true }[] {
+  if (scope === undefined) return [];
+  const out: { label: string; search: string; mono: true }[] = [];
+  const keep = new URLSearchParams();
+  const levels =
+    scope === "experiment" ? (["exp"] as const) : (["exp", "round", "client"] as const);
+  for (const k of levels) {
+    const v = params.get(k);
+    if (v === null) break;
+    keep.set(k, v);
+    out.push({ label: v, search: `?${keep.toString()}`, mono: true });
+  }
+  return out;
+}
 
 export function PageHeader({
   title,
   description,
   actions,
+  trail = [],
+  scope,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Extra crumbs between the console home and this page, e.g. a parent page. */
+  trail?: readonly Crumb[];
+  /** Continue the breadcrumb into the selected experiment (and round, and open client). */
+  scope?: CrumbScope;
 }) {
+  const search = useSelectionSearch();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const context = scopeCrumbs(params, scope);
+  const crumbs: Crumb[] = [{ label: "Console", to: "/" }, ...trail];
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 id="page-title" className="text-lg font-semibold">
+        <nav aria-label="Breadcrumb">
+          <ol className="flex items-center gap-1 text-xs text-ink-muted">
+            {crumbs.map((c) => (
+              <li key={c.label} className="flex items-center gap-1">
+                {c.to !== undefined ? (
+                  <Link
+                    to={{ pathname: c.to, search }}
+                    className="text-ink-muted no-underline hover:text-ink hover:underline"
+                  >
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span>{c.label}</span>
+                )}
+                <span aria-hidden>/</span>
+              </li>
+            ))}
+            {context.length === 0 ? (
+              <li aria-current="page">{title}</li>
+            ) : (
+              <>
+                <li className="flex items-center gap-1">
+                  <Link
+                    to={{ pathname, search }}
+                    className="text-ink-muted no-underline hover:text-ink hover:underline"
+                  >
+                    {title}
+                  </Link>
+                  <span aria-hidden>/</span>
+                </li>
+                {context.map((c, i) =>
+                  i === context.length - 1 ? (
+                    <li key={c.label} aria-current="page" className="font-mono">
+                      {c.label}
+                    </li>
+                  ) : (
+                    <li key={c.label} className="flex items-center gap-1">
+                      <Link
+                        to={{ pathname, search: c.search }}
+                        className="font-mono text-ink-muted no-underline hover:text-ink hover:underline"
+                      >
+                        {c.label}
+                      </Link>
+                      <span aria-hidden>/</span>
+                    </li>
+                  ),
+                )}
+              </>
+            )}
+          </ol>
+        </nav>
+        <h1 id="page-title" className="mt-1 text-xl font-semibold tracking-heading">
           {title}
         </h1>
-        {description !== undefined && <p className="text-base text-muted">{description}</p>}
+        {description !== undefined && (
+          <p className="mt-1 text-base text-ink-muted">{description}</p>
+        )}
       </div>
-      {actions !== undefined && <div className="flex items-center gap-2">{actions}</div>}
-    </div>
+      {actions !== undefined && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    </header>
   );
 }

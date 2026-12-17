@@ -21,6 +21,11 @@ export interface ClusterScatter2DProps {
   onSelect: (id: string) => void;
   attackers: Set<string> | null;
   topScores: (id: string) => string;
+  /**
+   * Studio role overlay (I-31): designated role by client id, drawn as a ring around the point,
+   * solid ink = honest, dashed ink = malicious (never a verdict colour). Replaces `attackers`.
+   */
+  roles?: ReadonlyMap<string, "honest" | "malicious"> | undefined;
 }
 
 export function ClusterScatter2D({
@@ -29,6 +34,7 @@ export function ClusterScatter2D({
   onSelect,
   attackers,
   topScores,
+  roles,
 }: ClusterScatter2DProps) {
   const colors = useChartColors();
   const [hover, setHover] = useState<ProjectionPoint | null>(null);
@@ -74,12 +80,13 @@ export function ClusterScatter2D({
           const y = sy(coord(p, 1));
           const selected = p.client_id === selectedId;
           const truth = attackers?.has(p.client_id) === true;
+          const role = roles?.get(p.client_id);
           return (
             <g
               key={p.client_id}
               role="button"
               tabIndex={0}
-              aria-label={`${p.client_id}, ${VERDICTS[p.verdict].label}${truth ? ", simulation ground truth: attacker" : ""}`}
+              aria-label={`${p.client_id}, ${VERDICTS[p.verdict].label}${truth ? ", simulation ground truth: attacker" : ""}${role ? `, designated role (you assigned): ${role}` : ""}`}
               aria-pressed={selected}
               data-verdict={p.verdict}
               className="cursor-pointer focus:outline-none"
@@ -116,6 +123,19 @@ export function ClusterScatter2D({
                   data-testid="truth-ring"
                 />
               )}
+              {role && (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={11}
+                  fill="none"
+                  stroke={colors.text}
+                  strokeWidth={1.5}
+                  strokeDasharray={role === "malicious" ? "3 2.5" : undefined}
+                  data-testid="role-ring"
+                  data-role={role}
+                />
+              )}
               {selected && (
                 <circle cx={x} cy={y} r={14} fill="none" stroke={colors.accent} strokeWidth={2} />
               )}
@@ -135,7 +155,7 @@ export function ClusterScatter2D({
         <div
           role="tooltip"
           className={cn(
-            "pointer-events-none absolute z-10 rounded-sm border border-border bg-surface px-2 py-1 text-sm shadow-popover",
+            "pointer-events-none absolute z-10 rounded-sm border border-border bg-surface px-2 py-1 text-sm shadow-overlay",
           )}
           style={{
             left: `${String((sx(coord(hover, 0)) / W) * 100)}%`,
@@ -145,7 +165,9 @@ export function ClusterScatter2D({
         >
           <span className="block font-mono">{hover.client_id}</span>
           <span className="block">{VERDICTS[hover.verdict].label}</span>
-          <span className="block font-mono text-xs text-muted">{topScores(hover.client_id)}</span>
+          <span className="block font-mono text-xs text-ink-muted">
+            {topScores(hover.client_id)}
+          </span>
         </div>
       )}
     </div>

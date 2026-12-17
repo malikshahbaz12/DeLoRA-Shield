@@ -102,3 +102,23 @@ describe("registries", () => {
     expect(arrivesIn("settle")).toBe("Arrives in M5");
   });
 });
+
+describe("formatBytes and formatSpanS (I-34)", () => {
+  it("formats sizes in powers of 1024", async () => {
+    const { formatBytes } = await import("./format");
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(1000)).toBe("1000 B");
+    expect(formatBytes(1536)).toBe("1.5 KB");
+    expect(formatBytes(5 * 1024 ** 3)).toBe("5.0 GB");
+    expect(formatBytes(null)).toBe("—");
+    expect(formatBytes(-1)).toBe("—");
+  });
+  it("formats long spans", async () => {
+    const { formatSpanS } = await import("./format");
+    expect(formatSpanS(42.9)).toBe("42 s");
+    expect(formatSpanS(7 * 60 + 5)).toBe("7 min");
+    expect(formatSpanS(5 * 3600 + 12 * 60)).toBe("5 h 12 min");
+    expect(formatSpanS(3 * 86400 + 4 * 3600 + 59)).toBe("3 d 4 h");
+    expect(formatSpanS(undefined)).toBe("—");
+  });
+});

@@ -4,9 +4,15 @@
  *
  *   <StageFlag label="Spectral" state={c.spectral_flag ? "on" : "off"} />
  *   <StageFlag label="Temporal" state="not-available" milestone="M4" />
+ *
+ * StageCapabilityFlag reads the stage's availability and milestone from GET /api/v1/capabilities
+ * (I-27) instead of hardcoding them:
+ *
+ *   <StageCapabilityFlag stage="stage2" label="Temporal" flagged={c.temporal_flag} />
  */
 import { Circle, CircleDot, CircleDashed } from "lucide-react";
 
+import { useStageCapability, type StageId } from "../../api/queries";
 import { cn } from "../../lib/cn";
 
 export type StageFlagState = "on" | "off" | "not-available";
@@ -18,7 +24,7 @@ export function StageFlag({
 }: {
   label: string;
   state: StageFlagState;
-  milestone?: string;
+  milestone?: string | undefined;
 }) {
   const text =
     state === "on"
@@ -31,7 +37,7 @@ export function StageFlag({
     <span
       className={cn(
         "inline-flex items-center gap-1 text-sm whitespace-nowrap",
-        state === "on" ? "text-quarantine" : "text-muted",
+        state === "on" ? "text-quarantine" : "text-ink-muted",
       )}
       title={`${label}: ${text}`}
     >
@@ -39,8 +45,31 @@ export function StageFlag({
       <span>
         {label}
         <span className="sr-only">: {text}</span>
-        {state === "not-available" && <span aria-hidden> · {milestone}</span>}
+        {state === "not-available" && milestone !== undefined && (
+          <span aria-hidden> · {milestone}</span>
+        )}
       </span>
     </span>
   );
+}
+
+/** A stage's flag; "not-available" with the engine's milestone until the engine reports it built. */
+export function StageCapabilityFlag({
+  stage,
+  label,
+  flagged,
+}: {
+  stage: StageId;
+  label: string;
+  flagged: boolean | null | undefined;
+}) {
+  const cap = useStageCapability(stage);
+  if (cap === undefined) {
+    // Capabilities still loading (or unreachable): name the stage, claim nothing about it.
+    return <span className="text-sm whitespace-nowrap text-ink-muted">{label}</span>;
+  }
+  if (!cap.available) {
+    return <StageFlag label={label} state="not-available" milestone={cap.milestone ?? undefined} />;
+  }
+  return <StageFlag label={label} state={flagged === true ? "on" : "off"} />;
 }

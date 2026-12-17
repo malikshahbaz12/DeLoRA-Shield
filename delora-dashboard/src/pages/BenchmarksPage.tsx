@@ -4,7 +4,7 @@
  * runs/<experiment>/results.json (lab runs excluded) and experiments/gates.yaml.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { CircleCheck, CircleDashed, CircleX } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleX, Gauge } from "lucide-react";
 import { useState } from "react";
 
 import { useResults } from "../api/queries";
@@ -34,7 +34,7 @@ const STATUS_ICON = { pass: CircleCheck, missed: CircleX, not_measured: CircleDa
 const STATUS_CLASS = {
   pass: "text-allow",
   missed: "text-block",
-  not_measured: "text-muted",
+  not_measured: "text-ink-muted",
 } as const;
 const GROUP_TITLE: Record<string, string> = {
   e2_detection: "Development seeds (E-2)",
@@ -63,7 +63,7 @@ const columns = [
     cell: (c) => (
       <span className="block py-1 whitespace-normal">
         <span className="block">{c.getValue()}</span>
-        <span className="block text-xs text-muted">{c.row.original.target_origin}</span>
+        <span className="block text-xs text-ink-muted">{c.row.original.target_origin}</span>
       </span>
     ),
   }),
@@ -78,7 +78,8 @@ const columns = [
     meta: { numeric: true },
     cell: (c) => {
       const g = c.row.original;
-      if (g.measured === null || g.source === null) return <span className="text-muted">—</span>;
+      if (g.measured === null || g.source === null)
+        return <span className="text-ink-muted">—</span>;
       return (
         <ProvenanceTooltip
           source={{
@@ -115,8 +116,8 @@ export default function BenchmarksPage() {
         emptyView={
           <Panel>
             <EmptyState
-              title="No results yet"
-              body="Run the experiments; their results.json files appear here."
+              icon={Gauge}
+              message="No results yet; run the experiments and their results appear here."
               command="make experiments"
             />
           </Panel>
@@ -155,6 +156,7 @@ export default function BenchmarksPage() {
               <Panel title="Gates" bodyClassName="p-0">
                 <div className="p-4 pt-2">
                   <DataTable
+                    className="-mx-4"
                     label="Benchmark gates"
                     data={d.gates}
                     columns={columns}
@@ -162,13 +164,13 @@ export default function BenchmarksPage() {
                   />
                 </div>
               </Panel>
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <Panel
                   title="Detection vs attacker ratio"
                   description="Backdoor Sybil ring, alpha 0.5, firewall policy in gates.yaml."
                 >
                   {g.detection.length === 0 ? (
-                    <EmptyState title="Not measured yet" command="make e2" />
+                    <EmptyState icon={Gauge} message="Not measured yet." command="make e2" />
                   ) : (
                     <div className="space-y-6">
                       {byGroup(g.detection).map(([group, series]) => (
@@ -188,8 +190,8 @@ export default function BenchmarksPage() {
                 >
                   {scaling.length === 0 ? (
                     <EmptyState
-                      title="Scaling not measured yet"
-                      body="E-5 times Stage 1 at 5, 10, 20, 40 and 60 clients."
+                      icon={Gauge}
+                      message="Scaling is not measured yet; E-5 times Stage 1 for growing client counts."
                       command="make scaling"
                     />
                   ) : (

@@ -70,7 +70,7 @@ export function ClientStatisticChart({
   const colors = useChartColors();
   const { key, perClient } = statisticFor(result, clients);
   if (key === null)
-    return <p className="text-sm text-muted">No per-client scores in this round.</p>;
+    return <p className="text-sm text-ink-muted">No per-client scores in this round.</p>;
   const data = statisticData(clients, key);
   const field = scoreField(key);
   const t = result.threshold;
@@ -96,24 +96,27 @@ export function ClientStatisticChart({
         <table className="w-full text-sm">
           <caption className="sr-only">{field.label} by client</caption>
           <thead>
-            <tr className="border-b border-border text-muted">
-              <th scope="col" className="py-1 text-left font-medium">
+            <tr className="border-b border-border text-ink-muted">
+              <th scope="col" className="py-2 pr-3 text-left text-xs font-medium">
                 Client
               </th>
-              <th scope="col" className="py-1 text-left font-medium">
+              <th scope="col" className="py-2 pr-3 text-left text-xs font-medium">
                 Verdict
               </th>
-              <th scope="col" className="py-1 text-right font-medium">
+              <th scope="col" className="py-2 text-right text-xs font-medium">
                 {field.label}
               </th>
             </tr>
           </thead>
           <tbody className="font-mono">
             {data.map((d) => (
-              <tr key={d.client_id} className="border-b border-border last:border-0">
-                <td className="py-1">{d.client_id}</td>
-                <td className="py-1 font-sans">{VERDICTS[d.verdict].label}</td>
-                <td className="py-1 text-right">{formatScore(d.value)}</td>
+              <tr
+                key={d.client_id}
+                className="border-b border-border last:border-0 hover:bg-surface-sunken"
+              >
+                <td className="py-1.5">{d.client_id}</td>
+                <td className="py-1.5 font-sans">{VERDICTS[d.verdict].label}</td>
+                <td className="py-1.5 text-right font-mono">{formatScore(d.value)}</td>
               </tr>
             ))}
           </tbody>
@@ -132,7 +135,7 @@ export function ClientStatisticChart({
               dataKey="client_id"
               tick={false}
               tickLine={false}
-              axisLine={{ stroke: colors.border }}
+              axisLine={{ stroke: colors.muted }}
             />
             <YAxis
               tick={{ fill: colors.muted, fontSize: 12 }}

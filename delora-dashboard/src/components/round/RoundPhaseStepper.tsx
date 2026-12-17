@@ -2,17 +2,20 @@
 /**
  * Round phases: Commit · Reveal · Validate · Spectral · Temporal · Aggregate · Settle.
  * Validate, Spectral and Aggregate are derived from round data (round_result.json and the
- * aggregate evidence in the round folder). Commit, Reveal and Settle arrive in M5, Temporal in
- * M4: they are greyed with that tooltip.
+ * aggregate evidence in the round folder). Commit, Reveal and Settle arrive in M5: they are greyed
+ * with that tooltip. Temporal (Stage 2) follows GET /api/v1/capabilities (I-27): greyed with the
+ * engine's milestone until the engine reports the stage built.
  */
 import { Check, Circle, CircleDashed, Minus } from "lucide-react";
 
 import type { Schemas } from "../../api/client";
+import { useStageCapability } from "../../api/queries";
 import { Tooltip } from "../../design/primitives/Tooltip";
 import { cn } from "../../lib/cn";
 import { arrivesIn, type Feature } from "../../lib/milestones";
 
 type RoundDetail = Schemas["RoundDetail"];
+type StageCapability = Schemas["StageCapability"];
 export type PhaseState = "done" | "active" | "pending" | "skipped" | "not-available";
 
 export interface Phase {
@@ -25,12 +28,14 @@ export interface Phase {
 const LATER: Record<string, Feature> = {
   commit: "commit",
   reveal: "reveal",
-  temporal: "temporal",
   settle: "settle",
 };
 
-/** Exported for tests. `round` undefined means the round is still loading or has no result. */
-export function phasesFor(round: RoundDetail | undefined): Phase[] {
+/**
+ * Exported for tests. `round` undefined means the round is still loading or has no result.
+ * `stage2` is the Temporal stage's capability; undefined while capabilities load.
+ */
+export function phasesFor(round: RoundDetail | undefined, stage2?: StageCapability): Phase[] {
   const r = round?.result;
   const counts = r?.verdict_counts ?? {};
   const validated = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -63,7 +68,24 @@ export function phasesFor(round: RoundDetail | undefined): Phase[] {
             ? `Stage 1 ran (rule ${r.decision_rule})`
             : "Stage 1 did not run (too few valid updates)",
     },
-    later("temporal", "Temporal"),
+    stage2?.available === true
+      ? {
+          key: "temporal",
+          label: "Temporal",
+          state: "pending",
+          note: "Stage 2 is available; this round's result carries no temporal evidence",
+        }
+      : {
+          key: "temporal",
+          label: "Temporal",
+          state: "not-available",
+          note:
+            stage2?.milestone != null
+              ? `Arrives in ${stage2.milestone}`
+              : stage2 === undefined
+                ? "Checking availability"
+                : "Not available in this deployment",
+        },
     {
       key: "aggregate",
       label: "Aggregate",
@@ -86,7 +108,7 @@ const ICON = {
 } as const;
 
 export function RoundPhaseStepper({ round }: { round: RoundDetail | undefined }) {
-  const phases = phasesFor(round);
+  const phases = phasesFor(round, useStageCapability("stage2"));
   return (
     <ol
       aria-label="Round phases"
@@ -104,10 +126,10 @@ export function RoundPhaseStepper({ round }: { round: RoundDetail | undefined })
                 data-state={p.state}
                 className={cn(
                   "inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-sm",
-                  p.state === "done" && "font-medium text-text",
-                  p.state === "pending" && "text-muted",
-                  p.state === "skipped" && "text-muted",
-                  p.state === "not-available" && "text-muted",
+                  p.state === "done" && "font-medium text-ink",
+                  p.state === "pending" && "text-ink-muted",
+                  p.state === "skipped" && "text-ink-muted",
+                  p.state === "not-available" && "text-ink-muted",
                 )}
               >
                 <Icon aria-hidden className={cn("size-3.5", p.state === "done" && "text-allow")} />

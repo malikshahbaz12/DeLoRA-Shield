@@ -1,26 +1,35 @@
 /**
- * EmptyState: nothing to show yet, and the exact command that produces it (copyable).
+ * EmptyState (I-25): a 20 px lucide icon, one sentence, and at most one action: either the exact
+ * command that produces the data (copyable) or a button. No illustrations.
  *
- *   <EmptyState title="No runs yet" body="Run an experiment first." command="make e2" />
+ *   <EmptyState message="No runs yet; run the demo and its rounds appear here." command="make demo" />
+ *   <EmptyState icon={SearchX} message="No clients match these filters." action={<Button>Clear filters</Button>} />
  */
+import { Inbox, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CopyCommand } from "./CopyCommand";
 
+/** Give `command` or `action`, not both: an empty state has at most one action. */
 export function EmptyState({
-  title,
-  body,
+  icon: Icon = Inbox,
+  message,
   command,
+  action,
 }: {
-  title: string;
-  body?: ReactNode;
+  icon?: LucideIcon;
+  message: string;
   command?: string;
+  action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-2 py-6">
-      <p className="text-md font-medium">{title}</p>
-      {body !== undefined && <p className="text-base text-muted">{body}</p>}
+    <div className="flex flex-col items-start gap-3 py-6">
+      <p className="flex items-center gap-2 text-base text-ink">
+        <Icon aria-hidden className="size-5 shrink-0 text-ink-muted" />
+        {message}
+      </p>
       {command !== undefined && <CopyCommand command={command} />}
+      {action}
     </div>
   );
 }

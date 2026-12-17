@@ -1,0 +1,13 @@
+{
+  "name": "studio-scenario-delete",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/v1/studio/scenarios/9f4d3ede65c54384",
+    "query": {}
+  },
+  "status": 204,
+  "headers": {
+    "x-request-id": "38333d1d5db443c6845c86b1d1b2cbeb"
+  },
+  "body": null
+}

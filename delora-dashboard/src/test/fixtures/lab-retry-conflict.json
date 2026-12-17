@@ -1,0 +1,21 @@
+{
+  "name": "lab-retry-conflict",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/lab/jobs/20261211-140218-real-s3/retry",
+    "query": {}
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "c658514cde5141d980a2ae28286b3485"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:not-retryable",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "only an interrupted job can be retried; it is queued",
+    "instance": "/api/v1/lab/jobs/20261211-140218-real-s3/retry",
+    "request_id": "c658514cde5141d980a2ae28286b3485"
+  }
+}

@@ -7,11 +7,24 @@
  * Keyboard: the table body is one tab stop. Up/Down (and Home/End, PageUp/PageDown) move the
  * active row, Enter activates it (onRowActivate), Esc calls onEscape (e.g. clear selection).
  *
+ * I-26 refinements:
+ *  - the first column is sticky when the table scrolls sideways;
+ *  - columns resize by dragging the header edge, or from the keyboard: focus the separator and
+ *    use Left/Right (16 px steps); double-click or Enter resets to the natural width;
+ *  - columnVisibility hides columns (the Columns menu of TableViewControls);
+ *  - multiSelect turns on keyboard multi-select: Space toggles the active row, Shift+Up/Down
+ *    extends the selection, Ctrl/Cmd+A selects every row, Esc clears it; Ctrl/Cmd+click toggles
+ *    and Shift+click selects a range. A selection bar shows the count and its actions.
+ *
  *   <DataTable label="Clients" data={rows} columns={cols} getRowId={(r) => r.client_id}
  *              selectedId={client} onRowActivate={(r) => open(r.client_id)} />
  *
  * Column meta: { numeric: true } right-aligns and uses tabular mono figures; { mono: true } uses
  * the mono face (ids, hashes).
+ *
+ * Style (I-25): no zebra stripes, 1 px row dividers, row hover surface-sunken, selection
+ * accent-weak, 12 px sentence-case headers. Inside a Panel body pass className="-mx-4": rows then
+ * run edge to edge and the first and last cells' 16 px padding lines text up with the panel title.
  */
 import {
   flexRender,
@@ -24,10 +37,19 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 
 import { cn } from "../../lib/cn";
+import { formatCount } from "../../lib/format";
+import { Button } from "./Button";
 
 declare module "@tanstack/react-table" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- signature fixed by TanStack
@@ -40,6 +62,20 @@ declare module "@tanstack/react-table" {
 }
 
 export type Density = "comfortable" | "compact";
+
+/** Column widths in px set by the user (absent: natural width). */
+export type ColumnSizing = Record<string, number>;
+
+export const MIN_COLUMN_PX = 48;
+export const MAX_COLUMN_PX = 800;
+export const RESIZE_STEP_PX = 16;
+
+export interface MultiSelect {
+  selected: ReadonlySet<string>;
+  onChange: (selected: Set<string>) => void;
+  /** Actions for the selection bar, given the selected ids in table order. */
+  actions?: (ids: string[]) => ReactNode;
+}
 
 export interface DataTableProps<T> {
   label: string;
@@ -57,6 +93,14 @@ export interface DataTableProps<T> {
   empty?: ReactNode;
   caption?: ReactNode;
   className?: string;
+  /** Column id -> visible. Columns missing from the map are shown. */
+  columnVisibility?: Record<string, boolean>;
+  /** Controlled column widths; uncontrolled when omitted. */
+  columnSizing?: ColumnSizing;
+  onColumnSizingChange?: (sizing: ColumnSizing) => void;
+  resizable?: boolean;
+  stickyFirstColumn?: boolean;
+  multiSelect?: MultiSelect;
 }
 
 const ROW_PX: Record<Density, number> = { comfortable: 36, compact: 28 };
@@ -75,13 +119,26 @@ export function DataTable<T>({
   empty,
   caption,
   className,
+  columnVisibility = {},
+  columnSizing,
+  onColumnSizingChange,
+  resizable = true,
+  stickyFirstColumn = true,
+  multiSelect,
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [active, setActive] = useState(0);
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [ownSizing, setOwnSizing] = useState<ColumnSizing>({});
+  const sizing = columnSizing ?? ownSizing;
+  const setSizing = (next: ColumnSizing) => {
+    if (onColumnSizingChange) onColumnSizingChange(next);
+    else setOwnSizing(next);
+  };
   const table = useReactTable({
     data: data as T[],
     columns,
-    state: { sorting },
+    state: { sorting, columnVisibility },
     onSortingChange: setSorting,
     getRowId: (row) => getRowId(row),
     getCoreRowModel: getCoreRowModel(),
@@ -121,13 +178,64 @@ export function DataTable<T>({
     });
   };
 
+  const idsInRange = (from: number, to: number) =>
+    rows.slice(Math.min(from, to), Math.max(from, to) + 1).map((r) => r.id);
+
+  const toggle = (id: string) => {
+    if (!multiSelect) return;
+    const next = new Set(multiSelect.selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    multiSelect.onChange(next);
+  };
+
+  /** Shift+Up/Down: move and add the rows between the anchor and the new active row. */
+  const extend = (to: number) => {
+    if (!multiSelect) return;
+    const clamped = Math.max(0, Math.min(rows.length - 1, to));
+    const from = anchor ?? active;
+    setAnchor(from);
+    const next = new Set(multiSelect.selected);
+    for (const id of idsInRange(from, clamped)) next.add(id);
+    multiSelect.onChange(next);
+    focusRow(clamped);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLTableSectionElement>) => {
     const page = Math.max(1, Math.floor((virtualHeight ?? 360) / rowPx) - 1);
+    if (multiSelect) {
+      const row = rows[active];
+      if (event.key === " " && row) {
+        toggle(row.id);
+        setAnchor(active);
+        event.preventDefault();
+        return;
+      }
+      if (event.shiftKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        extend(active + (event.key === "ArrowDown" ? 1 : -1));
+        event.preventDefault();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+        multiSelect.onChange(new Set(rows.map((r) => r.id)));
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "Escape" && multiSelect.selected.size > 0) {
+        multiSelect.onChange(new Set());
+        setAnchor(null);
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
     switch (event.key) {
       case "ArrowDown":
+        setAnchor(null);
         focusRow(active + 1);
         break;
       case "ArrowUp":
+        setAnchor(null);
         focusRow(active - 1);
         break;
       case "Home":
@@ -156,15 +264,37 @@ export function DataTable<T>({
     event.preventDefault();
   };
 
+  const sizedStyle = (columnId: string): React.CSSProperties | undefined => {
+    const px = sizing[columnId];
+    return px === undefined ? undefined : { width: px, minWidth: px, maxWidth: px };
+  };
+  const firstColumnId = table.getVisibleLeafColumns()[0]?.id;
+  const sticky = (columnId: string) => stickyFirstColumn && columnId === firstColumnId;
+
   const renderRow = (row: Row<T>, index: number, style?: React.CSSProperties) => {
     const selected = row.id === selectedId;
+    const checked = multiSelect?.selected.has(row.id) ?? false;
     return (
       <tr
         key={row.id}
         data-index={index}
         tabIndex={index === active ? 0 : -1}
-        aria-selected={selected}
-        onClick={() => {
+        aria-selected={multiSelect ? checked : selected}
+        {...(multiSelect && selected ? { "aria-current": true } : {})}
+        onClick={(e) => {
+          if (multiSelect && (e.ctrlKey || e.metaKey)) {
+            toggle(row.id);
+            setActive(index);
+            setAnchor(index);
+            return;
+          }
+          if (multiSelect && e.shiftKey) {
+            const next = new Set(multiSelect.selected);
+            for (const id of idsInRange(anchor ?? active, index)) next.add(id);
+            multiSelect.onChange(next);
+            setActive(index);
+            return;
+          }
           setActive(index);
           onRowActivate?.(row.original);
         }}
@@ -173,26 +303,53 @@ export function DataTable<T>({
         }}
         style={{ height: rowPx, ...style }}
         className={cn(
-          "border-b border-border last:border-b-0",
-          onRowActivate && "cursor-pointer hover:bg-surface-muted",
-          selected && "bg-surface-muted shadow-[inset_2px_0_0_var(--ds-accent)]",
+          "group border-b border-border bg-surface last:border-b-0 hover:bg-surface-sunken",
+          onRowActivate && "cursor-pointer",
+          (selected || checked) && "bg-accent-weak hover:bg-accent-weak",
+          selected && "shadow-[inset_2px_0_0_var(--ds-accent)]",
           "focus-visible:outline-offset-[-2px]",
         )}
       >
         {row.getVisibleCells().map((cell) => {
           const meta = cell.column.columnDef.meta;
+          const first = sticky(cell.column.id);
+          const sized = sizedStyle(cell.column.id);
+          const content = flexRender(cell.column.columnDef.cell, cell.getContext());
           return (
             <td
               key={cell.id}
+              style={sized}
               className={cn(
-                "px-3 whitespace-nowrap",
+                "px-3 whitespace-nowrap first:pl-4 last:pr-4",
                 density === "compact" ? "text-sm" : "text-base",
                 meta?.numeric && "text-right font-mono text-sm tabular",
                 meta?.mono && "font-mono text-sm",
+                sized && "overflow-hidden text-ellipsis",
+                first &&
+                  cn(
+                    "sticky left-0 z-[1] bg-surface group-hover:bg-surface-sunken",
+                    (selected || checked) && "bg-accent-weak group-hover:bg-accent-weak",
+                    selected && "shadow-[inset_2px_0_0_var(--ds-accent)]",
+                  ),
                 meta?.className,
               )}
             >
-              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              {first && multiSelect ? (
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "inline-flex size-4 shrink-0 items-center justify-center rounded-sm border",
+                      checked ? "border-accent bg-accent text-surface" : "border-border-strong",
+                    )}
+                  >
+                    {checked && <Check className="size-3" />}
+                  </span>
+                  {content}
+                </span>
+              ) : (
+                content
+              )}
             </td>
           );
         })}
@@ -205,16 +362,21 @@ export function DataTable<T>({
   const padBottom = virtual ? virtualizer.getTotalSize() - (virtualItems.at(-1)?.end ?? 0) : 0;
   const colCount = table.getVisibleLeafColumns().length;
 
-  return (
+  const selectedIds = multiSelect
+    ? rows.filter((r) => multiSelect.selected.has(r.id)).map((r) => r.id)
+    : [];
+
+  const grid = (
     <div
       ref={scrollRef}
-      className={cn("overflow-auto", className)}
+      className={cn("overflow-auto", !multiSelect && className)}
       style={virtual ? { height: virtualHeight } : undefined}
     >
       <table
         role="grid"
         aria-label={label}
         aria-rowcount={rows.length + 1}
+        {...(multiSelect ? { "aria-multiselectable": true } : {})}
         className="w-full border-collapse"
       >
         {caption !== undefined && <caption className="sr-only">{caption}</caption>}
@@ -241,9 +403,11 @@ export function DataTable<T>({
                             ? "none"
                             : undefined
                     }
+                    style={sizedStyle(header.column.id)}
                     className={cn(
-                      "h-9 px-3 text-sm font-medium whitespace-nowrap text-muted",
+                      "relative h-9 px-3 text-xs font-medium whitespace-nowrap text-ink-muted first:pl-4 last:pr-4",
                       meta?.numeric ? "text-right" : "text-left",
+                      sticky(header.column.id) && "sticky left-0 z-[2] bg-surface",
                     )}
                   >
                     {canSort ? (
@@ -251,21 +415,38 @@ export function DataTable<T>({
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
                         className={cn(
-                          "inline-flex items-center gap-1 hover:text-text",
+                          "inline-flex items-center gap-1 hover:text-ink",
                           meta?.numeric && "flex-row-reverse",
                         )}
                       >
                         {content}
                         {sorted === "asc" ? (
-                          <ArrowUp aria-hidden className="size-3" />
+                          <ArrowUp aria-hidden className="size-4" />
                         ) : sorted === "desc" ? (
-                          <ArrowDown aria-hidden className="size-3" />
+                          <ArrowDown aria-hidden className="size-4" />
                         ) : (
-                          <ArrowUpDown aria-hidden className="size-3 opacity-40" />
+                          <ArrowUpDown aria-hidden className="size-4 text-ink-subtle" />
                         )}
                       </button>
                     ) : (
                       content
+                    )}
+                    {resizable && (
+                      <ColumnResizer
+                        label={
+                          typeof header.column.columnDef.header === "string"
+                            ? header.column.columnDef.header
+                            : header.column.id
+                        }
+                        width={sizing[header.column.id]}
+                        onResize={(px) => {
+                          const id = header.column.id;
+                          const rest = Object.fromEntries(
+                            Object.entries(sizing).filter(([k]) => k !== id),
+                          );
+                          setSizing(px === null ? rest : { ...rest, [id]: px });
+                        }}
+                      />
                     )}
                   </th>
                 );
@@ -276,7 +457,7 @@ export function DataTable<T>({
         <tbody ref={bodyRef} onKeyDown={onKeyDown}>
           {rows.length === 0 && (
             <tr>
-              <td colSpan={colCount} className="px-3 py-6 text-center text-muted">
+              <td colSpan={colCount} className="px-4 text-left">
                 {empty ?? "No rows."}
               </td>
             </tr>
@@ -304,5 +485,98 @@ export function DataTable<T>({
         </tbody>
       </table>
     </div>
+  );
+  if (!multiSelect) return grid;
+  return (
+    <div className={className}>
+      {selectedIds.length > 0 && (
+        <div
+          role="region"
+          aria-label="Selection"
+          className="flex items-center gap-3 border-b border-border bg-accent-weak px-4 py-2 text-sm"
+        >
+          <span className="font-medium text-ink" aria-live="polite">
+            {formatCount(selectedIds.length)} selected
+          </span>
+          {multiSelect.actions?.(selectedIds)}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto"
+            onClick={() => {
+              multiSelect.onChange(new Set());
+            }}
+          >
+            Clear selection
+          </Button>
+        </div>
+      )}
+      {grid}
+    </div>
+  );
+}
+
+/**
+ * The drag handle on a header's right edge; also a focusable separator (Left/Right resize,
+ * Enter or double-click resets).
+ */
+function ColumnResizer({
+  label,
+  width,
+  onResize,
+}: {
+  label: string;
+  width: number | undefined;
+  onResize: (px: number | null) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const current = () =>
+    width ?? Math.round(ref.current?.parentElement?.getBoundingClientRect().width ?? 120);
+  const clamp = (px: number) => Math.max(MIN_COLUMN_PX, Math.min(MAX_COLUMN_PX, Math.round(px)));
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startWidth = current();
+    const move = (ev: PointerEvent) => {
+      onResize(clamp(startWidth + ev.clientX - startX));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return (
+    <div
+      ref={ref}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize ${label} column`}
+      aria-valuemin={MIN_COLUMN_PX}
+      aria-valuemax={MAX_COLUMN_PX}
+      aria-valuenow={width ?? MIN_COLUMN_PX}
+      aria-valuetext={width === undefined ? "natural width" : `${String(width)} pixels`}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator is a widget (WAI-ARIA window splitter)
+      tabIndex={0}
+      onPointerDown={onPointerDown}
+      onClick={(e) => {
+        e.stopPropagation();
+      }}
+      onDoubleClick={() => {
+        onResize(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          onResize(clamp(current() + (e.key === "ArrowRight" ? RESIZE_STEP_PX : -RESIZE_STEP_PX)));
+        } else if (e.key === "Enter") {
+          onResize(null);
+        } else return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      className="absolute top-1.5 right-0 bottom-1.5 w-1.5 cursor-col-resize touch-none rounded-sm hover:bg-border-strong focus-visible:bg-accent"
+    />
   );
 }

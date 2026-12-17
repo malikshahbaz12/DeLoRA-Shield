@@ -9,11 +9,21 @@ function sameQuery(url: URL, query: Record<string, string>): boolean {
   return JSON.stringify(actual) === JSON.stringify(expected);
 }
 
-const METHOD = { GET: http.get, POST: http.post, DELETE: http.delete } as const;
+const METHOD = {
+  GET: http.get,
+  POST: http.post,
+  PUT: http.put,
+  PATCH: http.patch,
+  DELETE: http.delete,
+} as const;
 
 function handlerFor(fx: Fixture) {
   return METHOD[fx.request.method](apiBaseUrl() + fx.request.path, ({ request }) => {
     if (!sameQuery(new URL(request.url), fx.request.query)) return undefined;
+    // Files (a YAML scenario) were recorded as text, with their own content type.
+    if (typeof fx.body === "string") {
+      return new HttpResponse(fx.body, { status: fx.status, headers: fx.headers });
+    }
     return HttpResponse.json(fx.body as never, { status: fx.status, headers: fx.headers });
   });
 }
@@ -23,11 +33,40 @@ function handlerFor(fx: Fixture) {
  * served by default: a test opts in with `server.use(fixtureHandler("lab-jobs-disabled"))`.
  */
 const OPT_IN = new Set([
+  // I-34: readiness with no worker online (503)
+  "readyz-no-worker",
+  // I-33: server-mode answers (the default auth-me is local mode)
+  "auth-me-signed-out",
+  "auth-me-admin",
+  "auth-me-viewer",
+  "auth-me-analyst",
+  "auth-me-operator",
+  "experiments-unauthenticated",
+  "studio-create-forbidden",
+  // I-32: three answers to POST /studio/scenarios/import (tests choose by the request body)
+  "studio-import",
+  "studio-import-dry",
+  "studio-import-invalid",
   "lab-jobs-disabled",
   "lab-create-conflict",
   "lab-create-short",
   "chain-status-anvil",
   "chain-status-simulated",
+  "capabilities-no-worker",
+  "lab-retry-conflict",
+  // Studio: the same request answered at another moment, or a second answer to one route.
+  "studio-scenarios-disabled",
+  "studio-instantiate-unavailable",
+  "studio-scenario-empty",
+  "studio-bulk-honest",
+  "studio-node-invalid",
+  "studio-session-ready",
+  "studio-session-r1",
+  "studio-session-r3",
+  "studio-rounds-r1",
+  "studio-scoreboard-r1",
+  "studio-timeline-r1",
+  "studio-session-step-ended",
 ]);
 
 /**

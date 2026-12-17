@@ -1,0 +1,128 @@
+{
+  "name": "studio-scenario-warnings",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/scenarios/d415bb61f8584f70",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "f2b2d88c545348ac885aa4ea7a1259d4"
+  },
+  "body": {
+    "id": "d415bb61f8584f70",
+    "name": "Warnings",
+    "description": "",
+    "mode": "synthetic",
+    "seed": 0,
+    "rounds": 3,
+    "n_nodes": 4,
+    "n_malicious": 3,
+    "rings": {
+      "lonely": 1,
+      "ring-b": 2
+    },
+    "created_utc": "2026-12-12T10:57:38Z",
+    "updated_utc": "2026-12-12T10:57:38Z",
+    "nodes": [
+      {
+        "node_id": "h-01",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "solo",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "lonely",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "r2-01",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-b",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "r2-02",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-b",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      }
+    ],
+    "warnings": [
+      "3 of 4 nodes are malicious (more than 60%): the attackers are the majority, so a peer-based detector is expected to fail.",
+      "Ring 'lonely' has one member: a one-node ring does not collude."
+    ]
+  }
+}

@@ -10,9 +10,6 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app/App";
 import { createQueryClient } from "./app/queryClient";
-import { applyTheme, storedTheme } from "./design/theme";
-
-applyTheme(storedTheme());
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root element");

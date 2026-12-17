@@ -1,0 +1,25 @@
+{
+  "name": "studio-import-invalid",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/scenarios/import",
+    "query": {},
+    "body": {
+      "yaml": "schema_version: 2\nkind: delora-studio-scenario\n",
+      "dry_run": true
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "3cdf9a6cc99a4939a7fa353cdf69ffce"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:unsupported-schema-version",
+    "title": "Unprocessable Entity",
+    "status": 422,
+    "detail": "schema_version 2 is not supported (this API reads 1)",
+    "instance": "/api/v1/studio/scenarios/import",
+    "request_id": "3cdf9a6cc99a4939a7fa353cdf69ffce"
+  }
+}

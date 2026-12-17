@@ -1,0 +1,28 @@
+{
+  "name": "preferences",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/me/preferences",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "32bd05385e094449b0a7dba13adff533"
+  },
+  "body": {
+    "views": {
+      "clients": [
+        {
+          "name": "Quarantined only",
+          "filters": {
+            "verdict": "QUARANTINE"
+          },
+          "hidden": [],
+          "density": "compact",
+          "sizing": {}
+        }
+      ]
+    }
+  }
+}

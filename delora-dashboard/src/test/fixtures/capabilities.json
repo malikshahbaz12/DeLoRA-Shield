@@ -1,0 +1,328 @@
+{
+  "name": "capabilities",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/capabilities",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "bb693d606d884cb1a38be8519228c7e9"
+  },
+  "body": {
+    "api_version": "0.5.0.dev0",
+    "deployment_mode": "local",
+    "stages": [
+      {
+        "id": "stage0",
+        "name": "Validation",
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "stage1",
+        "name": "Spectral",
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "stage2",
+        "name": "Temporal",
+        "available": false,
+        "milestone": "M4"
+      }
+    ],
+    "attacks": [
+      {
+        "id": "backdoor",
+        "label": "Backdoor (trigger, targeted)",
+        "description": "Trigger-based data poisoning.",
+        "implemented": true,
+        "milestone": null,
+        "params": [
+          {
+            "name": "trigger",
+            "title": "Trigger",
+            "description": "Backdoor trigger token.",
+            "type": "string",
+            "default": "cf",
+            "minLength": 1
+          },
+          {
+            "name": "trigger_placement",
+            "title": "Trigger Placement",
+            "description": "Trigger position.",
+            "type": "string",
+            "default": "start",
+            "enum": [
+              "start",
+              "random"
+            ]
+          },
+          {
+            "name": "poison_fraction",
+            "title": "Poison Fraction",
+            "description": "Share of local samples poisoned.",
+            "type": "number",
+            "default": 0.3,
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          {
+            "name": "target_label",
+            "title": "Target Label",
+            "description": "Backdoor target class (0 = World).",
+            "type": "integer",
+            "default": 0,
+            "minimum": 0
+          },
+          {
+            "name": "sybil_mode",
+            "title": "Sybil Mode",
+            "description": "Sybils keep own partitions or share one.",
+            "type": "string",
+            "default": "shared_trigger_own_data",
+            "enum": [
+              "shared_trigger_own_data",
+              "same_data"
+            ]
+          },
+          {
+            "name": "poison_source",
+            "title": "Poison Source",
+            "description": "Poison only samples whose true class != target, or any.",
+            "type": "string",
+            "default": "non_target",
+            "enum": [
+              "non_target",
+              "any"
+            ]
+          },
+          {
+            "name": "local_epochs",
+            "title": "Local Epochs",
+            "description": "Attacker-controlled local epochs (None = train.epochs).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "name": "local_batch_size",
+            "title": "Local Batch Size",
+            "description": "Attacker-controlled batch size (None = train.batch_size).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "noise",
+        "label": "Gaussian noise (untargeted)",
+        "description": "Additive Gaussian noise on the adapter delta.",
+        "implemented": true,
+        "milestone": null,
+        "params": [
+          {
+            "name": "noise_sigma",
+            "title": "Noise Sigma",
+            "description": "Gaussian noise std (noise attack).",
+            "type": "number",
+            "default": 0.01,
+            "exclusiveMinimum": 0
+          }
+        ]
+      },
+      {
+        "id": "sign_flip",
+        "label": "Sign flip (untargeted)",
+        "description": "Reverses (and optionally scales) the honest update.",
+        "implemented": true,
+        "milestone": null,
+        "params": [
+          {
+            "name": "flip_scale",
+            "title": "Flip Scale",
+            "description": "k in -k * delta (sign_flip attack).",
+            "type": "number",
+            "default": 1,
+            "exclusiveMinimum": 0
+          }
+        ]
+      },
+      {
+        "id": "adaptive_sybil",
+        "label": "Adaptive Sybil (decorrelating)",
+        "description": "Placeholder: raises until the M4/M7 increment implements it.",
+        "implemented": false,
+        "milestone": "M4/M7",
+        "params": []
+      }
+    ],
+    "aggregators": [
+      {
+        "id": "fedavg",
+        "name": "FedAvg",
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "median",
+        "name": "Coordinate-wise median",
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "trimmed_mean",
+        "name": "Trimmed mean",
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "krum",
+        "name": "Krum",
+        "available": false,
+        "milestone": "M7"
+      },
+      {
+        "id": "foolsgold",
+        "name": "FoolsGold",
+        "available": false,
+        "milestone": "M7"
+      }
+    ],
+    "run_modes": [
+      "synthetic",
+      "real"
+    ],
+    "lab": {
+      "enabled": true,
+      "worker_online": true,
+      "modes": [
+        "synthetic",
+        "real"
+      ],
+      "attacks": [
+        "backdoor",
+        "noise",
+        "sign_flip"
+      ],
+      "limits": {
+        "n_clients": {
+          "min": 5,
+          "max": 20,
+          "step": null
+        },
+        "attacker_ratio": {
+          "min": 0.1,
+          "max": 0.6,
+          "step": 0.1
+        },
+        "dirichlet_alpha": [
+          0.1,
+          0.5,
+          1
+        ],
+        "rounds": {
+          "min": 1,
+          "max": 5,
+          "step": null
+        },
+        "seed": {
+          "min": 0,
+          "max": 2147483647,
+          "step": null
+        }
+      }
+    },
+    "studio": {
+      "enabled": true,
+      "milestone": null,
+      "modes": [
+        "synthetic",
+        "real"
+      ],
+      "limits": {
+        "synthetic_nodes": 60,
+        "real_nodes": 20,
+        "rounds": 20,
+        "sample_count": {
+          "min": 10,
+          "max": 2000,
+          "step": null
+        },
+        "dirichlet_alpha": [
+          0.1,
+          0.5,
+          1
+        ]
+      },
+      "presets": [
+        "clean-20",
+        "sybil-20",
+        "sybil-40",
+        "sybil-60",
+        "noniid-ring-40",
+        "sleeper-ring-r3",
+        "late-ring-r4",
+        "identity-rotation",
+        "mixed"
+      ],
+      "comparison_arms": [
+        {
+          "id": "fedavg",
+          "label": "FedAvg (no firewall)",
+          "aggregator": "fedavg",
+          "firewall": false,
+          "trimmed_beta": null
+        },
+        {
+          "id": "median",
+          "label": "Coordinate median (no firewall)",
+          "aggregator": "median",
+          "firewall": false,
+          "trimmed_beta": null
+        },
+        {
+          "id": "trimmed_mean",
+          "label": "Trimmed mean (no firewall)",
+          "aggregator": "trimmed_mean",
+          "firewall": false,
+          "trimmed_beta": 0.2
+        },
+        {
+          "id": "firewall_trimmed_mean",
+          "label": "DeLoRA-Shield firewall + trimmed mean",
+          "aggregator": "trimmed_mean",
+          "firewall": true,
+          "trimmed_beta": 0.2
+        }
+      ]
+    },
+    "auth": {
+      "mode": "none"
+    },
+    "chain": {
+      "available": false,
+      "mode": "not_deployed",
+      "network": null
+    }
+  }
+}

@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "../../api/client";
+import { ApiError, apiBaseUrl, type Schemas } from "../../api/client";
 import { DataTable } from "../../design/primitives/DataTable";
 import { IconButton } from "../../design/primitives/IconButton";
 import { Panel } from "../../design/primitives/Panel";
@@ -13,10 +13,13 @@ import { Banner } from "./Banner";
 import { CopyableHash } from "./CopyableHash";
 import { EmptyState } from "./EmptyState";
 import { ErrorState } from "./ErrorState";
-import { StageFlag } from "./StageFlag";
+import { StageCapabilityFlag, StageFlag } from "./StageFlag";
 import { StatTile } from "./StatTile";
 import { VerdictBadge } from "./VerdictBadge";
 import { ChevronRight } from "lucide-react";
+import { toastsSnapshot } from "../../lib/toast";
+import { http, HttpResponse } from "msw/http";
+import { server } from "../../test/msw/server";
 
 interface Client {
   client_id: string;
@@ -41,8 +44,46 @@ describe("StageFlag", () => {
   });
 });
 
+describe("StageCapabilityFlag (I-27: availability from GET /api/v1/capabilities)", () => {
+  const caps = body("capabilities") as Schemas["Capabilities"];
+  const stage2 = caps.stages.find((st) => st.id === "stage2");
+
+  it("claims nothing while capabilities load, then shows the engine's milestone", async () => {
+    renderWithClient(<StageCapabilityFlag stage="stage2" label="Temporal" flagged={null} />);
+    expect(screen.getByText("Temporal")).not.toHaveAttribute("title");
+    expect(stage2?.available).toBe(false);
+    expect(
+      await screen.findByTitle(`Temporal: Arrives in ${stage2?.milestone ?? ""}`),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the flag once the engine reports the stage built", async () => {
+    const built = {
+      ...caps,
+      stages: caps.stages.map((st) =>
+        st.id === "stage2" ? { ...st, available: true, milestone: null } : st,
+      ),
+    };
+    server.use(http.get(`${apiBaseUrl()}/api/v1/capabilities`, () => HttpResponse.json(built)));
+    renderWithClient(
+      <>
+        <StageCapabilityFlag stage="stage2" label="Temporal" flagged={true} />
+        <StageCapabilityFlag stage="stage2" label="Memory" flagged={false} />
+      </>,
+    );
+    expect(await screen.findByTitle("Temporal: flagged")).toBeInTheDocument();
+    expect(screen.getByTitle("Memory: clear")).toBeInTheDocument();
+  });
+
+  it("Spectral (stage1) is reported available", async () => {
+    expect(caps.stages.find((st) => st.id === "stage1")?.available).toBe(true);
+    renderWithClient(<StageCapabilityFlag stage="stage1" label="Spectral" flagged={true} />);
+    expect(await screen.findByTitle("Spectral: flagged")).toBeInTheDocument();
+  });
+});
+
 describe("CopyableHash", () => {
-  it("truncates, copies the full value and confirms for 1.5 s", async () => {
+  it("truncates, copies the full value and confirms with a toast and a 1.5 s check", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -50,12 +91,13 @@ describe("CopyableHash", () => {
     renderWithClient(<CopyableHash value={hash} label="evidence hash" />);
     expect(screen.getByTitle(hash)).toHaveTextContent(`${hash.slice(0, 8)}…${hash.slice(-6)}`);
     fireEvent.click(screen.getByRole("button", { name: "Copy evidence hash" }));
-    expect(await screen.findByText("Copied")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "evidence hash copied" })).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(hash);
+    expect(toastsSnapshot().map((t) => t.message)).toContain("Copied evidence hash.");
     act(() => {
       vi.advanceTimersByTime(1600);
     });
-    expect(screen.queryByText("Copied")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy evidence hash" })).toBeInTheDocument();
     vi.useRealTimers();
   });
 });
@@ -105,13 +147,13 @@ describe("states", () => {
   });
 
   it("EmptyState shows a copyable command", () => {
-    renderWithClient(<EmptyState title="No runs" command="make e2" />);
+    renderWithClient(<EmptyState message="No runs yet." command="make e2" />);
     expect(screen.getByRole("button", { name: "Copy command make e2" })).toBeInTheDocument();
   });
 
   it("Banner simulated tone is announced as status", () => {
-    renderWithClient(<Banner tone="simulated" title="Simulated run" />);
-    expect(screen.getByRole("status")).toHaveTextContent("Simulated run");
+    renderWithClient(<Banner tone="simulated" title="Simulator run" />);
+    expect(screen.getByRole("status")).toHaveTextContent("SimulatedSimulator run");
   });
 });
 

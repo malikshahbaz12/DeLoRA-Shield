@@ -13,7 +13,11 @@ export type Problem = Schemas["Problem"];
 
 const DEFAULT_API_URL = "http://127.0.0.1:8000";
 
-/** Base URL of the API: VITE_API_URL, else the local default. Trailing slashes are removed. */
+/**
+ * Base URL of the API: VITE_API_URL, else the local default. Trailing slashes are removed, so
+ * VITE_API_URL=/ gives "" and the console calls its own origin (behind a reverse proxy, which
+ * server mode needs: the session cookie is SameSite=Lax, I-33).
+ */
 export function apiBaseUrl(): string {
   const configured: unknown = import.meta.env.VITE_API_URL;
   const raw =
@@ -106,6 +110,34 @@ export function offlineError(cause: unknown): ApiError {
 export const api = createClient<paths>({
   baseUrl: apiBaseUrl(),
   fetch: (request) => globalThis.fetch(request),
+  // Server mode signs in with an httpOnly session cookie (I-33); local mode sends none.
+  credentials: "include",
+});
+
+/**
+ * The session's CSRF token (server mode, I-33). Set from GET /auth/me and the sign-in answer;
+ * sent as X-CSRF-Token on every request that changes something. Null in local mode.
+ */
+let csrfToken: string | null = null;
+export const CSRF_HEADER = "X-CSRF-Token";
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+export function setCsrfToken(token: string | null | undefined): void {
+  csrfToken = token ?? null;
+}
+
+/** Headers for a request made without `api` (e.g. a raw fetch): the CSRF token when set. */
+export function csrfHeaders(): Record<string, string> {
+  return csrfToken === null ? {} : { [CSRF_HEADER]: csrfToken };
+}
+
+api.use({
+  onRequest({ request }) {
+    if (csrfToken !== null && !SAFE_METHODS.has(request.method)) {
+      request.headers.set(CSRF_HEADER, csrfToken);
+    }
+    return request;
+  },
 });
 
 /**

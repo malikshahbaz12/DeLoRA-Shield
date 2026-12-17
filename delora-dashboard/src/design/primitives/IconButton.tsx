@@ -30,10 +30,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       type={type ?? "button"}
       aria-label={label}
       title={title ?? label}
-      className={cn(buttonClass(variant, size), size === "sm" ? "w-7 px-0" : "w-8 px-0", className)}
+      className={cn(buttonClass(variant, size, true), className)}
       {...rest}
     >
-      <Icon aria-hidden className="size-4" />
+      <Icon aria-hidden className="size-4 shrink-0" />
     </button>
   );
 });

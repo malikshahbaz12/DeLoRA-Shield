@@ -21,6 +21,12 @@ export type EventType =
   | "lab.job.progress"
   | "lab.job.finished"
   | "chain.status.changed"
+  | "studio.session.started"
+  | "studio.round.completed"
+  | "studio.node.added"
+  | "studio.node.changed"
+  | "studio.node.removed"
+  | "studio.session.finished"
   | "resync";
 
 export interface DeloraEvent {
@@ -46,7 +52,10 @@ export function nextBackoff(current: number): number {
 }
 
 export function eventsUrl(sinceSeq: number | null): string {
-  const base = apiBaseUrl().replace(/^http/, "ws");
+  const configured = apiBaseUrl();
+  // Same-origin deployments (VITE_API_URL=/) open the socket on the page's own host.
+  const httpBase = configured === "" ? window.location.origin : configured;
+  const base = httpBase.replace(/^http/, "ws");
   return `${base}/api/v1/ws/events${sinceSeq === null ? "" : `?since_seq=${String(sinceSeq)}`}`;
 }
 
@@ -73,6 +82,20 @@ export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
       return [keys.labJobs(), keys.experiments()];
     case "chain.status.changed":
       return [keys.chain(), keys.system()];
+    case "studio.session.started":
+      return [keys.sessions()];
+    case "studio.round.completed":
+    case "studio.session.finished":
+    case "studio.node.added":
+    case "studio.node.changed":
+    case "studio.node.removed": {
+      // keys.session(id) is a prefix of the session's rounds, scoreboard and timeline keys.
+      const id = typeof event.payload.session_id === "string" ? event.payload.session_id : null;
+      const out: (readonly unknown[])[] = [keys.sessions()];
+      if (id !== null) out.push(keys.session(id));
+      if (event.type === "studio.round.completed") out.push(keys.experiments());
+      return out;
+    }
     case "resync":
       return [[]]; // everything
     default:

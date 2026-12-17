@@ -13,13 +13,13 @@ import { orderedScoreKeys, scoreField } from "../../lib/scoreFields";
 import { verdictInfo } from "../../lib/verdicts";
 import { CopyableHash } from "../shared/CopyableHash";
 import { ProvenanceTooltip, type Provenance } from "../shared/ProvenanceTooltip";
-import { StageFlag } from "../shared/StageFlag";
+import { StageCapabilityFlag, StageFlag } from "../shared/StageFlag";
 import { VerdictBadge } from "../shared/VerdictBadge";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-5">
-      <h3 className="mb-2 text-sm font-semibold text-muted">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold text-ink-muted">{title}</h3>
       {children}
     </section>
   );
@@ -32,17 +32,17 @@ export function ClientDetails({ client, source }: { client: ClientRow; source: P
       <Section title="Verdict">
         <div className="flex flex-wrap items-center gap-3">
           <VerdictBadge verdict={client.verdict} />
-          <span className="text-sm text-muted">{verdictInfo(client.verdict)?.help}</span>
+          <span className="text-sm text-ink-muted">{verdictInfo(client.verdict)?.help}</span>
         </div>
         <div className="mt-2 flex flex-wrap gap-4">
           <StageFlag label="Stage 0" state={client.stage0.passed ? "off" : "on"} />
           <StageFlag label="Spectral" state={client.spectral_flag === true ? "on" : "off"} />
-          <StageFlag label="Temporal" state="not-available" milestone="M4" />
+          <StageCapabilityFlag stage="stage2" label="Temporal" flagged={client.temporal_flag} />
         </div>
       </Section>
       <Section title="Scores">
         {Object.keys(scores).length === 0 ? (
-          <p className="text-sm text-muted">No scores: the update did not reach Stage 1.</p>
+          <p className="text-sm text-ink-muted">No scores: the update did not reach Stage 1.</p>
         ) : (
           <dl className="divide-y divide-border">
             {orderedScoreKeys(scores).map((k) => {
@@ -51,7 +51,7 @@ export function ClientDetails({ client, source }: { client: ClientRow; source: P
                 <div key={k} className="flex items-start justify-between gap-4 py-1.5">
                   <dt className="min-w-0">
                     <span className="text-base">{f.label}</span>
-                    <span className="block text-xs text-muted">{f.help}</span>
+                    <span className="block text-xs text-ink-muted">{f.help}</span>
                   </dt>
                   <dd className="shrink-0 font-mono text-sm tabular">
                     <ProvenanceTooltip source={source}>
@@ -66,13 +66,13 @@ export function ClientDetails({ client, source }: { client: ClientRow; source: P
       </Section>
       <Section title="Why">
         {client.reasons.length === 0 && client.stage0.rules.length === 0 ? (
-          <p className="text-sm text-muted">No rule fired for this client.</p>
+          <p className="text-sm text-ink-muted">No rule fired for this client.</p>
         ) : (
           <ul className="space-y-2">
             {[...client.stage0.rules, ...client.reasons].map((r) => (
               <li key={r} className="text-base">
                 {reasonSentence(r)}
-                <span className="block font-mono text-xs text-muted">
+                <span className="block font-mono text-xs text-ink-muted">
                   {reasonCode(r)} {reasonDetail(r)}
                 </span>
               </li>
@@ -83,20 +83,20 @@ export function ClientDetails({ client, source }: { client: ClientRow; source: P
       <Section title="Evidence">
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">Evidence hash</dt>
+            <dt className="text-ink-muted">Evidence hash</dt>
             <dd>
               <CopyableHash value={client.evidence_hash} label="evidence hash" />
             </dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">Policy</dt>
+            <dt className="text-ink-muted">Policy</dt>
             <dd className="flex items-center gap-2">
               <span className="font-mono">{client.policy_version}</span>
               <CopyableHash value={client.policy_hash} label="policy hash" />
             </dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">Decided</dt>
+            <dt className="text-ink-muted">Decided</dt>
             <dd className="font-mono" title={formatTime(client.timestamp).utc}>
               {formatTime(client.timestamp).local}
             </dd>
@@ -133,7 +133,7 @@ export function ClientDrawer({ client, open, onClose, source, children }: Client
           {children}
         </>
       ) : (
-        <p className="text-base text-muted">No client with this id in the selected round.</p>
+        <p className="text-base text-ink-muted">No client with this id in the selected round.</p>
       )}
     </Drawer>
   );

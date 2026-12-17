@@ -31,6 +31,8 @@ export interface ClusterColors {
   text: string;
   muted: string;
   border: string;
+  borderStrong: string;
+  surface: string;
   accent: string;
   allow: string;
   quarantine: string;
@@ -118,7 +120,8 @@ function VerdictInstances({
         if (p) onSelect(p.client_id);
       }}
     >
-      <meshStandardMaterial color={color} roughness={0.6} metalness={0} />
+      {/* Flat, unlit colour: each mark is exactly its verdict token (no lighting tint). */}
+      <meshBasicMaterial color={color} toneMapped={false} />
     </instancedMesh>
   );
 }
@@ -142,7 +145,7 @@ function Ring({
   return (
     <mesh ref={ref} position={at}>
       <ringGeometry args={[radius, radius + width, 32]} />
-      <meshBasicMaterial color={color} side={THREE.DoubleSide} />
+      <meshBasicMaterial color={color} side={THREE.DoubleSide} toneMapped={false} />
     </mesh>
   );
 }
@@ -155,10 +158,10 @@ function Axes({ labels, colors }: { labels: [string, string, string]; colors: Cl
     [new THREE.Vector3(0, 0, L), labels[2]],
   ];
   const grid = useMemo(() => {
-    const g = new THREE.GridHelper(SCALE * 2, 8, colors.border, colors.border);
+    const g = new THREE.GridHelper(SCALE * 2, 8, colors.borderStrong, colors.border);
     g.rotation.x = Math.PI / 2; // PC1-PC2 plane
     return g;
-  }, [colors.border]);
+  }, [colors.border, colors.borderStrong]);
   return (
     <>
       <primitive object={grid} />
@@ -309,8 +312,7 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
             setHover(null);
           }}
         >
-          <ambientLight intensity={0.8} />
-          <directionalLight position={[4, 6, 5]} intensity={1.2} />
+          <color attach="background" args={[colors.surface]} />
           <Axes labels={labels} colors={colors} />
           {VERDICT_ORDER.map((v) => (
             <VerdictInstances
@@ -338,7 +340,7 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
         {hover && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute z-10 rounded-sm border border-border bg-surface px-2 py-1 text-sm shadow-popover"
+            className="pointer-events-none absolute z-10 rounded-sm border border-border bg-surface px-2 py-1 text-sm shadow-overlay"
             style={{ left: hover.x + 12, top: hover.y - 12 }}
           >
             <span className="block font-mono">{hover.p.client_id}</span>
@@ -346,7 +348,7 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
               {VERDICTS[hover.p.verdict].label}
               {attackers?.has(hover.p.client_id) ? " · ground truth: attacker" : ""}
             </span>
-            <span className="block font-mono text-xs text-muted">
+            <span className="block font-mono text-xs text-ink-muted">
               {topScores(hover.p.client_id)}
             </span>
           </div>

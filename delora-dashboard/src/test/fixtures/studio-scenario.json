@@ -1,0 +1,447 @@
+{
+  "name": "studio-scenario",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/scenarios/129c7ff6e15640cf",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "dea2ab8638c44b51803cfafdf106a0a1"
+  },
+  "body": {
+    "id": "129c7ff6e15640cf",
+    "name": "Untitled scenario",
+    "description": "",
+    "mode": "synthetic",
+    "seed": 0,
+    "rounds": 5,
+    "n_nodes": 20,
+    "n_malicious": 8,
+    "rings": {
+      "ring-a": 8
+    },
+    "created_utc": "2026-12-12T10:57:38Z",
+    "updated_utc": "2026-12-12T10:57:38Z",
+    "nodes": [
+      {
+        "node_id": "node-01",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-02",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-03",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-04",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-05",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-06",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-07",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-08",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-09",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-10",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-11",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "node-12",
+        "designated_role": "honest",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.5
+          },
+          "attack": null,
+          "attack_params": {},
+          "ring_id": null,
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-01",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-02",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-03",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-04",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-05",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-06",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-07",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      },
+      {
+        "node_id": "sybil-08",
+        "designated_role": "malicious",
+        "join_round": 0,
+        "leave_round": null,
+        "profile": {
+          "sample_count": 200,
+          "data_profile": {
+            "kind": "iid",
+            "alpha": 0.1
+          },
+          "attack": "backdoor",
+          "attack_params": {
+            "trigger": "cf",
+            "trigger_placement": "start",
+            "poison_fraction": 0.3,
+            "target_label": 0,
+            "sybil_mode": "shared_trigger_own_data",
+            "poison_source": "non_target"
+          },
+          "ring_id": "ring-a",
+          "start_round": 0,
+          "identity_rotation": false
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

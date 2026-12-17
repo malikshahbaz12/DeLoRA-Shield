@@ -33,6 +33,16 @@ function describe(e: DeloraEvent): string {
       return `lab job ${typeof p.status === "string" ? p.status : "finished"}`;
     case "chain.status.changed":
       return "chain status changed";
+    case "studio.session.started":
+      return "Studio session started";
+    case "studio.round.completed":
+      return `Studio round ${typeof p.round_index === "number" ? String(p.round_index) : ""} completed`;
+    case "studio.node.added":
+    case "studio.node.changed":
+    case "studio.node.removed":
+      return `Studio node ${typeof p.node_id === "string" ? p.node_id : ""} ${e.type.slice("studio.node.".length)}`;
+    case "studio.session.finished":
+      return `Studio session ${typeof p.status === "string" ? p.status : "finished"}`;
     case "resync":
       return "events resynchronised";
   }
@@ -85,19 +95,19 @@ export function LiveEventList() {
               key={`${String(e.seq)}-${e.type}`}
               className={cn(
                 "flex items-center gap-2 py-1.5 text-sm transition-colors",
-                fresh === e.seq && "bg-surface-muted",
+                fresh === e.seq && "bg-surface-sunken",
               )}
             >
               <time
                 dateTime={e.ts}
                 title={time.utc}
-                className="shrink-0 font-mono text-xs text-muted"
+                className="shrink-0 font-mono text-xs text-ink-muted"
               >
                 {time.local.split(", ").at(-1)}
               </time>
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-mono text-xs text-muted">{e.type}</span> {describe(e)}
-                {e.experiment !== null && <span className="text-muted"> · {e.experiment}</span>}
+                <span className="font-mono text-xs text-ink-muted">{e.type}</span> {describe(e)}
+                {e.experiment !== null && <span className="text-ink-muted"> · {e.experiment}</span>}
               </span>
               {e.type === "verdict.issued" && typeof e.payload.verdict === "string" && (
                 <VerdictBadge verdict={e.payload.verdict} size="sm" />
@@ -107,7 +117,7 @@ export function LiveEventList() {
         })}
       </ol>
       {shown.length === 0 && (
-        <p className="py-2 text-sm text-muted">
+        <p className="py-2 text-sm text-ink-muted">
           {status === "live"
             ? "Connected. Events appear here when a round runs (for example a Detection Lab job)."
             : "Not connected to the events stream; the page still updates on refresh."}

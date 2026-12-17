@@ -12,6 +12,10 @@ import { topRisk } from "./OverviewPage";
 const round = body("round") as Schemas["RoundDetail"];
 const clients = (body("clients") as { items: ClientRow[] }).items;
 const counts = round.result.verdict_counts;
+type StageCap = Schemas["StageCapability"];
+const stage2 = (body("capabilities") as Schemas["Capabilities"]).stages.find(
+  (st) => st.id === "stage2",
+);
 
 async function tile(label: string) {
   return (await screen.findByRole("button", { name: new RegExp(`^${label}`) })).textContent;
@@ -60,14 +64,42 @@ describe("Overview", () => {
   });
 
   it("marks unbuilt phases with their milestone", () => {
-    const phases = Object.fromEntries(phasesFor(round).map((p) => [p.key, p]));
+    const phases = Object.fromEntries(phasesFor(round, stage2).map((p) => [p.key, p]));
     expect(phases.commit?.note).toBe("Arrives in M5");
     expect(phases.reveal?.note).toBe("Arrives in M5");
     expect(phases.settle?.note).toBe("Arrives in M5");
-    expect(phases.temporal?.note).toBe("Arrives in M4");
+    // Temporal follows the engine's report in GET /api/v1/capabilities.
+    expect(stage2?.available).toBe(false);
+    expect(phases.temporal?.state).toBe("not-available");
+    expect(phases.temporal?.note).toBe(`Arrives in ${stage2?.milestone ?? ""}`);
     expect(phases.validate?.state).toBe("done");
     expect(phases.spectral?.state).toBe("done");
     expect(phases.aggregate?.state).toBe(round.aggregate ? "done" : "pending");
+  });
+
+  it("the Temporal phase follows capabilities: loading, then built", () => {
+    const loading = phasesFor(round).find((p) => p.key === "temporal");
+    expect(loading?.state).toBe("not-available");
+    expect(loading?.note).toBe("Checking availability");
+    expect(stage2).toBeDefined();
+    const built: StageCap = {
+      id: "stage2",
+      name: stage2?.name ?? "",
+      available: true,
+      milestone: null,
+    };
+    const temporal = phasesFor(round, built).find((p) => p.key === "temporal");
+    expect(temporal?.state).toBe("pending");
+  });
+
+  it("the Temporal flag column reads the engine's milestone", async () => {
+    renderRoute("/" + RUN);
+    const grid = await screen.findByRole("grid");
+    await waitFor(() => {
+      expect(
+        within(grid).getAllByTitle(`Temporal: Arrives in ${stage2?.milestone ?? ""}`).length,
+      ).toBeGreaterThan(0);
+    });
   });
 
   it("the URL round param drives the data", async () => {

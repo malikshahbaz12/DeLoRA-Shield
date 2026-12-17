@@ -1,0 +1,21 @@
+{
+  "name": "studio-session-step-ended",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/studio/sessions/d13436e81e764446/step",
+    "query": {}
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "5b14c3dfcd9648ae84cd5bbf1f7e2f59"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:session-ended",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "the session is finished",
+    "instance": "/api/v1/studio/sessions/d13436e81e764446/step",
+    "request_id": "5b14c3dfcd9648ae84cd5bbf1f7e2f59"
+  }
+}

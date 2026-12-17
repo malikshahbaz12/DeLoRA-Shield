@@ -1,0 +1,938 @@
+{
+  "name": "studio-timeline",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/sessions/d13436e81e764446/timeline",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "d21ea58f76ec498dbcda1fb9c51e0f83"
+  },
+  "body": {
+    "session_id": "d13436e81e764446",
+    "rounds": [
+      {
+        "round_index": 0,
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12
+        },
+        "wall_ms": 88.09892499994021,
+        "added": [],
+        "removed": [],
+        "changed": []
+      },
+      {
+        "round_index": 1,
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12
+        },
+        "wall_ms": 77.1553859958658,
+        "added": [],
+        "removed": [],
+        "changed": []
+      },
+      {
+        "round_index": 2,
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12
+        },
+        "wall_ms": 70.82207100029336,
+        "added": [],
+        "removed": [],
+        "changed": []
+      },
+      {
+        "round_index": 3,
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8
+        },
+        "wall_ms": 114.54638299619546,
+        "added": [
+          "sybil-01",
+          "sybil-02",
+          "sybil-03",
+          "sybil-04",
+          "sybil-05",
+          "sybil-06",
+          "sybil-07",
+          "sybil-08"
+        ],
+        "removed": [],
+        "changed": []
+      },
+      {
+        "round_index": 4,
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8
+        },
+        "wall_ms": 113.93546900217189,
+        "added": [],
+        "removed": [],
+        "changed": []
+      },
+      {
+        "round_index": 5,
+        "experiment_id": "studio--d13436e81e764446",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8
+        },
+        "wall_ms": 117.14655900141224,
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    ],
+    "nodes": [
+      {
+        "node_id": "node-01",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-01",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-01",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-01",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-01",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-01",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-01",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-02",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-02",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-02",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-02",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-02",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-02",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-02",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-03",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-03",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-03",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-03",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-03",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-03",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-03",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-04",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-04",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-04",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-04",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-04",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-04",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-04",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-05",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-05",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-05",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-05",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-05",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-05",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-05",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-06",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-06",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-06",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-06",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-06",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-06",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-06",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-07",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-07",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-07",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-07",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-07",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-07",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-07",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-08",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-08",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-08",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-08",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-08",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-08",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-08",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-09",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-09",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-09",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-09",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-09",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-09",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-09",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-10",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-10",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-10",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-10",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-10",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-10",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-10",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-11",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-11",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-11",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-11",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-11",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-11",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-11",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "node-12",
+        "designated_role": "honest",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": "ALLOW",
+            "submitted_id": "node-12",
+            "merged": true
+          },
+          {
+            "round_index": 1,
+            "verdict": "ALLOW",
+            "submitted_id": "node-12",
+            "merged": true
+          },
+          {
+            "round_index": 2,
+            "verdict": "ALLOW",
+            "submitted_id": "node-12",
+            "merged": true
+          },
+          {
+            "round_index": 3,
+            "verdict": "ALLOW",
+            "submitted_id": "node-12",
+            "merged": true
+          },
+          {
+            "round_index": 4,
+            "verdict": "ALLOW",
+            "submitted_id": "node-12",
+            "merged": true
+          },
+          {
+            "round_index": 5,
+            "verdict": "ALLOW",
+            "submitted_id": "node-12",
+            "merged": true
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-01",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-01",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-01",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-01",
+            "merged": false
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-02",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-02",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-02",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-02",
+            "merged": false
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-03",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-03",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-03",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-03",
+            "merged": false
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-04",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-04",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-04",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-04",
+            "merged": false
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-05",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-05",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-05",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-05",
+            "merged": false
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-06",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-06",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-06",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-06",
+            "merged": false
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-07",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-07",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-07",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-07",
+            "merged": false
+          }
+        ]
+      },
+      {
+        "node_id": "sybil-08",
+        "designated_role": "malicious",
+        "cells": [
+          {
+            "round_index": 0,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 1,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 2,
+            "verdict": null,
+            "submitted_id": null,
+            "merged": null
+          },
+          {
+            "round_index": 3,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-08",
+            "merged": false
+          },
+          {
+            "round_index": 4,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-08",
+            "merged": false
+          },
+          {
+            "round_index": 5,
+            "verdict": "QUARANTINE",
+            "submitted_id": "sybil-08",
+            "merged": false
+          }
+        ]
+      }
+    ]
+  }
+}

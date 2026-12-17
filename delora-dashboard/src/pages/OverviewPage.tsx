@@ -23,7 +23,7 @@ import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
-import { StageFlag } from "../components/shared/StageFlag";
+import { StageCapabilityFlag, StageFlag } from "../components/shared/StageFlag";
 import { StatTile } from "../components/shared/StatTile";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { Button } from "../design/primitives/Button";
@@ -47,7 +47,11 @@ const columns = [
     cell: (c) => (
       <span className="flex gap-3">
         <StageFlag label="Spectral" state={c.row.original.spectral_flag === true ? "on" : "off"} />
-        <StageFlag label="Temporal" state="not-available" milestone="M4" />
+        <StageCapabilityFlag
+          stage="stage2"
+          label="Temporal"
+          flagged={c.row.original.temporal_flag}
+        />
       </span>
     ),
   }),
@@ -62,7 +66,7 @@ const columns = [
     header: "Reason",
     enableSorting: false,
     cell: (c) => (
-      <span className="font-mono text-xs text-muted">
+      <span className="font-mono text-xs text-ink-muted">
         {c.getValue() === "" ? "—" : reasonCode(c.getValue())}
       </span>
     ),
@@ -113,11 +117,14 @@ export default function OverviewPage() {
   if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
     return (
       <>
-        <PageHeader title="Overview" description="What happened in the selected round." />
+        <PageHeader
+          title="Overview"
+          scope="round"
+          description="What happened in the selected round."
+        />
         <Panel>
           <EmptyState
-            title="No runs yet"
-            body="Run an experiment or the demo; its rounds appear here."
+            message="No runs yet; run the demo and its rounds appear here."
             command="make demo"
           />
         </Panel>
@@ -130,6 +137,7 @@ export default function OverviewPage() {
     <>
       <PageHeader
         title="Overview"
+        scope="round"
         description={
           sel.exp !== null && sel.round !== null ? (
             <span className="font-mono text-sm">
@@ -236,7 +244,7 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="xl:col-span-8">
           <Panel
             title="Highest-risk clients"
@@ -252,10 +260,11 @@ export default function OverviewPage() {
               <QueryState
                 query={clients}
                 empty={(d) => d.items.length === 0}
-                emptyView={<EmptyState title="No clients in this round" />}
+                emptyView={<EmptyState icon={Users} message="No clients in this round." />}
               >
                 {() => (
                   <DataTable
+                    className="-mx-4"
                     label="Highest-risk clients"
                     data={top}
                     columns={columns}
@@ -273,7 +282,7 @@ export default function OverviewPage() {
             </div>
           </Panel>
         </div>
-        <div className="space-y-4 xl:col-span-4">
+        <div className="space-y-6 xl:col-span-4">
           <Panel
             title="Spectrum"
             actions={

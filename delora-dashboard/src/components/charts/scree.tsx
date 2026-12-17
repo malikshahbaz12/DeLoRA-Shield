@@ -43,24 +43,27 @@ export function ScreeTable({ data }: { data: ScreeDatum[] }) {
     <table className="w-full text-sm">
       <caption className="sr-only">Eigenvalues</caption>
       <thead>
-        <tr className="border-b border-border text-muted">
-          <th scope="col" className="py-1 text-left font-medium">
+        <tr className="border-b border-border text-ink-muted">
+          <th scope="col" className="py-2 pr-3 text-left text-xs font-medium">
             Index
           </th>
-          <th scope="col" className="py-1 text-right font-medium">
+          <th scope="col" className="py-2 text-right text-xs font-medium">
             Eigenvalue
           </th>
-          <th scope="col" className="py-1 text-right font-medium">
+          <th scope="col" className="py-2 text-right text-xs font-medium">
             Share of total
           </th>
         </tr>
       </thead>
       <tbody className="font-mono tabular">
         {data.map((d) => (
-          <tr key={d.index} className="border-b border-border last:border-0">
-            <td className="py-1">{d.label}</td>
-            <td className="py-1 text-right">{formatNumber(d.value, 4)}</td>
-            <td className="py-1 text-right">{formatRate(d.share)}</td>
+          <tr
+            key={d.index}
+            className="border-b border-border last:border-0 hover:bg-surface-sunken"
+          >
+            <td className="py-1.5">{d.label}</td>
+            <td className="py-1.5 text-right font-mono">{formatNumber(d.value, 4)}</td>
+            <td className="py-1.5 text-right font-mono">{formatRate(d.share)}</td>
           </tr>
         ))}
       </tbody>

@@ -1,0 +1,109 @@
+{
+  "name": "studio-scoreboard",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/studio/sessions/d13436e81e764446/scoreboard",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "4e8a9fb9e3444d6fa6c73206fc8903e1"
+  },
+  "body": {
+    "session_id": "d13436e81e764446",
+    "rounds_completed": 6,
+    "matrix": {
+      "malicious_excluded": 24,
+      "malicious_merged": 0,
+      "honest_excluded": 0,
+      "honest_merged": 72
+    },
+    "precision": 1,
+    "recall": 1,
+    "honest_fpr": 0,
+    "rounds": [
+      {
+        "round_index": 0,
+        "matrix": {
+          "malicious_excluded": 0,
+          "malicious_merged": 0,
+          "honest_excluded": 0,
+          "honest_merged": 12
+        },
+        "precision": null,
+        "recall": null,
+        "honest_fpr": 0,
+        "wall_ms": 88.09892499994021
+      },
+      {
+        "round_index": 1,
+        "matrix": {
+          "malicious_excluded": 0,
+          "malicious_merged": 0,
+          "honest_excluded": 0,
+          "honest_merged": 12
+        },
+        "precision": null,
+        "recall": null,
+        "honest_fpr": 0,
+        "wall_ms": 77.1553859958658
+      },
+      {
+        "round_index": 2,
+        "matrix": {
+          "malicious_excluded": 0,
+          "malicious_merged": 0,
+          "honest_excluded": 0,
+          "honest_merged": 12
+        },
+        "precision": null,
+        "recall": null,
+        "honest_fpr": 0,
+        "wall_ms": 70.82207100029336
+      },
+      {
+        "round_index": 3,
+        "matrix": {
+          "malicious_excluded": 8,
+          "malicious_merged": 0,
+          "honest_excluded": 0,
+          "honest_merged": 12
+        },
+        "precision": 1,
+        "recall": 1,
+        "honest_fpr": 0,
+        "wall_ms": 114.54638299619546
+      },
+      {
+        "round_index": 4,
+        "matrix": {
+          "malicious_excluded": 8,
+          "malicious_merged": 0,
+          "honest_excluded": 0,
+          "honest_merged": 12
+        },
+        "precision": 1,
+        "recall": 1,
+        "honest_fpr": 0,
+        "wall_ms": 113.93546900217189
+      },
+      {
+        "round_index": 5,
+        "matrix": {
+          "malicious_excluded": 8,
+          "malicious_merged": 0,
+          "honest_excluded": 0,
+          "honest_merged": 12
+        },
+        "precision": 1,
+        "recall": 1,
+        "honest_fpr": 0,
+        "wall_ms": 117.14655900141224
+      }
+    ],
+    "mean_wall_ms": 96.9507988326465,
+    "max_wall_ms": 117.14655900141224,
+    "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks."
+  }
+}

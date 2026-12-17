@@ -3,7 +3,12 @@
  * and id. Filters live in the URL (?verdict=&stage=&q=) so a filtered view can be shared. Rows are
  * virtualised past VIRTUAL_AFTER rows. Selecting a row opens the drawer with the client's details,
  * history across rounds and audit records.
+ *
+ * I-26: "/" focuses the id search; saved views, a Columns menu and the density toggle sit in the
+ * toolbar; rows multi-select from the keyboard (Space, Shift+Up/Down, Ctrl/Cmd+A) and the
+ * selection's ids can be copied.
  */
+import { SearchX, Users } from "lucide-react";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -16,9 +21,11 @@ import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
+import { columnChoices, TableViewControls } from "../components/table/TableViewControls";
+import { useTableView } from "../components/table/useTableView";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
-import { StageFlag } from "../components/shared/StageFlag";
+import { StageCapabilityFlag, StageFlag } from "../components/shared/StageFlag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
@@ -27,10 +34,11 @@ import { Select } from "../design/primitives/Select";
 import { formatCount, formatScore } from "../lib/format";
 import { reasonCode } from "../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
-import { readSetting, writeSetting } from "../lib/storage";
+import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
 const VIRTUAL_AFTER = 50;
+const FILTER_KEYS = ["verdict", "stage", "q"] as const;
 const ALL = "all";
 const STAGES: Record<string, string> = {
   stage0: "Stage 0 (validation)",
@@ -74,7 +82,11 @@ function buildColumns(scoreKeys: string[]) {
             label="Spectral"
             state={c.row.original.spectral_flag === true ? "on" : "off"}
           />
-          <StageFlag label="Temporal" state="not-available" milestone="M4" />
+          <StageCapabilityFlag
+            stage="stage2"
+            label="Temporal"
+            flagged={c.row.original.temporal_flag}
+          />
         </span>
       ),
     }),
@@ -91,7 +103,7 @@ function buildColumns(scoreKeys: string[]) {
       id: "reason",
       header: "Reason",
       cell: (c) => (
-        <span className="font-mono text-xs text-muted">
+        <span className="font-mono text-xs text-ink-muted">
           {c.getValue() === "" ? "—" : reasonCode(c.getValue())}
         </span>
       ),
@@ -103,14 +115,19 @@ function buildColumns(scoreKeys: string[]) {
 export default function ClientsPage() {
   const { sel, clients, source } = useRoundData();
   const [params, setParams] = useSearchParams();
-  const [clientId, setClientId] = useSelectedClient();
-  const [density, setDensityState] = useState<"comfortable" | "compact">(() =>
-    readSetting("clients.density") === "compact" ? "compact" : "comfortable",
-  );
-  const setDensity = (d: "comfortable" | "compact") => {
-    setDensityState(d);
-    writeSetting("clients.density", d);
+  const clearFilters = () => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const k of ["verdict", "stage", "q"]) next.delete(k);
+        return next;
+      },
+      { replace: true },
+    );
   };
+  const [clientId, setClientId] = useSelectedClient();
+  const view = useTableView("clients", FILTER_KEYS);
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
 
   const verdictParam = params.get("verdict");
   const filters: ClientFilters = {
@@ -129,6 +146,23 @@ export default function ClientsPage() {
       { replace: true },
     );
   };
+
+  // The id search keeps its own text so fast typing never waits for the URL, whose updates
+  // arrive a little later and one by one. A URL value we wrote ourselves is only acknowledged;
+  // any other change (Clear filters, a saved view, Back) replaces the text.
+  const [qDraft, setQDraft] = useState(filters.q);
+  const [qSeen, setQSeen] = useState(filters.q);
+  const [qPending, setQPending] = useState<string[]>([]);
+  if (filters.q !== qSeen) {
+    setQSeen(filters.q);
+    const at = qPending.indexOf(filters.q);
+    if (at >= 0) {
+      setQPending(qPending.slice(at + 1));
+    } else {
+      setQDraft(filters.q);
+      setQPending([]);
+    }
+  }
 
   const items = useMemo(() => clients.data?.items ?? [], [clients.data]);
   const scoreKeys = useMemo(() => {
@@ -149,6 +183,7 @@ export default function ClientsPage() {
     <>
       <PageHeader
         title="Clients"
+        scope="round"
         description={
           sel.exp !== null && sel.round !== null ? (
             <span className="font-mono text-sm">
@@ -187,11 +222,14 @@ export default function ClientsPage() {
             ]}
           />
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted">Client id</span>
+            <span className="text-ink-muted">Client id</span>
             <input
               type="search"
-              value={filters.q}
+              data-table-search
+              value={qDraft}
               onChange={(e) => {
+                setQDraft(e.target.value);
+                setQPending([...qPending, e.target.value]);
                 setFilter("q", e.target.value);
               }}
               placeholder="client-07"
@@ -199,49 +237,28 @@ export default function ClientsPage() {
             />
           </label>
           {filtered && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setParams(
-                  (prev) => {
-                    const next = new URLSearchParams(prev);
-                    for (const k of ["verdict", "stage", "q"]) next.delete(k);
-                    return next;
-                  },
-                  { replace: true },
-                );
-              }}
-            >
+            <Button size="sm" variant="ghost" onClick={clearFilters}>
               Clear filters
             </Button>
           )}
           <div className="ml-auto flex items-center gap-3">
-            <p className="text-sm text-muted" role="status" aria-live="polite">
+            <p className="text-sm text-ink-muted" role="status" aria-live="polite">
               <ProvenanceTooltip source={source.clients}>
                 {formatCount(rows.length)} of {formatCount(items.length)} clients
               </ProvenanceTooltip>
             </p>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-pressed={density === "compact"}
-              onClick={() => {
-                setDensity(density === "compact" ? "comfortable" : "compact");
-              }}
-            >
-              Compact rows
-            </Button>
+            <TableViewControls view={view} columns={columnChoices(columns)} />
           </div>
         </div>
         <div className="p-4 pt-2">
           <QueryState
             query={clients}
             empty={(d) => d.items.length === 0}
-            emptyView={<EmptyState title="No clients in this round" />}
+            emptyView={<EmptyState icon={Users} message="No clients in this round." />}
           >
             {() => (
               <DataTable
+                className="-mx-4"
                 label="Clients"
                 data={rows}
                 columns={columns}
@@ -253,9 +270,43 @@ export default function ClientsPage() {
                 onEscape={() => {
                   setClientId(null);
                 }}
-                density={density}
+                density={view.density}
+                columnVisibility={view.visibility}
+                columnSizing={view.sizing}
+                onColumnSizingChange={view.setSizing}
+                multiSelect={{
+                  selected: checked,
+                  onChange: setChecked,
+                  actions: (ids) => (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        navigator.clipboard.writeText(ids.join("\n")).then(
+                          () =>
+                            toast(`Copied ${formatCount(ids.length)} client ids.`, {
+                              tone: "success",
+                            }),
+                          () => toast("Could not copy to the clipboard.", { tone: "error" }),
+                        );
+                      }}
+                    >
+                      Copy ids
+                    </Button>
+                  ),
+                }}
                 initialSorting={[{ id: "client_id", desc: false }]}
-                empty={<EmptyState title="No clients match these filters" />}
+                empty={
+                  <EmptyState
+                    icon={SearchX}
+                    message="No clients match these filters."
+                    action={
+                      <Button size="sm" onClick={clearFilters}>
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                }
                 {...(rows.length > VIRTUAL_AFTER ? { virtualHeight: 600 } : {})}
               />
             )}

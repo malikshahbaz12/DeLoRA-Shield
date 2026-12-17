@@ -85,8 +85,9 @@ export function EigenScreeChart({
               dataKey="label"
               tick={{ fill: colors.muted, fontSize: 12 }}
               tickLine={false}
-              axisLine={{ stroke: colors.border }}
-              interval={compact ? "preserveStartEnd" : 0}
+              axisLine={{ stroke: colors.muted }}
+              interval="preserveStartEnd"
+              minTickGap={8}
             />
             <YAxis
               scale={log ? "log" : "auto"}
@@ -121,7 +122,7 @@ export function EigenScreeChart({
             {line !== null && (
               <ReferenceLine
                 y={line}
-                stroke={colors.quarantine}
+                stroke={colors.text}
                 strokeDasharray="4 3"
                 label={{
                   value: `threshold (${result.threshold?.method ?? ""})`,
@@ -150,7 +151,7 @@ export function EigenScreeChart({
         </ResponsiveContainer>
       </div>
       {line === null && result.threshold !== null && (
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-xs text-ink-muted">
           The {result.threshold.statistic} threshold applies to each client, not to the eigenvalues;
           see the per-client chart.
         </p>

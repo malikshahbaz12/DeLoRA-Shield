@@ -61,10 +61,10 @@ export function ScreePreview({
             </rect>
           );
         })}
-        <text x={step / 2} y={H - 3} textAnchor="middle" fontSize="11" fill={colors.muted}>
+        <text x={step / 2} y={H - 3} textAnchor="middle" fontSize="12" fill={colors.muted}>
           {data[0]?.label}
         </text>
-        <text x={W - step / 2} y={H - 3} textAnchor="middle" fontSize="11" fill={colors.muted}>
+        <text x={W - step / 2} y={H - 3} textAnchor="middle" fontSize="12" fill={colors.muted}>
           {data.at(-1)?.label}
         </text>
       </svg>

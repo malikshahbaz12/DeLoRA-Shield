@@ -4,13 +4,16 @@ import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 
 import "../api/register";
+import { sessionCaches } from "../app/queryClient";
 import { routeObjects } from "../app/router";
 import { TooltipProvider } from "../design/primitives/Tooltip";
 
 export function testQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    ...sessionCaches(() => client),
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   });
+  return client;
 }
 
 export function renderWithClient(ui: ReactNode, client = testQueryClient()) {
