@@ -2,7 +2,7 @@
 title: "ADR-021: Norm bound and alignment checks in Stage 1"
 status: accepted
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-17
 applies_to: v0.5.0-dev
 ---
@@ -11,7 +11,8 @@ applies_to: v0.5.0-dev
 
 **Status:** Accepted as an optional, versioned policy feature (P2-03). Off in `policies/default.yaml`
 (0.3.0); on in `policies/norm_alignment.yaml` (0.4.0). Whether it becomes the default is decided
-from the pre-registered held-out evaluation (`docs/results/prereg/p2-03-norm-alignment.md`).
+from the pre-registered held-out evaluation (`docs/results/prereg/p2-03-norm-alignment.md`);
+the decision is recorded below ("Default decision", 2026-12-18): the default stays 0.3.0.
 
 ## Context
 
@@ -85,6 +86,30 @@ REJECT (REJECT means an invalid artifact, Stage 0).
 - A per-class signed-cosine pattern for sign-flip: inspected on development data; the honest
   range covers it.
 
+## Default decision (2026-12-18, after the held-out evaluation)
+
+Held-out result (RESULTS.md, "P2-03"; seeds 3-5, 20 clients, alpha 0.5; p2_03_heldout manifest):
+
+- C1 not met. Noise recall of 0.4.0 is 100% at ratios 0.2 [75.8, 100] and 0.4 [86.2, 100] but 0%
+  at 0.6 [0, 9.6]: the norm bound is a robust z within the round, so when attackers are the
+  majority the median client is an attacker and nothing stands out.
+- C2 not met. Sign-flip recall is 8.3%, 4.2% and 8.3% at the three ratios; the alignment checks
+  flag about as many honest clients as attackers (reason counts: `S1:REF_ALIGNMENT` 4 attackers,
+  7 honest).
+- C3 met for both attacks (pooled noise 0% to 50.0%, sign-flip 0% to 6.9% [3.0, 15.2]).
+- C4 met at the limit: all-honest FPR 3.0% [1.6, 5.6] (n=300) against 0.0% [0, 1.3].
+
+Decision: `policies/default.yaml` stays 0.3.0, and 0.4.0 (`policies/norm_alignment.yaml`) stays an
+opt-in, versioned policy for deployments that expect a noise minority. Reasons: the gain is
+noise at minority ratios only, sign-flip is not solved, and the false-positive cost sits on the
+pre-registered limit with three seeds; `experiments/gates.yaml` and the API treat rows scored with
+`default.yaml` as "the firewall", so changing it would relabel earlier results. The P2-07 v3
+protocol (at least five seeds) scores both policies on the same simulated rounds, which costs no
+extra simulation, and the default is reconsidered from that result. Nothing was retuned after the
+held-out rounds were scored.
+
 ## Changelog
+
+- 1.1.0 (2026-12-18): held-out result and default decision (default stays 0.3.0).
 
 - 1.0.0 (2026-12-17): accepted (P2-03); thresholds from the E-1 null calibration.

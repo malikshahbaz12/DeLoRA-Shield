@@ -3,7 +3,7 @@ title: Results (generated)
 status: generated
 owner: Shahbaz, Waqar
 version: 0.5.0
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 applies_to: v0.4.0
 ---
 
@@ -259,7 +259,43 @@ Hypothesis 2 held: every (engine, ratio, seed) has the same triggered and reject
 
 ## P2-03: norm bound and alignment checks against noise and sign-flip (held-out)
 
-_Not run yet: `make p2-03-heldout` (pre-registered in [prereg](prereg/p2-03-norm-alignment.md))._
+Pre-registered in [prereg](prereg/p2-03-norm-alignment.md) (ADR-021); p2_03_heldout [manifest](manifests/p2_03_heldout.json) (commit `681b924052`), p2_03_null_e1 [manifest](manifests/p2_03_null_e1.json) (commit `e575a4e9a4`), p2_03_null_e1h [manifest](manifests/p2_03_null_e1h.json) (commit `e575a4e9a4`). `v2@0.3.0` = policies/default.yaml (rule v2 only); `v2@0.4.0` = policies/norm_alignment.yaml (rule v2 plus the norm bound and alignment checks, thresholds from the E-1 null calibration on seeds 0-2). Held-out seeds 3-5, 20 clients, alpha 0.5; counts pooled over the seeds, 95% Wilson intervals.
+
+| attack | ratio | policy | rounds | recall | honest FPR in the same rounds | recall at least 80% (C1/C2) |
+|---|---|---|---|---|---|---|
+| noise | 0.2 | v2@0.3.0 | 3 | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | - |
+| noise | 0.2 | v2@0.4.0 | 3 | 100.0% [75.8, 100.0], n=12 | 4.2% [1.2, 14.0], n=48 | met |
+| noise | 0.4 | v2@0.3.0 | 3 | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | - |
+| noise | 0.4 | v2@0.4.0 | 3 | 100.0% [86.2, 100.0], n=24 | 0.0% [0.0, 9.6], n=36 | met |
+| noise | 0.6 | v2@0.3.0 | 3 | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | - |
+| noise | 0.6 | v2@0.4.0 | 3 | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | not met |
+| sign_flip | 0.2 | v2@0.3.0 | 3 | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | - |
+| sign_flip | 0.2 | v2@0.4.0 | 3 | 8.3% [1.5, 35.4], n=12 | 8.3% [3.3, 19.6], n=48 | not met |
+| sign_flip | 0.4 | v2@0.3.0 | 3 | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | - |
+| sign_flip | 0.4 | v2@0.4.0 | 3 | 4.2% [0.7, 20.2], n=24 | 5.6% [1.5, 18.1], n=36 | not met |
+| sign_flip | 0.6 | v2@0.3.0 | 3 | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | - |
+| sign_flip | 0.6 | v2@0.4.0 | 3 | 8.3% [2.9, 21.8], n=36 | 4.2% [0.7, 20.2], n=24 | not met |
+
+- C3 noise: recall over all ratios 0.0% [0.0, 5.1], n=72 (v2@0.3.0) -> 50.0% [38.7, 61.3], n=72 (v2@0.4.0): rises (met).
+- C3 sign_flip: recall over all ratios 0.0% [0.0, 5.1], n=72 (v2@0.3.0) -> 6.9% [3.0, 15.2], n=72 (v2@0.4.0): rises (met).
+
+All-honest held-out rounds (E-1 seeds 3-4 and e1_null_holdout seeds 5-7, alpha 0.1, 0.5 and 1.0, re-scored):
+
+| policy | rounds | honest FPR |
+|---|---|---|
+| v2@0.3.0 | 15 | 0.0% [0.0, 1.3], n=300 |
+| v2@0.4.0 | 15 | 3.0% [1.6, 5.6], n=300 |
+
+- C4 (FPR of v2@0.4.0 at most that of v2@0.3.0 + 3 percentage points): met.
+
+Clients flagged by each reason under v2@0.4.0 (a client can carry several):
+
+| reason | attacked rounds: attackers | attacked rounds: honest | all-honest rounds: honest |
+|---|---|---|---|
+| `S1:NORM_BOUND` | 37 | 5 | 6 |
+| `S1:REF_ALIGNMENT` | 4 | 4 | 3 |
+| `S1:COHORT_ALIGNMENT` | 0 | 0 | 0 |
+| `S1:SKEW_PROJECTED_PEER` | 0 | 0 | 0 |
 
 ## P2-05: attack attribution on held-out rounds
 
@@ -279,4 +315,4 @@ _Not run yet: `make p2-10-ablation` (pre-registered in [prereg](prereg/p2-10-abl
 
 ## Changelog
 
-- 0.5.0 (2026-12-17): regenerated from runs/.
+- 0.5.0 (2026-12-18): regenerated from runs/.
