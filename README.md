@@ -34,6 +34,16 @@ make dashboard-install
 DELORA_LAB_ENABLED=1 make dev   # API on :8000, job worker, operations console on http://127.0.0.1:5173
 ```
 
+Research experiments (each pre-registered in `docs/results/prereg/` before it runs):
+
+```bash
+make attribution                     # fit attribution rules on dev seeds, evaluate held-out runs
+make llm-run LLM_CONFIG=experiments/configs/p1/p1_tinyllama_calibration.yaml   # GPU host only
+make report                          # regenerate docs/results/RESULTS.md from runs/ manifests
+```
+
+Targets and variables: [docs/ops/CONFIGURATION.md](docs/ops/CONFIGURATION.md#experiment-targets-p2).
+
 Full guide: [docs/process/ENVIRONMENT.md](docs/process/ENVIRONMENT.md). Console pages:
 [docs/ui/UI_GUIDE.md](docs/ui/UI_GUIDE.md). A 15-minute walk-through:
 [docs/process/DEMO_RUNBOOK.md](docs/process/DEMO_RUNBOOK.md).

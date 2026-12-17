@@ -2,7 +2,7 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
@@ -150,6 +150,23 @@ prompt set is `delora-common/src/delora_common/probe_prompts/<dataset>.yaml` (`v
 | `HF_HOME` | `~/.cache/huggingface` | Hugging Face cache for the model and dataset |
 | `OMP_NUM_THREADS` | torch default | CPU threads for torch |
 
+## Experiment targets (P2)
+
+Research runs read their settings from `experiments/configs/*.yaml` and `policies/`, not from
+environment variables; the make targets below are the documented entry points. Results appear
+in `docs/results/RESULTS.md` only through `make report`, and a section is refused unless its
+pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
+
+| Target or variable | Default | Meaning |
+|---|---|---|
+| `make attribution` | - | fit the attack-attribution rules on development seeds 0-2 (`delora_lab.attribution_fit`), then evaluate the already-scored held-out runs (`delora_lab.attribution_eval`); never re-scores held-out data |
+| `make p2-05-heldout` | - | pre-registered held-out attribution scoring with `policies/attribution.yaml` (run once) |
+| `make p2-08-compare`, `make p2-09-product`, `make p2-10-ablation` | - | pre-registered aggregator comparison, product-mean SVD arm and Stage 1 score ablation on the held-out rounds |
+| `make p2-07-rescore` | - | re-score the imported P2-07 firewall-arm rounds with policy 0.4.0 (detection only) |
+| `make llm-run` | - | one federated run through `scripts/lab_pc/run_experiment.sh` (GPU host; TinyLlama is refused without CUDA; resumes when started again) |
+| `LLM_CONFIG` | `experiments/configs/p1/p1_tinyllama_calibration.yaml` | config for `make llm-run` |
+| `LLM_OUT` | `runs/<config file name>` | run folder for `make llm-run`; its name becomes the run id |
+
 ## Tests and CI
 
 | Variable | Meaning |
@@ -163,6 +180,8 @@ prompt set is `delora-common/src/delora_common/probe_prompts/<dataset>.yaml` (`v
 
 ## Changelog
 
+- 1.5.0 (2026-12-17): experiment targets (P2-11): `attribution`, `llm-run` with `LLM_CONFIG` and
+  `LLM_OUT`, and the pre-registered P2 targets.
 - 1.4.0 (2026-12-17): behaviour probe section (P1-10).
 - 1.3.0 (2026-12-17): `LAB_REAL_CONFIG` model and the GPU host rule (P1-07); run import limits (P1-09).
 - 1.2.0 (2026-12-13): operations (I-34): `DELORA_LOG_LEVEL`, `DELORA_SHUTDOWN_GRACE_S`,
