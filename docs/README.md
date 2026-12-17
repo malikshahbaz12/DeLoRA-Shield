@@ -2,7 +2,7 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.14.0
+version: 1.15.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -58,7 +58,8 @@ ADRs: [001](architecture/adr/ADR-001-package-names.md) ·
 [017](architecture/adr/ADR-017-attack-attribution.md) ·
 [018](architecture/adr/ADR-018-causal-lm-federated-lab.md) ·
 [019](architecture/adr/ADR-019-stage2-temporal-memory.md) ·
-[020](architecture/adr/ADR-020-bridge-and-contract-changes.md)
+[020](architecture/adr/ADR-020-bridge-and-contract-changes.md) ·
+[021](architecture/adr/ADR-021-norm-bound-and-alignment.md)
 
 ## Quick start
 
@@ -71,6 +72,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.15.0 (2026-12-17): ADR-021 (P2-03 norm bound and alignment).
 - 1.14.0 (2026-12-17): PROGRESS ledger and hand-over files.
 - 1.13.0 (2026-12-17): ADR-017..020 (proposed), requirements FR-14 and FR-15.
 - 1.12.0 (2026-12-17): PROMPT_PACK.

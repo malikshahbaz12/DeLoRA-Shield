@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> None:
             simulate_round(ctx, 0, s.global0)
         sim_s = time.perf_counter() - ts
         ref_dir = None
-        if policy.stage1.decision_rule == "v2":  # same reference step as delora_lab.runner
+        if policy.stage1.needs_references:  # same reference step as delora_lab.runner
             from delora_client.training.reference import ensure_class_references
             from delora_common.artifacts import load_artifact
 

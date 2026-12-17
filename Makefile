@@ -10,6 +10,7 @@ endif
 NPM := npm --prefix delora-dashboard
 
 .PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
+	untargeted-dev calibrate-norm-alignment p2-03-heldout \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
@@ -84,6 +85,17 @@ e4:  ## E-4 representation x centring (reuses E-2 rounds)
 
 sanity:  ## noise and sign-flip at 40%
 	$(EXP) experiments/configs/sanity_untargeted.yaml
+
+untargeted-dev:  ## P2-03/P2-04 development rounds: noise and sign-flip, 20/40/60%, seeds 0-2
+	$(EXP) experiments/configs/untargeted_dev.yaml
+
+calibrate-norm-alignment:  ## P2-03 norm bound and alignment thresholds (E-1 seeds 0-2)
+	$(PY) -m delora_lab.calibrate --norm-alignment --experiment e1_null --seeds 0 1 2
+
+p2-03-heldout:  ## pre-registered held-out evaluation of the P2-03 checks (ADR-021)
+	$(EXP) experiments/configs/p2_03_null_e1.yaml
+	$(EXP) experiments/configs/p2_03_null_e1h.yaml
+	$(EXP) experiments/configs/p2_03_heldout.yaml
 
 scaling:  ## E-5 Stage 1 time at 5/10/20/40/60 clients (timing only)
 	$(UV) run --frozen python -m delora_lab.scaling --config experiments/configs/e5_scaling.yaml --clients 5 10 20 40 60

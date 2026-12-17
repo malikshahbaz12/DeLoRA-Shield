@@ -34,6 +34,16 @@ Pipeline for n validated clients (fixed tensor order, clients sorted by id):
    projected_peer_i > tau_projected_peer (null-calibrated). No centring is involved, so a Sybil
    majority cannot move the reference point; class_energy_i = ||P_S x_i||^2 is reported as a
    diagnostic (share of the update explained by label skew).
+8. Norm bound and alignment (P2-03, ADR-021; each off unless the policy enables it). They are
+   added to the rule above: a client is also QUARANTINEd (never REJECTed) if
+   * norm_z_i = (||x_i|| - median) / (1.4826 MAD) over the cohort's raw update norms exceeds
+     tau_norm_z (an inflated update: the scale information that step 2 removes); or
+   * align_reference_i, the cosine of the unit row to the mean of the coordinator's unit class
+     directions, is below tau_align_reference; or
+   * align_cohort_i, the cosine of the unit row to the coordinate-wise trimmed mean of the OTHER
+     clients' unit rows (leave-one-out, so a client does not vote for itself), is below
+     tau_align_cohort.
+   The cohort median and trimmed mean are only robust while attackers are a minority.
 """
 
 from __future__ import annotations
@@ -55,6 +65,8 @@ from delora_common.registry import ModelSpec
 F64 = npt.NDArray[np.float64]
 _EPS = 1e-12
 _RESID_EPS = 1e-6
+_MAD_TO_SD = 1.4826  # MAD of a normal distribution times this is its standard deviation
+_P2_03_FIELDS = ("norm", "norm_z", "align_reference", "align_cohort")
 
 
 @dataclass
@@ -82,9 +94,19 @@ class Stage1Report:
     class_energy: dict[str, float] = field(default_factory=dict)
     reference_dim: int = 0
     pca2_projected: dict[str, list[float]] = field(default_factory=dict)
+    norm: dict[str, float] = field(default_factory=dict)
+    norm_z: dict[str, float] = field(default_factory=dict)
+    align_reference: dict[str, float] = field(default_factory=dict)
+    align_cohort: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        """Serialisable form. P2-03 fields are left out while empty, so reports of policies
+        without the norm bound or alignment check are unchanged (ADR-021)."""
+        d = asdict(self)
+        for k in _P2_03_FIELDS:
+            if not d[k]:
+                d.pop(k)
+        return d
 
     def round_evidence(self) -> dict[str, Any]:
         """Round-level values that every verdict's evidence hash commits to."""
@@ -346,16 +368,81 @@ def skew_basis(references: dict[int, list[TensorDict]], names: list[str]) -> F64
     Per class: mean of the unit factor directions of its references (averaging seeds denoises
     the direction); then QR over classes. Classes are taken in sorted order.
     """
+    Q, _ = np.linalg.qr(class_directions(references, names).T)
+    return np.asarray(Q, dtype=np.float64)
+
+
+def class_directions(references: dict[int, list[TensorDict]], names: list[str]) -> F64:
+    """Unit class directions (k x M), classes in sorted order: per class, the normalised mean of
+    the unit factor directions of its references."""
     if not references:
-        raise ValueError("decision rule v2 needs at least one class reference")
+        raise ValueError("Stage 1 needs at least one class reference")
     dirs = []
     for c in sorted(references):
         R = factor_matrix(references[c], names)
         R /= np.where((nr := np.linalg.norm(R, axis=1)) > _EPS, nr, 1.0)[:, None]
         v = R.mean(axis=0)
         dirs.append(v / max(float(np.linalg.norm(v)), _EPS))
-    Q, _ = np.linalg.qr(np.stack(dirs).T)
-    return np.asarray(Q, dtype=np.float64)
+    return np.stack(dirs)
+
+
+def robust_z(values: F64) -> F64:
+    """(v - median) / (1.4826 MAD); a zero MAD is replaced by a tiny scale, not divided by."""
+    med = float(np.median(values))
+    scale = _MAD_TO_SD * float(np.median(np.abs(values - med)))
+    return np.asarray((values - med) / max(scale, _EPS), dtype=np.float64)
+
+
+def reference_alignment(Xn: F64, directions: F64) -> F64:
+    """Cosine of each unit row to the normalised mean of the unit class directions."""
+    v = directions.mean(axis=0)
+    nv = float(np.linalg.norm(v))
+    if nv <= _EPS:
+        return np.zeros(Xn.shape[0])
+    return np.asarray(Xn @ (v / nv), dtype=np.float64)
+
+
+def cohort_alignment(Xn: F64, trim: float) -> F64:
+    """Cosine of each unit row to the coordinate-wise trimmed mean of the other rows.
+
+    For row i the others are n - 1 rows; k = floor(trim (n - 1)) values are dropped from each end
+    of every coordinate. All n leave-one-out means come from one sort: in a sorted column, the
+    others' kept positions k..n-2-k map to the sorted positions of the full column shifted past
+    row i's own rank. Reference: :func:`cohort_alignment_reference`.
+    """
+    n = Xn.shape[0]
+    if n < 2:
+        return np.zeros(n)
+    k = int(np.floor(trim * (n - 1)))
+    hi = n - 2 - k  # last kept position among the others
+    count = hi - k + 1
+    order = np.argsort(Xn, axis=0, kind="stable")
+    S = np.take_along_axis(Xn, order, axis=0)
+    rank = np.empty_like(order)
+    np.put_along_axis(rank, order, np.arange(n)[:, None].repeat(Xn.shape[1], axis=1), axis=0)
+    above = S[k : hi + 1].sum(axis=0)  # row i ranks after every kept position
+    below = S[k + 1 : hi + 2].sum(axis=0)  # row i ranks before every kept position
+    inside = S[k : hi + 2].sum(axis=0)  # row i is one of the kept positions: remove it
+    out = np.empty(n)
+    for i in range(n):
+        r = rank[i]
+        m = np.where(r > hi, above, np.where(r < k, below, inside - Xn[i])) / count
+        nm = float(np.linalg.norm(m))
+        out[i] = float(Xn[i] @ m) / nm if nm > _EPS else 0.0
+    return out
+
+
+def cohort_alignment_reference(Xn: F64, trim: float) -> F64:
+    """Direct leave-one-out form of :func:`cohort_alignment` (tests only)."""
+    n = Xn.shape[0]
+    out = np.zeros(n)
+    for i in range(n):
+        others = np.sort(np.delete(Xn, i, axis=0), axis=0)
+        k = int(np.floor(trim * (n - 1)))
+        m = others[k : n - 1 - k].mean(axis=0)
+        nm = float(np.linalg.norm(m))
+        out[i] = float(Xn[i] @ m) / nm if nm > _EPS else 0.0
+    return out
 
 
 def project_out(Xn: F64, Q: F64) -> tuple[F64, F64]:
@@ -418,7 +505,8 @@ def analyse(
     """Run Stage 1 on validated updates. Inputs are sorted by client id internally.
 
     Args:
-        references: class -> coordinator class-reference deltas; required by decision rule v2.
+        references: class -> coordinator class-reference deltas; required by decision rule v2
+            and by the alignment check (ADR-021).
     """
     if len(client_ids) != len(updates):
         raise ValueError("client_ids and updates differ in length")
@@ -434,13 +522,23 @@ def analyse(
     proj_peer: F64 | None = None
     proj_pcs: F64 | None = None
     energy: F64 | None = None
+    raw_norms: F64 | None = None
+    align_ref: F64 | None = None
+    align_coh: F64 | None = None
     ref_dim = 0
+    if policy.alignment and references is None:
+        raise ValueError("the alignment check needs the coordinator's class references (ADR-021)")
     if rep == "factors":
         cm = client_matrix(ids, ups, spec, lora_r=lora_r, centring=policy.centring)
         X, Xn = cm.raw, cm.unit
         dim = X.shape[1]
         mem = int(X.nbytes)
         C_unc = Xn @ Xn.T
+        raw_norms = np.linalg.norm(X, axis=1)
+        if policy.alignment:
+            assert references is not None
+            align_ref = reference_alignment(Xn, class_directions(references, names))
+            align_coh = cohort_alignment(Xn, policy.alignment_trim)
         if policy.decision_rule == "v2":
             if references is None:
                 raise ValueError(
@@ -465,6 +563,7 @@ def analyse(
             raise ValueError("representation='product' needs the round's global adapter")
         scale = lora_alpha / lora_r
         K = product_gram(ups, global_adapter, layers, scale)
+        raw_norms = np.sqrt(np.clip(np.diag(K), 0.0, None))
         dim = sum(int(np.prod(spec.module_dims[layer.rsplit(".", 1)[1]])) for layer in layers)
         mem = int(n * n * 8)
         C_unc = _cosine_from_gram(K)
@@ -489,6 +588,7 @@ def analyse(
     pcs = evecs[:, :2] * np.sqrt(evals[:2])[None, :]
     if pcs.shape[1] < 2:
         pcs = np.pad(pcs, ((0, 0), (0, 2 - pcs.shape[1])))
+    norm_z = robust_z(raw_norms) if policy.norm_bound and raw_norms is not None else None
     secs = time.perf_counter() - t0
     if policy.decision_rule == "v2":
         assert proj_peer is not None and energy is not None  # factors-only, checked by policy
@@ -517,6 +617,7 @@ def analyse(
             "tau_peer": policy.tau_peer,
             "tau_spectral": policy.tau_spectral,
             "tau_projected_peer": policy.tau_projected_peer,
+            **_p2_03_thresholds(policy),
         },
         decision_rule=policy.decision_rule,
         projected_peer=(
@@ -533,11 +634,55 @@ def analyse(
             if proj_pcs is not None
             else {}
         ),
+        norm=_by_id(ids, raw_norms) if norm_z is not None else {},
+        norm_z=_by_id(ids, norm_z),
+        align_reference=_by_id(ids, align_ref),
+        align_cohort=_by_id(ids, align_coh),
     )
 
 
+def _by_id(ids: list[str], values: F64 | None) -> dict[str, float]:
+    return {} if values is None else {c: float(v) for c, v in zip(ids, values, strict=True)}
+
+
+def _p2_03_thresholds(policy: Stage1Policy) -> dict[str, float]:
+    out: dict[str, float] = {}
+    if policy.norm_bound and policy.tau_norm_z is not None:
+        out["tau_norm_z"] = policy.tau_norm_z
+    if policy.alignment and policy.tau_align_reference is not None:
+        out["tau_align_reference"] = policy.tau_align_reference
+    if policy.alignment and policy.tau_align_cohort is not None:
+        out["tau_align_cohort"] = policy.tau_align_cohort
+    return out
+
+
 def decide(report: Stage1Report, policy: Stage1Policy) -> dict[str, tuple[bool, list[str]]]:
-    """Decision rule v1 (ADR-010) or v2 (ADR-012): client -> (quarantine?, reasons)."""
+    """Decision rule v1 (ADR-010) or v2 (ADR-012), then the P2-03 checks (ADR-021) when enabled:
+    client -> (quarantine?, reasons). The checks only add QUARANTINE reasons; they never clear a
+    decision of the rule and never produce REJECT."""
+    out = _decide_rule(report, policy)
+    if not (policy.norm_bound or policy.alignment):
+        return out
+    for c in report.client_ids:
+        flag, reasons = out[c]
+        extra: list[str] = []
+        if policy.norm_bound and policy.tau_norm_z is not None:
+            z = report.norm_z[c]
+            if z > policy.tau_norm_z:
+                extra.append(f"S1:NORM_BOUND z={z:.4f}>{policy.tau_norm_z}")
+        if policy.alignment and policy.tau_align_reference is not None:
+            a = report.align_reference[c]
+            if a < policy.tau_align_reference:
+                extra.append(f"S1:REF_ALIGNMENT cos={a:.4f}<{policy.tau_align_reference}")
+        if policy.alignment and policy.tau_align_cohort is not None:
+            a = report.align_cohort[c]
+            if a < policy.tau_align_cohort:
+                extra.append(f"S1:COHORT_ALIGNMENT cos={a:.4f}<{policy.tau_align_cohort}")
+        out[c] = (flag or bool(extra), reasons + extra)
+    return out
+
+
+def _decide_rule(report: Stage1Report, policy: Stage1Policy) -> dict[str, tuple[bool, list[str]]]:
     out: dict[str, tuple[bool, list[str]]] = {}
     if policy.decision_rule == "v2":
         for c in report.client_ids:

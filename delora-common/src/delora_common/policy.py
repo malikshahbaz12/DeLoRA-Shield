@@ -38,8 +38,19 @@ class Stage0Policy(_Strict):
     )
 
 
-# Stage 1 fields added in policy schema 0.3 with the value that reproduces the earlier behaviour.
-_STAGE1_ADDED_FIELDS: dict[str, Any] = {"decision_rule": "v1", "tau_projected_peer": 0.3}
+# Stage 1 fields added after a policy version was released, each with the value that reproduces
+# the earlier behaviour: schema 0.3 (decision rule v2) and schema 0.4 (P2-03 norm bound and
+# alignment checks, ADR-021). ``canonical`` omits them while they hold these values.
+_STAGE1_ADDED_FIELDS: dict[str, Any] = {
+    "decision_rule": "v1",
+    "tau_projected_peer": 0.3,
+    "norm_bound": False,
+    "tau_norm_z": None,
+    "alignment": False,
+    "tau_align_reference": None,
+    "tau_align_cohort": None,
+    "alignment_trim": 0.2,
+}
 
 
 class Stage1Policy(_Strict):
@@ -81,13 +92,59 @@ class Stage1Policy(_Strict):
         "directions above this (null-calibrated, ADR-012).",
     )
 
+    norm_bound: bool = Field(
+        False,
+        description="P2-03 (ADR-021): also QUARANTINE a client whose update norm is an upward "
+        "outlier, robust z = (norm - cohort median) / (1.4826 MAD) above tau_norm_z. Never REJECT.",
+    )
+    tau_norm_z: float | None = Field(
+        None, description="Norm-bound threshold on the robust z-score (null-calibrated)."
+    )
+    alignment: bool = Field(
+        False,
+        description="P2-03 (ADR-021): also QUARANTINE a client whose update points away from the "
+        "coordinator's class references or from the rest of the cohort (cosine below the "
+        "thresholds). Needs representation 'factors' and the coordinator's class references.",
+    )
+    tau_align_reference: float | None = Field(
+        None,
+        description="Lower bound on the cosine to the mean class-reference direction "
+        "(null-calibrated).",
+    )
+    tau_align_cohort: float | None = Field(
+        None,
+        description="Lower bound on the cosine to the trimmed mean of the OTHER clients' unit "
+        "updates (null-calibrated).",
+    )
+    alignment_trim: float = Field(
+        0.2,
+        ge=0.0,
+        lt=0.5,
+        description="Share trimmed from each end, per coordinate, for the cohort trimmed mean.",
+    )
+
     @model_validator(mode="after")
     def _weights(self) -> Stage1Policy:
         if abs(self.w_spectral + self.w_peer - 1.0) > 1e-9:
             raise ValueError("stage1.w_spectral + stage1.w_peer must equal 1.0")
         if self.decision_rule == "v2" and self.representation != "factors":
             raise ValueError("stage1.decision_rule 'v2' needs representation 'factors' (ADR-012)")
+        if self.norm_bound and self.tau_norm_z is None:
+            raise ValueError("stage1.norm_bound needs a calibrated stage1.tau_norm_z (ADR-021)")
+        if self.alignment:
+            if self.tau_align_reference is None or self.tau_align_cohort is None:
+                raise ValueError(
+                    "stage1.alignment needs calibrated stage1.tau_align_reference and "
+                    "stage1.tau_align_cohort (ADR-021)"
+                )
+            if self.representation != "factors":
+                raise ValueError("stage1.alignment needs representation 'factors' (ADR-021)")
         return self
+
+    @property
+    def needs_references(self) -> bool:
+        """Whether Stage 1 needs the coordinator's class references for this policy."""
+        return self.decision_rule == "v2" or self.alignment
 
 
 class FirewallPolicy(_Strict):

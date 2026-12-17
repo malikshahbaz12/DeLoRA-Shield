@@ -97,8 +97,8 @@ def run(
         round_dir: ``runs/<exp>/<round_id>``.
         audit_log: defaults to ``<round_dir>/../audit.jsonl``.
         run_tag: optional label stored on every audit line (e.g. an E-4 variant).
-        reference_dir: coordinator class references for decision rule v2
-            (default ``<round_dir>/reference``).
+        reference_dir: coordinator class references for decision rule v2 and the alignment
+            check (default ``<round_dir>/reference``).
         primary: this run is the round's primary run, so it also writes
             ``<round_dir>/round_result.json`` (I-13). Comparison runs pass False.
     """
@@ -140,7 +140,7 @@ def run(
         meta0 = passed[0].meta
         assert meta0 is not None
         refs = None
-        if s1.decision_rule == "v2":
+        if s1.needs_references:
             refs = load_class_references(reference_dir or rdir / "reference", spec.name)
         report = analyse(
             [r.client_id for r in passed],
@@ -178,6 +178,10 @@ def run(
             if report.projected_peer:
                 scores["projected_peer"] = report.projected_peer[cid]
                 scores["class_energy"] = report.class_energy[cid]
+            for key in ("norm_z", "align_reference", "align_cohort"):
+                values = getattr(report, key)
+                if values:
+                    scores[key] = values[cid]
             extra = {
                 "spectral_ratio": report.spectral_ratio,
                 "triggered": report.triggered,

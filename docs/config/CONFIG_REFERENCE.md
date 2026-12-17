@@ -2,8 +2,8 @@
 title: Configuration and policy reference
 status: accepted
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-10
+version: 1.2.0
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -167,10 +167,17 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 | `min_clients` | `4` | >= 2 | Fewer validated updates than this: skip Stage 1. |
 | `decision_rule` | `'v1'` | one of ['v1', 'v2'] | v1 = round spike AND peer AND spectral (ADR-010); v2 = label-skew-projected peer score above tau_projected_peer (ADR-012; needs the coordinator's class references). |
 | `tau_projected_peer` | `0.3` |  | v2 client rule: peer score after projecting out the coordinator's class directions above this (null-calibrated, ADR-012). |
+| `norm_bound` | `False` |  | P2-03 (ADR-021): also QUARANTINE a client whose update norm is an upward outlier, robust z = (norm - cohort median) / (1.4826 MAD) above tau_norm_z. Never REJECT. |
+| `tau_norm_z` | `None` |  | Norm-bound threshold on the robust z-score (null-calibrated). |
+| `alignment` | `False` |  | P2-03 (ADR-021): also QUARANTINE a client whose update points away from the coordinator's class references or from the rest of the cohort (cosine below the thresholds). Needs representation 'factors' and the coordinator's class references. |
+| `tau_align_reference` | `None` |  | Lower bound on the cosine to the mean class-reference direction (null-calibrated). |
+| `tau_align_cohort` | `None` |  | Lower bound on the cosine to the trimmed mean of the OTHER clients' unit updates (null-calibrated). |
+| `alignment_trim` | `0.2` | >= 0.0, < 0.5 | Share trimmed from each end, per coordinate, for the cohort trimmed mean. |
 
 <!-- END GENERATED: config_reference -->
 
 ## Changelog
 
+- 1.2.0 (2026-12-17): Stage 1 `norm_bound`, `tau_norm_z`, `alignment`, `tau_align_reference`, `tau_align_cohort`, `alignment_trim` (P2-03, ADR-021).
 - 1.1.0 (2026-12-10): `reference` settings and Stage 1 `decision_rule` / `tau_projected_peer` (ADR-012).
 - 1.0.0 (2026-12-10): generated tables for all config and policy models.

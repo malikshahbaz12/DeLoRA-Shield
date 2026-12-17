@@ -148,7 +148,7 @@ def run_federated(
         res = simulate_round(ctx, r, global_adapter)
         t_sim = time.perf_counter() - t0
         refs: Path | None = None
-        if policy.stage1.decision_rule == "v2":
+        if policy.stage1.needs_references:
             from delora_client.training.reference import ensure_class_references
 
             refs = ensure_class_references(cfg, global_adapter, setup_factory=lambda: s)

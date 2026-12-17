@@ -15,16 +15,35 @@ run's ``train.seed`` is its seed, and the run must be all honest (``attack.name:
 Only the calibration seeds are used; the remaining E-1 seeds are the held-out check of the
 false-alarm rate. Writes runs/<experiment>/calibration.json. The policy file is NOT edited by
 this tool: a human copies the values into a new policy version (ADR-007).
+
+P2-03 norm bound and alignment checks (ADR-021):
+
+    python -m delora_lab.calibrate --norm-alignment --experiment e1_null --seeds 0 1 2
+
+re-scores the experiment's all-honest rounds of the calibration seeds through the firewall
+pipeline with an in-memory measuring policy (the base policy with both checks on and thresholds
+at +/-infinity, so nothing can fire; never written to a file), then
+
+tau_norm_z          = q-quantile of the null robust norm z-scores + margin
+tau_align_reference = (1-q)-quantile of the null cosines to the mean reference direction - margin
+tau_align_cohort    = (1-q)-quantile of the null leave-one-out cohort cosines - margin
+
+and writes runs/<experiment>/calibration_norm_alignment.json. The coordinator's class references
+must already exist (they do for rounds scored with decision rule v2); this tool never trains.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+from delora_common.policy import FirewallPolicy, load_policy, policy_hash
 
 
 def calibrate(
@@ -109,6 +128,97 @@ def federated_rows(run_dir: Path) -> tuple[list[dict[str, Any]], int]:
     return rows, seed
 
 
+def measuring_policy(base: FirewallPolicy) -> FirewallPolicy:
+    """``base`` with both P2-03 checks computed but unable to fire (calibration only)."""
+    return base.with_stage1(
+        norm_bound=True,
+        tau_norm_z=math.inf,
+        alignment=True,
+        tau_align_reference=-math.inf,
+        tau_align_cohort=-math.inf,
+    )
+
+
+def norm_alignment_null_scores(
+    exp_dir: Path, seeds: list[int], base: FirewallPolicy
+) -> dict[str, Any]:
+    """Per-client P2-03 scores of the all-honest rounds of ``seeds`` in an experiment folder."""
+    from delora_client.training.reference import reference_dir
+    from delora_common.artifacts import load_artifact
+    from delora_common.config import ExperimentConfig
+    from delora_engine.firewall.pipeline import run as run_firewall
+    from delora_lab.runner import variant_config
+
+    manifest = json.loads((exp_dir / "manifest.json").read_text())
+    raw_cfg = {k: v for k, v in manifest["config"].items() if k != "config_file"}
+    cfg = ExperimentConfig.model_validate(raw_cfg)
+    sim_name = cfg.sweep.rounds_from or cfg.name
+    pol = measuring_policy(base)
+    rows = json.loads((exp_dir / "results.json").read_text())
+    seen: set[str] = set()
+    out: dict[str, Any] = {"rounds": [], "norm_z": [], "align_reference": [], "align_cohort": []}
+    with tempfile.TemporaryDirectory() as tmp:
+        for r in sorted(rows, key=lambda r: r["variant"]):
+            if r["seed"] not in seeds or r["attack"] != "none" or r["variant"] in seen:
+                continue
+            seen.add(r["variant"])
+            v = {k: r[k] for k in ("attack", "ratio", "alpha", "seed")}
+            vcfg = variant_config(cfg, v, sim_name)
+            rdir = Path(cfg.runs_dir) / sim_name / r["variant"] / "round-000"
+            g_in, _ = load_artifact(rdir / "global_in.safetensors")
+            ref = reference_dir(vcfg, g_in)
+            if not ref.is_dir():
+                raise FileNotFoundError(
+                    f"no class references for {r['variant']} at {ref}: score the experiment "
+                    "with decision rule v2 first (this tool does not train)"
+                )
+            res = run_firewall(
+                rdir,
+                pol,
+                audit_log=Path(tmp) / "audit.jsonl",
+                write_report=False,
+                reference_dir=ref,
+                primary=False,
+            )
+            if res.stage1 is None:
+                raise ValueError(f"{r['variant']}: Stage 1 did not run")
+            out["rounds"].append(r["variant"])
+            for key in ("norm_z", "align_reference", "align_cohort"):
+                out[key].extend(getattr(res.stage1, key).values())
+    if not out["rounds"]:
+        raise ValueError("no all-honest rounds for the requested seeds")
+    return out
+
+
+def calibrate_norm_alignment(
+    scores: dict[str, Any], *, q: float = 0.99, margin: float = 0.02
+) -> dict[str, Any]:
+    """Thresholds of the P2-03 checks from null scores (upper tail for z, lower for cosines)."""
+
+    if not scores["rounds"] or not scores["norm_z"]:
+        raise ValueError("no all-honest rounds for the requested seeds")
+
+    def stats(vals: list[float], qq: float) -> dict[str, float]:
+        return {"min": min(vals), "max": max(vals), "q": float(np.quantile(vals, qq))}
+
+    z = stats(scores["norm_z"], q)
+    ar = stats(scores["align_reference"], 1.0 - q)
+    ac = stats(scores["align_cohort"], 1.0 - q)
+    return {
+        "quantile": q,
+        "margin": margin,
+        "rounds_used": scores["rounds"],
+        "n_rounds": len(scores["rounds"]),
+        "n_client_scores": len(scores["norm_z"]),
+        "null_norm_z": z,
+        "null_align_reference": ar,
+        "null_align_cohort": ac,
+        "tau_norm_z": round(z["q"] + margin, 4),
+        "tau_align_reference": round(ar["q"] - margin, 4),
+        "tau_align_cohort": round(ac["q"] - margin, 4),
+    }
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -119,7 +229,38 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--q", type=float, default=0.99)
     ap.add_argument("--margin", type=float, default=0.02)
     ap.add_argument("--federated-run", type=Path, default=None, help="a clean federated run folder")
+    ap.add_argument(
+        "--norm-alignment",
+        action="store_true",
+        help="calibrate the P2-03 norm bound and alignment checks (ADR-021)",
+    )
+    ap.add_argument(
+        "--policy",
+        type=Path,
+        default=Path("policies/default.yaml"),
+        help="base policy for --norm-alignment (its other Stage 1 settings are kept)",
+    )
     args = ap.parse_args(argv)
+    if args.norm_alignment:
+        exp = Path(args.runs_dir) / args.experiment
+        base = load_policy(args.policy)
+        scores = norm_alignment_null_scores(exp, args.seeds, base)
+        res = calibrate_norm_alignment(scores, q=args.q, margin=args.margin)
+        res.update(
+            {
+                "experiment": args.experiment,
+                "seeds": args.seeds,
+                "base_policy": str(args.policy),
+                "base_policy_version": base.version,
+                "base_policy_hash": policy_hash(base),
+                "alignment_trim": base.stage1.alignment_trim,
+            }
+        )
+        (exp / "calibration_norm_alignment.json").write_text(
+            json.dumps(res, indent=2) + "\n", "utf-8"
+        )
+        print(json.dumps(res, indent=2))
+        return
     if args.federated_run is not None:
         exp = args.federated_run
         rows, seed = federated_rows(exp)

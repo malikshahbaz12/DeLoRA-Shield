@@ -1,0 +1,17 @@
+# PRE-REGISTERED HELD-OUT EVALUATION of the P2-03 checks (docs/results/prereg/p2-03-norm-alignment.md):
+# fresh seeds 3-5 (the E-2 held-out seeds) never used for design or calibration. Thresholds were
+# fixed (policy 0.4.0, policies/norm_alignment.yaml) before these rounds were simulated.
+name: p2_03_heldout
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+attack: {name: noise, noise_sigma: 0.01, flip_scale: 1.0}
+sweep:
+  mode: detection
+  attacks: [noise, sign_flip]
+  attacker_ratios: [0.2, 0.4, 0.6]
+  dirichlet_alphas: [0.5]
+  seeds: [3, 4, 5]
+  engine_variants: ["policy=policies/default.yaml", "policy=policies/norm_alignment.yaml"]

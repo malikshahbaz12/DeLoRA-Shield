@@ -115,7 +115,7 @@ def run_detection(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[st
         sim_s = time.perf_counter() - t0
         vid = sdir.name
         ref_dir = None
-        if any(p.stage1.decision_rule == "v2" for p in engines.values()):
+        if any(p.stage1.needs_references for p in engines.values()):
             from delora_client.training.reference import ensure_class_references
             from delora_common.artifacts import load_artifact
 
