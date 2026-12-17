@@ -2,25 +2,27 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.2.0
-last_updated: 2026-12-11
+version: 0.8.0
+last_updated: 2026-12-12
 applies_to: v0.5.0
 ---
 
 # Operations console (`delora-dashboard`)
 
-The dashboard is Tier 4 of DeLoRA-Shield. It is read-only. Every number it shows comes from a
-response of the [Read API](../architecture/API.md), which in turn reads run artifacts (ADR-008).
-It never reads `runs/` directly.
+The dashboard is Tier 4 of DeLoRA-Shield. Every number it shows comes from a response of the
+[Read API](../architecture/API.md), which in turn reads run artifacts (ADR-008). It never reads
+`runs/` directly. Its only writes are Studio scenarios and sessions, and Quick runs: simulated runs
+through the real firewall, labelled as such.
 
-It has nine pages: Overview, Spectral, Clients, Detection Lab, Benchmarks, Audit log, Policy,
-Chain and ledger, and Settings. What each page shows, and how to read it, is in the
+It has nine pages: Overview, Spectral, Clients, Studio (with the former Detection Lab as its Quick
+run tab), Benchmarks, Audit log, Policy, Chain and ledger, and Settings. What each page shows, and how to read it, is in the
 [UI guide](UI_GUIDE.md).
 
 | Document | Contents |
 |---|---|
 | [UI_GUIDE](UI_GUIDE.md) | every page: what it shows, controls, URL parameters, empty and error states |
-| [DESIGN_TOKENS](DESIGN_TOKENS.md) | colours, type, spacing, verdict colours and shapes, chart palette |
+| [DESIGN_TOKENS](DESIGN_TOKENS.md) | the single theme: colours, type, spacing, verdict colours and shapes, chart palette |
+| [POLISH_CHECKLIST](POLISH_CHECKLIST.md) | visual rules every page must meet, with a page-by-page review grid |
 | [ACCESSIBILITY](ACCESSIBILITY.md) | WCAG 2.2 AA targets, keyboard map, how it is tested |
 | [CHAIN_VIEW](CHAIN_VIEW.md) | the Chain and ledger page: modes, RPC, contracts, events |
 | [PERFORMANCE](PERFORMANCE.md) | budgets and measured numbers |
@@ -33,22 +35,23 @@ environment from [ENVIRONMENT](../process/ENVIRONMENT.md).
 
 ```bash
 make dashboard-install   # npm ci, locked versions
-make dev                 # API on http://127.0.0.1:8000 and dashboard on http://127.0.0.1:5173
+make dev                 # API on :8000, the job worker, and the dashboard on http://127.0.0.1:5173
 ```
 
-`make dev` starts both processes, and Ctrl-C stops both. To run them separately, use `make api` and
-`npm --prefix delora-dashboard run dev`.
+`make dev` starts all three processes, and Ctrl-C stops them. To run them separately, use `make api`,
+`make worker` and `npm --prefix delora-dashboard run dev`. Detection Lab jobs wait in the queue
+until a worker runs; the Lab page says so when none is online.
 
 | Command | What it does |
 |---|---|
 | `make api-types` | regenerate `src/api/schema.d.ts` from `delora-api/openapi.json` (run after `make openapi`) |
 | `make api-types-check` | fail if `schema.d.ts` is stale (CI runs this) |
-| `make dashboard-lint` | ESLint (strict type-checked, react-hooks, jsx-a11y), Prettier, the rendered-literal check, tsc |
+| `make dashboard-lint` | ESLint (strict type-checked, react-hooks, jsx-a11y), Prettier, the rendered-literal check, the single-theme check, tsc |
 | `make dashboard-test` | Vitest unit tests against recorded fixtures |
 | `make dashboard-build` | production build into `delora-dashboard/dist` |
 | `make dashboard-e2e` | Playwright against the real API and `vite preview` (first run: `npx playwright install chromium`) |
 | `make fixtures` | record fresh fixtures from a running API |
-| `npm --prefix delora-dashboard run screenshots` | capture every page in both themes into `docs/ui/screenshots/` (needs `make dev`) |
+| `npm --prefix delora-dashboard run screenshots` | capture every page (one theme, 1440×900) into `docs/ui/screenshots/` (needs `make dev`) |
 
 ## Environment variables
 
@@ -56,7 +59,14 @@ make dev                 # API on http://127.0.0.1:8000 and dashboard on http://
 |---|---|---|
 | `VITE_API_URL` | `http://127.0.0.1:8000` | base URL of the API (build time), the fixture recorder and Playwright |
 | `VITE_CHAIN_RPC_URL` | none; `http://127.0.0.1:8545` when the API reports an Anvil chain | JSON-RPC endpoint the Chain page reads with viem (build time); see [CHAIN_VIEW](CHAIN_VIEW.md) |
-| `DELORA_LAB_ENABLED` | unset | API side: `1` enables the Detection Lab; without it the Lab page shows how to enable it |
+| `DELORA_LAB_ENABLED` | unset | API side: `1` enables the Studio and its Quick run; without it the Studio shows how to enable it |
+
+Server mode (I-33) needs the console and the API on one origin: build with `VITE_API_URL=/` and
+serve both behind one reverse proxy. For a local check, `DELORA_PROXY_API=http://127.0.0.1:8013
+npm run preview` forwards `/api` (and the events WebSocket) to a server-mode API. The production
+build puts the console's CSP (`config/csp.ts`: `script-src 'self'`, `connect-src` the API and RPC
+origins) in a `<meta>` tag, and `vite preview` sends it as a header with `frame-ancestors 'none'`;
+a reverse proxy must send the same header (`consoleHeaders()`).
 
 The dev server (5173) and the preview server (4173) are both in the API's default CORS list
 (`DELORA_API_CORS_ORIGINS`). If you serve the dashboard from another origin, add it there.
@@ -71,7 +81,7 @@ The dev server (5173) and the preview server (4173) are both in the API's defaul
   only through these hooks. The stale time of each hook is documented at the top of that file:
   system 30 s, rounds and clients 10 s, results and policies 5 min.
 - **State:** URL parameters hold page state (`exp`, `round`, `client`, filters, views), so every
-  view can be linked. There is no global store. Only the theme, the collapsed side navigation and row density use localStorage.
+  view can be linked. There is no global store. Only the collapsed side navigation and row density use localStorage.
 - **Live updates:** `src/api/events.ts` holds one WebSocket to `/api/v1/events`. Each event
   invalidates the queries of its type; a sequence gap or a `resync` event invalidates everything.
   The socket reconnects with capped exponential backoff and the top bar shows Live, Reconnecting
@@ -83,7 +93,8 @@ Unit tests never contain invented numbers. They use responses recorded from the 
 
 ```bash
 make api                     # terminal 1
-make fixtures                # terminal 2; default run e2_detection--backdoor-r0_4-a0_5-s0, first round
+make worker                  # terminal 2; runs the lab jobs that --lab records
+make fixtures                # terminal 3; default run e2_detection--backdoor-r0_4-a0_5-s0, first round
 npm --prefix delora-dashboard run record-fixtures -- --exp <id> --round <round-id>   # another run
 ```
 
@@ -101,25 +112,35 @@ so they have their own flags:
 | Flag | Records | API to start for it |
 |---|---|---|
 | `--lab` | Detection Lab writes: create, 409 conflict, cancel, a finished job, and the WebSocket events of a real lab job | the main API with `DELORA_LAB_ENABLED=1` |
+| `--studio` | Studio: presets, scenario CRUD, node edits (warnings, a 422 range rejection), and a full synthetic session in which an 8-node ring joins a 12-node network at round 3, with its WebSocket events, rounds, scoreboard, timeline and projection; I-32: a scenario export, import and re-import (dry runs, a 422 file), a synthetic comparison of the four arms, a baseline arm's session, rounds, scoreboard and timeline, and a refused roster edit on an arm (409 `comparison-arm`) | the main API with `DELORA_LAB_ENABLED=1` and a worker; `--only-studio` records only these |
+| `--api-no-worker <url>` | capabilities with no worker online | a lab-enabled API on its own `DATABASE_URL`, with no worker |
 | `--api-no-lab <url>` | the 403 `lab-disabled` answer | a second API without `DELORA_LAB_ENABLED` |
 | `--api-chain <url>` | chain status for a local Anvil deployment | an API with `DELORA_API_CHAIN_RPC_URL`, `DELORA_API_CHAIN_CONTRACTS` set |
 | `--api-chain-simulated <url>` | chain status in simulated mode | an API with `DELORA_CHAIN_SIMULATED=1` |
+| `--api-server <url>` (`--server-admin <name>`) | I-33 accounts: `/auth/me` signed out and for each role (Admin, Viewer, Analyst, Operator; the recorder creates the three users), a failed sign-in, a 401 and a 403, users, user actions, preferences, a refused weak password | a server-mode API with an Admin made by `delora-admin create-user`; the password comes from `DELORA_RECORD_PASSWORD`, never the command line; `--only-auth` records only these |
+| `--only-ops` (`--api-no-worker <url>`) | I-34: `readyz`, `admin-system` (also recorded by a full run), and `readyz-no-worker` (503) from an API with no worker; keeps the other fixtures | the main API with a worker |
+| `--api-interrupt <url> --interrupt-worker-pid <pid>` | a real interrupted job (the recorder sends that worker SIGTERM during a real-mode run), its retry (202) and a second retry (409), and capabilities with no worker online | a lab-enabled API on its own `DATABASE_URL`, with one worker (the pid) |
 
-Fixtures that answer the same request as a default fixture (the 403, the 409, the chain variants)
+Fixtures that answer the same request as a default fixture (the 403, the 409s, the chain variants,
+`capabilities-no-worker`, `studio-import`, `studio-import-dry`, `studio-import-invalid`, the
+`auth-me-*` role variants, `readyz-no-worker`, `experiments-unauthenticated`, `studio-create-forbidden`)
 are opt-in: a test enables one with `server.use(fixtureHandler("<name>"))`. WebSocket fixtures
 (`events-*.json`) hold the recorded event frames and are replayed by `src/api/events.test.ts`.
 
 ## End-to-end tests
 
 `make dashboard-e2e` builds the dashboard, serves it with `vite preview` on :4173 and runs
-Playwright against the real API (an API already on :8000 is reused locally).
+Playwright against the real API and a job worker, started together with the Studio enabled. An API already on :8000 is reused locally; run `make worker` beside it.
 
 | Spec | Checks |
 |---|---|
-| `routes.spec.ts` | every route in light and dark: renders, no console errors, no failed requests, no axe violations (WCAG 2.2 AA tags) |
-| `flows.spec.ts` | tiles to Clients, Spectral 3D and 2D with the drawer, a real Detection Lab run (or the disabled panel), audit paging, theme toggle |
+| `routes.spec.ts` | every route: renders with its breadcrumb, no console errors, no failed requests, no axe violations (WCAG 2.2 AA tags) |
+| `flows.spec.ts` | tiles to Clients, Spectral 3D and 2D with the drawer, a real Studio Quick run (or the disabled panel), audit paging, one theme with no theme switch |
+| `studio.spec.ts` | I-30 acceptance: a 20-node scenario with a 40% Sybil ring built through the UI in under 60 s; I-31 acceptance: an 8-node ring added at round 3 of a 12-node network is quarantined, from the UI, in under 2 min, and its report opens with every hash; I-32: a comparison started from the builder finishes with identical inputs (checked), four arms and one shared y-axis across the small multiples |
 | `keyboard.spec.ts` | skip link, Tab order with a visible focus ring, Escape closes drawers |
-| `visual.spec.ts` | screenshot comparison of four views in both themes; baselines in `e2e/__screenshots__/` (`--update-snapshots` after an intended change) |
+| `visual.spec.ts` | screenshot comparison of every page at 1440×900 and 1920×1080; baselines in `e2e/__screenshots__/` (`--update-snapshots` after an intended change, then review each image) |
+| `security.spec.ts` | I-33: the console's CSP and security headers; an injected inline script and an inline event handler are blocked |
+| `auth.spec.ts` | I-33 (skipped unless `DELORA_PROXY_API` and `E2E_ADMIN_PASSWORD` are set): sign-in, a wrong password, cookie `HttpOnly` and `SameSite=Lax`, the Users and User activity pages, sign-out ends the session |
 | `perf.spec.ts` | the budgets in [PERFORMANCE](PERFORMANCE.md); writes `perf-results/perf.json` |
 
 ## Rules enforced by tooling
@@ -127,6 +148,7 @@ Playwright against the real API (an API already on :8000 is reused locally).
 | Rule | Enforced by |
 |---|---|
 | No numeric literal rendered from `src/` outside `src/test/` (ADR-008) | `scripts/check-no-literals.ts`, part of `npm run lint` |
+| One light theme: no purple, no gradients, no `data-theme`, `dark:` or `prefers-color-scheme` | `scripts/check-single-theme.ts`, part of `npm run lint` |
 | Types come from the generated schema only | `npm run api-types:check` in CI |
 | One lazy chunk and one error boundary per route | `src/app/router.tsx`, `src/app/router.test.tsx` |
 | Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) | `tsconfig.app.json` |
@@ -138,9 +160,9 @@ delora-dashboard/
   src/api/          client.ts, queries.ts, events.ts (WebSocket), schema.d.ts (generated)
   src/app/          App, router (lazy routes and error boundaries), routes.ts, Layout, provenance
   src/pages/        one module per route
-  src/components/   shell, round, charts, spectral (2D and 3D), clients, lab, benchmarks,
+  src/components/   shell, round, charts, spectral (2D and 3D), clients, lab, studio, benchmarks,
                     policy, chain, settings, shared
-  src/design/       tokens.css (Tailwind v4 @theme), primitives (Radix wrappers)
+  src/design/       tokens.css (one theme, Tailwind v4 @theme), tokens.ts, primitives (Radix wrappers)
   src/lib/          formatting, verdict and reason vocabularies, milestones, storage
   src/test/         setup, MSW handlers, recorded fixtures
   scripts/          record-fixtures.ts, check-no-literals.ts, screenshots.ts
@@ -153,6 +175,17 @@ measured.
 
 ## Changelog
 
+- 0.8.0 (2026-12-13): I-34: System page, API and worker status in the top bar, `--only-ops`
+  fixtures. The recorder replaces the recording machine's host name with `recording-host`
+  (worker ids, the System page's host column), so no fixture names it.
+- 0.7.0 (2026-12-12): I-33: sign-in page, role gating, Account menu, Users and User activity
+  pages, `--api-server` fixtures, console CSP, `security.spec.ts`, `auth.spec.ts`.
+- 0.6.0 (2026-12-12): I-32: comparison page, import dialog, report links; recorder fixtures for
+  scenario files and comparisons; non-JSON fixture bodies are stored and served as text.
+- 0.5.0 (2026-12-12): I-30, I-31: Studio pages, `--studio` recorder flags, `studio.spec.ts`.
+- 0.4.0 (2026-12-11): I-27: `make dev` and the E2E servers include the job worker; the
+  `capabilities` fixtures and the `--api-interrupt` recorder flag.
+- 0.3.0 (2026-12-11): I-25 single theme, polish checklist, visual baselines at two sizes.
 - 0.2.0 (2026-12-11): I-17..I-24: design system, all nine pages, live events, Detection Lab,
   chain reads, e2e suites (axe, keyboard, visual, performance), documentation.
 - 0.1.0 (2026-12-11): I-16 foundation: scaffold, API layer, routes, tooling, fixtures, CI job.

@@ -2,7 +2,7 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.0.0
+version: 1.2.0
 last_updated: 2026-12-11
 applies_to: v0.5.0
 ---
@@ -16,11 +16,14 @@ checked by hand, and the known limits.
 
 | Check | Where | What fails it |
 |---|---|---|
-| axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: all 9 routes, light and dark (18 runs) | any violation |
-| Token contrast (text 4.5:1, graphics 3:1) | `src/design/tokens.test.ts`, both themes | any pair below its ratio |
+| axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: all 9 routes (one theme since I-25) | any violation |
+| Token contrast (text 4.5:1, graphics 3:1) | `src/design/tokens.test.ts`, the single theme | any pair below its ratio |
 | Skip link is the first Tab stop and moves focus to `<main>` | `e2e/keyboard.spec.ts` | focus elsewhere |
 | Every navigation item reachable with Tab, focus ring visible on every stop | `e2e/keyboard.spec.ts` | an unreachable item, or a stop with no outline |
 | Drawer closes with Escape and the URL is cleaned | `e2e/keyboard.spec.ts` | dialog stays open |
+| axe with the command palette open (and with an option active) and with the shortcuts help open | `e2e/command.spec.ts` | any violation |
+| The demo path (DEMO_RUNBOOK) driven from the keyboard alone | `e2e/command.spec.ts` | a step that needs the mouse |
+| Every shortcut and palette command; shortcuts silent in text fields | `src/components/command/command.test.tsx` | a missing or misfiring command |
 | jsx-a11y (strict) lint rules | `npm run lint` | any finding not justified in place |
 
 Run them with `make dashboard-e2e` (the API must be running, or Playwright starts it) and
@@ -36,6 +39,16 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 - **Keyboard (2.1.1, 2.1.2).** Tables are ARIA grids with roving focus: arrow keys, Home/End,
   Page Up/Down, Enter to open, Escape to close. The 3D view (`role="application"`) takes arrow keys
   to orbit and +/- to zoom; Tab always leaves it, so focus is never trapped.
+- **Command palette (4.1.2).** An ARIA combobox: the search box keeps focus, controls a listbox
+  of grouped options and names the active one with `aria-activedescendant`; a polite status line
+  says how many commands match. Single-key shortcuts never fire while typing in a text field, are
+  listed in the "?" dialog, and can be turned off in Settings > Keyboard (2.1.4, Character Key
+  Shortcuts); the palette's Ctrl/Cmd+K uses a modifier and stays on.
+- **Multi-select and resizing (2.1.1).** Tables with selection set `aria-multiselectable`; Space,
+  Shift+arrows and Ctrl+A select without a mouse. Column resize handles are focusable separators
+  (`role="separator"` with value, Left/Right to resize, Enter to reset).
+- **Notifications (4.1.3).** Toasts sit in a polite live region, never take focus, pause while
+  hovered or focused, and each has a dismiss button. Errors that need action stay inline.
 - **Focus visible (2.4.7, 2.4.11).** A 2 px accent outline with a 2 px offset on every focusable
   element, checked on every Tab stop by the keyboard test.
 - **Status messages (4.1.3).** Live events, the filtered row count and form errors use live
@@ -48,8 +61,26 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 ## Found and fixed in I-24
 
 - The phase stepper drew phases that arrive in M4/M5 with `opacity: 0.7` on top of the muted
-  colour, which fell below 4.5:1. axe flagged it on Overview and Spectral in both themes. The
+  colour, which fell below 4.5:1. axe flagged it on Overview and Spectral (then in both themes). The
   opacity was removed; the phase stays distinguishable by its dashed icon and its label.
+
+## Found and fixed in I-25
+
+- The policy "Active" status was green (`allow`) text; on a selected row (`accent-weak`) it measured
+  below 4.5:1. axe flagged it on Policy. Status text that is not a verdict is now `ink`.
+- `ink-subtle` (#6B7280) measures 4.47:1 on `canvas`, just under AA. It is used on white only,
+  and `tokens.test.ts` documents the limit.
+- Icon-only buttons drew their icon at a few pixels (padding squeezed it). They are square now, so
+  the 16 px icon and its 32/36 px target are both full size.
+
+## Found and fixed in I-26
+
+- Typing quickly into the Clients id search dropped characters: the box showed the URL's value,
+  which updates a moment after each key. It now keeps its own text and follows the URL only when
+  the URL changes from elsewhere (Clear filters, a saved view, Back). Found by the keyboard-only
+  demo test.
+- Opening a page with no run in its URL could restore the page's last view and then lose it to
+  the default-run selection. The restore now happens before the shell mounts.
 
 ## Known limits
 
@@ -61,4 +92,6 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.2.0 (2026-12-11): palette, shortcuts, toasts, multi-select and resize (I-26).
+- 1.1.0 (2026-12-11): one theme (I-25); I-25 contrast findings.
 - 1.0.0 (2026-12-11): first version (I-24).

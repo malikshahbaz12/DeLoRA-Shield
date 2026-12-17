@@ -1,41 +1,59 @@
 ---
 title: Design tokens
 status: living
-owner: Shahbaz
-version: 1.0.0
+owner: Waqar
+version: 2.0.0
 last_updated: 2026-12-11
-applies_to: v0.5.0
+applies_to: v1.0.0-rc.1
 ---
 
 # Design tokens
 
-All colours, type sizes, spacing and radii in the console come from one file,
-`delora-dashboard/src/design/tokens.css`. Tailwind's default palette, radii, shadows and type scale
-are cleared there, so a class that is not a token (for example `text-red-500`) does nothing.
+The console has **one light theme**. There is no dark mode, no theme switch and no
+`prefers-color-scheme` rule. All colours, type sizes, spacing and radii come from one file,
+`delora-dashboard/src/design/tokens.css`, with the values set by the PRODUCTION ADDENDUM.
+Tailwind's default palette, radii, shadows and type scale are cleared there, so a class that is not
+a token (for example `text-red-500`) does nothing.
 
-The raw values are `--ds-*` CSS custom properties. The theme switches at runtime by setting
-`data-theme="dark"` on `<html>`. The `@theme inline` block maps each raw value onto a Tailwind
-utility (`bg-surface`, `text-muted`, `border-border`, and so on).
+The raw values are `--ds-*` CSS custom properties on `:root`. Charts and the 3D view read them
+with `tokenValue()` (`src/design/tokens.ts`). The `@theme inline` block maps each one onto a
+Tailwind utility (`bg-canvas`, `text-ink-muted`, `border-border-strong`, and so on).
 
 ## Colour
 
-| Token (utility) | Light | Dark | Used for |
-|---|---|---|---|
-| `bg` | `#f8fafc` | `#0b1120` | page background |
-| `surface` | `#ffffff` | `#111827` | panels, drawers, popovers |
-| `surface-muted` | `#f1f5f9` | `#1e293b` | hover rows, code blocks, progress track |
-| `border` | `#e2e8f0` | `#334155` | panel borders, grid lines |
-| `text` | `#0f172a` | `#e2e8f0` | body text; the largest eigenvalue bar |
-| `muted` | `#475569` | `#94a3b8` | secondary text, axes, other eigenvalue bars |
-| `accent` | `#1d4ed8` | `#60a5fa` | links, focus ring, primary button, selection ring |
-| `allow` / `allow-bg` | `#15803d` / `#dcfce7` | `#4ade80` / `#052e16` | verdict Allowed; status Pass |
-| `quarantine` / `quarantine-bg` | `#b45309` / `#fef3c7` | `#fbbf24` / `#451a03` | verdict Quarantined |
-| `block` / `block-bg` | `#b91c1c` / `#fee2e2` | `#f87171` / `#450a0a` | verdict Blocked; status Missed; form errors |
-| `reject` / `reject-bg` | `#475569` / `#f1f5f9` | `#94a3b8` / `#1e293b` | verdict Rejected |
-| `simulated` | `#7c3aed` | `#a78bfa` | "Simulated run", "Lab run" and "Simulated chain" markers |
+| Token (utility) | Value | Used for |
+|---|---|---|
+| `canvas` | `#F5F6F8` | page background |
+| `surface` | `#FFFFFF` | panels, drawers, popovers, chart and 3D backgrounds |
+| `surface-sunken` | `#EEF0F3` | row hover, code blocks, progress track, the Simulated treatment |
+| `border` | `#DDE1E6` | panel borders, row dividers, chart gridlines |
+| `border-strong` | `#C3C9D1` | the Simulated dashed outline, 3D grid centre lines |
+| `ink` | `#141A23` | body text, the largest eigenvalue bar, the first chart series |
+| `ink-muted` | `#4B5563` | secondary text, breadcrumbs, axes and axis labels |
+| `ink-subtle` | `#6B7280` | tertiary text, **14 px and up, on `surface` (white) only** |
+| `accent` | `#1D4ED8` | links, focus ring, primary button, selection |
+| `accent-hover` | `#1E40AF` | hover of links and the primary button |
+| `accent-weak` | `#E8EEFC` | selected table row |
+| `allow` on `allow-bg` | `#157F3D` on `#E7F5EC` | verdict Allowed; status Pass |
+| `quarantine` on `quarantine-bg` | `#A15C07` on `#FDF3E1` | verdict Quarantined; warnings |
+| `block` on `block-bg` | `#B42318` on `#FDECEA` | verdict Blocked; status Missed; form errors |
+| `reject` on `reject-bg` | `#475467` on `#F0F2F5` | verdict Rejected |
 
-Verdict colours are reserved for verdicts and gate status. A verdict is never shown by colour alone:
-it always has its icon and its word (`VerdictBadge`), and in the cluster views its shape.
+There is no purple and no colour of its own for simulated data.
+
+### Simulated
+
+Simulated data is marked neutrally, never with a colour: `ink` text on `surface-sunken`, a 1 px
+dashed `border-strong` outline, and the word **Simulated** (`SimulatedTag`). The same treatment is
+used by the simulated `Banner` tone ("Simulator run", "Synthetic lab run", "Lab run", "Chain
+simulation mode") and by the top bar when the selected run is simulated. The simulated-chain
+watermark is `ink` at 10% opacity.
+
+### Verdicts
+
+Verdict colours are reserved for verdicts (and pass/fail status, always with an icon and a word).
+A verdict is never shown by colour alone: it always has its icon and its word (`VerdictBadge`), and
+in the cluster views its shape.
 
 | Verdict | Word | Icon (lucide) | 3D shape | 2D mark |
 |---|---|---|---|---|
@@ -44,56 +62,80 @@ it always has its icon and its word (`VerdictBadge`), and in the cluster views i
 | BLOCK | Blocked | OctagonX | cube | square |
 | REJECT | Rejected | FileX | tetrahedron | triangle |
 
+The 3D marks are flat and unlit (`meshBasicMaterial`, no tone mapping), so every mark is exactly its
+verdict token: no lighting, fog, glow or ambient tint changes it.
+
+### Charts
+
+- Series that are not verdicts use, in order, `ink`, `accent`, then the slate tints `ink-muted` and
+  `ink-subtle` (`useChartColors().series`), always with a dash pattern or a marker shape as well.
+- Verdict colours appear only when the series is a verdict (per-client statistic, cluster views).
+- Gridlines use `border`; axes and labels use `ink-muted` at 12 px; threshold lines are `ink`,
+  dashed.
+- Backgrounds are `surface`.
+
 ### Contrast
 
-`src/design/tokens.test.ts` parses `tokens.css` and checks every text pair at 4.5:1 or more and
-every graphic pair at 3:1 or more, in both themes. These are the computed ratios for the main pairs:
+`src/design/tokens.test.ts` parses `tokens.css`, checks that every value is exactly the addendum's,
+and checks every text pair at 4.5:1 or more and every graphic pair at 3:1 or more. Computed ratios
+for the main pairs:
 
-| Foreground / background | Light | Dark |
-|---|---|---|
-| text / surface | 17.85 | 14.39 |
-| muted / surface | 7.58 | 6.92 |
-| muted / surface-muted | 6.92 | 5.71 |
-| accent / surface | 6.70 | 6.98 |
-| allow / surface | 5.02 | 10.18 |
-| allow / allow-bg (badge) | 4.57 | 8.55 |
-| quarantine / surface | 5.02 | 10.63 |
-| quarantine / quarantine-bg (badge) | 4.51 | 8.97 |
-| block / surface | 6.47 | 6.41 |
-| block / block-bg (badge) | 5.30 | 5.84 |
-| reject / reject-bg (badge) | 6.92 | 5.71 |
-| simulated / surface | 5.70 | 6.52 |
+| Foreground / background | Ratio |
+|---|---|
+| ink / surface, canvas, surface-sunken | 17.47, 16.16, 15.31 |
+| ink-muted / surface, canvas, surface-sunken | 7.56, 6.99, 6.62 |
+| ink-subtle / surface | 4.83 |
+| ink-subtle / canvas | **4.47: below AA, so not used on canvas or surface-sunken** |
+| accent / surface, canvas, accent-weak | 6.70, 6.20, 5.77 |
+| surface / accent, accent-hover (button text) | 6.70, 8.72 |
+| ink / accent-weak (selected row) | 15.03 |
+| allow / allow-bg (badge), surface | 4.52, 5.08 |
+| quarantine / quarantine-bg (badge), surface | 4.71, 5.19 |
+| block / block-bg (badge), surface | 5.75, 6.57 |
+| reject / reject-bg (badge), surface | 6.85, 7.69 |
 
-Do not lower a token's contrast with `opacity`: axe found exactly that on the phase stepper during
-I-24 (the "Arrives in M4/M5" phases), and it was fixed by removing the opacity.
+Two rules follow from the numbers:
+
+- Verdict-coloured text on `accent-weak` falls below AA (allow on accent-weak is 4.37). Text that
+  is not a verdict stays `ink`: axe found the policy "Active" status in green on a selected row
+  during I-25, and it is now `ink`. Badges are safe because they carry their own background.
+- Do not lower a token's contrast with `opacity` (axe found exactly that on the phase stepper in
+  I-24).
 
 ## Type
 
-IBM Plex Sans for text and IBM Plex Mono for ids, hashes and numbers in tables. The fonts are
-bundled (`@fontsource`), so the console makes no request to a font CDN.
+IBM Plex Sans (400, 500, 600) for text and IBM Plex Mono (400, 500) for ids, hashes and numbers.
+The fonts are bundled (`@fontsource`), so the console makes no request to a font CDN. Tabular
+figures are on for the whole page.
 
 | Utility | Size / line height | Used for |
 |---|---|---|
-| `text-xs` | 12 / 16 px | captions, sources, help text |
-| `text-sm` | 13 / 20 px | tables, controls |
-| `text-base` | 14 / 20 px | body (the default) |
+| `text-xs` | 12 / 16 px | breadcrumbs, table headers, captions, sources, help text |
+| `text-sm` | 13 / 20 px | controls, dense tables |
+| `text-base` | 14 / 20 px | body (the default), page descriptions |
 | `text-md` | 16 / 24 px | panel titles |
-| `text-lg` | 20 / 28 px | page titles |
-| `text-xl` | 24 / 32 px | stat values |
+| `text-lg` | 20 / 28 px | section headings |
+| `text-xl` | 24 / 32 px | page titles, stat values |
+| `text-2xl` | 32 / 40 px | reserved for a single hero number |
 
-Numbers use `.tabular` (tabular figures) so columns line up.
+Headings are 600. At 20 px and above they use `tracking-heading` (-0.01em).
 
-## Spacing, radius, layout
+## Spacing, size, radius, shadow
 
 | Token | Value | Note |
 |---|---|---|
-| `--spacing` | 4 px | the grid: `p-1` = 4 px, `p-6` = 24 px |
-| `radius-sm` / `radius-md` | 4 / 6 px | controls / panels |
+| `--spacing` | 4 px | the grid: `p-1` = 4 px, `p-6` = 24 px; check alignment with Shift+G (dev only) |
+| control heights | 32 px (sm, `h-8`) / 36 px (md, `h-9`) | the only control heights; icon-only buttons are square |
+| icon sizes | 16 px in controls (`size-4`), 20 px in navigation and empty states (`size-5`) | |
+| `radius-sm` / `radius-md` / `radius-lg` | 4 / 6 / 8 px | controls / panels and popovers / dialogs |
+| panel | 16 px padding, 16 px 600 title, 1 px border under the header | 24 px between panels |
 | `spacing-topbar` | 48 px | top telemetry bar |
 | `spacing-nav` / `spacing-nav-collapsed` | 224 / 56 px | side navigation |
 | `spacing-row` / `spacing-row-compact` | 36 / 28 px | table rows (comfortable / compact) |
 | `container-page` | 1440 px | page content width |
-| `shadow-popover` | one soft shadow | popovers, drawers only |
+| `shadow-overlay` | `0 4px 16px rgba(20,26,35,.08)` | popovers, drawers and dialogs only |
+
+Borders separate surfaces; nothing else has a shadow.
 
 ## Focus and motion
 
@@ -101,11 +143,21 @@ Every focusable element gets a 2 px `accent` outline with a 2 px offset (`:focus
 `prefers-reduced-motion: reduce` turns off transitions and the one-second highlight of new live
 events.
 
-## Banned
+## Banned, and how it is enforced
 
-No gradients, glows, emoji, sparkle icons, hero sections, marketing copy, nested cards (the `Panel`
-primitive warns in development when nested) or heavy shadows.
+No purple, no gradients (including subtle ones), glows, glass, neon, animated backgrounds, emoji,
+sparkle icons, hero sections, marketing copy, nested cards (the `Panel` primitive warns in
+development when nested) or heavy shadows. No dark mode.
+
+`scripts/check-single-theme.ts` runs in `npm run lint` (so in CI) and fails on a purple hex value
+(hue 255-335°, saturation 20% or more), the words purple, violet, fuchsia or magenta, the word
+"gradient" or a Tailwind gradient utility, a `data-theme` attribute, a Tailwind `dark:` variant or a
+`prefers-color-scheme` rule anywhere in `src/` (tests and fixtures excluded) or `index.html`. Its
+own tests are in `scripts/check-single-theme.test.ts`.
 
 ## Changelog
 
+- 2.0.0 (2026-12-11): one light theme with the PRODUCTION ADDENDUM tokens (I-25): dark theme,
+  theme switch and the purple simulated colour removed; neutral Simulated treatment; chart and 3D
+  rules; control heights 32/36; CI guard.
 - 1.0.0 (2026-12-11): first version (I-17, contrast table and opacity note from I-24).
