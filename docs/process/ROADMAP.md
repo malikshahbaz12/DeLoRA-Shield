@@ -2,8 +2,8 @@
 title: Roadmap
 status: living
 owner: Shahbaz, Waqar
-version: 1.2.0
-last_updated: 2026-12-11
+version: 1.3.0
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -56,8 +56,27 @@ applies_to: v0.4.0
 The proposal's process figure orders phases differently; the WBS order above is authoritative
 (audit finding A14).
 
+## Implementation plan
+
+The work after I-24 and the production addendum is planned in [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md)
+(phases P0..P7, tiers 1..3, 76 work packages) and executed through [PROMPT_PACK](PROMPT_PACK.md).
+It maps onto the milestones above as follows.
+
+| Plan phase | Milestone | New requirements |
+|---|---|---|
+| P0 baseline and governance | - | protocol for pre-registered results |
+| P1 real-LLM foundation | M1 completion (TinyLlama run), FR-1 | - |
+| P2 detection and attribution | M3 completion | FR-14 |
+| P3 Stage 2, merge, adaptive attacker | M4 | - |
+| P4 contracts | M5 | - |
+| P5 bridge and live console | M6 | - |
+| P6 Sepolia and deployable | M6 | FR-15 |
+| P7 matrix, applicability, defence | M7 | - |
+
+
 ## Changelog
 
+- 1.3.0 (2026-12-17): link to the implementation plan and its mapping onto M1..M7.
 - 1.2.0 (2026-12-11): held-out outcome of ADR-012 in M3 completion; console work I-13..I-24.
 - 1.1.0 (2026-12-10): M3 status and M3-completion scope updated with the E-2/E-3 outcome.
 - 1.0.0 (2026-12-10): milestones, increments I-01..I-12 with status, post-40% plan.

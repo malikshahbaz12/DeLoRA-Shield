@@ -2,8 +2,8 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-10
+version: 1.3.0
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -29,6 +29,8 @@ Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core
 | FR-11 | Web3.py daemon bridging engine verdicts to contracts. | Settlement. | Idempotent daemon reading the audit log. | M6 | No |
 | FR-12 | Real-time dashboard of client clusters and slashing events. | Explainability. | At 40%: static scree and PCA plots generated from Stage 1 reports. | M6 | Static plots |
 | FR-13 | Non-IID stress tests and benchmarks. | Evidence. | At 40%: V-1, E-1..E-4 in RESULTS.md with manifests. | M7 | Early results |
+| FR-14 | Attack attribution: for each flagged client the firewall reports a suspected attack type (backdoor-like, noise-like, sign-flip-like or unknown), its coordination (ring or lone), the first round it was flagged and the layers that drive the anomaly, without changing any verdict. | Operators need to know what was attempted, not only who. | Confusion matrix with Wilson and bootstrap intervals on held-out seeds; verdicts byte-identical with attribution on and off; ADR-017. | M3 completion | No (Tier 1 evidence in the implementation plan) |
+| FR-15 | Deployable service: one command starts the stack (database, API, worker, bridge, console behind a TLS proxy, local chain); CI proves it; an outside person installs it from INSTALL.md without help. | The project is a client deliverable. | `make up` healthy in CI; ZAP, dependency, image and secret scans green; timed backup, restore, upgrade and rollback drills. | M6 | No |
 
 ## Non-functional requirements
 
@@ -66,6 +68,7 @@ Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core
 
 ## Changelog
 
+- 1.3.0 (2026-12-17): FR-14 (attack attribution) and FR-15 (deployable service) added from the implementation plan.
 - 1.2.0 (2026-12-11): FR-5/FR-6 traceability for decision rule v2 (ADR-012).
 - 1.1.0 (2026-12-10): FR-6 status and traceability updated with measured E-1/E-2 outcome.
 - 1.0.0 (2026-12-10): FR-1..FR-13, NFR-1..NFR-4, OOS-1..OOS-3 and the 40% traceability table.
