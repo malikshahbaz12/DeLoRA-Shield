@@ -16,6 +16,9 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+# Reported through delora_engine.capabilities() (I-27): True once the M4 behaviour above exists.
+IMPLEMENTED = False
+
 
 def apply(
     stage1: Mapping[str, tuple[bool, list[str]]],

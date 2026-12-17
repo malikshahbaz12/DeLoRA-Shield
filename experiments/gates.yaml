@@ -12,6 +12,10 @@
 #   vulnerability  final-round metric of one aggregator at one Sybil ratio (V-1, no firewall)
 #   none           no run measures this yet (states the gap instead of hiding the gate)
 #
+# studio (optional): which value of a Studio aggregator comparison (I-32) is comparable to the gate,
+#   {arm, metric}. Studio reports show it next to the gate as indicative only; a Studio run is
+#   simulated and never becomes the gate's measurement.
+#
 # Open: the proposal gives no numeric clean-test-accuracy (CTA) target, so no CTA gate is
 # defined yet. CTA is reported as a series (V-1) until a target is agreed.
 schema_version: 1
@@ -42,6 +46,7 @@ gates:
     comparison: lt
     target_origin: "Proposal evaluation plan, Spectral Isolation: 40% Sybils with DeLoRA-Shield, ASR < 1%"
     measure: {kind: none, reason: "no run aggregates only ALLOWed updates yet (filtered aggregation, M4)"}
+    studio: {arm: firewall_trimmed_mean, metric: asr}
 
   - id: noniid_honest_fpr
     name: Honest FPR under high skew (alpha 0.1, 40% Sybils)

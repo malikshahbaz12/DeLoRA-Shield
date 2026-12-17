@@ -16,6 +16,8 @@ class NoiseAttack(Attack):
     """Additive Gaussian noise on the adapter delta."""
 
     name = "noise"
+    label = "Gaussian noise (untargeted)"
+    params = ("noise_sigma",)
 
     def post_process(self, delta: TensorDict, rng: np.random.Generator) -> TensorDict:
         sigma = self.settings.noise_sigma

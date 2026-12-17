@@ -12,6 +12,8 @@ class SignFlipAttack(Attack):
     """Reverses (and optionally scales) the honest update."""
 
     name = "sign_flip"
+    label = "Sign flip (untargeted)"
+    params = ("flip_scale",)
 
     def post_process(self, delta: TensorDict, rng: np.random.Generator) -> TensorDict:
         k = self.settings.flip_scale

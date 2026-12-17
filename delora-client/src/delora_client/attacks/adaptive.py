@@ -19,6 +19,9 @@ class AdaptiveSybilAttack(Attack):
     """Placeholder: raises until the M4/M7 increment implements it."""
 
     name = "adaptive_sybil"
+    label = "Adaptive Sybil (decorrelating)"
+    implemented = False
+    milestone = "M4/M7"
 
     def post_process(self, delta: TensorDict, rng: np.random.Generator) -> TensorDict:
         raise NotImplementedError(

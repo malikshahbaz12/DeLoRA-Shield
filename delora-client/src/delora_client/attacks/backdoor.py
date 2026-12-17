@@ -19,6 +19,17 @@ class BackdoorAttack(Attack):
     """Trigger-based data poisoning."""
 
     name = "backdoor"
+    label = "Backdoor (trigger, targeted)"
+    params = (
+        "trigger",
+        "trigger_placement",
+        "poison_fraction",
+        "target_label",
+        "sybil_mode",
+        "poison_source",
+        "local_epochs",
+        "local_batch_size",
+    )
 
     def poison_data(
         self, texts: list[str], labels: np.ndarray, rng: np.random.Generator

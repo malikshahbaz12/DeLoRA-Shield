@@ -18,6 +18,13 @@ class Attack:
     """Base attack: identity at both hooks."""
 
     name = "none"
+    # Catalogue metadata (I-27, read by GET /api/v1/capabilities; changes no behaviour):
+    label = "None"
+    #: AttackSettings fields this attack reads, i.e. the parameters a UI may offer for it.
+    params: tuple[str, ...] = ()
+    #: False for interface-only attacks that raise until their milestone.
+    implemented = True
+    milestone: str | None = None
 
     def __init__(self, settings: AttackSettings) -> None:
         self.settings = settings
