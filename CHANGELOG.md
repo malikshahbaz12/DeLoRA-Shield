@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format:
 ## [Unreleased]
 
 ### Added
+- P1-12, P1-08, P1-11 Part A (ADR-018): lab-PC GPU scripts `scripts/lab_pc/` (environment check, pinned setup with CUDA torch, P1-01 step measurement, resumable federated run, bundle packing; all with `--cpu-smoke`), Colab notebooks calling the same scripts, P1 TinyLlama configs, `delora_lab.calibrate --federated-run`, draft pre-registration `p1-tinyllama-backdoor`, hand-overs P1-01, P1-08, P1-11.
 - P1-09 (ADR-018, ADR-004): `delora-admin import-run` (safe extraction: paths, links, file types, size and ratio limits, per-file sha256, safetensors headers; atomic and idempotent), `python -m delora_lab.bundle` packer, `source`/`imported_utc` on experiments, Replay tag and banner in the console; llama-tiny CPU smoke config.
 - P1-07 (ADR-018): `python -m delora_lab.federated` resumable federated runner (simulate, firewall, merge ALLOWed only, evaluate, per-round checkpoint); host rule `delora_common.hosts` (`ModelSpec.gpu_required`); Lab and Studio real runs return `422 model-needs-gpu` on hosts without CUDA; `GET /capabilities` gains `models` and `lab.real_model`/`lab.real_available`.
 - P1-02..P1-06 (ADR-018): federated causal-LM path on the AG News prompt task (label-token loss, 4-bit QLoRA on CUDA), rank-classification evaluation (CTA, ASR, false trigger rate, held-out loss), class references per label word, attack tests on llama-tiny; DistilBERT golden fingerprint.
