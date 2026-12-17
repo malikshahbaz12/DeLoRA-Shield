@@ -7,6 +7,9 @@ All notable changes to this project are documented here. Format:
 ## [Unreleased]
 
 ### Added
+- Implementation plan and prompt pack (`docs/process/IMPLEMENTATION_PLAN.md`, `PROMPT_PACK.md`); ADR-017 (attack attribution), ADR-018 (federated causal-LM lab), ADR-019 (Stage 2), ADR-020 (bridge and contract changes), all proposed; FR-14 and FR-15 in REQUIREMENTS.
+- P0 closeout: progress ledger (`docs/process/PROGRESS.md`, all 76 WPs) and hand-over files (`docs/process/handover/`, with P0-02 Docker install); prompt pack 2.0.0 (one prompt per phase); plan 3.3.1.
+- P0-04: pre-registration protocol (`docs/results/prereg/TEMPLATE.md`) and the `delora_lab.prereg` guard wired into the results generator; ADR-008 extended.
 - I-01: uv workspace (`delora-common`, `delora-client`, `delora-engine`, `delora-lab`), Python 3.11,
   `uv.lock` with CPU-only torch, Makefile, pre-commit, GitHub Actions CI.
 - I-02: documentation set (requirements, threat model, architecture, interfaces, ADR-000..011,
@@ -209,6 +212,7 @@ All notable changes to this project are documented here. Format:
 - The prototype dashboard moved unchanged to `legacy/delora-dashboard-v0/` (I-16).
 
 ### Changed
+- CI now also runs on pushes to `feat/**` branches (it ran only on pull requests and on `develop` and `main`).
 - Policy 0.2.0: thresholds calibrated on E-1 seeds 0-2; client rule is peer AND spectral (ADR-010).
 - Policy 0.3.0 (default): decision rule v2, `tau_projected_peer` 0.2849 (E-1 seeds 0-2).
   v1 frozen in `policies/v1.yaml`; the policy hash omits new fields at their legacy defaults, so

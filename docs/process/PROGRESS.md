@@ -1,0 +1,137 @@
+---
+title: Progress ledger
+status: living
+owner: Shahbaz, Waqar
+version: 1.0.0
+last_updated: 2026-12-17
+applies_to: IMPLEMENTATION_PLAN 3.3.1
+---
+
+# Progress ledger
+
+One row per work package (WP) of [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Every session that runs a phase prompt from [PROMPT_PACK.md](PROMPT_PACK.md) reads this file first, resumes at the first WP that is not `done`, and updates the row after each WP.
+
+Status values: `todo`, `doing`, `done`, `partial`, `blocked`, `waiting-user` (a hand-over file under [handover/](handover/README.md) says what is needed). Evidence is a commit, a test name or a manifest path; never a number without its manifest.
+
+Tier, owner suggestion and person-days (pd) are copied from the plan; the plan wins if they differ.
+
+
+## P0. Baseline and governance
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P0-01 | 1 | Shahbaz | 0.5 | done | 2026-12-17 | 8b979a8, 6e9b289, 19bf664, 198f68d, 102aa83, e187279, 02c3280 pushed to origin/feat/production-v1 |
+| P0-02 | 1 | Shahbaz | 0.5 | waiting-user | 2026-12-17 | docker not installed; docs/process/handover/P0-02.md |
+| P0-03 | 1 | Shahbaz | 1.5 | done | 2026-12-17 | REQUIREMENTS 1.3.0 (FR-14, FR-15); ROADMAP 1.3.0; ADR-017..020 proposed; P0 closeout commit |
+| P0-04 | 1 | Waqar | 1 | done | 2026-12-17 | docs/results/prereg/TEMPLATE.md; delora_lab/prereg.py; delora-lab/tests/test_prereg.py (7 tests); ADR-008 1.1.0 |
+
+## P1. Real-LLM foundation (M1)
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P1-01 | 1 | Waqar | 2 | todo |  |  |
+| P1-02 | 1 | Waqar | 2 | todo |  |  |
+| P1-03 | 1 | Waqar | 4 | todo |  |  |
+| P1-04 | 1 | Waqar | 2 | todo |  |  |
+| P1-05 | 1 | Waqar | 2.5 | todo |  |  |
+| P1-06 | 1 | Shahbaz | 1 | todo |  |  |
+| P1-07 | 1 | Waqar | 1.5 | todo |  |  |
+| P1-08 | 1 | Waqar | 1.5 | todo |  |  |
+| P1-09 | 1 | Shahbaz | 3 | todo |  |  |
+| P1-10 | 2 | Shahbaz | 3 | todo |  |  |
+| P1-11 | 1 | Waqar | 4 | todo |  |  |
+| P1-12 | 1 | Waqar | 1 | todo |  |  |
+
+## P2. Detection and attribution
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P2-01 | 1 | Shahbaz | 1.5 | todo |  |  |
+| P2-02 | 2 | Shahbaz | 3 | todo |  |  |
+| P2-03 | 1 | Shahbaz | 4 | todo |  |  |
+| P2-04 | 1 | Shahbaz | 7 | todo |  |  |
+| P2-05 | 1 | Waqar | 3 | todo |  |  |
+| P2-06 | 1 | Waqar | 3 | todo |  |  |
+| P2-07 | 1 | Waqar | 3 | todo |  |  |
+| P2-08 | 2 | Waqar | 5 | todo |  |  |
+| P2-09 | 2 | Waqar | 4 | todo |  |  |
+| P2-10 | 2 | Shahbaz | 2 | todo |  |  |
+| P2-11 | 1 | Waqar | 2 | todo |  |  |
+
+## P3. Stage 2, merge, adaptive attacker
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P3-01 | 2 | Shahbaz | 6 | todo |  |  |
+| P3-02 | 2 | Shahbaz | 2 | todo |  |  |
+| P3-03 | 2 | Waqar | 3 | todo |  |  |
+| P3-04 | 2 | Shahbaz | 5 | todo |  |  |
+| P3-05 | 2 | Waqar | 4 | todo |  |  |
+| P3-06 | 2 | Shahbaz | 2 | todo |  |  |
+
+## P4. Contracts
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P4-01 | 2 | Waqar | 2 | todo |  |  |
+| P4-02 | 2 | Waqar | 1 | todo |  |  |
+| P4-03 | 2 | Waqar | 3 | todo |  |  |
+| P4-04 | 2 | Waqar | 3 | todo |  |  |
+| P4-05 | 2 | Waqar | 4 | todo |  |  |
+| P4-06 | 2 | Waqar | 2 | todo |  |  |
+| P4-07 | 2 | Waqar | 1.5 | todo |  |  |
+| P4-08 | 2 | Waqar | 1.5 | todo |  |  |
+
+## P5. Bridge and live console
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P5-01 | 2 | Waqar | 1 | todo |  |  |
+| P5-02 | 2 | Waqar | 2 | todo |  |  |
+| P5-03 | 2 | Waqar | 2 | todo |  |  |
+| P5-04 | 2 | Waqar | 6 | todo |  |  |
+| P5-05 | 2 | Waqar | 3 | todo |  |  |
+| P5-06 | 2 | Waqar | 1.5 | todo |  |  |
+| P5-07 | 2 | Shahbaz | 4 | todo |  |  |
+| P5-08 | 2 | Shahbaz | 3 | todo |  |  |
+| P5-09 | 2 | Shahbaz | 4 | todo |  |  |
+| P5-10 | 2 | Shahbaz | 6 | todo |  |  |
+| P5-11 | 2 | Shahbaz | 4 | todo |  |  |
+| P5-12 | 2 | Shahbaz | 2 | todo |  |  |
+| P5-13 | 2 | Waqar | 4 | todo |  |  |
+| P5-14 | 2 | Shahbaz | 3 | todo |  |  |
+| P5-15 | 2 | Waqar | 1.5 | todo |  |  |
+
+## P6. Sepolia and deployable
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P6-01 | 2 | Waqar | 3 | todo |  |  |
+| P6-02 | 2 | Shahbaz | 3 | todo |  |  |
+| P6-03 | 2 | Shahbaz | 3 | todo |  |  |
+| P6-04 | 2 | Shahbaz | 4 | todo |  |  |
+| P6-05 | 2 | Shahbaz | 1.5 | todo |  |  |
+| P6-06 | 2 | Shahbaz | 3 | todo |  |  |
+| P6-07 | 2 | Shahbaz | 1.5 | todo |  |  |
+| P6-08 | 2 | Shahbaz | 3 | todo |  |  |
+| P6-09 | 2 | both | 1 | todo |  |  |
+| P6-10 | 2 | Shahbaz | 1.5 | todo |  |  |
+| P6-11 | 2 | both | 2 | todo |  |  |
+
+## P7. Matrix, applicability, defence
+
+| WP | Tier | Owner | pd | Status | Date | Evidence |
+|---|---|---|---|---|---|---|
+| P7-01 | 2 | Waqar | 4 | todo |  |  |
+| P7-02 | 3 | Waqar | 4 | todo |  |  |
+| P7-03 | 3 | Shahbaz | 5 | todo |  |  |
+| P7-04 | 2 | both | 3 | todo |  |  |
+| P7-05 | 2 | Waqar | 2 | todo |  |  |
+| P7-06 | 2 | both | 4 | todo |  |  |
+| P7-07 | 2 | both | 3 | todo |  |  |
+| P7-08 | 2 | both | 2 | todo |  |  |
+| P7-09 | 2 | both | 2 | todo |  |  |
+
+## Changelog
+
+- 1.0.0 (2026-12-17): created by the P0 closeout from the plan's 76 WP rows; P0-01, P0-03, P0-04 done; P0-02 waiting-user.

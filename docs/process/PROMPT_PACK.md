@@ -2,110 +2,107 @@
 title: Prompt Pack
 status: draft
 owner: Shahbaz, Waqar
-version: 1.0.0
+version: 2.0.0
 last_updated: 2026-12-17
-applies_to: IMPLEMENTATION_PLAN 3.0.0
+applies_to: IMPLEMENTATION_PLAN 3.3.0
 ---
 
 # Prompt Pack
 
-One prompt per phase and tier, in execution order. Each prompt implements the work packages (WPs) of the same ID in `docs/process/IMPLEMENTATION_PLAN.md`; if a prompt and the plan disagree, the plan wins and the disagreement is reported.
+One prompt per phase of `docs/process/IMPLEMENTATION_PLAN.md`, P0 to P7. Each prompt executes the **whole phase** (every tier in it) in one session, in dependency order, and covers every work package (WP) of that phase in the plan. If a prompt and the plan disagree, the plan wins and the session reports the disagreement.
 
 ## How to use
 
-1. Start a fresh session in the repository. Paste the **Common header** (section 0) and then one prompt. In the repository the prompts also say to read the header from this file, so pasting only the prompt works once this file is committed.
-2. Run prompts in order. Every prompt begins with a precondition check against the previous gate; if it fails, the session stops and reports.
-3. Some WPs need things the agent cannot do: a Colab or Kaggle T4 (P1b, P2b), your `sudo` (P0), interviews (P7b). Those prompts split into agent steps and **user steps**, and tell the agent to stop and hand over precisely.
-4. Each prompt ends with a report and a proposed commit message. The agent does not commit (only P0 does, as approved).
+1. Start a fresh session in the repository on branch `feat/production-v1`. Paste the **Common header** (section 0), then **one phase prompt**. Once this file is committed the prompts also tell the session to read the header from this file, so pasting only the phase prompt works.
+2. Run the phases in order: P0, P1, ..., P7. Every prompt checks the previous phase's gate first and stops if it does not hold.
+3. A phase finishes everything it can without you. Steps that need you (the lab-PC GPU, sudo, a faucet and keys, interviews, an outside tester, a licence decision) are written up as hand-over files under `docs/process/handover/`, marked `waiting-user` in the progress ledger, and the session carries on with the rest. When you return the files, start a short session with: `Ingest <WP id>` plus the phase prompt's Part B for that WP (each such WP says what Part B does).
+4. **Commit policy.** Each phase prompt authorises grouped commits and a push of `feat/production-v1` at the end, after the phase's gate checks pass locally. It never tags, force-pushes, opens or merges a pull request, or pushes to `main` or `develop`. If you do not want commits, delete the COMMIT POLICY paragraph before pasting.
+5. Sessions can be long. The progress ledger (`docs/process/PROGRESS.md`) lets any later session resume at the first WP that is not done.
 
-| Prompt | Tier | Plan WPs | Needs the user |
+| Prompt | Tiers | Plan WPs | Waits for you |
 |---|---|---|---|
-| P0 | 1 | P0-01..P0-04 | sudo for Docker |
-| P1a | 1 | P1-02..P1-07, P1-09 | no |
-| P1b | 1 | P1-01, P1-08, P1-11 | T4 runs |
-| P1c | 2 | P1-10 | T4 timing |
-| P2a | 1 | P2-01, P2-03, P2-04 | no |
-| P2b | 1 | P2-05, P2-06, P2-07, P2-11 | T4 runs, long CPU runs |
-| P2c | 2 | P2-02, P2-08, P2-09, P2-10 | no |
-| P3a | 2 | P3-01, P3-02, P3-03, P3-06 | no |
-| P3b | 2 | P3-04, P3-05 | long runs |
-| P4 | 2 | P4-01..P4-07 | no |
-| P5a | 2 | P5-01..P5-06, P5-13 | no |
-| P5b | 2 | P5-07, P5-08 | no |
-| P5c | 2 | P5-09..P5-12, P5-14 | no |
-| P6a | 2 | P6-01 | faucet funds, explorer API key |
-| P6b | 2 | P6-02..P6-05 | push for CI |
-| P6c | 2 | P6-06..P6-09 | outside tester |
-| P7a | 2 | P7-01, P7-05, P7-07 | no |
-| P7b | 2 | P7-04, P7-06, P7-08 | interviews, rehearsal |
-| P7c | 3 | P7-02 | T4 run |
-| P7d | 3 | P7-03 | no |
+| P0 closeout | 1 | P0-01..P0-04 | Docker install (sudo), CI result |
+| P1 | 1, 2 | P1-01..P1-12 | lab-PC GPU runs |
+| P2 | 1, 2 | P2-01..P2-11 | lab-PC GPU runs, long CPU runs |
+| P3 | 2 | P3-01..P3-06 | long runs |
+| P4 | 2 | P4-01..P4-08 | none |
+| P5 | 2 | P5-01..P5-15 | none |
+| P6 | 2 | P6-01..P6-11 | faucet funds and keys, outside tester, licence choice |
+| P7 | 2, 3 | P7-01..P7-09 | interviews, rehearsals, lab-PC GPU run, final approvals |
 
 ## 0. Common header (paste before every prompt)
 
 ```text
-You are working in the DeLoRA-Shield repository (uv workspace: delora-common, delora-client, delora-engine, delora-lab, delora-api, delora-worker, delora-contracts, delora-dashboard; branch feat/production-v1). Authoritative sources: docs/process/IMPLEMENTATION_PLAN.md (the plan; WP IDs such as P2-04), docs/requirements/REQUIREMENTS.md, docs/process/ROADMAP.md, docs/architecture/adr/, docs/requirements/THREAT_MODEL.md, docs/architecture/AUDIT_FINDINGS.md. Before starting read the plan's section 1 (definition of done), section 3 (design specifications) and section 5 (evaluation protocol).
+You are working in the DeLoRA-Shield repository (uv workspace: delora-common, delora-client, delora-engine, delora-lab, delora-api, delora-worker, delora-contracts, delora-dashboard; branch feat/production-v1). Authoritative sources: docs/process/IMPLEMENTATION_PLAN.md (the plan; WP IDs such as P2-04), docs/requirements/REQUIREMENTS.md, docs/process/ROADMAP.md, docs/architecture/adr/ (ADR-017..020 are the new decisions), docs/requirements/THREAT_MODEL.md, docs/architecture/AUDIT_FINDINGS.md. Before starting read the plan's section 1 (definition of done), section 3 (design specifications) and section 5 (evaluation protocol).
 
 RULES
-1. Scope: implement only the work packages named in this prompt. Anything that does not trace to an FR or NFR ID or a plan WP is out of scope; report it instead of building it.
-2. Approvals: the user approved every item in plan section 1. A [LOCK] work package still needs its ADR written first (status proposed) and its pre-registration filed before code. If evidence contradicts an ADR or the plan, stop and report. Do not change firewall maths, thresholds, verdict meanings, attack behaviour or proposal scope beyond what the WP says.
-3. Honesty: never invent or hardcode results. Every number in docs comes from a generated file with a manifest (ADR-008). Report criteria that are not met as not met. Never retune on held-out data. If a premise in the prompt turns out to be false, stop and report it.
+1. Scope: implement only the work packages named in the phase prompt. Anything that does not trace to an FR or NFR ID or a plan WP is out of scope; report it instead of building it.
+2. Approvals: the user approved every [LOCK] item of the plan (exact spectrum, norm and reference-alignment signal, attribution, causal-LM lab path, Stage 2, adaptive attacker, contract changes, second open model, local Docker). A [LOCK] WP still needs its ADR final (status proposed until implemented, then accepted) and its pre-registration filed BEFORE code. If evidence contradicts an ADR or the plan, stop and report. Do not change firewall maths, thresholds, verdict meanings, attack behaviour or proposal scope beyond what the WP says. The project licence is the user's decision, not yours.
+3. Honesty: never invent or hardcode results. Every number in docs comes from a generated file with a manifest (ADR-008) and, for headline results, a frozen pre-registration (docs/results/prereg, enforced by delora_lab.prereg). Report criteria that are not met as not met. Never retune on held-out data. If a premise in the prompt turns out to be false, stop and report it. Verify every external fact (library APIs, versions, network details, GitHub Action versions, licences) from the official source before using it; say so when you cannot.
 4. Ground-truth isolation (ADR-006): the engine never sees attacker labels. Ground truth is read only by evaluation and report code and by permitted API read models.
 5. Console: additive only, single light theme, no purple, no gradients, no hardcoded numbers in delora-dashboard/src, fixtures recorded from the real API, accessibility and keyboard behaviour preserved.
-6. Git: do not commit, push or tag unless this prompt says so. At the end propose commit message(s) and wait. Never force-push. End commit messages with the attribution trailer your session requires.
-7. Secrets: never print, log or put on a command line any password, key or token. Use environment variables, stdin or keystore paths. Send no project or user details to external services.
-8. Processes: stop only processes you started, by PID. Keep scratch files outside the repository.
-9. Environment: export PATH=$HOME/.local/node24/bin:$HOME/.local/bin:$HOME/.foundry/bin:$PATH. Python via .venv/bin/python or uv run --frozen. There is no CUDA on this machine: GPU runs happen on Colab or Kaggle and are executed by the user. Docker is available only after plan WP P0-02.
-10. Method: read the code before changing it. Keep DistilBERT and all existing behaviour byte-identical unless the WP says otherwise (existing tests and goldens prove it). Add tests with each change. Run the relevant checks after every WP and fix failures at the cause; never weaken a test to make it pass. Keep changes small and reviewable.
+6. Secrets: never print, log or put on a command line any password, key or token. Use environment variables, stdin or keystore paths. Send no project or user details to external services.
+7. Processes: stop only processes you started, by PID. Keep scratch files outside the repository. The user may have an API, worker and dashboard dev server running from earlier; do not stop them.
+8. Environment: export PATH=$HOME/.local/node24/bin:$HOME/.local/bin:$HOME/.foundry/bin:$PATH. Python via .venv/bin/python or uv run --frozen. This machine has no CUDA and, until the user installs it, no Docker. GPU runs happen on the lab PC and are executed by the user. The uv workspace pins PyTorch to the CPU wheel index on Linux, so a GPU host must replace torch with a CUDA build (the lab-PC scripts of WP P1-12 do this). CI runs on pull requests and on pushes to develop, main and feat/**; gh is not installed, so CI results are read by the user from the repository's Actions page. .zap/rules.tsv is real CI configuration. DeLoRA_Shield_Complete_Chat.pdf is untracked and must never be committed.
+9. Method: read the code before changing it. Keep DistilBERT and all existing behaviour byte-identical unless the WP says otherwise (existing tests and goldens prove it). Add tests with each change. Run the relevant checks after every WP and fix failures at the cause; never weaken a test to make it pass. Keep changes small and reviewable. Do not run mypy standalone on a subdirectory (it poisons the cache); use make typecheck.
+10. Progress ledger: docs/process/PROGRESS.md has one table per phase with a row per WP: id, tier, status (todo, doing, done, partial, blocked, waiting-user), date, evidence (commit, test name, manifest path). Read it at the start, update it after every WP, and resume at the first WP that is not done. If it does not exist, create it from the plan's WP tables.
+11. User-step protocol: when a WP needs the user (lab-PC GPU, sudo, faucet funds and keys, interviews, an outside tester, a decision), do all preparation, write docs/process/handover/<WP>.md with exact commands or checklists, the files expected back and where they go, mark the WP waiting-user, and continue with every other WP. Never fake, simulate or estimate a result that the user must produce. At the end list everything that is waiting.
+12. Context hygiene: if the session nears its context limit, finish the current WP, update the ledger and stop with a clear resume note rather than leaving half-done changes.
 
 CHECKS: make lint, make typecheck, make test, make docs-check. API changes also make openapi and make api-types-check. Dashboard changes also make dashboard-lint, make dashboard-test and make dashboard-e2e. Contracts: forge build, forge test, forge fmt --check. Update CHANGELOG.md, and bump the front-matter version and Changelog section of every doc you change.
 
-FINAL REPORT: per WP status (Done, Partial or Blocked); files changed; checks run with pass and fail counts; numbers produced and their manifest paths; deviations from the plan with reasons; open questions for the user; proposed commit message(s).
+FINAL REPORT: per WP status (Done, Partial, Blocked, Waiting-user); files changed; checks run with pass and fail counts; numbers produced and their manifest paths; deviations from the plan with reasons; open questions for the user; the commits made and the CI URL to check; the list of waiting-user items with their hand-over files.
 ```
 
-## P0. Baseline and governance (Tier 1)
+## P0. Baseline and governance, closeout (Tier 1)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan phase P0, WPs P0-01 to P0-04. This is the only prompt in the pack that may commit and push, and only as described in P0-01.
+PHASE P0: baseline and governance, CLOSEOUT (Tier 1). Most of P0 was executed on 2026-12-17. This prompt verifies it, finishes what remains and bootstraps the progress ledger.
 
-PRECONDITION: you are on branch feat/production-v1 and the I-25..I-34 work is present in the working tree. Run git status and git branch --show-current and confirm. If not, stop.
+STATE TO VERIFY (do not redo; check it with git log, git status and the files):
+- P0-01 done: seven commits pushed to origin/feat/production-v1 (02c3280 api and worker, e187279 client/engine/common, 102aa83 dashboard, 198f68d docs/ui, 19bf664 docs, 6e9b289 ci and build with .zap/rules.tsv, 8b979a8 CI trigger on feat/**). DeLoRA_Shield_Complete_Chat.pdf is untracked on purpose.
+- P0-03 implemented: FR-14 and FR-15 in REQUIREMENTS (1.3.0), ROADMAP 1.3.0 mapping, ADR-017..020 as proposed, docs/README index.
+- P0-04 implemented: docs/results/prereg/TEMPLATE.md, delora_lab/prereg.py wired into report.py (GUARDED_SECTIONS), delora-lab/tests/test_prereg.py, ADR-008 1.1.0.
+- These P0-03 and P0-04 changes may still be uncommitted; the plan is at 3.3.0 and this prompt pack at 2.0.0.
 
-P0-01 Commit and push I-25..I-34 (approved by the user, including the push).
-1. Inspect git status and git diff --stat. The tree has about 26 staged deletions of old screenshot baselines under delora-dashboard/e2e/__screenshots__, about 164 modified files and about 145 untracked files.
-2. Secret scan before anything is staged: search the changed and untracked files for private keys, API tokens, passwords, JWTs and .env contents (grep for BEGIN PRIVATE KEY, api_key, secret, password=, token=, 0x followed by 64 hex characters). Confirm .env and backups/ are untracked and ignored. Report any hit and stop if one is real.
-3. Do NOT commit these: the untracked .zap/ directory (add it to .gitignore) and DeLoRA_Shield_Complete_Chat.pdf (leave it untracked, do not delete it, tell the user it exists and may contain private conversation content).
-4. Confirm the 26 deleted screenshot baselines are replaced by the new files in delora-dashboard/e2e/__screenshots__ (names like audit-1440x900-chromium-linux.png). Report the mapping; do not guess.
-5. Run make lint, make typecheck, make test, make docs-check, make dashboard-lint, make dashboard-test and make api-types-check. All must pass before committing. A known timing test (test_i14_endpoints_fast_when_warm, test_endpoints_under_100ms) may flake under load; rerun it alone before calling it a failure.
-6. Commit in logical groups using explicit paths: (a) accounts, sessions and roles (delora-api auth, db migration 0003, admin_cli, tests); (b) operations: metrics, health, backup, logging, worker graceful shutdown, deploy/observability; (c) Studio, lab queue, comparisons (I-27..I-32 code and tests); (d) client, engine and common changes; (e) dashboard source, fixtures, e2e and screenshots; (f) docs, ADR-013..016, runbook, CHANGELOG, Makefile, .env.example, CI changes, SECURITY.md. Conventional commit messages; each ends with the attribution trailer.
-7. Push with git push -u origin feat/production-v1. Do not open a pull request (gh is not installed), do not create a tag, do not force-push. Give the user the Actions page URL derived from git remote get-url origin and tell them to watch the CI run; summarise any failing job from local reproduction if possible.
+DO
+1. Run git status and git log --oneline -12; list what is uncommitted.
+2. Create docs/process/PROGRESS.md: one table per phase P0..P7 with a row for every WP of the plan (76 rows: id, tier, owner suggestion, pd, status, date, evidence). Seed: P0-01 done (commit hashes above), P0-03 done, P0-04 done, P0-02 waiting-user, everything else todo. Add docs/process/handover/README.md explaining the hand-over file format (WP id, why the user is needed, exact commands, files expected back, where to put them, what the agent does on return). Link both from docs/README.md and bump versions. Add a test or docs-check rule only if one already exists for such files; do not invent new CI rules.
+3. Run make lint, make typecheck, make test, make docs-check (and make dashboard-lint and make dashboard-test if anything under delora-dashboard changed). All must pass.
+4. P0-02 Docker is a user step: docker --version and docker compose version. If missing, write docs/process/handover/P0-02.md: install Docker Engine on this Ubuntu release (check Docker's current official instructions for the release; Ubuntu's docker.io package is a fallback), add the user to the docker group, log out and in, verify with docker compose version and docker run hello-world. Mark waiting-user. Do not block anything else on it.
+5. CI: the user reads the Actions page for the commits above. Prepare the list of CI jobs that are expected to run (read .github/workflows/ci.yml) so the user can compare. If the user reports a failing job, reproduce locally and fix it in this same session.
+6. Questions for the user (put in the final report, do not decide): the project licence and the institution's IP policy (needed by P6-11), and confirmation that the primary story is the cross-silo consortium (plan section 6 of the previous version, now the demo story in section 8).
 
-P0-02 Docker (user action). Docker needs sudo, which you do not have. Run docker --version and docker compose version. If missing, write a short numbered install note for the user (official Docker Engine apt repository steps and adding the user to the docker group) in your final report and move on. Do not block the other WPs.
+PHASE GATE (P0): git status clean except DeLoRA_Shield_Complete_Chat.pdf; branch pushed with the closeout commit; ADR-017..020 exist as proposed; make report path unchanged (the guard test passes); PROGRESS.md exists with all WPs; make lint, typecheck, test, docs-check pass.
 
-P0-03 Requirements, roadmap and ADR stubs.
-1. docs/requirements/REQUIREMENTS.md: add FR-14 (attack attribution: the firewall reports a suspected attack type, coordination and first-flagged round for each flagged client without changing verdicts; acceptance: confusion matrix with intervals on held-out seeds; milestone M3 completion) and FR-15 (deployable service: one command starts the stack, CI proves it, an outside person installs it; milestone M6). Add rows to the 40% traceability table (not in 40%: FR-14 is Tier 1 evidence in the plan but not an approved 40% item) and bump the version.
-2. docs/process/ROADMAP.md: link the plan, add increments for the new WPs under the right milestones, keep the existing statuses honest.
-3. Create ADR-017 (attack attribution, plan section 3.2), ADR-018 (federated causal-LM lab: rank classification, no frozen head, replay import, plan section 3.1), ADR-019 (Stage 2 temporal memory, FR-7, including the open design question of probation for the founding cohort in round 1) and ADR-020 (bridge, chain read model and contract changes, plan sections 3.3 and 3.4) from docs/architecture/adr/ADR-000-template.md, all with status proposed, a Changelog section each, and the context, decision, consequences and alternatives filled from the plan. Link them from docs/README.md and bump its version.
+COMMIT POLICY: commit the P0-03, P0-04 and ledger changes as grouped conventional commits on feat/production-v1 (this prompt authorises it) and push. Never tag, force-push or open a pull request.
 
-P0-04 Pre-registration protocol.
-1. Create docs/results/prereg/ with TEMPLATE.md (id, hypothesis, configurations, development seeds, held-out seeds, metrics, pass and fail criteria, analysis plan, hardware, date, status).
-2. Read the results generator (delora_lab/report.py and how RESULTS.md is built). Add a guard: any new headline section must reference a pre-registration id that exists as a file under docs/results/prereg/ and is dated before the manifest it reports; otherwise the generator fails with a clear message. Existing sections are grandfathered through an explicit legacy id list in code so make report still reproduces the current RESULTS.md byte for byte.
-3. Tests: the guard fails without an id, passes with one, and the grandfathered output is unchanged. Update ADR-008 with a Changelog entry describing the extension.
-
-ACCEPTANCE (gate P0): clean git status apart from the two excluded items; branch pushed; CI started; ADR-017..020 exist as proposed and docs-check passes; make report output unchanged; the guard test exists.
-REPORT as in the Common header, plus: the list of commits made, the secret-scan result, the screenshot mapping, and the Docker status.
+FINAL REPORT: as in the Common header; include the Docker status and the CI URL.
 ```
 
-## P1a. Real-LLM code path, Tier 1 (agent-executable)
+## P1. Real-LLM foundation (Tiers 1 and 2)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan phase P1, WPs P1-02, P1-03, P1-04, P1-05, P1-06, P1-07, P1-09. Do not run any TinyLlama training: this machine has no CUDA. Test every path on the registry model llama-tiny (hf-internal-testing/tiny-random-LlamaForCausalLM, random weights, CPU).
+PHASE P1: Real-LLM foundation, completes M1 (Tier 1 and Tier 2). Execute the WHOLE phase in this session, in the order given, without waiting for me between stages.
 
-PRECONDITION: gate P0 passed (branch pushed, ADR-017..020 exist as proposed, prereg guard in place). Otherwise stop. First set ADR-018 to the content you are about to implement; if the design must change, edit the ADR first and say so.
+GOAL: A federated causal-LM path on the registry model tinyllama (tested on llama-tiny on CPU), real attacks on it, a safe import of runs produced on the lab-PC GPU, the lab-PC scripts, a behaviour probe, and the prepared hand-overs for the GPU runs. FR-1, FR-2, FR-4 on a real LLM.
 
+WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
+P1-02, P1-03, P1-04, P1-05, P1-06, P1-07 (code); P1-09 (import-run); P1-12 (lab-PC scripts); P1-01, P1-08, P1-11 (GPU runs: prepare, hand over, ingest); P1-10 (probe, Tier 2).
+
+PRECONDITION (previous gate): gate P0 passed (branch pushed, ADR-017..020 exist as proposed, prereg guard in place, ledger exists). Check it before starting; if it fails, stop and report exactly what is missing.
+
+START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
+
+EXECUTION ORDER: stage 1 P1a code path (P1-02..P1-07, P1-09), stage 2 P1-12 scripts, stage 3 P1-01/P1-08/P1-11 preparation and hand-overs, stage 4 P1-10 probe. Then list what waits on the user.
+
+USER STEPS IN THIS PHASE: H1 measure TinyLlama on the lab PC (P1-01); H2 calibration run and H3 attack run (P1-11). Part B ingestion happens in a later session.
+
+=== STAGE: P1a causal-LM code path (P1-02, P1-03, P1-04, P1-05, P1-06, P1-07, P1-09) ===
 READ FIRST: docs/architecture/adr/ADR-009-frozen-head.md, ADR-012-label-skew-projection.md, ADR-004-safetensors-only.md, ADR-006; delora-common/src/delora_common/registry.py, textdata.py, evaluation_ml.py, manifest.py, artifacts.py, config.py; delora-client/src/delora_client/simulation/round.py (SimContext, simulate_round, simulate_rounds), training/{lora_trainer,causal_lm,global_model,reference,delta}.py, attacks/*.py; delora-engine/src/delora_engine/evaluation/{global_eval,detection}.py; delora-api/src/delora_api/admin_cli.py and capabilities.py; delora-lab/src/delora_lab/runner.py. Note: global_model.py raises NotImplementedError for anything except DistilBERT sequence classification; the causal-LM path today trains one adapter on an Alpaca prompt (causal_lm.py).
 
 P1-02 Prompt builder and label words (Waqar). In delora_common/textdata.py add a classification prompt builder for AG News (an instruction, the article text, and an answer cue) and label words from the dataset's label names. Add a function that returns the first-token ids of the label words for a tokenizer and asserts they are distinct; if they are not distinct for a tokenizer, fall back to comparing full-sequence log-probabilities and record which mode is used in the manifest. The prompt builder must run after attacks' poison_data so a trigger inserted into the text appears in the prompt. Tests on llama-tiny.
@@ -125,45 +122,28 @@ P1-09 Run bundle import (Shahbaz). Add delora-admin import-run BUNDLE.zip in del
 CONSTRAINTS: no change to firewall stages, thresholds or verdicts; DistilBERT behaviour byte-identical; no hardcoded numbers in the dashboard; no secrets.
 
 ACCEPTANCE (part of gate P1): simulate_round on llama-tiny runs on CPU in the test suite; all existing tests and goldens pass; import-run passes its security tests; make lint, typecheck, test, docs-check, openapi, api-types-check, dashboard-lint and dashboard-test pass. Update ADR-018 with the final decisions and docs (INTERFACES.md, API.md, CONFIGURATION.md as needed).
-REPORT as in the Common header, plus the exact label-word mode chosen and any assumption about TinyLlama's tokenizer that could not be checked offline.
-```
 
-## P1b. Colab hand-off and TinyLlama runs, Tier 1 (agent plus user)
+=== STAGE: P1-12 lab-PC scripts (Tier 1) ===
+The lab PC runs every GPU step. Create scripts/lab_pc/ with POSIX-shell scripts and a short README section in docs/process/COLAB.md (rename the document title to "GPU workflow (lab PC, Colab fallback)" and keep the Colab text as the fallback):
+1. check_env.sh: print pass or fail for nvidia-smi and the driver version, the CUDA runtime the driver supports, python and uv versions, git, free disk space (state the minimum you measured needing for the TinyLlama weights plus runs), and reachability of the Hugging Face hub (needed once to download weights).
+2. setup.sh COMMIT_SHA: clone or update the repository at the pinned commit, run uv sync --frozen --extra gpu in delora-client, then replace the CPU torch with a CUDA build. The workspace pins the PyTorch CPU wheel index for Linux (see [tool.uv.sources] and [[tool.uv.index]] in pyproject.toml), so a plain sync would run TinyLlama on CPU. Find the correct way in the current uv and PyTorch documentation (for example uv pip install with a --torch-backend option, or the cuXXX wheel index matching the driver) and use it; do not guess the cuXXX tag, derive it from the driver's supported CUDA version. After installing, assert torch.cuda.is_available() and print the device name; fail loudly otherwise.
+3. measure_step.py: the P1-01 measurement (seconds per optimisation step averaged over a stated number of steps, peak GPU memory, adapter size in bytes, library versions, GPU name, wall time) writing JSON and a manifest through delora_common.manifest, then running Stage 0 with policies/tinyllama.yaml on the saved adapter.
+4. run_experiment.sh CONFIG OUTDIR: set the Hugging Face cache directory, run the P1-07 runner with device cuda, log to a file, checkpoint per round, resume if OUTDIR exists.
+5. pack_bundle.sh RUNDIR: zip the run folder (exclude caches and weights of the base model) with a manifest of sha256 for every file, print the bundle path and its sha256, and verify the zip by listing it.
+6. Every script takes --cpu-smoke to run the same flow on llama-tiny on CPU so it can be validated on this machine; run shellcheck if available and bash -n otherwise. Add a pytest that runs the smoke flow through subprocess and asserts the bundle that comes out imports cleanly with delora-admin import-run (P1-09).
+Acceptance: smoke flow passes here; the lab-PC checklist is complete; nothing in the scripts needs the network except the model download.
 
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+=== STAGE: P1-01, P1-08, P1-11 TinyLlama on the lab PC (Tier 1) ===
+You prepare everything; the USER runs it on the lab PC (waiting-user). You cannot run GPU code.
+Part A (now):
+1. Hand-over H1 (P1-01 measurement) in docs/process/handover/P1-01.md: the exact commands (check_env.sh, setup.sh with the pinned commit, measure_step.py), the files to send back (the JSON and the manifest), where to put them (docs/results/manifests/ and a note in docs/process/COLAB.md). Also update notebooks/colab_qlora_tinyllama.ipynb to write the same JSON and manifest so the Colab fallback matches.
+2. Federated configs in configs/ for the clean calibration rounds and the attack set (backdoor at 0.4). Cohort size, steps per client and rounds are PLACEHOLDERS to be filled from the H1 measurement; do not guess them. Create notebooks/colab_federated_tinyllama.ipynb as the fallback (clone at a pinned SHA, install the gpu extra, run the P1-07 runner, per-round Drive checkpoint, resume, zip with a sha256 manifest).
+3. Pre-registration for P1-11 in docs/results/prereg/ BEFORE any attack run exists: hypothesis (the firewall flags the backdoor ring), configuration, development and held-out seeds (disjoint, at least 3 held-out), metrics (clean accuracy, attack success with and without the trigger, per-round recall and false-positive rate, Stage 1 time), pass and fail criteria (reuse the existing recall criterion where it applies; state anything new), hardware fields to fill from H1. Mark it draft; it is frozen with a frozen_utc only after the user confirms the filled sizes and before the attack run.
+4. Hand-overs H2 (calibration run) and H3 (attack run) with exact commands (run_experiment.sh, pack_bundle.sh) and the files expected back.
+Part B (when the user returns files; a later session started with "Ingest P1-01", "Ingest P1-11"): record the measurement in COLAB.md; fill the sizes with the user's confirmation and freeze the prereg; run delora-admin import-run on each bundle; verify the run in the API and console with the Replay tag; check verdict tables and manifests; run the generator for the new section under the pre-registration id; report hardware, duration and failures. If the run did not finish or criteria are not met, report exactly that.
+Acceptance: TinyLlama adapter measured on the GPU with a manifest; a federated TinyLlama run with attackers imported and replayed in the console; results generated under a pre-registration id.
 
-TASK: plan phase P1, WPs P1-01, P1-08, P1-11. The agent prepares everything; the USER runs the notebooks on a free Colab or Kaggle T4 and returns files. You cannot run GPU code.
-
-PRECONDITION: P1a is done and committed or at least passing, and python -m delora_lab resumes from a checkpoint. If not, stop.
-
-AGENT STEPS (before the user runs anything)
-1. P1-01 instrumentation. Edit notebooks/colab_qlora_tinyllama.ipynb so it writes a JSON file (seconds per optimisation step averaged over a stated number of steps, peak GPU memory, adapter size in bytes, library versions, GPU name, wall time) and a manifest through delora_common.manifest, and runs Stage 0 with policies/tinyllama.yaml on the saved adapter. Keep the notebook cell structure and the GPU fail-fast cell. Update docs/process/COLAB.md with an exact user checklist: which runtime, which cells, which files to download and where to put them.
-2. P1-08 notebook. Create notebooks/colab_federated_tinyllama.ipynb: GPU check; clone this repository at a pinned commit SHA (a variable the user sets); install the delora-client gpu extra (read pyproject for the real extra name); mount Drive; run the federated experiment with the P1a CLI using a config file; copy the run folder and a checkpoint to Drive after every round; resume from Drive if the session was interrupted; zip the run folder at the end with a manifest listing sha256 of every file; print the bundle path. Provide the config files in configs/ (one for the clean calibration rounds, one for the attack set). Cohort size, steps per client and rounds are PLACEHOLDERS to be filled from the P1-01 measurement; do not guess them.
-3. P1-11 pre-registration. Write docs/results/prereg/<id>.md for the TinyLlama attack run before any attack run exists: hypothesis (the firewall flags the backdoor ring), configuration (backdoor, ratio 0.4, the attacker set, the trigger and target label), seeds (development and held-out, disjoint, at least 3 held-out), metrics (clean accuracy, attack success with and without trigger, per-round recall and false-positive rate, Stage 1 time), pass and fail criteria (reuse the existing recall criterion of at least 80 percent where it applies; state anything new explicitly), hardware fields to be filled from P1-01. Leave the sizes as fields to fill after P1-01, and ask the user to confirm the filled prereg before the attack run.
-
-USER STEPS (stop here and hand over; list them clearly in your report)
-U1. Run the P1-01 notebook on a T4 and send back the JSON and manifest.
-U2. After the agent fills the sizes and the user confirms the prereg, run the federated notebook for the clean calibration rounds and then the attack set, and send back the bundle zip files.
-
-AGENT STEPS (after the files return, in a second session or the same one if the user pastes the paths)
-4. Fill the sizes from the measured step time and agree the prereg with the user; record the measurement in COLAB.md.
-5. Run delora-admin import-run on each bundle; verify the run appears in the API and console with the Replay tag; check the verdict tables and manifests.
-6. Run the generator for the new section under the pre-registration id: hardware, duration, failures, per-round tables. If the run did not finish or criteria are not met, report exactly that.
-
-ACCEPTANCE (gate P1): TinyLlama adapter measured on a T4 with a manifest; a federated TinyLlama run with attackers imported and replayed in the console; results generated under a pre-registration id; failures reported.
-REPORT as in the Common header, plus: the measured step time and memory, the chosen cohort and round counts with the reason, and the exact commands and files the user must run and return.
-```
-
-## P1c. Behaviour probe, Tier 2
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan WP P1-10, a worker job named probe plus a console panel. Uses llama-tiny in tests.
-
-PRECONDITION: P1a done (causal-LM path and import-run exist).
-
+=== STAGE: P1c behaviour probe (P1-10, Tier 2) ===
 READ FIRST: docs/architecture/adr/ADR-013-db-job-queue.md, delora-worker/src/delora_worker/{worker,lab,studio}.py (default_handlers, JobContext), delora-api/src/delora_api/db/queue.py and lab/manager.py, auth/roles.py (the ROUTES table and the test that fails on unclassified routes), the dashboard LabPage and Studio session page for style.
 
 BUILD
@@ -174,18 +154,44 @@ BUILD
 5. Latency: ask the user to run one probe on the laptop for TinyLlama if the weights are available offline; record the measured latency in docs, never an estimate.
 
 ACCEPTANCE: probe runs end to end on llama-tiny in tests; roles enforced; docs and ADR-018 updated; checks pass.
-REPORT as in the Common header.
+
+PHASE GATE (P1). All of these must hold before you report the phase as done:
+- simulate_round on llama-tiny runs on CPU in the test suite; every existing test and golden passes (DistilBERT byte-identical).
+- import-run passes its security tests (zip-slip, symlink, oversize, bad hash, duplicate, unsupported type) and an imported run shows the Replay tag.
+- scripts/lab_pc smoke flow passes on this machine; hand-overs H1..H3 exist and the P1-11 prereg is drafted.
+- the probe works end to end on llama-tiny; roles enforced; make lint typecheck test docs-check openapi api-types-check dashboard-lint dashboard-test pass.
+- The full phase gate (a TinyLlama federated run with attackers replayed in the console, results generated) closes only after the user returns H1..H3; until then P1 is complete except those WPs, marked waiting-user.
+
+DOCS TO UPDATE: ADR-018 (final decisions), INTERFACES.md, API.md, CONFIGURATION.md, COLAB.md, TELEMETRY_EVENTS.md if events changed. Bump front-matter versions and Changelog sections; CHANGELOG.md; PROGRESS.md.
+
+COMMIT POLICY: run the gate checks locally first. If they pass, make grouped conventional commits on feat/production-v1 (one group per area, each ending with the session's attribution trailer) and push the branch; this prompt authorises that. Never tag, never force-push, never open or merge a pull request, never push to main or develop. Then report the CI run URL for the user to check (CI runs on pushes to feat/**; gh is not installed). If a gate check fails, do not commit the failing work as done: commit only what passes, mark the WP partial in the ledger and say so.
+
+FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user with the hand-over file for each.
 ```
 
-## P2a. Detection engine and attribution, Tier 1
+## P2. Detection and attribution (Tiers 1 and 2)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan phase P2, WPs P2-01, P2-03, P2-04. All three change firewall code. The user approved them. Each needs its ADR content final and a pre-registration filed BEFORE code, and each must leave existing verdicts byte-identical when the new feature is disabled.
+PHASE P2: M3 completion: detection and attribution (Tier 1 and Tier 2). Execute the WHOLE phase in this session, in the order given, without waiting for me between stages.
 
-PRECONDITION: gate P1 passed (or at least P1a done: the causal-LM path exists, so attribution can be tested on llama-tiny). Confirm ADR-017 is proposed.
+GOAL: Exact and fast spectrum, detection of untargeted attacks, attack attribution, calibrated TinyLlama policy, a multi-seed DistilBERT protocol with intervals, baselines and an aggregation audit. This is the 40 percent checkpoint package.
 
+WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
+P2-01, P2-03, P2-04 (engine, Tier 1); P2-05, P2-06, P2-07, P2-11 (evaluation, Tier 1); P2-02, P2-08, P2-09, P2-10 (Tier 2).
+
+PRECONDITION (previous gate): gate P1 passed for the code parts (causal-LM path, import-run, lab-PC scripts); TinyLlama honest rounds from the lab PC are needed only for P2-06 and may arrive later. Check it before starting; if it fails, stop and report exactly what is missing.
+
+START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
+
+EXECUTION ORDER: stage 1 P2a engine (P2-01, P2-03, P2-04); stage 2 P2b preparation (prereg, configs and hand-over for P2-06, timing of P2-07); stage 3 P2c (P2-02, P2-08, P2-09, P2-10); stage 4 P2b analysis, runs, generator and targets (P2-05, P2-07, P2-11, and P2-06 ingestion if the files are back).
+
+Sequencing note: do P2-01, P2-03 and P2-04 first because the evaluation depends on them. Immediately after P2-04 is frozen on development seeds, write the P2-06 pre-registration, configs and the lab-PC hand-over (the user can start the GPU runs while you continue). Start the P2-07 timing run in the background early. Then do P2c (sketch, baselines, aggregation audit, ablation) while long runs are in flight, and finish with the P2b analysis, generator and make targets once results are available.
+
+USER STEPS IN THIS PHASE: H4 TinyLlama null calibration and held-out attack runs on the lab PC (P2-06); long DistilBERT runs may also be moved to the lab PC if the laptop cannot finish them (decide from the timing run).
+
+=== STAGE: P2a detection engine and attribution (P2-01, P2-03, P2-04) ===
 READ FIRST: ADR-003, ADR-006, ADR-010, ADR-012; delora-engine/src/delora_engine/firewall/{stage0_validate,stage1_spectral,stage2_temporal,pipeline,round_result,verdicts}.py; delora-common/src/delora_common/policy.py and policies/default.yaml; delora-engine/tests (golden folder, test_stage1*.py); docs/results/RESULTS.md E-4 and E-2 sections; delora-lab/src/delora_lab/scaling.py.
 
 P2-01 Exact spectrum without forming the product (Shahbaz).
@@ -209,18 +215,8 @@ P2-04 Attack attribution (Shahbaz).
 CONSTRAINTS: additive only; policy changes are versioned; no change to existing verdict meanings; no result is quoted without a manifest.
 
 ACCEPTANCE: gate P2 items for P2-01, P2-03, P2-04 as in the plan: tests match the dense path; pre-registered recall and false-positive numbers for noise and sign-flip with honest FPR reported; attribution unit tests pass with verdict invariance; all checks pass.
-REPORT as in the Common header, plus: the E-4 profile breakdown, whether NFR-1 is met, and the unresolved cases where attribution returns unknown.
-```
 
-## P2b. Evaluation, calibration, v3 protocol, Tier 1 (agent plus user)
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan phase P2, WPs P2-05, P2-06, P2-07, P2-11. Long runs: the laptop has no CUDA; TinyLlama runs are executed by the USER on a T4; DistilBERT v3 runs are CPU runs that can take hours, so time one run first.
-
-PRECONDITION: P2a done (attribution exists and is frozen on development seeds only) and P1b done (TinyLlama honest rounds imported). Confirm ADR-017 is accepted.
-
+=== STAGE: P2b evaluation, calibration, v3 protocol (P2-05, P2-06, P2-07, P2-11) ===
 READ FIRST: docs/results/prereg/TEMPLATE.md, ADR-008, docs/results/RESULTS.md (E-1, E-2, E-3 methods), delora-engine/src/delora_engine/evaluation/{detection,global_eval}.py, delora-lab/src/delora_lab/{runner,calibrate,report}.py, Makefile targets (holdout, e1, e2, e3, report).
 
 P2-05 Attribution evaluation (Waqar).
@@ -230,11 +226,11 @@ P2-05 Attribution evaluation (Waqar).
 
 P2-06 TinyLlama calibration (agent prepares, USER runs).
 1. Prepare a config and a pre-registration for the null calibration on honest TinyLlama rounds (as E-1) and for held-out attack runs at the reduced size from the P1-01 measurement; extend delora_lab/calibrate.py so it writes policies/tinyllama.yaml with the calibration method recorded.
-2. USER STEP: run the calibration and attack notebooks on a T4 and return the bundles. Stop and hand over with exact instructions.
+2. USER STEP (waiting-user): run the calibration and attack runs with scripts/lab_pc on the lab-PC GPU and return the bundles; write the hand-over file with exact commands and continue with the other WPs.
 3. After the return: import, calibrate, write the calibrated policy version, run the held-out scoring, generate the E-2 style table for TinyLlama.
 
 P2-07 DistilBERT v3 protocol.
-1. Time one configuration end to end (rounds, seeds) with the real code and report the time. Choose rounds (more than 3) and seeds (at least 5) so the total fits; if it does not fit on this laptop, split the work and say which part needs Colab or Kaggle CPU or GPU time.
+1. Time one configuration end to end (rounds, seeds) with the real code and report the time. Choose rounds (more than 3) and seeds (at least 5) so the total fits; if it does not fit on this laptop, split the work and say which part needs the lab PC.
 2. Pre-register first, then run in the background as a monitored task, writing manifests. Produce per-round curves and intervals for every headline number.
 
 P2-11 Reports and targets.
@@ -243,18 +239,8 @@ Add generator sections for attribution, TinyLlama results and the v3 protocol; a
 CONSTRAINTS: held-out data is scored once per frozen configuration; no retuning; criteria not met are reported as not met; failed or unfinished runs are published.
 
 ACCEPTANCE (gate P2, the 40 percent checkpoint): attribution confusion matrix with intervals on held-out seeds; TinyLlama calibrated policy and a held-out table; DistilBERT v3 with intervals; make report reproduces everything; checks pass.
-REPORT as in the Common header, plus: seeds and rounds used, run durations and hardware, every unmet criterion, and the exact files the user must return from Colab.
-```
 
-## P2c. Sketch, baselines, aggregation audit, ablation, Tier 2
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan phase P2, WPs P2-02, P2-08, P2-09, P2-10.
-
-PRECONDITION: P2a and P2b done.
-
+=== STAGE: P2c sketch, baselines, aggregation audit, ablation (P2-02, P2-08, P2-09, P2-10, Tier 2) ===
 READ FIRST: ADR-015, delora-engine/src/delora_engine/aggregation/{base,fedavg,robust,planned}.py, delora-api/src/delora_api/capabilities.py (aggregator catalogue), delora-lab runner comparison code, docs/process/RELATED_WORK.md, docs/results/RESULTS.md (V-1).
 
 P2-02 Random-projection sketch (Shahbaz). Implement a seeded Gaussian or sparse random projection of the client matrix for very large adapters, as an optional representation beside the exact path. Test: pairwise cosine distortion on TinyLlama-size synthetic adapters (1,126,400 parameters at rank 8) is within the bound you derive from the Johnson-Lindenstrauss lemma for the chosen dimension, and report the measured distortion. State where it is used (large adapters only) and keep exact as the default.
@@ -266,18 +252,42 @@ P2-09 Aggregation audit and product arm (Waqar). Measure the factor-averaging er
 P2-10 Ablation (Shahbaz). Pre-register and run an ablation of each score (peer, projected peer, spectral, norm bound, reference alignment) on the E-2 held-out setup: recall and false-positive rate with each score removed. Publish the table.
 
 ACCEPTANCE: comparison table at 20, 40, 60 percent on identical partitions and seeds; audit finding in ADR-015; ablation table; known-answer tests pass; checks pass.
-REPORT as in the Common header.
+
+PHASE GATE (P2). All of these must hold before you report the phase as done:
+- E-4 re-run reports NFR-1 as met or unmet; exact path matches the dense path in tests.
+- Pre-registered recall and false-positive numbers for noise and sign-flip with honest FPR reported; policy version bumped; verdicts byte-identical with new features disabled.
+- Attribution unit tests pass and verdicts are byte-identical with attribution on and off; attribution confusion matrix with intervals on held-out seeds exists (once rules are frozen and run once).
+- DistilBERT v3 results with at least 5 seeds and intervals; baselines table at 20, 40 and 60 percent on identical partitions and seeds; ablation table; aggregation audit in ADR-015.
+- make attribution, make llm-run and make report work; checks pass. The TinyLlama calibrated policy and held-out table close after the user returns H4.
+
+DOCS TO UPDATE: ADR-017 (accepted with the final rules and outcome), ADR-010/012 follow-up or ADR-021, ADR-015, INTERFACES.md, CONFIGURATION.md, policies/*.yaml, RESULTS.md only through the generator. Bump front-matter versions and Changelog sections; CHANGELOG.md; PROGRESS.md.
+
+COMMIT POLICY: run the gate checks locally first. If they pass, make grouped conventional commits on feat/production-v1 (one group per area, each ending with the session's attribution trailer) and push the branch; this prompt authorises that. Never tag, never force-push, never open or merge a pull request, never push to main or develop. Then report the CI run URL for the user to check (CI runs on pushes to feat/**; gh is not installed). If a gate check fails, do not commit the failing work as done: commit only what passes, mark the WP partial in the ledger and say so.
+
+FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user with the hand-over file for each.
 ```
 
-## P3a. Stage 2, probation, in-the-loop merge, Tier 2
+## P3. Stage 2, merge, adaptive attacker (Tier 2)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan phase P3, WPs P3-01, P3-02, P3-03, P3-06. This implements FR-7 and FR-8 and finally makes BLOCK possible. [LOCK] items: ADR-019 must be final and a pre-registration filed before code.
+PHASE P3: M4: Stage 2, probation, in-the-loop merge, adaptive attacker (Tier 2). Execute the WHOLE phase in this session, in the order given, without waiting for me between stages.
 
-PRECONDITION: gate P2 passed. Confirm ADR-019 is proposed.
+GOAL: Stage 2 temporal memory so BLOCK exists, probation, the firewall-in-the-loop trimmed-mean merge, an implemented adaptive attacker, and their pre-registered evaluation including the honest false-BLOCK rate.
 
+WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
+P3-01, P3-02, P3-03, P3-06 (Stage 2 and merge); P3-04 (adaptive attacker); P3-05 (evaluation).
+
+PRECONDITION (previous gate): gate P2 passed (attribution frozen and evaluated, calibrated policies exist for DistilBERT; baselines available). Check it before starting; if it fails, stop and report exactly what is missing.
+
+START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
+
+EXECUTION ORDER: stage 1 P3a (P3-01, P3-02, P3-03, P3-06), stage 2 P3b (P3-04, P3-05). Resolve ADR-019's two open design questions before any Stage 2 code.
+
+USER STEPS IN THIS PHASE: long evaluation runs that the laptop cannot finish go to the lab PC through a hand-over file.
+
+=== STAGE: P3a Stage 2, probation, in-the-loop merge (P3-01, P3-02, P3-03, P3-06) ===
 READ FIRST: ADR-005, ADR-010, ADR-012, delora-engine/src/delora_engine/firewall/stage2_temporal.py (the docstring is the spec) and pipeline.py (how history is passed), delora-engine/src/delora_engine/audit/log.py, delora-client/src/delora_client/simulation/{round,roster}.py, the Studio session code in delora-api/src/delora_api/studio and delora-worker/src/delora_worker/studio.py, docs/results/RESULTS.md.
 
 DESIGN QUESTIONS TO RESOLVE IN ADR-019 BEFORE CODE (decide and record; surface any that change the plan to the user)
@@ -295,38 +305,50 @@ P3-06 Attribution with persistence: first_flagged_round from history, ring membe
 TESTS: unit tests for the momentum recurrence on a hand-computed sequence; the BLOCK condition needs both parts; probation; history reload after a restart; determinism; golden verdicts with Stage 2 disabled; an end-to-end multi-round test on synthetic adapters where a persistent ring is blocked by round k and a one-round honest outlier is not.
 
 ACCEPTANCE: BLOCK appears in a pre-registered multi-round run (the evaluation itself is P3b); checks pass; ADR-019 accepted with final parameters procedure; docs (INTERFACES.md, API.md, UI_GUIDE.md) updated.
-REPORT as in the Common header, plus the resolved design questions.
-```
 
-## P3b. Adaptive attacker and Stage 2 evaluation, Tier 2
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan phase P3, WPs P3-04 and P3-05. [LOCK] for the adaptive attacker: document the threat model and the pre-registration before code.
-
-PRECONDITION: P3a done (Stage 2 and BLOCK exist).
-
+=== STAGE: P3b adaptive attacker and Stage 2 evaluation (P3-04, P3-05) ===
 READ FIRST: delora-client/src/delora_client/attacks/{base,adaptive,backdoor,noise}.py, delora-common/src/delora_common/config.py (AttackSettings), delora-api/src/delora_api/capabilities.py (attack catalogue), docs/requirements/THREAT_MODEL.md, the Shejwalkar et al. pitfalls paper (arXiv 2108.10241) checklist.
 
 P3-04 Adaptive attacker. Replace the placeholder (it raises today). Threat model: a white-box attacker who knows the pipeline (Stage 0 to 2, the policy structure, the thresholds) but not honest clients' data. Parameters added to AttackSettings (additive, with defaults that keep current behaviour): a budget, and four tactics that can be combined: (a) decorrelation: project the poisoned update off the ring's mean direction and add per-client noise orthogonal to it until pairwise cosine reaches a target; (b) norm matching to an estimate of the cohort median; (c) spreading: attack only in some rounds or at a reduced strength; (d) sleepers: identities behave honestly for s rounds, then attack. The budget bounds how far the malicious update may move from an honest-looking update, in relative norm. Mark the attack implemented and expose its parameters in the capabilities catalogue and the Studio scenario builder (additive fields, schema regenerated).
 Tests: with zero budget it equals the plain attack; with the tactics enabled the ring's pairwise cosine falls toward the target; norm matching holds; sleepers are honest until round s.
 
-P3-05 Pre-registered evaluation. Hypotheses: Stage 2 blocks persistent rings; adaptive tactics reduce recall in a measurable way as the budget grows. Seeds: development and held-out. Metrics: time to first BLOCK, honest false-BLOCK rate with a Wilson interval, recall at ratios 0.2, 0.4, 0.6, attack success versus budget for each tactic, attribution accuracy for adaptive attackers. Compare with the baselines from P2c where they apply. Time one run first and size the matrix to fit; heavy parts go to Colab or Kaggle and are handed to the user with exact instructions. Publish all results, including those where the adaptive attacker wins.
+P3-05 Pre-registered evaluation. Hypotheses: Stage 2 blocks persistent rings; adaptive tactics reduce recall in a measurable way as the budget grows. Seeds: development and held-out. Metrics: time to first BLOCK, honest false-BLOCK rate with a Wilson interval, recall at ratios 0.2, 0.4, 0.6, attack success versus budget for each tactic, attribution accuracy for adaptive attackers. Compare with the baselines from P2c where they apply. Time one run first and size the matrix to fit; heavy parts go to the lab PC through scripts/lab_pc and a hand-over file. Publish all results, including those where the adaptive attacker wins.
 
 ACCEPTANCE: BLOCK issued in pre-registered runs with a measured honest false-BLOCK rate and interval; attack success versus budget reported; checks pass.
-REPORT as in the Common header, plus residual risks the results expose.
+
+PHASE GATE (P3). All of these must hold before you report the phase as done:
+- BLOCK appears in a pre-registered multi-round run; the honest false-BLOCK rate is reported with a Wilson interval; time to first BLOCK reported.
+- The adaptive attack is implemented, exposed in the capabilities catalogue and the Studio builder (additive), and attack success versus budget is reported for each tactic.
+- Golden verdicts with Stage 2 disabled are byte-identical; history survives a restart; probation test passes; checks pass.
+
+DOCS TO UPDATE: ADR-019 (accepted with final parameters procedure), INTERFACES.md, API.md, UI_GUIDE.md, THREAT_MODEL.md (adaptive attacker), RESULTS.md only through the generator. Bump front-matter versions and Changelog sections; CHANGELOG.md; PROGRESS.md.
+
+COMMIT POLICY: run the gate checks locally first. If they pass, make grouped conventional commits on feat/production-v1 (one group per area, each ending with the session's attribution trailer) and push the branch; this prompt authorises that. Never tag, never force-push, never open or merge a pull request, never push to main or develop. Then report the CI run URL for the user to check (CI runs on pushes to feat/**; gh is not installed). If a gate check fails, do not commit the failing work as done: commit only what passes, mark the WP partial in the ledger and say so.
+
+FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user with the hand-over file for each.
 ```
 
-## P4. Contracts, Tier 2
+## P4. Contracts (Tier 2)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan phase P4, WPs P4-01 to P4-07. You act as a senior smart-contract engineer. The contracts are an unreviewed prototype with 3 tests. ADR-020 (contract part) must be final before code.
+PHASE P4: M5: contracts (Tier 2). Execute the WHOLE phase in this session, in the order given, without waiting for me between stages.
 
-PRECONDITION: the contracts do not need gate P3 to be built, but the design settles only BLOCK clients, which exist only after Stage 2, so confirm ADR-019 is at least proposed and ADR-020 is drafted. Foundry is at $HOME/.foundry/bin (forge, anvil).
+GOAL: Specified, hardened and well-tested contracts that can settle BLOCK clients: chainId in the commitment, bounded loops, an on-chain honest set, pooled single-pass redistribution, a separate arbiter with a deadline, a timelock for parameters, fuzz and invariant tests, Slither, coverage, gas, deployment artefacts and a chain threat model.
 
+WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
+P4-01..P4-07 (contracts, tests, deploy) and P4-08 (threat model and pause decision).
+
+PRECONDITION (previous gate): gate P3 passed or at least ADR-019 proposed and ADR-020 drafted (the contracts do not need Stage 2 to be built, but only BLOCK clients are ever reported). Foundry is at $HOME/.foundry/bin. Check it before starting; if it fails, stop and report exactly what is missing.
+
+START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
+
+EXECUTION ORDER: stage 1 P4-01 spec and ADR-020 first, then P4-02..P4-07 as in the stage text, then stage 2 P4-08.
+
+USER STEPS IN THIS PHASE: none.
+
+=== STAGE: P4 contracts (P4-01..P4-07) ===
 READ FIRST: every file in delora-contracts/src, script, test; foundry.toml; docs/architecture/AUDIT_FINDINGS.md (A5, A7, A11); docs/requirements/REQUIREMENTS.md FR-9, FR-10, NFR-4; the plan section 3.4. Known defects: commitment lacks chainId and uses encodePacked with a string (FR-9 and A7 require abi.encode(roundId, sender, chainId, artifactHash, salt)); proposeAnomalyReport reverts with an empty malicious list; the reporter supplies honestNodes that receive 50 percent of slashed stake (checked only for revealed, not for duplicates or overlap with the malicious list); resolveAppeal is onlyOwner; payout loops are unbounded and executeSlash runs once per attacker so cost is attackers times honest; cache/fuzz/failures records a failure for a test that no longer exists. Redistribution credits internal vault balances (no external transfer), so it is already pull-style.
 
 P4-01 Specification first. Write docs/architecture/CONTRACTS.md: trust model (who can do what: owner or timelock, reporter, arbiter, clients, anyone), the round and report state machines, invariants, what is provable on-chain versus what is a statistical judgement, parameters, and events. Finalise ADR-020 (contract part).
@@ -340,18 +362,47 @@ P4-07 Deployment. DeployLocal.s.sol and DeployArbitrumSepolia.s.sol write deploy
 CONSTRAINTS: stay within FR-9 and FR-10 (100 percent confiscation, 50 percent burn and 50 percent redistribution, optimistic challenge window); do not add features that are not in the plan; the token is a valueless testnet token and the contracts are not audited, and the docs must say so.
 
 ACCEPTANCE (gate P4): forge test, fuzz and invariants green; coverage and gas reported; no unexplained Slither finding; the deploy script runs from a clean checkout on Anvil and writes the addresses file; A5, A7, A11 closed; CI job added.
-REPORT as in the Common header, plus coverage and gas numbers, every Slither finding with its disposition, and any further defects you found.
+
+=== STAGE: P4-08 chain and bridge threat model, pause decision (Tier 2) ===
+After the contract work above:
+1. Add a chain and bridge section to docs/requirements/THREAT_MODEL.md (and link it from docs/security/): assets, actors and trust boundaries; threats with a control and a test or a stated residual risk each: reporter key compromise, arbiter key compromise, a false BLOCK leading to a false slash, appeal griefing (and the deadline default), commit front-running and copying, chain reorganisation, replay across chains, loss of a key, malicious token or receiver (reentrancy), participant-cap denial of service, timelock misconfiguration, bridge crash and duplicate sends. Use STRIDE like THREAT_MODEL_CONSOLE.md. Name the Foundry test or the later integration test that covers each control; if none exists yet, add it or mark it as a P5 test.
+2. Evaluate an emergency pause (OpenZeppelin Pausable on report execution and appeals only, never on withdrawals of unslashed stake) against the added trust it puts in the pauser. Record the decision and rationale in ADR-020; implement it only if adopted and then with tests.
+Acceptance: every threat row has a control and a test or a stated residual risk; ADR-020 records the pause decision.
+
+PHASE GATE (P4). All of these must hold before you report the phase as done:
+- forge test, fuzz and invariants green in CI; coverage and gas reported; no unexplained Slither finding.
+- The deploy script runs from a clean checkout on Anvil and writes deployments/<chainId>.json; A5, A7 and A11 closed in AUDIT_FINDINGS.md.
+- The CI contracts job (forge build, test, fmt check, Slither) is added to .github/workflows/ci.yml and passes locally as far as possible (no Docker needed).
+- THREAT_MODEL chain section complete.
+
+DOCS TO UPDATE: docs/architecture/CONTRACTS.md, ADR-020 (contract part accepted), AUDIT_FINDINGS.md, THREAT_MODEL.md, REQUIREMENTS traceability. Bump front-matter versions and Changelog sections; CHANGELOG.md; PROGRESS.md.
+
+COMMIT POLICY: run the gate checks locally first. If they pass, make grouped conventional commits on feat/production-v1 (one group per area, each ending with the session's attribution trailer) and push the branch; this prompt authorises that. Never tag, never force-push, never open or merge a pull request, never push to main or develop. Then report the CI run URL for the user to check (CI runs on pushes to feat/**; gh is not installed). If a gate check fails, do not commit the failing work as done: commit only what passes, mark the WP partial in the ledger and say so.
+
+FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user with the hand-over file for each.
 ```
 
-## P5a. Bridge, Tier 2
+## P5. Bridge and live console (Tier 2)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan phase P5, WPs P5-01 to P5-06 and P5-13: the delora-bridge process (Web3.py, FR-11). You act as a senior blockchain engineer. The API and engine must stay keyless and RPC-free; only this process holds keys.
+PHASE P5: M6: bridge and live console (Tier 2). Execute the WHOLE phase in this session, in the order given, without waiting for me between stages.
 
-PRECONDITION: gates P3 and P4 passed (BLOCK exists; contracts hardened; deployments/<chainId>.json written by the deploy scripts). ADR-020 (bridge part) is final before code.
+GOAL: The firewall settles on a real chain: the delora-bridge process, the chain and attack read models, and the live console (Chain page, Attack Monitor, 3D PCA, attribution columns), with an Anvil end-to-end integration test and a bridge runbook.
 
+WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
+P5-01..P5-06, P5-13 (bridge and integration test); P5-07, P5-08 (API); P5-09..P5-12, P5-14 (console and docs); P5-15 (runbook).
+
+PRECONDITION (previous gate): gates P3 and P4 passed (BLOCK exists; hardened contracts with deployments/<chainId>.json). ADR-020 bridge part is final before code. Check it before starting; if it fails, stop and report exactly what is missing.
+
+START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
+
+EXECUTION ORDER: stage 1 P5a bridge and Anvil integration, stage 2 P5b read models, stage 3 P5c console (needs the bridge running locally to record fixtures), stage 4 P5-15 runbook.
+
+USER STEPS IN THIS PHASE: none. (Anvil runs locally; Docker is not needed for this phase.)
+
+=== STAGE: P5a bridge (P5-01..P5-06, P5-13) ===
 READ FIRST: plan section 3.3 (round flow, data model), docs/architecture/CONTRACTS.md, delora-contracts/src and out/ ABIs (forge build), delora-api/src/delora_api/{db/models,db/migrate,db/migrations,readers,settings}.py, delora-worker/src/delora_worker (the worker pattern, graceful shutdown, log_context), delora-common/src/delora_common/logging_utils.py (secret redaction), delora-engine audit log format, docs/architecture/adr/ADR-013.
 
 P5-01 Scaffold. New uv workspace package delora-bridge with src/delora_bridge/{__main__,settings,keys,chain_client,abi,state_machine,indexer,cli}.py, pyproject, workspace entry, pinned web3 dependency (check the current stable web3 and eth-account versions and constraints against the lock file), console script delora-bridge, make bridge target, settings with the DELORA_BRIDGE_ prefix, logging through delora_common.logging_utils. ABIs are generated from Foundry artefacts by a script (make abi) and committed under delora_bridge/abi; a test fails if they drift from out/.
@@ -365,18 +416,8 @@ P5-13 Integration tests on Anvil: start anvil on a free port from the test, depl
 CONSTRAINTS: no key material in the repository, logs, errors or tests output; no change to API or engine behaviour; the bridge shares the database but never serves HTTP.
 
 ACCEPTANCE (part of gate P5): the Anvil integration test passes locally and in CI; idempotency and crash-resume proven; migration tests pass; checks pass.
-REPORT as in the Common header, plus gas used per step and the trigger chosen.
-```
 
-## P5b. Chain read model and attack API, Tier 2
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan phase P5, WPs P5-07 and P5-08. Read-only API: no RPC, no keys, no signing.
-
-PRECONDITION: P5a done (tables exist and are filled by the bridge).
-
+=== STAGE: P5b chain and attack read models (P5-07, P5-08) ===
 READ FIRST: delora-api/src/delora_api/{routers,schemas,readers,projection,service,chain,events/broadcaster,events/payloads}.py, auth/roles.py (ROUTES and the test that fails for unclassified routes), docs/architecture/API.md (IF-API-15, 18, 19), TELEMETRY_EVENTS.md, ADR-006, delora-engine evaluation/detection.py, the Studio designated-role storage (delora-api/src/delora_api/studio).
 
 P5-07 Chain read model (IF-API-20).
@@ -386,18 +427,8 @@ GET /api/v1/runs/{run_id}/attacks returns per round: the attack type and paramet
 Tests: a recorded run in the test fixtures, a Studio session, a run without chain rows, role denial, and a check that attribution fields equal the audit log values.
 
 ACCEPTANCE: the route-classification test passes; OpenAPI snapshot and schema.d.ts regenerated; docs API.md (IF-API-20 and 21) and TELEMETRY_EVENTS.md updated; checks pass.
-REPORT as in the Common header, plus the final response shapes.
-```
 
-## P5c. Console: Chain page, Attack Monitor, 3D PCA, Tier 2
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan phase P5, WPs P5-09, P5-10, P5-11, P5-12, P5-14. Console work for you to design carefully: additive only, single light theme, no purple, no gradients, no hardcoded numbers in delora-dashboard/src, fixtures recorded from the real API, keyboard and axe checks preserved.
-
-PRECONDITION: P5a and P5b done; Anvil and the bridge can run a round locally so fixtures can be recorded.
-
+=== STAGE: P5c console (P5-09, P5-10, P5-11, P5-12, P5-14) ===
 READ FIRST: docs/ui/UI_GUIDE.md, docs/ui/README.md, delora-dashboard/src/app/routes.ts, src/api/queries.ts and the generated schema.d.ts, src/pages/{ChainPage,SpectralPage,ClientsPage,StudioSessionPage}.tsx, src/components/{chain,spectral,clients,round,charts,studio,shared}, src/test/msw/handlers.ts, scripts/record-fixtures.ts, scripts/check-no-literals and check-single-theme, playwright.config.ts, package.json (existing chart libraries).
 
 P5-09 Chain page. Add: a round phase timeline (commit, reveal, report, dispute with a countdown computed from the API's deadline and the browser clock, execute); a commitments and reveals table per client with status; the report (hash, flagged clients); slashing events (burned, redistributed, per attacker, stake before and after); explorer links on a public network; the existing simulated and network watermarks; live updates from the chain.* events with the existing refetch-on-event pattern (never draw numbers straight from an event, ADR-008). Empty, loading and error states like the other pages.
@@ -407,18 +438,80 @@ P5-12 Attribution in Clients and Spectral. Add the attribution columns (suspecte
 P5-14 Tests and docs. Record fixtures from the real API with the bridge and Anvil running (chain rounds, slashes, attacks) with the recorder's hostname scrub; MSW handlers; Vitest for every new component and hook; Playwright flows for the Chain page and the Attack Monitor including a live round; axe and keyboard specs extended; visual baselines regenerated only for new pages; update UI_GUIDE.md, docs/ui/README.md, API.md and TELEMETRY_EVENTS.md as needed.
 
 ACCEPTANCE (gate P5): on Anvil a 10-client round with 4 attackers runs from training to slash and the Chain page and Attack Monitor update without a manual refresh; a second bridge run adds no duplicate rows in the UI; make dashboard-lint, dashboard-test, dashboard-e2e, api-types-check pass; no literal-number lint failures.
-REPORT as in the Common header, plus screenshots paths and the performance numbers measured.
+
+=== STAGE: P5-15 bridge runbook (Tier 2) ===
+After the bridge, API and console work: write docs/ops/BRIDGE_RUNBOOK.md and link it from RUNBOOK.md. Procedures, each tried once on Anvil with the result recorded: rotating the owner, reporter, arbiter and client keys (including the timelock path), recovering a stuck or failed step, replacing a pending transaction (speed up and cancel with the same nonce), behaviour and recovery during a chain outage, switching networks (Anvil to Sepolia) with a fresh database state, the arbiter's appeal procedure with the CLI, and a safe stop and restart of the bridge mid-round. Include what to check in the Chain page and in delora-bridge status after each procedure.
+Acceptance: every procedure was run on Anvil and its result is written in the runbook.
+
+PHASE GATE (P5). All of these must hold before you report the phase as done:
+- On Anvil a 10-client round with 4 attackers runs from training to slash; a second bridge run sends no duplicate transactions; killing the bridge mid-round and restarting completes it; an appeal path with the arbiter works by CLI.
+- The Chain page and Attack Monitor update without a manual refresh; no duplicate rows after a second run.
+- Route-classification test passes; OpenAPI and schema.d.ts regenerated; make dashboard-lint, dashboard-test, dashboard-e2e, api-types-check pass; the Anvil integration test is wired into CI (Foundry installed in the job).
+- No key material appears in logs, errors or test output (tests assert it).
+
+DOCS TO UPDATE: ADR-020 (accepted), API.md IF-API-20 and IF-API-21, TELEMETRY_EVENTS.md, UI_GUIDE.md, docs/ui/README.md, CONFIGURATION.md and .env.example (bridge variables), RUNBOOK.md, BRIDGE_RUNBOOK.md. Bump front-matter versions and Changelog sections; CHANGELOG.md; PROGRESS.md.
+
+COMMIT POLICY: run the gate checks locally first. If they pass, make grouped conventional commits on feat/production-v1 (one group per area, each ending with the session's attribution trailer) and push the branch; this prompt authorises that. Never tag, never force-push, never open or merge a pull request, never push to main or develop. Then report the CI run URL for the user to check (CI runs on pushes to feat/**; gh is not installed). If a gate check fails, do not commit the failing work as done: commit only what passes, mark the WP partial in the ledger and say so.
+
+FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user with the hand-over file for each.
 ```
 
-## P6a. Arbitrum Sepolia, Tier 2
+## P6. Sepolia and deployable (Tier 2)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan WP P6-01. A real testnet run. You prepare and execute what you can; the USER provides funds and keys.
+PHASE P6: Sepolia and deployable (Tier 2). Execute the WHOLE phase in this session, in the order given, without waiting for me between stages.
 
-PRECONDITION: gates P4 and P5 passed. Check https://status.arbitrum.io before starting and report the status. Confirm the Arbitrum Sepolia chain id (421614) and the current official RPC and explorer from Arbitrum's documentation; do not rely on memory.
+GOAL: A service that one person can install and operate: images, compose with the chain and observability profiles, CI proof (compose smoke, ZAP, audits, contracts), release workflow with SBOM, INSTALL.md, timed drills, load and chaos numbers, alerts, licences and notices, and one recorded run on Arbitrum Sepolia.
 
+WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
+P6-02, P6-03, P6-04, P6-05 (containers, compose, CI, release); P6-06, P6-07, P6-08, P6-09 (install guide, drills, observability, load, outside install); P6-10 (alerting); P6-11 (licences and notices); P6-01 (Sepolia).
+
+PRECONDITION (previous gate): gates P1 to P5 passed (the bridge and chain profile exist, the Anvil integration test passes). Check it before starting; if it fails, stop and report exactly what is missing.
+
+START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
+
+EXECUTION ORDER: stage 1 P6b (P6-02..P6-05), stage 2 P6c (P6-06, P6-07, P6-08, prepare P6-09), stage 3 P6-10 alerting, stage 4 P6-11 licences (hand-over for the licence choice), stage 5 P6a Sepolia (runbook and hand-over, execute on ingest).
+
+Sequencing note: Docker is needed to verify most of this phase. If docker is missing, write everything, validate what can be validated (YAML parse, shellcheck, hadolint if available, promtool if available), and mark the Docker-dependent acceptance items waiting-user with a hand-over that lists the exact commands; the CI jobs verify them on push. P6-01 (Sepolia) needs the user's keystore, funds and an explorer key: prepare the runbook and hand-over first, run it in an 'Ingest P6-01' session. Never ask for or accept keys or passphrases in the chat; the user sets environment variables and a keystore path.
+
+USER STEPS IN THIS PHASE: Docker install (P0-02), the outside tester (P6-09), the licence choice (P6-11), the Sepolia keystore, funds and explorer key (P6-01).
+
+=== STAGE: P6b containers, compose, CI, release (P6-02, P6-03, P6-04, P6-05) ===
+READ FIRST: docs/ops/CONFIGURATION.md, RUNBOOK.md, BACKUP.md, docs/security/THREAT_MODEL_CONSOLE.md (CSP header), docs/architecture/adr/ADR-016, .github/workflows/ci.yml, delora-api/src/delora_api/{__main__,settings}.py, deploy/observability/, scripts/zap_no_high.py and .zap/ rules, pyproject files (the torch CPU index, the gpu extra), delora-dashboard/package.json and vite config.
+
+P6-02 Images. deploy/docker/api.Dockerfile: one image for the api, worker and bridge commands (python -m delora_api, python -m delora_worker, python -m delora_bridge), built with uv from the lock file (uv sync --frozen), multi-stage, non-root user, HEALTHCHECK against /api/v1/healthz, read-only root filesystem friendly, no secrets in layers. deploy/docker/web.Dockerfile: Node build with VITE_API_URL=/ then static files on nginx. .dockerignore excluding .venv, node_modules, runs, data, backups, .git, .zap. Measure and record the image sizes; the worker pulls torch and transformers, so size is expected to be large; do not guess it.
+P6-03 Compose. deploy/compose.yml with profiles: default (postgres, api, worker, proxy), chain (anvil, one-shot contract deploy writing deployments to a volume, bridge), observability (prometheus and grafana from deploy/observability). Healthchecks with depends_on condition service_healthy; named volumes for Postgres, runs, backups; the API entrypoint runs python -m delora_api db upgrade before serving; secrets from an .env file or Docker secrets (document both; DELORA_SECRET_KEY and the database password are required and have no defaults). nginx: proxy_set_header Host $host, forwarded client IP, the console CSP header, HSTS, gzip, timeouts, websocket upgrade for /api/v1/ws, request size limits; TLS from mounted certificate files with a documented self-signed path for labs; DELORA_COOKIE_SECURE=true; FORWARDED_ALLOW_IPS set to the proxy network; /metrics not exposed through the proxy. Makefile targets up, down, logs, up-chain, up-obs. README quick start updated.
+P6-04 CI. Extend .github/workflows/ci.yml with jobs: docker (build images; compose up --wait; probe healthz and readyz through the proxy; create the first admin with the password on stdin from a generated random value, never printed; run Playwright auth.spec against the stack; run one Anvil round through the bridge with the chain profile), zap (baseline scan of the running stack using the existing zap_no_high logic), audit (pip-audit, npm audit with a high threshold, Trivy image scan, gitleaks), contracts (if P4 did not already add it). Pin third-party actions by full commit SHA or at least a major version, and check the current versions on their repositories instead of using remembered ones. Upload ZAP and Trivy reports as artefacts. Fix findings; each accepted finding is documented with a reason and an expiry in docs/security/.
+P6-05 Release workflow. .github/workflows/release.yml on workflow_dispatch and on a version tag: build and push images to GHCR with an SBOM attestation and provenance, attach the SBOM to the release. Do NOT create a tag. Dry-run on a test branch through workflow_dispatch with push disabled and report the result.
+
+CONSTRAINTS: never commit generated secrets; no latest tags in compose; document every port; the stack is one Linux host, not high availability, not Kubernetes, not audited.
+
+ACCEPTANCE: make up is healthy locally (if Docker exists) and in CI; the compose smoke, ZAP, audit and contracts jobs are green on the pushed branch; the release dry run builds images and an SBOM.
+
+=== STAGE: P6c install guide, drills, observability, load, outside install (P6-06, P6-07, P6-08, P6-09) ===
+READ FIRST: docs/ops/{RUNBOOK,BACKUP,CONFIGURATION}.md, deploy/compose.yml, deploy/observability/, delora-api/src/delora_api/ops, docs/requirements/REQUIREMENTS.md NFRs.
+
+P6-06 INSTALL.md at the repository root and docs/ops/INSTALL.md pointer: requirements, ports, .env fields (names and meaning, no values), TLS options, first admin creation with the password on stdin, upgrade and rollback procedure (image tags, migration direction, restoring a backup before an upgrade), supported topology and limits (one Linux host with Docker; not high availability, not Kubernetes, not audited, not mainnet). Then on the compose stack perform and TIME: a backup and restore drill (delora-admin backup and restore; verify data after), an upgrade drill and a rollback drill. Record commands, durations and results in docs/ops/DRILLS.md. Failures are written down and fixed.
+P6-07 Verification of open I-34 items: run the I-34 tests against PostgreSQL in the compose stack; start Prometheus and confirm the targets are up with the DELORA_METRICS_TOKEN; load the Grafana dashboard JSON in the observability profile and confirm provisioning and that each of the 12 panels renders data (use the Grafana HTTP API from a script); fix configs or JSON where they fail. Record results in docs/ops/RUNBOOK.md.
+P6-08 Load and chaos (I-37). k6 scripts under deploy/k6/ for login, read endpoints, WebSocket subscribers and the enqueue path with a stated number of virtual users chosen from what the host can run; measure p50, p95 and p99 latencies and error rate; chaos checks: kill the worker mid-job, restart the database, stop the bridge mid-round, fill the disk meter threshold, send a malformed WebSocket frame; each check states the expected behaviour first and the observed result after. Record everything in docs/ops/PERFORMANCE.md with host specifications. No claim without a measured number.
+P6-09 Outside install (USER step). Write a one-page script for an outside tester (a classmate or lab colleague): a clean Linux VM, only INSTALL.md, no help. The user conducts it and returns the tester's notes. The agent then fixes every point where they got stuck and repeats the drill if needed.
+
+ACCEPTANCE (gate P6): make up green in CI; INSTALL.md followed by an outside person succeeds; drills, performance and chaos documented with measured numbers; checks pass.
+
+=== STAGE: P6-10 alerting (Tier 2) ===
+Read delora-api/src/delora_api/ops/metrics.py and deploy/observability/prometheus.yml first; every alert must use a metric that really exists (add the bridge metrics if P5 did not, behind the same per-app registry and token). Create deploy/observability/alerts.yml with Prometheus alerting rules: API down, no worker online, job queue backlog older than a threshold, disk usage above the System page's threshold, failed or parked bridge steps, high 5xx rate, readiness failing. Choose thresholds from measured behaviour in the P6-08 load test and state the measurement; do not invent them. Reference the rules file from prometheus.yml (rule_files). Validate with promtool check rules (use the prom/prometheus image in CI or the binary if installed; if neither is available locally, validate in CI and say so). Add a test or script that fires each alert once against a running stack (stop the worker, fill the queue, and so on) in the observability profile and records the result. Document log rotation and retention for the compose logging driver and for the API's JSON logs in docs/ops/RUNBOOK.md.
+Acceptance: promtool passes and each alert fired once with the result recorded.
+
+=== STAGE: P6-11 licences and notices (Tier 2) ===
+1. Licence decision is the USER's. Write docs/process/handover/P6-11.md: list the realistic options (a permissive open-source licence such as MIT or Apache-2.0, a copyleft licence, or all rights reserved because this is a university client project) with one-line consequences, point out that the institution's IP policy and the client agreement may decide it, and ask for the choice. Do NOT add a LICENSE file until the user has chosen; when the choice arrives (a later session, Ingest P6-11), add LICENSE and the licence fields in the package metadata (pyproject files and package.json).
+2. scripts/gen_notices.py generates THIRD_PARTY_NOTICES.md from the lock files: Python (uv.lock, using a licence tool run from a temporary environment, for example pip-licenses), npm (production dependencies, for example license-checker), and the Foundry libraries (read each lib/*/LICENSE). Output is deterministic and committed; a CI step regenerates it and fails on drift.
+3. docs/security/LICENSE_POLICY.md: allowed licence classes, classes that need review (for example weak copyleft), disallowed classes, and how an exception is recorded. CI fails on a disallowed or unknown licence.
+4. docs/ai/MODEL_CARD.md and a data statement: models used (distilbert, TinyLlama and any second model), their licences and terms read from the official model pages (verify, do not rely on memory), the AG News dataset's terms, intended use, limits, evaluation summary linked to RESULTS, and the statement that adapters trained here carry the licences of their base models.
+Acceptance: notices regenerate from a script and CI checks drift and licence classes; the model card cites sources; LICENSE exists only after the user chose.
+
+=== STAGE: P6a Arbitrum Sepolia (P6-01) ===
 USER STEPS: (1) create a fresh deployer account and an encrypted keystore outside the repository; (2) fund it from a public faucet (faucet limits are small and change; fund one account and let the bridge distribute); (3) provide a block-explorer API key as an environment variable for source verification; (4) never paste keys or passphrases into the chat.
 
 AGENT STEPS
@@ -430,79 +523,44 @@ AGENT STEPS
 CONSTRAINTS: testnet only; the token has no value; no mainnet; the contracts are not audited and the docs say so; no key material in logs.
 
 ACCEPTANCE: contracts verified on the explorer; one slash visible there and in the Chain page; the runbook reproduces the run.
-REPORT as in the Common header, plus the transaction links and measured gas and time per step.
+
+PHASE GATE (P6). All of these must hold before you report the phase as done:
+- make up is healthy locally (if Docker exists) and in CI; compose smoke, ZAP baseline, dependency, image and secret scans and the contracts job are green on the pushed branch; the release dry run builds images and an SBOM.
+- INSTALL.md exists; backup and restore, upgrade and rollback drills are timed in docs/ops/DRILLS.md; PERFORMANCE.md has measured numbers with host specifications; alerts validated.
+- THIRD_PARTY_NOTICES.md regenerates and CI checks it; the model card cites sources; LICENSE added only if the user chose.
+- Sepolia: contracts verified on the explorer and one slash visible there and in the Chain page, when the user supplies keys and funds; otherwise marked waiting-user.
+- The outside install by a person outside the team succeeded without help (waiting-user until reported).
+
+DOCS TO UPDATE: INSTALL.md, docs/ops/{INSTALL,DRILLS,PERFORMANCE,SEPOLIA,RUNBOOK,CONFIGURATION}.md, docs/security/ (accepted findings, LICENSE_POLICY), docs/ai/MODEL_CARD.md, README quick start, CHANGELOG. Bump front-matter versions and Changelog sections; CHANGELOG.md; PROGRESS.md.
+
+COMMIT POLICY: run the gate checks locally first. If they pass, make grouped conventional commits on feat/production-v1 (one group per area, each ending with the session's attribution trailer) and push the branch; this prompt authorises that. Never tag, never force-push, never open or merge a pull request, never push to main or develop. Then report the CI run URL for the user to check (CI runs on pushes to feat/**; gh is not installed). If a gate check fails, do not commit the failing work as done: commit only what passes, mark the WP partial in the ledger and say so.
+
+FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user with the hand-over file for each.
 ```
 
-## P6b. Containers, compose, CI, release, Tier 2
+## P7. Matrix, applicability, defence (Tiers 2 and 3)
 
 ```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first), including the progress ledger, the user-step protocol and the commit policy.
 
-TASK: plan phase P6, WPs P6-02, P6-03, P6-04, P6-05. This covers the addendum items I-35 to I-37 builds. Docker must be installed (P0-02); if docker is missing, write everything, validate with a YAML and shell linter, and report that local verification is pending.
+PHASE P7: M7: matrix, applicability, defence (Tier 2 and Tier 3). Execute the WHOLE phase in this session, in the order given, without waiting for me between stages.
 
-PRECONDITION: gates P1 to P5 passed (the bridge and chain profile exist). The user has approved pushing the branch for CI.
+GOAL: Everything the defence and a client need at the end: the full reproducible matrix, standards mapping, thesis assets, interviews, the user guide, optional second model and Flower plug-in, the claims ledger, viva pack, rehearsed demo and the frozen verification list.
 
-READ FIRST: docs/ops/CONFIGURATION.md, RUNBOOK.md, BACKUP.md, docs/security/THREAT_MODEL_CONSOLE.md (CSP header), docs/architecture/adr/ADR-016, .github/workflows/ci.yml, delora-api/src/delora_api/{__main__,settings}.py, deploy/observability/, scripts/zap_no_high.py and .zap/ rules, pyproject files (the torch CPU index, the gpu extra), delora-dashboard/package.json and vite config.
+WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
+P7-01, P7-05, P7-07, P7-09 (Tier 2 build); P7-04 (interviews); P7-06, P7-08 (ledger, viva, freeze); P7-02 (second model, Tier 3); P7-03 (Flower plug-in, Tier 3).
 
-P6-02 Images. deploy/docker/api.Dockerfile: one image for the api, worker and bridge commands (python -m delora_api, python -m delora_worker, python -m delora_bridge), built with uv from the lock file (uv sync --frozen), multi-stage, non-root user, HEALTHCHECK against /api/v1/healthz, read-only root filesystem friendly, no secrets in layers. deploy/docker/web.Dockerfile: Node build with VITE_API_URL=/ then static files on nginx. .dockerignore excluding .venv, node_modules, runs, data, backups, .git, .zap. Measure and record the image sizes; the worker pulls torch and transformers, so size is expected to be large; do not guess it.
-P6-03 Compose. deploy/compose.yml with profiles: default (postgres, api, worker, proxy), chain (anvil, one-shot contract deploy writing deployments to a volume, bridge), observability (prometheus and grafana from deploy/observability). Healthchecks with depends_on condition service_healthy; named volumes for Postgres, runs, backups; the API entrypoint runs python -m delora_api db upgrade before serving; secrets from an .env file or Docker secrets (document both; DELORA_SECRET_KEY and the database password are required and have no defaults). nginx: proxy_set_header Host $host, forwarded client IP, the console CSP header, HSTS, gzip, timeouts, websocket upgrade for /api/v1/ws, request size limits; TLS from mounted certificate files with a documented self-signed path for labs; DELORA_COOKIE_SECURE=true; FORWARDED_ALLOW_IPS set to the proxy network; /metrics not exposed through the proxy. Makefile targets up, down, logs, up-chain, up-obs. README quick start updated.
-P6-04 CI. Extend .github/workflows/ci.yml with jobs: docker (build images; compose up --wait; probe healthz and readyz through the proxy; create the first admin with the password on stdin from a generated random value, never printed; run Playwright auth.spec against the stack; run one Anvil round through the bridge with the chain profile), zap (baseline scan of the running stack using the existing zap_no_high logic), audit (pip-audit, npm audit with a high threshold, Trivy image scan, gitleaks), contracts (if P4 did not already add it). Pin third-party actions by full commit SHA or at least a major version, and check the current versions on their repositories instead of using remembered ones. Upload ZAP and Trivy reports as artefacts. Fix findings; each accepted finding is documented with a reason and an expiry in docs/security/.
-P6-05 Release workflow. .github/workflows/release.yml on workflow_dispatch and on a version tag: build and push images to GHCR with an SBOM attestation and provenance, attach the SBOM to the release. Do NOT create a tag. Dry-run on a test branch through workflow_dispatch with push disabled and report the result.
+PRECONDITION (previous gate): gates P1 to P6 passed (all attacks, Stage 2, baselines, attribution, bridge, deployable stack). Check it before starting; if it fails, stop and report exactly what is missing.
 
-CONSTRAINTS: never commit generated secrets; no latest tags in compose; document every port; the stack is one Linux host, not high availability, not Kubernetes, not audited.
+START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
 
-ACCEPTANCE: make up is healthy locally (if Docker exists) and in CI; the compose smoke, ZAP, audit and contracts jobs are green on the pushed branch; the release dry run builds images and an SBOM.
-REPORT as in the Common header, plus image sizes, CI run URLs and accepted findings.
-```
+EXECUTION ORDER: interview guide first (P7-04), then P7-01, P7-05, P7-07, P7-09, then Tier 3 (P7-02, P7-03), then P7-06 and P7-08.
 
-## P6c. Install guide, drills, observability, load, outside install, Tier 2
+Sequencing note: start P7-04 first (it costs the user calendar time): write the interview guide and hand-over, then continue. Then P7-01 and P7-05 and P7-07, P7-09, the Tier 3 items (P7-02 second model, P7-03 Flower plug-in), and last P7-06 and P7-08 (claims ledger, viva pack, freeze) because they depend on everything else. The freeze must not tag; propose the tag and release notes and wait for approval.
 
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+USER STEPS IN THIS PHASE: interviews (P7-04), the lab-PC full-profile matrix and the second-model run (P7-01 full profile, P7-02), the rehearsals and viva confirmation (P7-06), final approval of the tag (P7-08).
 
-TASK: plan phase P6, WPs P6-06, P6-07, P6-08, P6-09.
-
-PRECONDITION: P6b done; make up healthy.
-
-READ FIRST: docs/ops/{RUNBOOK,BACKUP,CONFIGURATION}.md, deploy/compose.yml, deploy/observability/, delora-api/src/delora_api/ops, docs/requirements/REQUIREMENTS.md NFRs.
-
-P6-06 INSTALL.md at the repository root and docs/ops/INSTALL.md pointer: requirements, ports, .env fields (names and meaning, no values), TLS options, first admin creation with the password on stdin, upgrade and rollback procedure (image tags, migration direction, restoring a backup before an upgrade), supported topology and limits (one Linux host with Docker; not high availability, not Kubernetes, not audited, not mainnet). Then on the compose stack perform and TIME: a backup and restore drill (delora-admin backup and restore; verify data after), an upgrade drill and a rollback drill. Record commands, durations and results in docs/ops/DRILLS.md. Failures are written down and fixed.
-P6-07 Verification of open I-34 items: run the I-34 tests against PostgreSQL in the compose stack; start Prometheus and confirm the targets are up with the DELORA_METRICS_TOKEN; load the Grafana dashboard JSON in the observability profile and confirm provisioning and that each of the 12 panels renders data (use the Grafana HTTP API from a script); fix configs or JSON where they fail. Record results in docs/ops/RUNBOOK.md.
-P6-08 Load and chaos (I-37). k6 scripts under deploy/k6/ for login, read endpoints, WebSocket subscribers and the enqueue path with a stated number of virtual users chosen from what the host can run; measure p50, p95 and p99 latencies and error rate; chaos checks: kill the worker mid-job, restart the database, stop the bridge mid-round, fill the disk meter threshold, send a malformed WebSocket frame; each check states the expected behaviour first and the observed result after. Record everything in docs/ops/PERFORMANCE.md with host specifications. No claim without a measured number.
-P6-09 Outside install (USER step). Write a one-page script for an outside tester (a classmate or lab colleague): a clean Linux VM, only INSTALL.md, no help. The user conducts it and returns the tester's notes. The agent then fixes every point where they got stuck and repeats the drill if needed.
-
-ACCEPTANCE (gate P6): make up green in CI; INSTALL.md followed by an outside person succeeds; drills, performance and chaos documented with measured numbers; checks pass.
-REPORT as in the Common header, plus the drill timings and the tester's issues with their fixes.
-```
-
-## P7a. Full matrix, standards mapping, thesis assets, Tier 2
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan phase P7, WPs P7-01, P7-05, P7-07.
-
-PRECONDITION: gates P1 to P6 passed. All attacks, Stage 2, baselines and attribution exist.
-
-READ FIRST: docs/requirements/REQUIREMENTS.md FR-13, docs/results/RESULTS.md and manifests, delora-lab/src/delora_lab/{runner,report}.py, Makefile targets (experiments, report), docs/process/RELATED_WORK.md, docs/requirements/THREAT_MODEL.md, docs/security/.
-
-P7-01 One command (make matrix) runs the full matrix: attacks (backdoor, noise, sign-flip, adaptive), attacker ratios (0.2, 0.4, 0.6), Dirichlet alpha values (as in the existing configuration), aggregators (fedavg, median, trimmed mean, Multi-Krum, FoolsGold, FLTrust, product_mean_svd, firewall), seeds per the protocol, with attribution accuracy. It is resumable (completed cells are skipped by manifest hash), writes one manifest per cell, supports a --profile reduced for the laptop and a documented full profile for Colab or Kaggle, and a --dry-run that prints the cell count and estimated time computed from a measured cell. Pre-register the matrix once. The generator renders the matrix tables with intervals. Run the reduced profile locally and hand the user exact instructions for the full profile.
-P7-05 docs/security/STANDARDS_MAPPING.md: tables mapping the firewall and chain controls to OWASP Top 10 for LLM Applications 2025 LLM03 (supply chain) and LLM04 (data and model poisoning), to the NIST AI RMF 1.0 functions (Govern, Map, Measure, Manage), and to EU AI Act Article 15 themes (accuracy, robustness, cybersecurity). Read each primary source before writing; do not paste from memory; note the Digital Omnibus timeline uncertainty and cite the Official Journal text if you can retrieve it. Every row says "supports", never "satisfies" or "complies", and states what evidence in this repository backs it and what is not covered.
-P7-07 Thesis assets: a script that regenerates every figure and table used in the report from the manifests into docs/results/figures and a thesis table file; a manifest index mapping figure and table ids to manifests; a check that fails if a figure lacks a manifest.
-
-ACCEPTANCE: make matrix --profile reduced runs end to end and the generator produces the tables; the standards mapping cites sources; every thesis figure has a manifest; checks pass.
-REPORT as in the Common header, plus the cell count, measured time per cell and the profile the user must run on a GPU.
-```
-
-## P7b. Interviews, claims ledger, viva pack, freeze, Tier 2
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan phase P7, WPs P7-04, P7-06, P7-08. Interviews and rehearsals are USER steps; you prepare and then consolidate.
-
-PRECONDITION: P7a done. For the freeze, every other gate passed.
-
+=== STAGE: P7b interviews, claims ledger, viva pack, freeze (P7-04, P7-06, P7-08) ===
 P7-04 Interviews (start early, in parallel with other phases). Prepare docs/process/INTERVIEW_GUIDE.md: purpose, who to ask (a federated NLP lab member, a data team member at a bank or hospital, an MLOps engineer who uses third-party adapters), a short consent and anonymisation note (names removed, no employer names unless permitted), the question list (what evidence would convince them the firewall is safe, what failure would be unacceptable, what deployment constraints they have, what they do today against poisoned updates, what they think of on-chain penalties and false slashes), and a one-page template for results. After the user returns notes, write the one-page requirements delta and extract at most two quotes with permission; do not invent quotes.
 P7-06 Claims ledger and viva pack.
 1. docs/process/CLAIMS_LEDGER.md: every claim made in the report, slides and README, with the evidence (RESULTS section, test name, ADR, CI run, manifest) and a status measured, designed or planned. Remove or reword any claim without evidence. Include the "say and do not say" lists from the plan section 8.
@@ -511,38 +569,31 @@ P7-06 Claims ledger and viva pack.
 P7-08 Freeze. Run the full verification list: make lint, typecheck, test, docs-check, dashboard-lint, dashboard-test, dashboard-e2e (including auth.spec against the compose stack), forge test, the CI run on the branch, make up, the outside-install notes, the demo twice. Reconcile CHANGELOG, README, docs/README and RESULTS. Report every failure plainly. Do not tag; propose the tag and release notes and wait for approval.
 
 ACCEPTANCE (gate P7): every number in the report comes from a generated file; every claim maps to evidence; both members can answer the viva questions without notes (user confirms); the freeze list is run and reported.
-REPORT as in the Common header.
-```
 
-## P7c. Second open model, Tier 3
+=== STAGE: P7a matrix, standards mapping, thesis assets (P7-01, P7-05, P7-07) ===
+READ FIRST: docs/requirements/REQUIREMENTS.md FR-13, docs/results/RESULTS.md and manifests, delora-lab/src/delora_lab/{runner,report}.py, Makefile targets (experiments, report), docs/process/RELATED_WORK.md, docs/requirements/THREAT_MODEL.md, docs/security/.
 
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
+P7-01 One command (make matrix) runs the full matrix: attacks (backdoor, noise, sign-flip, adaptive), attacker ratios (0.2, 0.4, 0.6), Dirichlet alpha values (as in the existing configuration), aggregators (fedavg, median, trimmed mean, Multi-Krum, FoolsGold, FLTrust, product_mean_svd, firewall), seeds per the protocol, with attribution accuracy. It is resumable (completed cells are skipped by manifest hash), writes one manifest per cell, supports a --profile reduced for the laptop and a documented full profile for the lab PC, and a --dry-run that prints the cell count and estimated time computed from a measured cell. Pre-register the matrix once. The generator renders the matrix tables with intervals. Run the reduced profile locally and hand the user exact instructions for the full profile.
+P7-05 docs/security/STANDARDS_MAPPING.md: tables mapping the firewall and chain controls to OWASP Top 10 for LLM Applications 2025 LLM03 (supply chain) and LLM04 (data and model poisoning), to the NIST AI RMF 1.0 functions (Govern, Map, Measure, Manage), and to EU AI Act Article 15 themes (accuracy, robustness, cybersecurity). Read each primary source before writing; do not paste from memory; note the Digital Omnibus timeline uncertainty and cite the Official Journal text if you can retrieve it. Every row says "supports", never "satisfies" or "complies", and states what evidence in this repository backs it and what is not covered.
+P7-07 Thesis assets: a script that regenerates every figure and table used in the report from the manifests into docs/results/figures and a thesis table file; a manifest index mapping figure and table ids to manifests; a check that fails if a figure lacks a manifest.
 
-TASK: plan WP P7-02, optional. The user approved adding a second open model outside the two named in the proposal. Treat it as an extension, not a replacement.
+ACCEPTANCE: make matrix --profile reduced runs end to end and the generator produces the tables; the standards mapping cites sources; every thesis figure has a manifest; checks pass.
 
-PRECONDITION: P2b done (TinyLlama calibration and the causal-LM path work).
+=== STAGE: P7-09 user guide (Tier 2) ===
+Read docs/architecture/adr/ADR-016-accounts-and-sessions.md (roles), docs/ui/UI_GUIDE.md, docs/ops/RUNBOOK.md and the console pages. Write docs/ops/USER_GUIDE.md for the people who will use the system: the roles and what each can do; a screen-by-screen guide (Overview, Spectral, Clients, Studio, Attack Monitor, Benchmarks, Audit, Policy, Chain, System, Settings, admin pages) with what each number means and where it comes from; step-by-step workflows (run a quick lab experiment, design and run a Studio scenario, watch an attack and its detection, read a slash on the Chain page, import and replay a GPU run, resolve an appeal as an arbiter, take and restore a backup); a glossary (verdicts ALLOW, QUARANTINE, BLOCK, REJECT; the attacks; attribution classes and what they cannot prove; Replay; Simulated); an FAQ including honest limits. Link it from README and from the Settings page help text (additive). Have the stage verified by following each workflow yourself on a running local stack and by the user later (waiting-user for the teammate read-through).
+Acceptance: every workflow was executed by you on the local stack and its screenshots or outputs are referenced; the teammate read-through is waiting-user.
 
+=== STAGE: P7c second open model (P7-02, Tier 3) ===
 STEPS
 1. Choose a candidate with a permissive licence and the same adapter structure (attention q_proj and v_proj projections). Verify from its published configuration, not from memory: hidden size, number of layers, query and value projection shapes (including grouped-query attention), tokenizer and licence. If it does not match, reject it and document why; that is an acceptable outcome.
 2. Add a registry entry (name, hf_id, arch, task, lora_target_modules, num_labels, n_layers, layer_template, module_dims, head_modules if any) following ADR-002, plus a test-only tiny counterpart if one exists; extend the registry test and Stage 0 expectations; a policy file policies/<model>.yaml marked uncalibrated until calibrated.
 3. Run the label-word first-token check for its tokenizer and record the mode.
-4. Pre-register a reduced run (honest calibration rounds and one attack set), write the Colab config and hand the USER the instructions to run it on a T4; after the bundles return, import, calibrate and generate the results under the pre-registration id.
+4. Pre-register a reduced run (honest calibration rounds and one attack set), write the config and a hand-over file for the lab PC; after the bundles return, import, calibrate and generate the results under the pre-registration id.
 5. Update the docs (ADR-002 Changelog, CONFIGURATION.md, README model table) and the console capabilities listing.
 
 ACCEPTANCE: results published or a documented rejection; no existing behaviour changes; checks pass.
-REPORT as in the Common header, plus the verified configuration values and the licence.
-```
 
-## P7d. Flower plug-in, Tier 3
-
-```text
-Follow the Common header in docs/process/PROMPT_PACK.md section 0 (read it first).
-
-TASK: plan WP P7-03, optional: make the firewall usable in front of an existing federated server so a client can adopt it.
-
-PRECONDITION: P2a and P3a done (attribution and Stage 2 exist).
-
+=== STAGE: P7d Flower plug-in (P7-03, Tier 3) ===
 STEPS
 1. Read the current Flower documentation and release notes for the Strategy interface and the simulation engine before coding; do not rely on memory of an older version. Pin a version range in an optional dependency group (not a core dependency of delora-client).
 2. Add delora_client.screen: screen(updates, policy, references=None, history=None) returning verdict records and the allowed updates, a thin wrapper over the engine pipeline with the same inputs the lab uses (safetensors adapter dictionaries keyed by client_id). No engine behaviour changes. Document the data contract in INTERFACES.md.
@@ -551,9 +602,22 @@ STEPS
 5. Tests for screen() and the strategy using a stub client manager if a full simulation is too slow for the unit suite; the example is run once and its output recorded, not asserted by number.
 
 ACCEPTANCE: the example runs end to end on CPU with the firewall on and off; tests pass; the base install does not import Flower; docs updated.
-REPORT as in the Common header, plus the Flower version used.
+
+PHASE GATE (P7). All of these must hold before you report the phase as done:
+- make matrix --profile reduced runs end to end and the generator produces the tables with intervals; the full profile is documented and handed over.
+- STANDARDS_MAPPING cites primary sources and says supports, never satisfies; every thesis figure and table has a manifest and a check fails otherwise; USER_GUIDE workflows verified.
+- The Flower example runs on CPU with the firewall on and off and the base install does not import Flower (Tier 3); the second-model results are published or its rejection documented (Tier 3).
+- CLAIMS_LEDGER and VIVA_PACK exist; the freeze verification list is run and every failure reported; no tag created.
+
+DOCS TO UPDATE: docs/process/{CLAIMS_LEDGER,VIVA_PACK,INTERVIEW_GUIDE}.md, docs/security/STANDARDS_MAPPING.md, docs/ops/USER_GUIDE.md, docs/results (figures and tables via generator), README, CHANGELOG. Bump front-matter versions and Changelog sections; CHANGELOG.md; PROGRESS.md.
+
+COMMIT POLICY: run the gate checks locally first. If they pass, make grouped conventional commits on feat/production-v1 (one group per area, each ending with the session's attribution trailer) and push the branch; this prompt authorises that. Never tag, never force-push, never open or merge a pull request, never push to main or develop. Then report the CI run URL for the user to check (CI runs on pushes to feat/**; gh is not installed). If a gate check fails, do not commit the failing work as done: commit only what passes, mark the WP partial in the ledger and say so.
+
+FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user with the hand-over file for each.
 ```
 
 ## Changelog
 
-- 1.0.0 (2026-12-17): first version. Common header and 20 prompts covering plan phases P0 to P7 by tier.
+- 2.0.0 (2026-12-17): rebuilt as one prompt per phase (P0 to P7), each executing the whole phase with a progress ledger, a user-step protocol, the lab PC for GPU runs, and six new work packages (P1-12, P4-08, P5-15, P6-10, P6-11, P7-09). Replaces the 20 sub-phase prompts of 1.1.0.
+- 1.1.0 (2026-12-17): P0 executed; `.zap/rules.tsv` is committed; GPU steps target the lab PC.
+- 1.0.0 (2026-12-17): first version.

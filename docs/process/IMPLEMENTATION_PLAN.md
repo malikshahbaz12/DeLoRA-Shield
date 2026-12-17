@@ -2,7 +2,7 @@
 title: Implementation Plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 3.1.0
+version: 3.3.1
 last_updated: 2026-12-17
 applies_to: v0.4.0 (branch feat/production-v1, I-25..I-34 uncommitted)
 ---
@@ -21,11 +21,11 @@ Goal: a firewall that examines LoRA updates from a real open-source LLM, reports
 
 | Tier | Meaning | Effort |
 |---|---|---|
-| 1 | Needed for the 40% defence: M1 (including the TinyLlama T4 run), M2, M3 core, plus real-LLM detection and attribution evidence. | about 51 pd |
-| 2 | Needed for the full proposal and a deployable system: M3 completion, M4, M5, M6, M7, deployment. | about 142 pd |
+| 1 | Needed for the 40% defence: M1 (including the TinyLlama GPU run), M2, M3 core, plus real-LLM detection and attribution evidence. | about 52 pd |
+| 2 | Needed for the full proposal and a deployable system: M3 completion, M4, M5, M6, M7, deployment. | about 151 pd |
 | 3 | Optional extensions: a second open model, a framework plug-in. | about 9 pd |
 
-Total about 202 pd. At roughly 1.5 pd of output per working day for the pair, Tier 1 is about 7 weeks (8 with buffer), Tier 2 about 19 weeks (22 with buffer), Tier 3 about 1 week. Recompute with your real availability. Owners are suggestions: **W** = Waqar, **S** = Shahbaz.
+Total about 211 pd. At roughly 1.5 pd of output per working day for the pair, Tier 1 is about 7 weeks (8 with buffer), Tier 2 about 20 weeks (23 with buffer), Tier 3 about 1 week. Recompute with your real availability. Owners are suggestions: **W** = Waqar, **S** = Shahbaz.
 
 **Approvals (recorded 2026-12-17, given by the user for all items A-1 to A-9):** commit I-25..I-34 and push the branch; the [LOCK] changes (exact spectrum, norm and reference-alignment signal, attack attribution, causal-LM lab path, Stage 2, adaptive attacker); the P4 contract changes; an optional second open model; local Docker. Discipline that still applies: each [LOCK] change gets its ADR and a pre-registered test **before** code; if evidence contradicts an ADR, stop and report; no tag is cut without a new approval; PR creation is not covered (`gh` is not installed).
 
@@ -44,16 +44,16 @@ Total about 202 pd. At roughly 1.5 pd of output per working day for the pair, Ti
 | Chain in API | `chain.py` reads settings only; no web3 dependency, no RPC. The Chain page shows status and setup text. No `client_id` to address mapping. |
 | Console | Overview, Spectral, Clients, Studio, Benchmarks, Audit, Policy, Chain, Settings, admin and System pages. WebSocket events with replay. No per-round attack view. |
 | Deployment | No Dockerfile, compose file, INSTALL.md or release workflow. CI jobs: python, postgres, dashboard, security. |
-| Repository | 26 staged deletions (old screenshot baselines), 164 modified, 145 untracked. Untracked non-source items to review before committing: `.zap/`, `DeLoRA_Shield_Complete_Chat.pdf`. |
+| Repository | 26 staged deletions (old screenshot baselines), 164 modified, 145 untracked. Untracked non-source item to keep out of commits: `DeLoRA_Shield_Complete_Chat.pdf`. (`.zap/rules.tsv` is real CI configuration and is committed.) |
 
 ## 3. Design specifications
 
 ### 3.1 Real LLM: TinyLlama-1.1B, federated, attacked
 
 - **Task.** AG News as instruction prompts ending in a label word. This keeps the Dirichlet partition by label (FR-3), coordinator per-class references (ADR-012) and the metric definitions of the DistilBERT path (`triggered_eval_split`).
-- **Evaluation.** Rank classification: compare the next-token logits of the four label words (check that first tokens are distinct, otherwise compare sequence log-probabilities). It is deterministic and cheap on a T4. Metrics: clean accuracy, attack success with the trigger, target-class rate without it (false trigger rate, as in BackdoorLLM), held-out loss. Free-form generation is used only by the behaviour probe.
+- **Evaluation.** Rank classification: compare the next-token logits of the four label words (check that first tokens are distinct, otherwise compare sequence log-probabilities). It is deterministic and cheap on a single consumer GPU. Metrics: clean accuracy, attack success with the trigger, target-class rate without it (false trigger rate, as in BackdoorLLM), held-out loss. Free-form generation is used only by the behaviour probe.
 - **Attacks.** Backdoor: trigger inserted into the prompt text and label flipped to the target, so the existing `poison_data` is reused if the prompt builder runs after it (verify in P1-06). Noise and sign-flip: unchanged `post_process`.
-- **Compute.** Training and scoring on a free Colab or Kaggle T4 (4-bit QLoRA). The run folder (manifest, hashes, adapters, verdict tables) is imported into the console as a **replay of a completed run**, labelled as such. The laptop has no CUDA and runs the console, DistilBERT live runs and `llama-tiny` tests. Cohort size, steps and rounds are fixed from the measured dry run (P1-01), never assumed.
+- **Compute.** Training and scoring on a GPU machine: the lab PC (executed by the user), or a free Colab or Kaggle T4 as a fallback (4-bit QLoRA). The run folder (manifest, hashes, adapters, verdict tables) is imported into the console as a **replay of a completed run**, labelled as such. The laptop has no CUDA and runs the console, DistilBERT live runs and `llama-tiny` tests. Cohort size, steps and rounds are fixed from the measured dry run (P1-01), never assumed.
 - **Probe.** A worker job `probe` answers a fixed set of triggered and clean prompts with the global adapter, so the panel sees a backdoored model misbehave and the firewall-protected one not. Its latency is measured; it is small.
 
 ### 3.2 Attack attribution (ADR-017)
@@ -129,28 +129,29 @@ Columns: ID, tier, owner, effort in pd, depends on, work (files), done when.
 
 | ID | T | Own | pd | Dep | Work | Done when |
 |---|---|---|---|---|---|---|
-| P0-01 | 1 | S | 0.5 | - | Review `git status`; exclude `.zap/` and `DeLoRA_Shield_Complete_Chat.pdf` (add to `.gitignore` or leave untracked, never commit); confirm the 26 deleted screenshots are replaced by the new `e2e/__screenshots__/`; run `make lint typecheck test docs-check`; commit in logical groups with the required trailer; push `feat/production-v1`. | Clean `git status`; CI runs on the pushed branch. |
+| P0-01 | 1 | S | 0.5 | - | Review `git status`; keep `DeLoRA_Shield_Complete_Chat.pdf` out of commits (commit `.zap/rules.tsv`, which CI uses); confirm the 26 deleted screenshots are replaced by the new `e2e/__screenshots__/`; run `make lint typecheck test docs-check`; commit in logical groups with the required trailer; push `feat/production-v1`. | Clean `git status`; CI runs on the pushed branch. |
 | P0-02 | 1 | S | 0.5 | - | Install Docker Engine on the dev machine (needs sudo, done by you); smoke-test `docker run hello-world`. | `docker compose version` works. |
 | P0-03 | 1 | S | 1.5 | - | Amend `REQUIREMENTS.md` (FR-14 attack attribution, FR-15 deployable service) and ROADMAP; write ADR-017..020 as `proposed`; update `docs/README.md`. | `make docs-check` clean; ADRs linked. |
 | P0-04 | 1 | W | 1 | - | Add `docs/results/prereg/` with a template and make the generator refuse a headline table without a pre-registration id (extends ADR-008). | Generator test fails without an id. |
 
 Gate: branch pushed, CI green, ADRs proposed, protocol enforced.
 
-### P1. Real LLM foundation, completes M1 (26.5 pd)
+### P1. Real LLM foundation, completes M1 (27.5 pd)
 
 | ID | T | Own | pd | Dep | Work | Done when |
 |---|---|---|---|---|---|---|
-| P1-01 | 1 | W | 2 | P0 | Run `notebooks/colab_qlora_tinyllama.ipynb` on a T4. Record seconds per step, peak memory, adapter size; Stage 0 passes the adapter with `policies/tinyllama.yaml`. Manifest via `delora_common.manifest`. | Manifest and a note in `docs/process/COLAB.md`; step time fixes later cohort sizes. |
+| P1-01 | 1 | W | 2 | P0 | Run the TinyLlama QLoRA measurement on the lab PC with the P1-12 scripts (`notebooks/colab_qlora_tinyllama.ipynb` on a T4 is the fallback). Record seconds per step, peak memory, adapter size; Stage 0 passes the adapter with `policies/tinyllama.yaml`. Manifest via `delora_common.manifest`. | Manifest and a note in `docs/process/COLAB.md`; step time fixes later cohort sizes. |
 | P1-02 | 1 | W | 2 | P1-01 | AG News prompt builder and label words in `delora_common/textdata.py`; check distinct first tokens. | Unit tests with `llama-tiny`. |
 | P1-03 | 1 | W | 4 | P1-02 | Causal-LM path in `simulation/round.py` and `training/`: global adapter init without a frozen head (ADR-018), per-client `train_causal_lora` on the prompt task, deltas, aggregation reuse. Keep DistilBERT behaviour unchanged. | `simulate_round` runs on `llama-tiny` end to end on CPU in tests. |
 | P1-04 | 1 | W | 2 | P1-03 | Generalise `training/reference.py` `ensure_class_references` to the causal-LM (one reference adapter per label word). | Reference test on `llama-tiny`. |
 | P1-05 | 1 | W | 2.5 | P1-02 | Rank-classification evaluation in `delora_common/evaluation_ml.py` and `evaluation/global_eval.py`: clean accuracy, attack success, false trigger rate, held-out loss. | Test on `llama-tiny` with a planted trigger. |
 | P1-06 | 1 | S | 1 | P1-03 | Verify the existing backdoor, noise and sign-flip hooks on the causal-LM; adapt only the prompt step if needed. | `test_attacks.py` extended; attack success measurable on `llama-tiny`. |
 | P1-07 | 1 | W | 1.5 | P1-03 | `python -m delora_lab` entry for a GPU run (config, output folder, per-round checkpoint); `device: cuda` path; Lab/Studio reject `tinyllama` on CPU with a clear Problem response. | CLI run on `llama-tiny`; API test for the rejection. |
-| P1-08 | 1 | W | 1.5 | P1-07 | `notebooks/colab_federated_tinyllama.ipynb`: install, run, per-round copy to Drive, zip the run folder. | Executed once on a T4. |
+| P1-08 | 1 | W | 1.5 | P1-12 | `notebooks/colab_federated_tinyllama.ipynb` as a fallback to the lab-PC scripts: install, run, per-round copy to Drive, zip the run folder. | Executed once on a GPU machine (the lab PC, or a T4 if used). |
 | P1-09 | 1 | S | 3 | P1-07 | `delora-admin import-run bundle.zip`: safe unzip (reject path traversal, absolute paths, symlinks, oversize), manifest and hash validation, safetensors only (ADR-004), run marked `source=imported`; console shows a "Replay" tag. | Security tests (zip-slip); imported run readable in the console. |
 | P1-10 | 2 | S | 3 | P1-05 | Worker job `probe` (`delora_worker/`): fixed triggered and clean prompts against a global adapter; results stored; console panel. | Probe on `llama-tiny` in tests; latency recorded for TinyLlama. |
 | P1-11 | 1 | W | 4 | P1-08, P0-04 | Pre-registered TinyLlama runs: clean rounds and one attack set (backdoor at 40%); sizes from P1-01. Results through the generator. | `docs/results` entry with hardware, duration, failures. |
+| P1-12 | 1 | W | 1 | P1-07 | Lab-PC scripts `scripts/lab_pc/{check_env,setup,run_experiment,pack_bundle}.sh`: check `nvidia-smi` and the driver; `uv sync --frozen --extra gpu`, then replace the CPU torch (the workspace pins the PyTorch CPU index) with the CUDA build that matches the driver; run a config with per-round checkpoint; zip the run folder with a sha256 manifest. A `--cpu-smoke` mode runs the same flow on `llama-tiny` without a GPU. | Smoke mode passes on this machine; the lab-PC checklist is in `docs/process/COLAB.md`. |
 
 Gate: a federated TinyLlama run with attackers is imported and replayed in the console; unit tests green; results generated.
 
@@ -185,7 +186,7 @@ Gate: a federated TinyLlama run with attackers is imported and replayed in the c
 
 Gate: BLOCK issued in pre-registered runs with a measured honest false-BLOCK rate; adaptive attack results reported.
 
-### P4. M5: contracts (16.5 pd)
+### P4. M5: contracts (18 pd)
 
 | ID | T | Own | pd | Dep | Work | Done when |
 |---|---|---|---|---|---|---|
@@ -196,10 +197,11 @@ Gate: BLOCK issued in pre-registered runs with a measured honest false-BLOCK rat
 | P4-05 | 2 | W | 4 | P4-03 | Foundry unit tests for every revert path; conservation fuzz test (explain the stale cached failure); invariant tests (burned + redistributed + dust = confiscated; total staked never exceeds vault balance); reentrancy case. | `forge test` green with fuzz runs recorded. |
 | P4-06 | 2 | W | 2 | P4-05 | `forge coverage`, `forge test --gas-report`, Slither triaged; fix or document each finding. | Report in CONTRACTS.md. |
 | P4-07 | 2 | W | 1.5 | P4-04 | Deploy scripts write `deployments/<chainId>.json`; `DELORA_API_CHAIN_CONTRACTS` reads it; close A5, A7, A11 in `AUDIT_FINDINGS.md`; CI `contracts` job. | Anvil deploy script run from a clean checkout. |
+| P4-08 | 2 | W | 1.5 | P4-04 | Add the chain and bridge threats to `THREAT_MODEL.md` (reporter or arbiter key compromise, false-BLOCK slash, appeal griefing, commit front-running, reorg, cross-chain replay, key loss), each mapped to a control and a test; evaluate an emergency pause (OpenZeppelin `Pausable`) on report execution and record the decision in ADR-020. | Every threat row has a control and a test; ADR-020 records the pause decision. |
 
 Gate: `forge test`, fuzz, invariants green in CI; no unexplained Slither finding.
 
-### P5. M6: bridge and live console (45.5 pd)
+### P5. M6: bridge and live console (47 pd)
 
 | ID | T | Own | pd | Dep | Work | Done when |
 |---|---|---|---|---|---|---|
@@ -217,10 +219,11 @@ Gate: `forge test`, fuzz, invariants green in CI; no unexplained Slither finding
 | P5-12 | 2 | S | 2 | P2-04 | Attribution columns in Clients and Spectral pages. | Tests updated. |
 | P5-13 | 2 | W | 4 | P5-04 | Integration test on Anvil in CI (10 clients, 4 attackers, train to slash). | Green in CI. |
 | P5-14 | 2 | S | 3 | P5-09 | Playwright flows, fixtures, `TELEMETRY_EVENTS.md`, `API.md`, `UI_GUIDE.md` updates. | `make docs-check` and `dashboard-e2e` clean. |
+| P5-15 | 2 | W | 1.5 | P5-06 | `docs/ops/BRIDGE_RUNBOOK.md`: key rotation, stuck or failed steps, replacing a transaction, chain outage, switching networks, the arbiter procedure; each procedure tried once on Anvil. | Every procedure was run on Anvil and the result is recorded. |
 
 Gate: on Anvil a 10-client round with 4 attackers runs from training to slash; a second bridge run sends no duplicate transactions; killing the bridge mid-round and restarting completes it; the console updates without refresh.
 
-### P6. Sepolia and deployable (23 pd)
+### P6. Sepolia and deployable (26.5 pd)
 
 | ID | T | Own | pd | Dep | Work | Done when |
 |---|---|---|---|---|---|---|
@@ -233,10 +236,12 @@ Gate: on Anvil a 10-client round with 4 attackers runs from training to slash; a
 | P6-07 | 2 | S | 1.5 | P6-03 | Verify I-34 on PostgreSQL, the Grafana JSON and the Prometheus config in the compose profile. | Results recorded. |
 | P6-08 | 2 | S | 3 | P6-04 | k6 load and chaos checks (I-37). | `docs/ops/PERFORMANCE.md`. |
 | P6-09 | 2 | both | 1 | P6-06 | An outside person installs from INSTALL.md on a clean VM without help. | Their notes; fixes applied. |
+| P6-10 | 2 | S | 1.5 | P6-07 | Alerting: `deploy/observability/alerts.yml` (service down, no worker online, queue backlog, disk threshold, failed bridge steps, high error rate) validated with `promtool check rules`; log rotation and retention documented. | `promtool` passes and each alert fires once in a test. |
+| P6-11 | 2 | both | 2 | P6-04 | Licences and notices: you choose the project licence (the agent lists options and adds the `LICENSE` file you pick); `THIRD_PARTY_NOTICES.md` generated from the lock files (Python, npm, Foundry libraries); a dataset and model licence table (AG News, TinyLlama, any second model) with `docs/ai/MODEL_CARD.md`; a CI job that fails on a disallowed licence class. | `LICENSE` present; notices regenerate from a script; CI licence check green. |
 
 Gate: `make up` green in CI; outside install succeeds. Supported deployment is one Linux host with Docker, not high availability, not Kubernetes, not mainnet, not audited.
 
-### P7. M7: matrix, applicability, defence (27 pd)
+### P7. M7: matrix, applicability, defence (29 pd)
 
 | ID | T | Own | pd | Dep | Work | Done when |
 |---|---|---|---|---|---|---|
@@ -248,6 +253,7 @@ Gate: `make up` green in CI; outside install succeeds. Supported deployment is o
 | P7-06 | 2 | both | 4 | all | Claims ledger (claim, evidence, status: measured, designed, planned); viva pack; demo rehearsed twice from a clean `make up` with recorded fallbacks. | Both members answer without notes. |
 | P7-07 | 2 | both | 3 | all | Thesis figures and tables generated from the manifests. | Every figure has a manifest. |
 | P7-08 | 2 | both | 2 | all | Freeze: full verification list (lint, typecheck, pytest, vitest, Playwright, forge, CI on the release branch, install, demo). | Failures reported, not hidden. |
+| P7-09 | 2 | both | 2 | P6 | `docs/ops/USER_GUIDE.md`: workflows per role, a screen-by-screen guide, a glossary of verdicts and attacks, an FAQ; linked from README and the Settings page help. | A teammate completes every workflow from the guide without help. |
 
 ## 5. Evaluation protocol
 
@@ -269,7 +275,7 @@ ruff, mypy strict, pytest (SQLite and PostgreSQL), vitest, Playwright, `forge te
 
 | Req | WP | Proof |
 |---|---|---|
-| FR-1 LoRA r=8 on DistilBERT or TinyLlama | P1-01, P1-03 | T4 adapter; federated TinyLlama run |
+| FR-1 LoRA r=8 on DistilBERT or TinyLlama | P1-01, P1-03 | lab-PC adapter; federated TinyLlama run |
 | FR-2 q/v layers only | P1-03 | registry test; Stage 0 |
 | FR-3 Dirichlet Non-IID | P1-02, P7-01 | same seed same split; heatmaps |
 | FR-4 backdoor, noise, sign-flip, Sybil up to 60% | P1-06, P2-03, P7-01 | attack matrix with intervals |
@@ -283,15 +289,15 @@ ruff, mypy strict, pytest (SQLite and PostgreSQL), vitest, Playwright, `forge te
 | FR-12 real-time dashboard | P5-09..P5-11 | Attack Monitor, Chain page, 3D PCA |
 | FR-13 benchmarks | P2-07, P7-01 | one-command matrix |
 | FR-14 (new) attack attribution | P2-04, P2-05 | confusion matrix |
-| FR-15 (new) deployable service | P6 | CI proof; outside install |
+| FR-15 (new) deployable service | P6, P7-09 | CI proof; outside install; alerts; licences; user guide |
 | NFR-1 under 2 s for 20 clients | P2-01 | measured or reported unmet |
 | NFR-2 raw data stays on client | all | existing AST test kept |
-| NFR-3 $0 budget | all | CPU default; free T4; Anvil and Sepolia |
+| NFR-3 $0 budget | all | CPU default; university lab PC (free T4 fallback); Anvil and Sepolia |
 | NFR-4 hashes only on-chain | P4-03, P5-04 | `metricsHash` only |
 
 ## 8. The 40% defence package (Tier 1)
 
-Minimum if the defence arrives early: P1-01 (T4 adapter), the existing M2 and M3-core results, the contract defect list and this plan. With all Tier 1 complete the panel sees a real LLM federated run replayed in the console, every FR-4 attack through the firewall, detection and attribution with confusion matrices and intervals, and an honest list of unmet criteria.
+Minimum if the defence arrives early: P1-01 (lab-PC adapter), the existing M2 and M3-core results, the contract defect list and this plan. With all Tier 1 complete the panel sees a real LLM federated run replayed in the console, every FR-4 attack through the firewall, detection and attribution with confusion matrices and intervals, and an honest list of unmet criteria.
 
 Say: measured recall, false-positive rate, attack success and attribution accuracy per attack and ratio, with intervals; Stage 2, contracts and the bridge are the planned M4 to M6 work, with the defects already found.
 Do not say: it stops all poisoning; it beats FedGraph, FLAME or FLTrust unless P2-08 measured it; the contracts are audited; the TinyLlama run is real-time (it is a replay); mainnet-ready; EU AI Act compliant.
@@ -302,7 +308,7 @@ Demo (about 8 minutes): System page healthy; Studio Sybil backdoor at 40% with t
 
 | Risk | Mitigation |
 |---|---|
-| TinyLlama step time or T4 session limits constrain the cohort | P1-01 dry run first; checkpoint per round; reduce cohort and rounds, not rigour; report what completed. |
+| TinyLlama step time, lab-PC availability or fallback T4 session limits constrain the cohort | P1-01 dry run first; checkpoint per round; reduce cohort and rounds, not rigour; report what completed. |
 | Attribution is weak for small noise or skew versus backdoor | `unknown` allowed; per-class reporting; no forced labels. |
 | Persistence rule delays or misses attackers | Measure time to first BLOCK; QUARANTINE already excludes updates from aggregation. |
 | Bridge faults (nonces, reorgs, restarts) | Idempotency key, read before write, simulate first, crash-resume tests, Anvil before Sepolia. |
@@ -315,7 +321,7 @@ Demo (about 8 minutes): System page healthy; Studio Sybil backdoor at 40% with t
 
 ## 10. Prompt packaging
 
-The prompts are in `docs/process/PROMPT_PACK.md`: a common header and 20 prompts (P0, P1a to P1c, P2a to P2c, P3a, P3b, P4, P5a to P5c, P6a to P6c, P7a to P7d), each covering the WPs named in its table row and tagged with its tier. Large phases are split so each prompt fits one working session, and steps that need a T4, sudo, interviews or an outside tester are marked as user steps. Order: P0, P1, P2, P3, P4, P5, P6, P7, with Tier 1 prompts first inside each phase.
+The prompts are in `docs/process/PROMPT_PACK.md`: a common header and one prompt per phase (P0 to P7). Each prompt executes the whole phase in order, covers every tier of that phase, keeps a progress ledger so it can resume, and hands over steps that need the lab-PC GPU, sudo, interviews or an outside tester as user steps while it finishes everything else. Order: P0, P1, P2, P3, P4, P5, P6, P7, with Tier 1 prompts first inside each phase.
 
 ## 11. Not verified
 
@@ -337,6 +343,9 @@ The prompts are in `docs/process/PROMPT_PACK.md`: a common header and 20 prompts
 
 ## Changelog
 
+- 3.3.1 (2026-12-17): remaining T4 wording aligned with the lab-PC decision (P1-01 row, traceability, risks); the T4 notebook stays as the fallback.
+- 3.3.0 (2026-12-17): six work packages added from a gap review: P1-12 lab-PC scripts (the workspace pins CPU torch), P4-08 chain threat model and pause decision, P5-15 bridge runbook, P6-10 alerting, P6-11 licences and notices, P7-09 user guide. Totals recomputed (about 211 pd).
+- 3.2.0 (2026-12-17): P0 executed. `.zap/rules.tsv` is committed (CI uses it); GPU runs happen on the lab PC; CI now triggers on `feat/**` pushes.
 - 3.1.0 (2026-12-17): section 10 points to the prompt pack.
 - 3.0.0 (2026-12-17): fully detailed work packages with tiers, owners, dependencies, effort and done-when checks; design specifications for attribution, the bridge data model and API, contract changes and visualisation; evaluation protocol; traceability including FR-14 and FR-15; approvals recorded. Corrects the contract plan: redistribution already credits internal balances, and the per-attacker loop is pooled.
 - 2.0.0 (2026-12-17): milestone-ordered gated phases, attribution, federated TinyLlama, Stage 2 prerequisite.
