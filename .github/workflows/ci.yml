@@ -34,7 +34,7 @@ jobs:
           uv run --frozen ruff check .
           uv run --frozen ruff format --check .
       - name: Type check
-        run: uv run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src
+        run: uv run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src delora-worker/src
       - name: Tests (CPU, not slow)
         run: uv run --frozen pytest -q
       - name: Docs (links, front matter)
@@ -42,6 +42,38 @@ jobs:
       - name: Doc versions bumped
         if: github.event_name == 'pull_request'
         run: uv run --frozen python scripts/check_doc_versions.py --base origin/${{ github.base_ref }}
+
+  postgres:
+    # I-27: the job queue, migrations and API/worker tests on PostgreSQL (SQLite runs in "python").
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf_cache
+      DELORA_TEST_BACKEND: postgres
+      DELORA_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face tiny test models
+        uses: actions/cache@v4
+        with:
+          path: .hf_cache
+          key: hf-tiny-${{ hashFiles('delora-common/src/delora_common/registry.py') }}
+      - name: Install (CPU only, locked)
+        run: uv sync --frozen --all-packages
+      - name: API and worker tests on PostgreSQL
+        run: uv run --frozen pytest -q delora-worker/tests delora-api/tests
 
   dashboard:
     runs-on: ubuntu-latest
@@ -68,3 +100,64 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  # I-33 acceptance: server mode behind a same-origin proxy (the console's `vite preview` forwards
+  # /api), the sign-in E2E, then an OWASP ZAP baseline scan that must show no High alert.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DELORA_MODE: server
+      DELORA_COOKIE_SECURE: "0" # plain HTTP on the runner's loopback only
+      DATABASE_URL: sqlite:///${{ github.workspace }}/ci-server.db
+      DELORA_API_PORT: "8013"
+      DELORA_LAB_ENABLED: "1"
+      VITE_API_URL: /
+      DELORA_PROXY_API: http://127.0.0.1:8013
+      E2E_ADMIN_USER: ci-admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: delora-dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: delora-dashboard/package-lock.json
+      - name: Secrets for this run only
+        run: |
+          KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')
+          PW=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
+          echo "::add-mask::$KEY"; echo "::add-mask::$PW"
+          echo "DELORA_SECRET_KEY=$KEY" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=$PW" >> "$GITHUB_ENV"
+      - name: API in server mode, first Admin
+        run: |
+          uv sync --frozen
+          uv run --frozen python -m delora_api db upgrade
+          printf '%s\n' "$E2E_ADMIN_PASSWORD" | uv run --frozen delora-admin create-user --username "$E2E_ADMIN_USER" --role admin --password-stdin
+          nohup uv run --frozen python -m delora_api > api.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8013/api/v1/health && break; sleep 1; done
+      - name: Console on the same origin
+        working-directory: delora-dashboard
+        run: |
+          npm ci
+          npm run build
+          nohup npx vite preview > preview.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+      - name: Sign-in E2E and CSP E2E
+        working-directory: delora-dashboard
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test auth.spec.ts security.spec.ts
+      - name: OWASP ZAP baseline
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:4173 -c .zap/rules.tsv -J zap-report.json -I
+      - name: No High alerts
+        run: python3 scripts/zap_no_high.py zap-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-report
+          path: zap-report.json
+

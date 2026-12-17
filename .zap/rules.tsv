@@ -1,0 +1,3 @@
+# zap-baseline.py rule configuration (-c .zap/rules.tsv): rule id, action, note.
+# The CI job fails on High alerts via scripts/zap_no_high.py; WARN keeps the rest visible.
+10055	WARN	(CSP: style-src unsafe-inline: accepted, THREAT_MODEL_CONSOLE.md)

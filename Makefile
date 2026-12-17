@@ -9,9 +9,9 @@ export PATH := $(NODE_BIN):$(PATH)
 endif
 NPM := npm --prefix delora-dashboard
 
-.PHONY: help setup lint format typecheck test test-slow docs-check config-ref \
+.PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
-        experiments report demo api openapi backfill clean \
+        experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
         dashboard-e2e fixtures
 
@@ -31,7 +31,7 @@ format:  ## auto-format
 	$(UV) run --frozen ruff check --fix .
 
 typecheck:  ## mypy --strict on every package
-	$(UV) run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src
+	$(UV) run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src delora-worker/src
 
 test:  ## fast CPU tests (no slow marker)
 	$(UV) run --frozen pytest -q
@@ -100,13 +100,29 @@ demo:  ## 40% live demo
 api:  ## I-13 read API on 127.0.0.1:8000 (docs at /api/docs)
 	$(PY) -m delora_api
 
+worker:  ## I-27 job worker (runs Detection Lab jobs from the database queue; Ctrl-C stops it)
+	$(PY) -m delora_worker
+
+db-upgrade:  ## apply database migrations (DATABASE_URL, default sqlite:///data/delora.db)
+	$(PY) -m delora_api db upgrade
+
+backup:  ## I-34 delora-admin backup into backups/ (database + runs/ manifest index; RUNS_DIR itself is not copied)
+	$(PY) -m delora_api.admin_cli backup --out backups
+
+create-admin:  ## I-33 first Admin for server mode (USERNAME=name; the password is prompted, never an argument)
+	$(PY) -m delora_api.admin_cli create-user --username $(or $(USERNAME),admin) --role admin
+
+db-current:  ## show the database's migration revision and the code's head
+	$(PY) -m delora_api db current
+
 openapi:  ## regenerate delora-api/openapi.json (commit it; a test fails when stale)
 	$(PY) -m delora_api openapi delora-api/openapi.json
 
-dev:  ## API on :8000 and dashboard on :5173 together (Ctrl-C stops both)
+dev:  ## API on :8000, the job worker and the dashboard on :5173 together (Ctrl-C stops all)
 	@trap 'kill 0' INT TERM EXIT; \
 	if curl -sf http://127.0.0.1:8000/api/v1/health > /dev/null; then echo "dev: reusing the API already on :8000"; \
 	else $(PY) -m delora_api & fi; \
+	$(PY) -m delora_worker & \
 	$(NPM) run dev; wait
 
 dashboard-install:  ## install the dashboard's locked npm dependencies
