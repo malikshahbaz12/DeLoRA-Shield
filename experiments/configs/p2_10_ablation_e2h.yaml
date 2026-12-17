@@ -1,0 +1,18 @@
+# PRE-REGISTERED ABLATION (prereg p2-10-ablation): the E-2 held-out backdoor rounds (seeds 3-5)
+# re-scored once with policies/norm_alignment.yaml (0.4.0) so that every Stage 1 score is in the
+# report; delora_lab.ablation then evaluates each score alone, all together and each one removed.
+name: p2_10_ablation_e2h
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+attack: {name: backdoor, poison_fraction: 0.25, poison_source: non_target, local_epochs: 2, local_batch_size: 8, target_label: 0, sybil_mode: shared_trigger_own_data}
+sweep:
+  mode: detection
+  rounds_from: e2_holdout
+  attacks: [backdoor]
+  attacker_ratios: [0.2, 0.4, 0.6]
+  dirichlet_alphas: [0.5]
+  seeds: [3, 4, 5]
+  engine_variants: ["policy=policies/norm_alignment.yaml"]
