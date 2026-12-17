@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 LabMode = Literal["synthetic", "real"]
-LabStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
+LabStatus = Literal["queued", "running", "succeeded", "failed", "cancelled", "interrupted"]
 STEPS = ("simulate", "stage0", "stage1", "aggregate")
 ALPHAS = (0.1, 0.5, 1.0)
 
@@ -55,10 +55,13 @@ class LabJob(BaseModel):
     finished_utc: str | None
     error: str | None
     summary: dict[str, int] | None = Field(description="Verdict counts over all rounds.")
+    attempt: int = Field(
+        default=1, ge=1, description="1, then +1 for each retry of an interrupted job."
+    )
 
 
 class LabJobList(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     items: list[LabJob]
-    running: str | None
+    running: str | None = Field(description="The job holding the lab slot (queued or running).")

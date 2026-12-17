@@ -1,0 +1,503 @@
+"""Accounts, browser sessions, lockout, preferences and the user action audit (I-33).
+
+Sessions are server side: the cookie holds 32 random bytes; the database stores the HMAC-SHA256
+of that value under ``DELORA_SECRET_KEY`` and a per-session CSRF token. A session ends on logout,
+after ``SESSION_IDLE_S`` without a request, or when its user's password, role or status changes.
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import hashlib
+import hmac
+import io
+import json
+import secrets
+import uuid
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from sqlalchemy import delete, func, select
+
+from delora_api.auth import passwords
+from delora_api.auth.roles import ROLE_NAMES, Role
+from delora_api.db import AuthSession, Database, User, UserAction, utcnow
+from delora_api.problems import ProblemError
+from delora_api.settings import Settings
+
+MAX_FAILURES = 10
+LOCKOUT = dt.timedelta(minutes=15)
+#: last_seen is written at most this often, so reads do not each cost a write
+TOUCH_EVERY = dt.timedelta(seconds=60)
+MAX_PREFERENCES_BYTES = 64 * 1024
+LOCAL_USER = "local"
+
+
+@dataclass(frozen=True)
+class Principal:
+    """Who is calling. In local mode: the single local operator (Admin, no account)."""
+
+    mode: Literal["local", "server"]
+    role: Role
+    username: str
+    user_id: str | None = None
+    session_key: str | None = None
+    csrf_token: str | None = None
+
+
+def local_principal() -> Principal:
+    return Principal(mode="local", role=Role.admin, username=LOCAL_USER)
+
+
+@dataclass(frozen=True)
+class LoginResult:
+    principal: Principal
+    cookie_value: str
+
+
+def _aware(t: dt.datetime | None) -> dt.datetime | None:
+    if t is not None and t.tzinfo is None:
+        return t.replace(tzinfo=dt.UTC)
+    return t
+
+
+class AuthService:
+    def __init__(self, settings: Settings, db: Database) -> None:
+        self.settings = settings
+        self.db = db
+        key = settings.SECRET_KEY.get_secret_value() if settings.SECRET_KEY else ""
+        # Local mode never issues cookies; a random key keeps the code path uniform.
+        self._key = (key or secrets.token_urlsafe(48)).encode()
+
+    # ------------------------------------------------------------------ cookies and sessions
+
+    @property
+    def cookie_name(self) -> str:
+        return "__Host-delora_session" if self.settings.COOKIE_SECURE else "delora_session"
+
+    def _session_key(self, cookie_value: str) -> str:
+        return hmac.new(self._key, cookie_value.encode(), hashlib.sha256).hexdigest()
+
+    def login(
+        self,
+        username: str,
+        password: str,
+        *,
+        ip: str | None,
+        user_agent: str | None,
+        request_id: str | None,
+    ) -> LoginResult:
+        now = utcnow()
+        with self.db.session() as s:
+            user = s.scalar(select(User).where(User.username == username))
+            locked_until = _aware(user.locked_until) if user else None
+            if user is not None and locked_until is not None and locked_until > now:
+                passwords.verify_password(None, password)  # same cost as any other attempt
+                self._record(
+                    s, "auth.login_refused", user.id, username, {"reason": "locked"}, ip, request_id
+                )
+                s.commit()
+                raise ProblemError(
+                    423,
+                    "account-locked",
+                    "too many failed sign-ins; try again after "
+                    f"{locked_until.strftime('%H:%M UTC')}",
+                )
+            ok = passwords.verify_password(user.password_hash if user else None, password)
+            if user is None or not ok or user.disabled:
+                if user is not None and not ok:
+                    user.failed_logins = (user.failed_logins or 0) + 1
+                    if user.failed_logins >= MAX_FAILURES:
+                        user.locked_until = now + LOCKOUT
+                        user.failed_logins = 0
+                        self._record(
+                            s,
+                            "auth.locked",
+                            user.id,
+                            username,
+                            {"minutes": int(LOCKOUT.total_seconds() // 60)},
+                            ip,
+                            request_id,
+                        )
+                self._record(
+                    s,
+                    "auth.login_failed",
+                    user.id if user else None,
+                    username,
+                    {"reason": "disabled" if user and ok else "credentials"},
+                    ip,
+                    request_id,
+                )
+                s.commit()
+                raise ProblemError(401, "invalid-credentials", "wrong username or password")
+            user.failed_logins = 0
+            user.locked_until = None
+            user.last_login_utc = now
+            if passwords.needs_rehash(user.password_hash):
+                user.password_hash = passwords.hash_password(password)
+            cookie_value = secrets.token_urlsafe(32)
+            row = AuthSession(
+                id=self._session_key(cookie_value),
+                user_id=user.id,
+                csrf_token=secrets.token_urlsafe(32),
+                created_utc=now,
+                last_seen_utc=now,
+                ip=ip,
+                user_agent=(user_agent or "")[:255] or None,
+            )
+            s.add(row)
+            self._record(s, "auth.login", user.id, username, {}, ip, request_id)
+            s.commit()
+            principal = Principal(
+                mode="server",
+                role=Role[user.role],
+                username=user.username,
+                user_id=user.id,
+                session_key=row.id,
+                csrf_token=row.csrf_token,
+            )
+        return LoginResult(principal, cookie_value)
+
+    def resolve(self, cookie_value: str | None) -> Principal | None:
+        """The signed-in user of a session cookie, or None (unknown, idle or disabled)."""
+        if not cookie_value or len(cookie_value) > 128:
+            return None
+        key = self._session_key(cookie_value)
+        now = utcnow()
+        idle = dt.timedelta(seconds=self.settings.SESSION_IDLE_S)
+        with self.db.session() as s:
+            row = s.get(AuthSession, key)
+            if row is None:
+                return None
+            last = _aware(row.last_seen_utc) or now
+            user = s.get(User, row.user_id)
+            if last + idle <= now or user is None or user.disabled:
+                s.delete(row)
+                s.commit()
+                return None
+            if now - last >= TOUCH_EVERY:
+                row.last_seen_utc = now
+                s.commit()
+            return Principal(
+                mode="server",
+                role=Role[user.role],
+                username=user.username,
+                user_id=user.id,
+                session_key=row.id,
+                csrf_token=row.csrf_token,
+            )
+
+    def logout(self, principal: Principal, *, ip: str | None, request_id: str | None) -> None:
+        with self.db.session() as s:
+            if principal.session_key:
+                s.execute(delete(AuthSession).where(AuthSession.id == principal.session_key))
+            self._record(
+                s, "auth.logout", principal.user_id, principal.username, {}, ip, request_id
+            )
+            s.commit()
+
+    def purge_idle_sessions(self) -> int:
+        cutoff = utcnow() - dt.timedelta(seconds=self.settings.SESSION_IDLE_S)
+        with self.db.session() as s:
+            result = s.execute(delete(AuthSession).where(AuthSession.last_seen_utc < cutoff))
+            s.commit()
+        return int(getattr(result, "rowcount", 0) or 0)
+
+    # ------------------------------------------------------------------ users
+
+    @staticmethod
+    def user_dict(u: User) -> dict[str, Any]:
+        locked = _aware(u.locked_until)
+        return {
+            "id": u.id,
+            "username": u.username,
+            "role": u.role,
+            "disabled": bool(u.disabled),
+            "locked_until": locked if locked and locked > utcnow() else None,
+            "created_utc": _aware(u.created_utc),
+            "last_login_utc": _aware(u.last_login_utc),
+        }
+
+    def list_users(self) -> list[dict[str, Any]]:
+        with self.db.session() as s:
+            return [self.user_dict(u) for u in s.scalars(select(User).order_by(User.username))]
+
+    def count_users(self) -> int:
+        with self.db.session() as s:
+            return int(s.scalar(select(func.count()).select_from(User)) or 0)
+
+    @staticmethod
+    def _check_password(password: str, username: str) -> None:
+        problems = passwords.policy_problems(password, username)
+        if problems:
+            raise ProblemError(422, "weak-password", "password refused: " + "; ".join(problems))
+
+    def create_user(
+        self,
+        username: str,
+        password: str,
+        role: str,
+        *,
+        actor: Principal | None = None,
+        ip: str | None = None,
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        if role not in ROLE_NAMES:
+            raise ProblemError(422, "invalid-role", f"role must be one of {', '.join(ROLE_NAMES)}")
+        self._check_password(password, username)
+        with self.db.session() as s:
+            if s.scalar(select(User).where(User.username == username)) is not None:
+                raise ProblemError(409, "user-exists", f"user {username!r} already exists")
+            user = User(
+                id=str(uuid.uuid4()),
+                username=username,
+                password_hash=passwords.hash_password(password),
+                role=role,
+                disabled=False,
+                failed_logins=0,
+                preferences={},
+            )
+            s.add(user)
+            s.flush()
+            self._record(
+                s,
+                "user.created",
+                actor.user_id if actor else None,
+                username,
+                {"role": role, "by": actor.username if actor else "delora-admin"},
+                ip,
+                request_id,
+            )
+            s.commit()
+            return self.user_dict(user)
+
+    def update_user(
+        self,
+        user_id: str,
+        *,
+        actor: Principal,
+        role: str | None = None,
+        disabled: bool | None = None,
+        password: str | None = None,
+        unlock: bool = False,
+        ip: str | None = None,
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        with self.db.session() as s:
+            user = s.get(User, user_id)
+            if user is None:
+                raise ProblemError(404, "user-not-found", f"no user {user_id}")
+            changes: dict[str, Any] = {}
+            if role is not None and role != user.role:
+                if role not in ROLE_NAMES:
+                    raise ProblemError(
+                        422, "invalid-role", f"role must be one of {', '.join(ROLE_NAMES)}"
+                    )
+                changes["role"] = [user.role, role]
+            if disabled is not None and disabled != bool(user.disabled):
+                if disabled and user.id == actor.user_id:
+                    raise ProblemError(409, "self-disable", "you cannot disable your own account")
+                changes["disabled"] = [bool(user.disabled), disabled]
+            removes_admin = user.role == Role.admin.name and (
+                ("role" in changes) or (changes.get("disabled", [False, False])[1])
+            )
+            if removes_admin and self._active_admins(s) <= 1:
+                raise ProblemError(409, "last-admin", "at least one active Admin must remain")
+            if password is not None:
+                self._check_password(password, user.username)
+                user.password_hash = passwords.hash_password(password)
+                changes["password"] = "reset"
+            if unlock and user.locked_until is not None:
+                user.locked_until = None
+                user.failed_logins = 0
+                changes["unlocked"] = True
+            if "role" in changes:
+                user.role = role  # type: ignore[assignment]
+            if "disabled" in changes:
+                user.disabled = bool(disabled)
+            if {"role", "disabled", "password"} & changes.keys():
+                # the user signs in again with the new rights (or not at all)
+                s.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+            if changes:
+                self._record(
+                    s, "user.changed", actor.user_id, user.username, changes, ip, request_id
+                )
+            s.commit()
+            return self.user_dict(user)
+
+    @staticmethod
+    def _active_admins(s: Any) -> int:
+        q = (
+            select(func.count())
+            .select_from(User)
+            .where(User.role == Role.admin.name, User.disabled.is_(False))
+        )
+        return int(s.scalar(q) or 0)
+
+    def change_password(
+        self,
+        principal: Principal,
+        current: str,
+        new: str,
+        *,
+        ip: str | None,
+        request_id: str | None,
+    ) -> None:
+        with self.db.session() as s:
+            user = s.get(User, principal.user_id)
+            if user is None or not passwords.verify_password(user.password_hash, current):
+                self._record(
+                    s,
+                    "user.password_change_failed",
+                    principal.user_id,
+                    principal.username,
+                    {},
+                    ip,
+                    request_id,
+                )
+                s.commit()
+                raise ProblemError(403, "invalid-credentials", "the current password is wrong")
+            self._check_password(new, user.username)
+            user.password_hash = passwords.hash_password(new)
+            # other browsers are signed out; this one stays
+            s.execute(
+                delete(AuthSession).where(
+                    AuthSession.user_id == user.id, AuthSession.id != principal.session_key
+                )
+            )
+            self._record(s, "user.password_changed", user.id, user.username, {}, ip, request_id)
+            s.commit()
+
+    # ------------------------------------------------------------------ preferences
+
+    def get_preferences(self, principal: Principal) -> dict[str, Any]:
+        if principal.user_id is None:
+            return {}
+        with self.db.session() as s:
+            user = s.get(User, principal.user_id)
+            return dict(user.preferences or {}) if user else {}
+
+    def put_preferences(self, principal: Principal, prefs: dict[str, Any]) -> dict[str, Any]:
+        if principal.user_id is None:
+            raise ProblemError(409, "no-account", "local mode keeps preferences in the browser")
+        if len(json.dumps(prefs)) > MAX_PREFERENCES_BYTES:
+            raise ProblemError(
+                413,
+                "preferences-too-large",
+                f"preferences are limited to {MAX_PREFERENCES_BYTES} bytes",
+            )
+        with self.db.session() as s:
+            user = s.get(User, principal.user_id)
+            if user is None:
+                raise ProblemError(404, "user-not-found", "the account no longer exists")
+            user.preferences = prefs
+            s.commit()
+        return prefs
+
+    # ------------------------------------------------------------------ user action audit
+
+    @staticmethod
+    def _record(
+        s: Any,
+        action: str,
+        user_id: str | None,
+        target: str | None,
+        detail: dict[str, Any],
+        ip: str | None,
+        request_id: str | None,
+    ) -> None:
+        s.add(
+            UserAction(
+                user_id=user_id,
+                action=action,
+                target=(target or "")[:255] or None,
+                detail=detail,
+                ip=ip,
+                request_id=request_id,
+            )
+        )
+
+    def record(
+        self,
+        action: str,
+        principal: Principal,
+        target: str | None = None,
+        detail: dict[str, Any] | None = None,
+        *,
+        ip: str | None = None,
+        request_id: str | None = None,
+    ) -> None:
+        with self.db.session() as s:
+            self._record(
+                s,
+                action,
+                principal.user_id,
+                target,
+                {"user": principal.username, **(detail or {})},
+                ip,
+                request_id,
+            )
+            s.commit()
+
+    def actions(
+        self,
+        *,
+        limit: int,
+        offset: int,
+        user: str | None = None,
+        action: str | None = None,
+    ) -> tuple[int, list[dict[str, Any]]]:
+        with self.db.session() as s:
+            q = select(UserAction, User.username).outerjoin(User, User.id == UserAction.user_id)
+            if user:
+                q = q.where(User.username == user)
+            if action:
+                q = q.where(UserAction.action.startswith(action))
+            total = int(s.scalar(select(func.count()).select_from(q.subquery())) or 0)
+            rows = s.execute(q.order_by(UserAction.id.desc()).limit(limit).offset(offset)).all()
+            return total, [self._action_dict(a, name) for a, name in rows]
+
+    @staticmethod
+    def _action_dict(a: UserAction, username: str | None) -> dict[str, Any]:
+        detail = dict(a.detail or {})
+        return {
+            "id": a.id,
+            "ts": _aware(a.ts),
+            "user": username or detail.pop("user", None),
+            "action": a.action,
+            "target": a.target,
+            "detail": {k: v for k, v in detail.items() if k != "user"},
+            "ip": a.ip,
+            "request_id": a.request_id,
+        }
+
+    def export_actions(self, fmt: Literal["csv", "jsonl"]) -> str:
+        _, rows = self.actions(limit=1_000_000, offset=0)
+        rows.reverse()  # oldest first in a file
+        return _to_csv(rows) if fmt == "csv" else _to_jsonl(rows)
+
+
+_FIELDS = ("id", "ts", "user", "action", "target", "detail", "ip", "request_id")
+
+
+def _plain(row: dict[str, Any]) -> dict[str, Any]:
+    out = dict(row)
+    out["ts"] = row["ts"].isoformat() if row["ts"] else None
+    return out
+
+
+def _to_csv(rows: Iterable[dict[str, Any]]) -> str:
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=_FIELDS, lineterminator="\n")
+    w.writeheader()
+    for r in rows:
+        p = _plain(r)
+        p["detail"] = json.dumps(p["detail"], sort_keys=True)
+        w.writerow(p)
+    return buf.getvalue()
+
+
+def _to_jsonl(rows: Iterable[dict[str, Any]]) -> str:
+    return "".join(json.dumps(_plain(r), sort_keys=True) + "\n" for r in rows)

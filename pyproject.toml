@@ -10,6 +10,7 @@ dependencies = [
     "delora-engine",
     "delora-lab",
     "delora-api",
+    "delora-worker",
 ]
 
 [dependency-groups]
@@ -27,7 +28,14 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["delora-common", "delora-client", "delora-engine", "delora-lab", "delora-api"]
+members = [
+    "delora-common",
+    "delora-client",
+    "delora-engine",
+    "delora-lab",
+    "delora-api",
+    "delora-worker",
+]
 
 [tool.uv.sources]
 delora-common = { workspace = true }
@@ -35,6 +43,7 @@ delora-client = { workspace = true }
 delora-engine = { workspace = true }
 delora-lab = { workspace = true }
 delora-api = { workspace = true }
+delora-worker = { workspace = true }
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
 
 [[tool.uv.index]]
@@ -68,7 +77,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["delora_common", "delora_client", "delora_engine", "delora_lab", "delora_api"]
+known-first-party = ["delora_common", "delora_client", "delora_engine", "delora_lab", "delora_api", "delora_worker"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["PLR2004", "S101", "N802"]
@@ -101,7 +110,7 @@ warn_return_any = false
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
-testpaths = ["delora-common/tests", "delora-client/tests", "delora-engine/tests", "delora-lab/tests", "delora-api/tests", "tests"]
+testpaths = ["delora-common/tests", "delora-client/tests", "delora-engine/tests", "delora-lab/tests", "delora-api/tests", "delora-worker/tests", "tests"]
 addopts = "-m 'not slow' --strict-markers -p no:cacheprovider"
 markers = [
     "slow: needs network/model downloads or long CPU time (run with make test-slow)",

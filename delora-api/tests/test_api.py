@@ -230,10 +230,22 @@ def test_openapi_snapshot_is_current() -> None:
     assert openapi_json() == committed, "run `make openapi` and commit delora-api/openapi.json"
 
 
+# text/plain: the Prometheus exposition of /metrics (I-34)
+FILE_TYPES = {"application/yaml", "text/html", "text/csv", "application/x-ndjson", "text/plain"}
+
+
 def test_every_route_declares_a_response_model() -> None:
     spec = json.loads(openapi_json())
     for path, ops in spec["paths"].items():
         for op in ops.values():
             ok = next(code for code in op["responses"] if code.startswith("2"))
-            schema = op["responses"][ok]["content"]["application/json"]["schema"]
-            assert "$ref" in schema, path
+            if ok == "204":  # No Content (e.g. deleting a Studio scenario) has no body
+                continue
+            content = op["responses"][ok]["content"]
+            if "application/json" in content:
+                assert "$ref" in content["application/json"]["schema"], path
+                continue
+            # Files (I-32): a YAML scenario, an HTML report, CSV/JSONL exports. Each declares
+            # its media types, and only those; no route falls back to an untyped JSON body.
+            assert set(content) <= FILE_TYPES, (path, sorted(content))
+            assert all(c["schema"] == {"type": "string"} for c in content.values()), path

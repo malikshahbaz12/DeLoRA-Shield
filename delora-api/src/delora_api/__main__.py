@@ -1,4 +1,5 @@
-"""``python -m delora_api [serve|openapi PATH]``: serve on HOST:PORT, or write the OpenAPI JSON."""
+"""``python -m delora_api [serve | openapi PATH | db upgrade|downgrade REV|current]``: serve on
+HOST:PORT, write the OpenAPI JSON, or migrate the database at DATABASE_URL (I-27)."""
 
 from __future__ import annotations
 
@@ -15,8 +16,28 @@ def openapi_json() -> str:
     return json.dumps(create_app(Settings()).openapi(), indent=1, sort_keys=True) + "\n"
 
 
+def db_command(args: list[str]) -> None:
+    from delora_api.db import migrate
+
+    url = Settings().DATABASE_URL
+    match args:
+        case ["upgrade", *rest]:
+            migrate.upgrade(url, rest[0] if rest else "head")
+        case ["downgrade", rev]:
+            migrate.downgrade(url, rev)
+        case ["current"]:
+            sys.stdout.write(f"{migrate.current_revision(url)} (head {migrate.head_revision()})\n")
+        case _:
+            raise SystemExit(
+                "usage: python -m delora_api db upgrade [REV] | downgrade REV | current"
+            )
+
+
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
+    if args[:1] == ["db"]:
+        db_command(args[1:])
+        return
     if args[:1] == ["openapi"]:
         out = Path(args[1]) if len(args) > 1 else None
         text = openapi_json()
@@ -41,8 +62,8 @@ def main(argv: list[str] | None = None) -> None:
             }
         },
         "loggers": {
-            "uvicorn": {"handlers": ["stderr"], "level": "INFO", "propagate": False},
-            "uvicorn.error": {"level": "INFO"},
+            "uvicorn": {"handlers": ["stderr"], "level": settings.LOG_LEVEL, "propagate": False},
+            "uvicorn.error": {"level": settings.LOG_LEVEL},
         },
     }
     uvicorn.run(
@@ -51,6 +72,12 @@ def main(argv: list[str] | None = None) -> None:
         port=settings.PORT,
         access_log=False,
         log_config=log_config,
+        # SIGTERM: stop accepting, let open requests finish for up to SHUTDOWN_GRACE_S (event
+        # WebSockets are closed with 1012 and the console reconnects), then stop (I-34).
+        timeout_graceful_shutdown=int(settings.SHUTDOWN_GRACE_S) or None,
+        # client address from X-Forwarded-For only when the peer is in uvicorn's
+        # FORWARDED_ALLOW_IPS (default 127.0.0.1: a proxy on the same host)
+        proxy_headers=True,
     )
 
 

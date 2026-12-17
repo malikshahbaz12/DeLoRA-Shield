@@ -6,8 +6,9 @@ from typing import Any
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 
-from delora_api import __version__, chain, projection, service
+from delora_api import __version__, capabilities, chain, projection, service
 from delora_api import results as results_mod
+from delora_api.auth.audit import created
 from delora_api.events.broadcaster import Broadcaster
 from delora_api.index import RunIndex
 from delora_api.lab.manager import LabManager
@@ -250,7 +251,7 @@ def _lab(request: Request) -> LabManager:
     operation_id="createLabJob",
 )
 async def create_lab_job(request: Request, body: LabJobRequest) -> LabJob:
-    return _lab(request).submit(body)
+    return created(request, _lab(request).submit(body))
 
 
 @lab.get(
@@ -275,6 +276,39 @@ async def get_lab_job(request: Request, job_id: str) -> LabJob:
 )
 async def cancel_lab_job(request: Request, job_id: str) -> LabJob:
     return await _lab(request).cancel(job_id)
+
+
+@lab.post(
+    "/lab/jobs/{job_id}/retry",
+    response_model=LabJob,
+    status_code=202,
+    responses={
+        **_LAB_RESPONSES,
+        409: {
+            "model": Problem,
+            "description": "Not interrupted (only an interrupted job can be retried), or another"
+            " lab run is in progress.",
+        },
+    },
+    operation_id="retryLabJob",
+)
+async def retry_lab_job(request: Request, job_id: str) -> LabJob:
+    """Queue an interrupted job again (its worker died or stopped). Attempt counts up."""
+    return _lab(request).retry(job_id)
+
+
+capabilities_router = APIRouter(prefix=PREFIX, tags=["system"])
+
+
+@capabilities_router.get(
+    "/capabilities", response_model=capabilities.Capabilities, operation_id="getCapabilities"
+)
+def get_capabilities(request: Request) -> capabilities.Capabilities:
+    """What this deployment can do: firewall stages (Stage 2 only if the engine reports it),
+    attacks with parameter schemas, aggregators, run modes, lab and studio, auth and chain."""
+    settings = _settings(request)
+    m: LabManager = request.app.state.lab
+    return capabilities.build(settings, worker_online=m.worker_online())
 
 
 @chain_router.get("/chain/status", response_model=ChainStatus, operation_id="getChainStatus")
@@ -313,4 +347,4 @@ async def events_ws(websocket: WebSocket, since_seq: int | None = None) -> None:
         events.unsubscribe(queue)
 
 
-ALL: tuple[APIRouter, ...] = (*_BASE, lab, chain_router, ws)
+ALL: tuple[APIRouter, ...] = (*_BASE, capabilities_router, lab, chain_router, ws)

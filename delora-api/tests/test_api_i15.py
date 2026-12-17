@@ -22,6 +22,7 @@ from delora_api.settings import Settings
 
 sys.path.insert(0, str(Path(__file__).parent))
 import synth
+from conftest import running_worker
 
 REPO = Path(__file__).parent.parent.parent
 V1 = "/api/v1"
@@ -161,8 +162,13 @@ def test_lab_disabled_is_403_with_instructions(tmp_path: Path) -> None:
 def test_synthetic_job_runs_streams_and_is_labelled(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     runs.mkdir()
-    app = create_app(_settings(runs, LAB_ENABLED=True))
-    with TestClient(app) as c, c.websocket_connect(f"{V1}/ws/events?since_seq=0") as ws:
+    settings = _settings(runs, LAB_ENABLED=True)
+    app = create_app(settings)
+    with (
+        running_worker(settings),
+        TestClient(app) as c,
+        c.websocket_connect(f"{V1}/ws/events?since_seq=0") as ws,
+    ):
         start = time.perf_counter()
         r = c.post(f"{V1}/lab/jobs", json=JOB)
         assert r.status_code == 202
@@ -197,8 +203,13 @@ def test_finished_lab_run_is_listed_at_once_despite_index_cache(tmp_path: Path) 
     the run index was scanned (and cached) before the job wrote it."""
     runs = tmp_path / "runs"
     runs.mkdir()
-    app = create_app(_settings(runs, LAB_ENABLED=True).model_copy(update={"INDEX_TTL_S": 3600.0}))
-    with TestClient(app) as c, c.websocket_connect(f"{V1}/ws/events?since_seq=0") as ws:
+    settings = _settings(runs, LAB_ENABLED=True).model_copy(update={"INDEX_TTL_S": 3600.0})
+    app = create_app(settings)
+    with (
+        running_worker(settings),
+        TestClient(app) as c,
+        c.websocket_connect(f"{V1}/ws/events?since_seq=0") as ws,
+    ):
         assert c.get(f"{V1}/experiments").json()["items"] == []  # index cached, empty
         jid = c.post(f"{V1}/lab/jobs", json=JOB).json()["id"]
         while json.loads(ws.receive_text())["type"] != "lab.job.finished":
@@ -231,8 +242,9 @@ def test_concurrent_posts_one_202_one_409(tmp_path: Path) -> None:
 def test_cancel_leaves_no_partial_round(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     runs.mkdir()
-    app = create_app(_settings(runs, LAB_ENABLED=True))
-    with TestClient(app) as c:
+    settings = _settings(runs, LAB_ENABLED=True)
+    app = create_app(settings)
+    with running_worker(settings), TestClient(app) as c:
         jid = c.post(f"{V1}/lab/jobs", json={**JOB, "rounds": 5}).json()["id"]
         end = time.monotonic() + 30
         while time.monotonic() < end:  # cancel mid-run, once a round folder exists
@@ -252,8 +264,9 @@ def test_cancel_leaves_no_partial_round(tmp_path: Path) -> None:
 def test_lab_runs_never_in_results(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     shutil.copytree(REPO / "delora-api/tests/fixtures/runs", runs)
-    app = create_app(_settings(runs, LAB_ENABLED=True))
-    with TestClient(app) as c:
+    settings = _settings(runs, LAB_ENABLED=True)
+    app = create_app(settings)
+    with running_worker(settings), TestClient(app) as c:
         jid = c.post(f"{V1}/lab/jobs", json=JOB).json()["id"]
         assert _wait_job(c, jid)["status"] == "succeeded"
         body = c.get(f"{V1}/results").text
@@ -289,8 +302,9 @@ def test_round_detail_reports_aggregate_evidence(tmp_path: Path) -> None:
     """Lab rounds carry their merge record; experiment rounds without one report null (M4)."""
     runs = tmp_path / "runs"
     shutil.copytree(REPO / "delora-api/tests/fixtures/runs", runs)
-    app = create_app(_settings(runs, LAB_ENABLED=True))
-    with TestClient(app) as c:
+    settings = _settings(runs, LAB_ENABLED=True)
+    app = create_app(settings)
+    with running_worker(settings), TestClient(app) as c:
         jid = c.post(f"{V1}/lab/jobs", json=JOB).json()["id"]
         assert _wait_job(c, jid)["status"] == "succeeded"
         lab = c.get(f"{V1}/experiments/lab--{jid}/rounds/round-000").json()

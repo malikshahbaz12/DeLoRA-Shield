@@ -4,9 +4,11 @@ such as ``HOST`` and ``PORT`` from being picked up from unrelated tools."""
 
 from __future__ import annotations
 
+import ipaddress
 from pathlib import Path
+from typing import Literal, Self
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Vite dev server (5173) and `vite preview` (4173), on both loopback spellings.
@@ -67,6 +69,106 @@ class Settings(BaseSettings):
     INDEX_TTL_S: float = Field(
         default=2.0, ge=0.0, description="Seconds a RUNS_DIR scan is reused before rescanning."
     )
+    MODE: Literal["local", "server"] = Field(
+        default="local",
+        validation_alias=AliasChoices("DELORA_MODE", "DELORA_API_MODE"),
+        description="local: one machine, migrations applied at start; server: shared deployment,"
+        " migrations applied explicitly (python -m delora_api db upgrade).",
+    )
+    DATABASE_URL: str = Field(
+        default="sqlite:///data/delora.db",
+        validation_alias=AliasChoices(
+            "DATABASE_URL", "DELORA_DATABASE_URL", "DELORA_API_DATABASE_URL"
+        ),
+        description="SQLAlchemy URL: sqlite:///path or postgresql://user:pass@host/db.",
+    )
+    WORKER_CONCURRENCY: int = Field(
+        default=1,
+        ge=1,
+        le=16,
+        validation_alias=AliasChoices("DELORA_WORKER_CONCURRENCY", "DELORA_API_WORKER_CONCURRENCY"),
+        description="Jobs one worker runs at the same time.",
+    )
+    JOB_HEARTBEAT_S: float = Field(
+        default=5.0, gt=0.0, description="Seconds between worker heartbeats."
+    )
+    JOB_STALE_S: float = Field(
+        default=30.0, gt=0.0, description="A running job with an older heartbeat is interrupted."
+    )
+    JOB_EVENTS_POLL_S: float = Field(
+        default=0.1, gt=0.0, description="Seconds between the API's reads of new job events."
+    )
+
+    SECRET_KEY: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DELORA_SECRET_KEY", "DELORA_API_SECRET_KEY"),
+        description="Server mode: key that signs session cookies (32+ random characters, e.g."
+        " `python -c 'import secrets; print(secrets.token_urlsafe(48))'`). Unused in local mode.",
+    )
+    SESSION_IDLE_S: int = Field(
+        default=12 * 3600,
+        ge=60,
+        le=7 * 24 * 3600,
+        validation_alias=AliasChoices("DELORA_SESSION_IDLE_S", "DELORA_API_SESSION_IDLE_S"),
+        description="Server mode: a session unused for this many seconds is signed out.",
+    )
+    COOKIE_SECURE: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("DELORA_COOKIE_SECURE", "DELORA_API_COOKIE_SECURE"),
+        description="Server mode: send the session cookie over HTTPS only (and with the __Host-"
+        " prefix). Turn off only for a plain-HTTP test on loopback.",
+    )
+
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(
+        default="INFO",
+        validation_alias=AliasChoices("DELORA_LOG_LEVEL", "DELORA_API_LOG_LEVEL"),
+        description="Level of the JSON logs of the API, the worker and delora-admin (I-34).",
+    )
+    SHUTDOWN_GRACE_S: float = Field(
+        default=30.0,
+        ge=0.0,
+        le=3600.0,
+        validation_alias=AliasChoices("DELORA_SHUTDOWN_GRACE_S", "DELORA_API_SHUTDOWN_GRACE_S"),
+        description="On SIGTERM: seconds the API waits for open requests and the worker waits for"
+        " its running rounds before it marks them interrupted and exits (I-34).",
+    )
+    METRICS_TOKEN: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DELORA_METRICS_TOKEN", "DELORA_API_METRICS_TOKEN"),
+        description="Server mode: bearer token Prometheus sends to scrape /metrics (32+"
+        " characters). Unset: /metrics answers 404 in server mode. Local mode needs none (I-34).",
+    )
+
+    @model_validator(mode="after")
+    def _local_mode_is_loopback(self) -> Self:
+        """Local mode has no accounts, so it may only listen on a loopback address (I-33)."""
+        if self.MODE == "local" and not is_loopback(self.HOST):
+            raise ValueError(
+                f"DELORA_MODE=local has no sign-in and listens on loopback only; HOST={self.HOST!r}"
+                " is not a loopback address. Use DELORA_MODE=server to serve other machines."
+            )
+        return self
+
+    def server_secret_problems(self) -> list[str]:
+        """Reasons server mode must not start with these settings (empty when it may)."""
+        if self.MODE != "server":
+            return []
+        problems = []
+        key = self.SECRET_KEY.get_secret_value() if self.SECRET_KEY else ""
+        if not key:
+            problems.append("DELORA_SECRET_KEY is not set")
+        elif _is_placeholder(key):
+            problems.append("DELORA_SECRET_KEY is a placeholder value")
+        elif len(key) < MIN_SECRET_LEN:
+            problems.append(f"DELORA_SECRET_KEY is shorter than {MIN_SECRET_LEN} characters")
+        token = self.METRICS_TOKEN.get_secret_value() if self.METRICS_TOKEN else None
+        if token is not None and (_is_placeholder(token) or len(token) < MIN_SECRET_LEN):
+            problems.append(
+                f"DELORA_METRICS_TOKEN is a placeholder or shorter than {MIN_SECRET_LEN} characters"
+            )
+        if _is_placeholder(self.DATABASE_URL):
+            problems.append("DATABASE_URL still holds the CHANGE_ME password of .env.example")
+        return problems
 
     def runs_root(self) -> Path:
         return self.RUNS_DIR.expanduser().resolve()
@@ -76,3 +178,22 @@ class Settings(BaseSettings):
 
     def policies_root(self) -> Path:
         return self.POLICIES_DIR.expanduser().resolve()
+
+
+MIN_SECRET_LEN = 32
+#: values shipped in .env.example, compose files and docs, never acceptable in server mode
+PLACEHOLDERS = ("change_me", "change-me", "changeme", "replace-me", "secret", "example")
+
+
+def _is_placeholder(value: str) -> bool:
+    low = value.lower()
+    return any(p in low for p in PLACEHOLDERS)
+
+
+def is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False

@@ -56,7 +56,7 @@ class LabJobProgress(_P):
 
 class LabJobFinished(_P):
     job_id: str
-    status: str = Field(description="succeeded | failed | cancelled")
+    status: str = Field(description="succeeded | failed | cancelled | interrupted")
     summary: dict[str, int] | None
     error: str | None
     experiment_id: str | None
@@ -65,6 +65,39 @@ class LabJobFinished(_P):
 class ChainStatusChanged(_P):
     mode: str
     chain_id: int | None
+
+
+class StudioSessionStarted(_P):
+    session_id: str
+    scenario_id: str | None
+    name: str
+    mode: str = Field(description="synthetic | real")
+    rounds: int
+    n_nodes: int
+
+
+class StudioRoundCompleted(_P):
+    session_id: str
+    round_index: int
+    verdict_counts: dict[str, int]
+    merged: int = Field(description="Updates merged into the global adapter.")
+    excluded: int
+    wall_ms: float
+    session_status: str
+    current_round: int = Field(description="Rounds completed so far.")
+
+
+class StudioNodeChanged(_P):
+    session_id: str
+    node_id: str
+    applies_from_round: int = Field(description="Node edits take effect from the next round.")
+
+
+class StudioSessionFinished(_P):
+    session_id: str
+    status: str = Field(description="finished | stopped | failed")
+    rounds_completed: int
+    error: str | None = None
 
 
 class Resync(_P):
@@ -81,6 +114,12 @@ PAYLOADS: dict[str, type[_P]] = {
     "lab.job.progress": LabJobProgress,
     "lab.job.finished": LabJobFinished,
     "chain.status.changed": ChainStatusChanged,
+    "studio.session.started": StudioSessionStarted,
+    "studio.round.completed": StudioRoundCompleted,
+    "studio.node.added": StudioNodeChanged,
+    "studio.node.changed": StudioNodeChanged,
+    "studio.node.removed": StudioNodeChanged,
+    "studio.session.finished": StudioSessionFinished,
     "resync": Resync,
 }
 

@@ -1,0 +1,198 @@
+"""Prometheus metrics of one API process (I-34), served at ``GET /metrics``.
+
+Three sources:
+
+* the request middleware: request count and latency by method and route template;
+* the event broadcaster: Stage 1 time per round and verdict counts, from the ``stage1.completed``
+  and ``round.completed`` events this API published (runs, Detection Lab and Studio rounds alike;
+  counted from this process's start, like every counter);
+* the database, read at scrape time: job queue depth and running jobs by kind, the duration of
+  finished jobs by kind and final status, and each running worker's heartbeat age. These are the
+  same in every API process, so a scrape of any one of them describes the whole queue.
+
+Each app has its own registry, so tests that build many apps never share a counter.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
+
+from prometheus_client import (
+    CollectorRegistry,
+    Counter,
+    Gauge,
+    Histogram,
+    PlatformCollector,
+    ProcessCollector,
+)
+from prometheus_client.core import GaugeMetricFamily, HistogramMetricFamily, Metric
+from prometheus_client.registry import Collector
+from sqlalchemy import func, select
+
+from delora_api import __version__
+from delora_api.db import Database, utcnow
+from delora_api.db.models import Job, WorkerRecord
+from delora_common.logging_utils import get_logger
+
+if TYPE_CHECKING:
+    from delora_api.events.broadcaster import Broadcaster, Event
+    from delora_api.settings import Settings
+
+log = get_logger("api.metrics")
+
+HTTP_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
+STAGE1_BUCKETS = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
+JOB_BUCKETS = (1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0, 3600.0, 7200.0)
+
+
+class _DatabaseCollector(Collector):
+    """Queue, job and worker metrics read from the database on every scrape."""
+
+    def __init__(self, db: Database, stale_s: float) -> None:
+        self.db = db
+        self.stale_s = stale_s
+
+    def collect(self) -> Iterable[Metric]:
+        up = GaugeMetricFamily(
+            "delora_database_up", "1 when the last scrape could read the database."
+        )
+        try:
+            metrics = list(self._read())
+        except Exception:
+            log.warning("metrics: reading the database failed", exc_info=True)
+            up.add_metric([], 0.0)
+            yield up
+            return
+        up.add_metric([], 1.0)
+        yield up
+        yield from metrics
+
+    def _read(self) -> Iterable[Metric]:
+        now = utcnow()
+        depth = GaugeMetricFamily(
+            "delora_job_queue_depth", "Jobs waiting for a worker, by kind.", labels=["kind"]
+        )
+        running = GaugeMetricFamily(
+            "delora_jobs_running", "Jobs a worker is running, by kind.", labels=["kind"]
+        )
+        duration = HistogramMetricFamily(
+            "delora_job_duration_seconds",
+            "Run time of finished jobs (start to end), by kind and final status.",
+            labels=["kind", "status"],
+        )
+        age = GaugeMetricFamily(
+            "delora_worker_heartbeat_age_seconds",
+            "Seconds since each running worker's last heartbeat.",
+            labels=["worker"],
+        )
+        online = GaugeMetricFamily(
+            "delora_workers_online",
+            "Workers whose heartbeat is younger than JOB_STALE_S.",
+        )
+        with self.db.session() as s:
+            counts = s.execute(
+                select(Job.kind, Job.status, func.count())
+                .where(Job.status.in_(("queued", "running")))
+                .group_by(Job.kind, Job.status)
+            ).all()
+            finished = s.execute(
+                select(Job.kind, Job.status, Job.started_utc, Job.finished_utc).where(
+                    Job.started_utc.is_not(None), Job.finished_utc.is_not(None)
+                )
+            ).all()
+            workers = s.execute(
+                select(WorkerRecord.id, WorkerRecord.heartbeat_utc).where(
+                    WorkerRecord.stopped_utc.is_(None)
+                )
+            ).all()
+        kinds = sorted({k for k, _, _ in counts})
+        by = {(k, st): n for k, st, n in counts}
+        for k in kinds:
+            depth.add_metric([k], float(by.get((k, "queued"), 0)))
+            running.add_metric([k], float(by.get((k, "running"), 0)))
+        groups: dict[tuple[str, str], list[float]] = {}
+        for kind, status, started, ended in finished:
+            if started is None or ended is None:  # excluded by the query; for the type checker
+                continue
+            groups.setdefault((kind, status), []).append(
+                max(0.0, (ended - started).total_seconds())
+            )
+        for (kind, status), values in sorted(groups.items()):
+            buckets = [(_le(b), float(sum(v <= b for v in values))) for b in JOB_BUCKETS]
+            buckets.append(("+Inf", float(len(values))))
+            duration.add_metric([kind, status], buckets, sum(values))
+        live = 0
+        for wid, beat in workers:
+            seconds = max(0.0, (now - beat).total_seconds()) if isinstance(beat, dt.datetime) else 0
+            age.add_metric([wid], seconds)
+            live += seconds <= self.stale_s
+        online.add_metric([], float(live))
+        return [depth, running, duration, age, online]
+
+
+def _le(bound: float) -> str:
+    return str(bound)
+
+
+class Metrics:
+    """The registry and instruments of one app."""
+
+    def __init__(self, db: Database, settings: Settings, events: Broadcaster) -> None:
+        self.registry = CollectorRegistry()
+        r = self.registry
+        self.requests = Counter(
+            "delora_http_requests",
+            "HTTP requests, by method, route template and status code.",
+            ["method", "route", "status"],
+            registry=r,
+        )
+        self.latency = Histogram(
+            "delora_http_request_duration_seconds",
+            "HTTP request latency, by method and route template.",
+            ["method", "route"],
+            buckets=HTTP_BUCKETS,
+            registry=r,
+        )
+        self.stage1 = Histogram(
+            "delora_stage1_seconds",
+            "Stage 1 (spectral) time per round, from the round results this API published.",
+            buckets=STAGE1_BUCKETS,
+            registry=r,
+        )
+        self.verdicts = Counter(
+            "delora_verdicts",
+            "Firewall verdicts in the rounds this API published, by verdict.",
+            ["verdict"],
+            registry=r,
+        )
+        ws = Gauge("delora_websocket_connections", "Open event WebSocket connections.", registry=r)
+        ws.set_function(lambda: float(events.subscribers))
+        info = Gauge(
+            "delora_build_info",
+            "Constant 1, labelled with the API version.",
+            ["version"],
+            registry=r,
+        )
+        info.labels(version=__version__).set(1)
+        ProcessCollector(registry=r)
+        PlatformCollector(registry=r)
+        r.register(_DatabaseCollector(db, settings.JOB_STALE_S))
+        events.listeners.append(self.on_event)
+
+    def observe_request(self, method: str, route: str, status: int, seconds: float) -> None:
+        self.requests.labels(method=method, route=route, status=str(status)).inc()
+        self.latency.labels(method=method, route=route).observe(seconds)
+
+    def on_event(self, ev: Event) -> None:
+        if ev.type == "stage1.completed":
+            ms = ev.payload.get("stage1_ms")
+            if isinstance(ms, int | float):
+                self.stage1.observe(float(ms) / 1000.0)
+        elif ev.type == "round.completed":
+            counts = ev.payload.get("verdict_counts") or {}
+            if isinstance(counts, dict):
+                for verdict, n in counts.items():
+                    if isinstance(n, int) and n > 0:
+                        self.verdicts.labels(verdict=str(verdict)).inc(n)

@@ -1,35 +1,45 @@
-"""Detection Lab job queue (IF-API-14): one job at a time, in a worker process.
+"""Detection Lab jobs (IF-API-14) on the DB-backed queue (I-27).
 
-The single slot is the lab's process pool of size 1: a job runs as one child process
-(``python -m delora_api.lab.worker``), so a cancel can stop it outright and the API's event loop
-never blocks on training. Job bookkeeping lives in ``RUNS_DIR/_lab_jobs/<id>/`` (never indexed);
-results in ``RUNS_DIR/lab/<id>/`` (indexed as ``lab--<id>``). Cancelling removes the result folder.
+The API validates and enqueues; ``delora_worker`` claims the job and runs it in a child process
+(``python -m delora_api.lab.worker``). The public behaviour is unchanged from I-15: one lab job
+at a time (a second POST is 409 naming the first), the same job fields, the same events
+(``lab.job.progress``, round events, ``lab.job.finished``), and cancel leaves no partial round.
+New since I-27: jobs survive API restarts, a job whose worker died becomes ``interrupted`` and
+can be retried, and job state lives in the database (``DATABASE_URL``).
+
+Events reach the WebSocket through the database: the worker writes ``job_events`` rows and
+``relay()`` publishes new rows in order, refreshing the run index first so a client that
+refetches on an event sees the change.
 """
 
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import datetime as dt
-import json
 import shutil
-import sys
-from collections import deque
+import threading
 from collections.abc import Callable
-from pathlib import Path
-from typing import Any
 
-from delora_api.events.broadcaster import Broadcaster
+from sqlalchemy import select
+
+from delora_api.db import Database, migrate
+from delora_api.db import queue as q
+from delora_api.db.coltypes import iso
+from delora_api.db.models import Job
+from delora_api.events.broadcaster import PUBLIC_TYPES, Broadcaster
+from delora_api.lab import paths
 from delora_api.lab.models import LabJob, LabJobList, LabJobRequest
 from delora_api.problems import ProblemError
 from delora_api.settings import Settings
+from delora_common.logging_utils import get_logger
 
-LOG_TAIL = 200
-POLL_S = 0.2
+KIND = "lab"
+CANCEL_WAIT_S = 15.0
+log = get_logger("api.lab")
 
 
-def _now() -> str:
-    return dt.datetime.now(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+def _busy(job_id: str) -> ProblemError:
+    return ProblemError(409, "lab-busy", f"a lab run is already in progress: job '{job_id}'")
 
 
 class LabManager:
@@ -38,222 +48,161 @@ class LabManager:
         settings: Settings,
         events: Broadcaster,
         on_runs_changed: Callable[[], None] | None = None,
+        db: Database | None = None,
     ) -> None:
         self.settings = settings
         self.events = events
-        # Called before every event that follows a change under runs/lab/, so a client that
-        # refetches on the event sees the change (the run index is otherwise cached for a TTL).
         self._on_runs_changed = on_runs_changed or (lambda: None)
-        self.root = settings.runs_root()
-        self.jobs: dict[str, LabJob] = {}
-        self.running: str | None = None
-        self._procs: dict[str, asyncio.subprocess.Process] = {}
-        self._tasks: dict[str, asyncio.Task[None]] = {}
+        self.db = db or Database(settings.DATABASE_URL)
+        self._ready = False
+        self._ready_lock = threading.Lock()
 
-    # ------------------------------------------------------------- paths
-    def job_dir(self, job_id: str) -> Path:
-        return self.root / "_lab_jobs" / job_id
+    # ------------------------------------------------------------- database
+    def ensure_ready(self) -> None:
+        """Apply migrations in local mode (once); in server mode refuse an old schema."""
+        if self._ready:
+            return
+        with self._ready_lock:
+            if self._ready:
+                return
+            if self.settings.MODE == "local":
+                migrate.upgrade(self.db.url)
+            elif not migrate.is_current(self.db.url):
+                raise ProblemError(
+                    503,
+                    "schema-outdated",
+                    "the database schema is not current: run `python -m delora_api db upgrade`",
+                )
+            self._ready = True
 
-    def out_dir(self, job_id: str) -> Path:
-        return self.root / "lab" / job_id
+    # ------------------------------------------------------------- reads
+    def _to_model(self, job: Job) -> LabJob:
+        return LabJob(
+            id=job.id,
+            request=LabJobRequest.model_validate(job.request),
+            status=job.status,  # type: ignore[arg-type]
+            progress=job.progress,
+            step=job.step,
+            log_tail=paths.log_tail(self.settings, job.id),
+            experiment_id=job.experiment_id,
+            created_utc=iso(job.created_utc) or "",
+            finished_utc=iso(job.finished_utc),
+            error=job.error,
+            summary=job.summary,
+            attempt=job.attempt,
+        )
 
+    def get(self, job_id: str) -> LabJob:
+        self.ensure_ready()
+        q.mark_stale(self.db, self.settings.JOB_STALE_S)
+        with self.db.session() as s:
+            job = s.get(Job, job_id)
+            if job is None or job.kind != KIND:
+                raise ProblemError(404, "unknown-job", f"no lab job '{job_id[:64]}'")
+            return self._to_model(job)
+
+    def list_jobs(self) -> LabJobList:
+        self.ensure_ready()
+        q.mark_stale(self.db, self.settings.JOB_STALE_S)
+        with self.db.session() as s:
+            jobs = s.execute(
+                select(Job).where(Job.kind == KIND).order_by(Job.created_utc.desc(), Job.id.desc())
+            ).scalars()
+            items = [self._to_model(j) for j in jobs]
+            running = q.slot_holder(s, KIND)
+        return LabJobList(items=items, running=running)
+
+    def worker_online(self) -> bool:
+        self.ensure_ready()
+        return q.live_workers(self.db, self.settings.JOB_STALE_S) > 0
+
+    # ------------------------------------------------------------- writes
     def _new_id(self, req: LabJobRequest) -> str:
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d-%H%M%S")
         base = f"{stamp}-{req.mode}-s{req.seed}"
         jid, n = base, 1
-        while jid in self.jobs or self.job_dir(jid).exists() or self.out_dir(jid).exists():
-            n += 1
-            jid = f"{base}-{n}"
+        with self.db.session() as s:
+            while (
+                s.get(Job, jid) is not None
+                or paths.job_dir(self.settings, jid).exists()
+                or paths.out_dir(self.settings, jid).exists()
+            ):
+                n += 1
+                jid = f"{base}-{n}"
         return jid
 
-    # ------------------------------------------------------------- API
     def submit(self, req: LabJobRequest) -> LabJob:
-        """Start a job, or raise 409 naming the running one. No await before the slot is
-        taken, so two concurrent requests can never both start."""
-        if self.running is not None:
-            raise ProblemError(
-                409, "lab-busy", f"a lab run is already in progress: job '{self.running}'"
-            )
+        """Queue a job, or raise 409 naming the one in progress. The slot is a unique column, so
+        two requests (even to two API processes) can never both start."""
+        self.ensure_ready()
         jid = self._new_id(req)
-        self.running = jid
-        job = LabJob(
-            id=jid,
-            request=req,
-            status="queued",
-            progress=0.0,
-            step=None,
-            log_tail=[],
-            experiment_id=None,
-            created_utc=_now(),
-            finished_utc=None,
-            error=None,
-            summary=None,
-        )
-        self.jobs[jid] = job
-        self._tasks[jid] = asyncio.create_task(self._run(jid))
-        return job
-
-    def get(self, job_id: str) -> LabJob:
-        job = self.jobs.get(job_id)
-        if job is None:
-            raise ProblemError(404, "unknown-job", f"no lab job '{job_id[:64]}'")
-        return job.model_copy(update={"log_tail": self._log_tail(job_id)})
-
-    def list_jobs(self) -> LabJobList:
-        items = sorted(self.jobs.values(), key=lambda j: j.created_utc, reverse=True)
-        return LabJobList(items=[self.get(j.id) for j in items], running=self.running)
+        try:
+            q.enqueue(self.db, jid, KIND, req.model_dump())
+        except q.SlotBusyError as busy:
+            raise _busy(busy.job_id) from None
+        return self.get(jid)
 
     async def cancel(self, job_id: str) -> LabJob:
-        job = self.get(job_id)
-        if job.status in ("succeeded", "failed", "cancelled"):
-            return job
-        self._set(job_id, status="cancelled", finished_utc=_now())
-        proc = self._procs.get(job_id)
-        if proc is not None and proc.returncode is None:
-            proc.terminate()
-            try:
-                await asyncio.wait_for(proc.wait(), timeout=10)
-            except TimeoutError:
-                proc.kill()
-                await proc.wait()
-        task = self._tasks.get(job_id)
-        if task is not None and not task.done():
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
-        shutil.rmtree(self.out_dir(job_id), ignore_errors=True)  # no partial rounds remain
-        self._set(job_id, experiment_id=None)
-        if self.running == job_id:
-            self.running = None
-        self._finished(job_id)
+        """Cancel a job. A running job's worker stops its process and removes the partial
+        result; this waits for that (as before I-27) so the response is final."""
+        self.get(job_id)
+        mark = q.last_event_id(self.db)
+        before = q.request_cancel(self.db, job_id)
+        if before == "running":
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + CANCEL_WAIT_S
+            while loop.time() < deadline:
+                if q.has_finished_event(self.db, job_id, mark):
+                    break
+                await asyncio.sleep(0.05)
+            else:  # no worker answered (it died): clean up here
+                shutil.rmtree(paths.out_dir(self.settings, job_id), ignore_errors=True)
+                q.cancelled_cleanup_done(self.db, job_id)
+        elif before in ("queued", "interrupted"):
+            shutil.rmtree(paths.out_dir(self.settings, job_id), ignore_errors=True)
+        self._on_runs_changed()
         return self.get(job_id)
 
-    async def shutdown(self) -> None:
-        if self.running:
-            await self.cancel(self.running)
-
-    # ------------------------------------------------------------- internals
-    def _set(self, job_id: str, **upd: Any) -> None:
-        self.jobs[job_id] = self.jobs[job_id].model_copy(update=upd)
-
-    def _log_tail(self, job_id: str) -> list[str]:
-        p = self.job_dir(job_id) / "log.txt"
-        if not p.is_file():
-            return []
-        with p.open(encoding="utf-8", errors="replace") as fh:
-            return [ln.rstrip("\n") for ln in deque(fh, maxlen=LOG_TAIL)]
-
-    def _finished(self, job_id: str) -> None:
-        job = self.jobs[job_id]
-        self._on_runs_changed()
-        self.events.publish(
-            "lab.job.finished",
-            experiment=job.experiment_id,
-            payload={
-                "job_id": job_id,
-                "status": job.status,
-                "summary": job.summary,
-                "error": job.error,
-                "experiment_id": job.experiment_id,
-            },
-        )
-
-    def _job_spec(self, jid: str, req: LabJobRequest) -> dict[str, Any]:
-        s = self.settings
-        return {
-            "id": jid,
-            "request": req.model_dump(),
-            "out_dir": str(self.out_dir(jid)),
-            "synthetic_policy": str(s.LAB_SYNTHETIC_POLICY.expanduser().resolve()),
-            "real_policy": str((s.policies_root() / s.ACTIVE_POLICY).resolve()),
-            "real_base_config": str(s.LAB_REAL_CONFIG.expanduser().resolve()),
-        }
-
-    async def _run(self, jid: str) -> None:
-        job = self.jobs[jid]
-        jd = self.job_dir(jid)
-        jd.mkdir(parents=True, exist_ok=True)
-        (jd / "job.json").write_text(json.dumps(self._job_spec(jid, job.request), indent=1))
-        self._set(jid, status="running", experiment_id=f"lab--{jid}")
-        offset = 0
+    def retry(self, job_id: str) -> LabJob:
+        self.get(job_id)
         try:
-            with (jd / "log.txt").open("wb") as log:
-                proc = await asyncio.create_subprocess_exec(
-                    sys.executable,
-                    "-m",
-                    "delora_api.lab.worker",
-                    str(jd),
-                    stdout=log,
-                    stderr=asyncio.subprocess.STDOUT,
-                )
-                self._procs[jid] = proc
-                while True:
-                    offset = self._drain(jid, offset)
-                    if proc.returncode is not None:
-                        break
-                    with contextlib.suppress(TimeoutError):
-                        await asyncio.wait_for(proc.wait(), timeout=POLL_S)
-                offset = self._drain(jid, offset)
-            if self.jobs[jid].status == "cancelled":
-                return
-            res = (
-                json.loads((jd / "result.json").read_text())
-                if (jd / "result.json").exists()
-                else {}
-            )
-            if proc.returncode == 0 and res.get("ok"):
-                self._set(
-                    jid,
-                    status="succeeded",
-                    progress=1.0,
-                    summary=res.get("summary"),
-                    finished_utc=_now(),
-                )
-            else:
-                shutil.rmtree(self.out_dir(jid), ignore_errors=True)
-                self._set(
-                    jid,
-                    status="failed",
-                    experiment_id=None,
-                    finished_utc=_now(),
-                    error=res.get("error") or f"worker exited with {proc.returncode}",
-                )
-            self.running = None
-            self._finished(jid)
-        finally:
-            self._procs.pop(jid, None)
+            q.retry(self.db, job_id)
+        except q.SlotBusyError as busy:
+            raise _busy(busy.job_id) from None
+        except ValueError as status:
+            raise ProblemError(
+                409, "not-retryable", f"only an interrupted job can be retried; it is {status}"
+            ) from None
+        return self.get(job_id)
 
-    def _drain(self, jid: str, offset: int) -> int:
-        p = self.job_dir(jid) / "progress.jsonl"
-        if not p.is_file():
-            return offset
-        with p.open("rb") as fh:
-            fh.seek(offset)
-            chunk = fh.read()
-        end = chunk.rfind(b"\n") + 1
-        exp = f"lab--{jid}"
-        for raw in chunk[:end].splitlines():
-            line = json.loads(raw)
-            if self.jobs[jid].status == "cancelled":
+    # ------------------------------------------------------------- events
+    async def relay(self, poll_s: float | None = None) -> None:
+        """Publish new ``job_events`` rows to the broadcaster, in order, forever."""
+        interval = poll_s or self.settings.JOB_EVENTS_POLL_S
+        while True:  # server mode with an old schema: wait for `db upgrade`, do not die (I-34)
+            try:
+                await asyncio.to_thread(self.ensure_ready)
                 break
-            self._set(jid, progress=float(line["progress"]), step=line["step"])
-            ev = line.get("event")
-            if ev:
+            except ProblemError:
+                await asyncio.sleep(max(interval, 1.0))
+        last = await asyncio.to_thread(q.last_event_id, self.db)
+        while True:
+            try:
+                rows = await asyncio.to_thread(q.events_after, self.db, last)
+            except Exception:
+                log.exception("reading job events failed")
+                rows = []
+            if rows:
                 self._on_runs_changed()
-                self.events.publish(
-                    ev["type"],
-                    experiment=exp,
-                    round_id=ev.get("round"),
-                    payload=ev.get("payload", {}),
-                )
-            self.events.publish(
-                "lab.job.progress",
-                experiment=exp,
-                payload={
-                    "job_id": jid,
-                    "progress": line["progress"],
-                    "step": line["step"],
-                    "message": line["message"],
-                },
-            )
-        return offset + end
+                for ev in rows:
+                    if ev.type not in PUBLIC_TYPES:  # e.g. studio.job.finished: internal only
+                        continue
+                    self.events.publish(
+                        ev.type,  # type: ignore[arg-type]
+                        experiment=ev.experiment,
+                        round_id=ev.round,
+                        payload=ev.payload,
+                    )
+                last = rows[-1].id
+                continue
+            await asyncio.sleep(interval)

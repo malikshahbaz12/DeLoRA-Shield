@@ -1,6 +1,7 @@
 """Detection Lab worker process: ``python -m delora_api.lab.worker <job_dir>``.
 
-The API runs exactly one worker at a time (the lab's single-slot pool). The worker reads
+The job worker (``delora_worker``, I-27) starts this process for each claimed lab job; the
+``jobs.slot`` column keeps it to one lab job at a time across all workers. The process reads
 ``<job_dir>/job.json``, writes its output to ``out_dir`` (``runs/lab/<job id>``) and reports by
 appending JSON lines to ``<job_dir>/progress.jsonl``::
 
@@ -13,7 +14,8 @@ Steps per round: simulate -> stage0 -> stage1 -> aggregate.
 * ``real``: the EXISTING simulator (``build_setup``/``SimContext``/``simulate_rounds``, the
   same calls ``python -m delora_client.simulate`` makes) with a config generated from
   ``experiments/configs/demo_40.yaml``; then coordinator class references and the firewall
-  with the active policy. This is the only place the API imports delora_client.
+  with the active policy. Together with ``delora_api.capabilities`` (the attack registry), this is
+  where the API package imports delora_client.
 
 Every round manifest carries ``lab: true``, ``mode`` and ``simulated: true``. The aggregate step
 averages the ALLOWed updates (FedAvg, engine aggregator) and records who was included.

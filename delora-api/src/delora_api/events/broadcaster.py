@@ -11,9 +11,12 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 from collections import deque
-from typing import Any, Literal
+from collections.abc import Callable
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from delora_common.logging_utils import get_logger
 
 SCHEMA_VERSION = "1.0"
 EventType = Literal[
@@ -25,10 +28,21 @@ EventType = Literal[
     "lab.job.progress",
     "lab.job.finished",
     "chain.status.changed",
+    "studio.session.started",
+    "studio.round.completed",
+    "studio.node.added",
+    "studio.node.changed",
+    "studio.node.removed",
+    "studio.session.finished",
     "resync",
 ]
+#: Types the API may broadcast; job events of any other type stay in the database (I-29).
+PUBLIC_TYPES = frozenset(get_args(EventType)) - {"resync"}
 # Reserved for M5; never emitted before the chain tier exists.
 RESERVED_TYPES = ("commit.received", "reveal.received", "reveal.timed_out", "slash.executed")
+
+
+_log = get_logger("api.events")
 
 
 class Event(BaseModel):
@@ -52,6 +66,13 @@ class Broadcaster:
         self._buf: deque[Event] = deque(maxlen=size)
         self._seq = 0
         self._subs: set[asyncio.Queue[Event]] = set()
+        #: called with every published event (metrics, I-34); an exception is logged, not raised
+        self.listeners: list[Callable[[Event], None]] = []
+
+    @property
+    def subscribers(self) -> int:
+        """Open WebSocket subscriptions."""
+        return len(self._subs)
 
     @property
     def seq(self) -> int:
@@ -78,6 +99,11 @@ class Broadcaster:
             payload=payload or {},
         )
         self._buf.append(ev)
+        for listener in self.listeners:
+            try:
+                listener(ev)
+            except Exception:
+                _log.exception("event listener failed", extra={"event": type_})
         for q in list(self._subs):
             try:
                 q.put_nowait(ev)

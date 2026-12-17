@@ -24,18 +24,23 @@ log = logging.getLogger("delora.api")
 class ProblemError(Exception):
     """Raise from a route to return a problem response."""
 
-    def __init__(self, status: int, slug: str, detail: str) -> None:
+    def __init__(
+        self, status: int, slug: str, detail: str, headers: dict[str, str] | None = None
+    ) -> None:
         super().__init__(detail)
         self.status = status
         self.slug = slug
         self.detail = detail
+        self.headers = headers or {}
 
 
 def request_id(request: Request) -> str:
     return str(getattr(request.state, "request_id", "") or "")
 
 
-def problem_response(request: Request, status: int, slug: str, detail: str) -> JSONResponse:
+def problem_response(
+    request: Request, status: int, slug: str, detail: str, headers: dict[str, str] | None = None
+) -> JSONResponse:
     rid = request_id(request)
     body = Problem(
         type=_URN + slug,
@@ -49,17 +54,23 @@ def problem_response(request: Request, status: int, slug: str, detail: str) -> J
         body.model_dump(),
         status_code=status,
         media_type=PROBLEM_MEDIA_TYPE,
-        headers={"X-Request-ID": rid} if rid else None,
+        headers={**({"X-Request-ID": rid} if rid else {}), **(headers or {})} or None,
     )
 
 
-_SLUGS = {404: "not-found", 405: "method-not-allowed", 400: "bad-request", 403: "forbidden"}
+_SLUGS = {
+    404: "not-found",
+    405: "method-not-allowed",
+    400: "bad-request",
+    401: "unauthenticated",
+    403: "forbidden",
+}
 
 
 def install(app: FastAPI) -> None:
     async def on_problem(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, ProblemError)
-        return problem_response(request, exc.status, exc.slug, exc.detail)
+        return problem_response(request, exc.status, exc.slug, exc.detail, exc.headers)
 
     async def on_http(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, StarletteHTTPException)
