@@ -61,6 +61,7 @@ from scipy import linalg
 from delora_common.artifacts import TensorDict
 from delora_common.policy import Stage1Policy
 from delora_common.registry import ModelSpec
+from delora_engine.firewall.sketch import sketch as random_sketch
 
 F64 = npt.NDArray[np.float64]
 _EPS = 1e-12
@@ -98,12 +99,13 @@ class Stage1Report:
     norm_z: dict[str, float] = field(default_factory=dict)
     align_reference: dict[str, float] = field(default_factory=dict)
     align_cohort: dict[str, float] = field(default_factory=dict)
+    sketch: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialisable form. P2-03 fields are left out while empty, so reports of policies
         without the norm bound or alignment check are unchanged (ADR-021)."""
         d = asdict(self)
-        for k in _P2_03_FIELDS:
+        for k in (*_P2_03_FIELDS, "sketch"):
             if not d[k]:
                 d.pop(k)
         return d
@@ -118,6 +120,7 @@ class Stage1Report:
             "centring": self.centring,
             "decision_rule": self.decision_rule,
             "reference_dim": self.reference_dim,
+            **({"sketch": dict(self.sketch)} if self.sketch else {}),
         }
 
 
@@ -156,8 +159,12 @@ def client_matrix(
     lora_r: int,
     centring: str,
     representation: str = "factors",
+    sketch: tuple[int, int] | None = None,
 ) -> ClientMatrix:
-    """Stack, row-normalise and centre client updates exactly as :func:`analyse` does."""
+    """Stack, row-normalise and centre client updates exactly as :func:`analyse` does.
+
+    ``sketch`` = (dimension, seed) projects the stacked rows first (P2-02, ``stage1.sketch_dim``).
+    """
     if representation != "factors":
         raise ValueError(
             "client_matrix supports the 'factors' representation only; 'product' rows are "
@@ -168,7 +175,7 @@ def client_matrix(
     order = np.argsort(np.asarray(client_ids))
     ids = [client_ids[i] for i in order]
     names = sorted(spec.adapter_tensor_shapes(lora_r))
-    X = factor_matrix([updates[i] for i in order], names)
+    X = _sketched(factor_matrix([updates[i] for i in order], names), sketch)
     norms = np.linalg.norm(X, axis=1)
     Xn = X / np.where(norms > _EPS, norms, 1.0)[:, None]
     if centring == "none":
@@ -362,24 +369,36 @@ def _centre_gram(Kn: F64, centring: str) -> F64:
     raise ValueError(f"centring {centring!r} needs explicit coordinates")
 
 
-def skew_basis(references: dict[int, list[TensorDict]], names: list[str]) -> F64:
+def _sketched(X: F64, sketch: tuple[int, int] | None) -> F64:
+    return X if sketch is None else random_sketch(X, sketch[0], sketch[1])
+
+
+def skew_basis(
+    references: dict[int, list[TensorDict]],
+    names: list[str],
+    sketch: tuple[int, int] | None = None,
+) -> F64:
     """Orthonormal basis (M x k) of the label-skew subspace from coordinator class references.
 
     Per class: mean of the unit factor directions of its references (averaging seeds denoises
     the direction); then QR over classes. Classes are taken in sorted order.
     """
-    Q, _ = np.linalg.qr(class_directions(references, names).T)
+    Q, _ = np.linalg.qr(class_directions(references, names, sketch).T)
     return np.asarray(Q, dtype=np.float64)
 
 
-def class_directions(references: dict[int, list[TensorDict]], names: list[str]) -> F64:
+def class_directions(
+    references: dict[int, list[TensorDict]],
+    names: list[str],
+    sketch: tuple[int, int] | None = None,
+) -> F64:
     """Unit class directions (k x M), classes in sorted order: per class, the normalised mean of
     the unit factor directions of its references."""
     if not references:
         raise ValueError("Stage 1 needs at least one class reference")
     dirs = []
     for c in sorted(references):
-        R = factor_matrix(references[c], names)
+        R = _sketched(factor_matrix(references[c], names), sketch)
         R /= np.where((nr := np.linalg.norm(R, axis=1)) > _EPS, nr, 1.0)[:, None]
         v = R.mean(axis=0)
         dirs.append(v / max(float(np.linalg.norm(v)), _EPS))
@@ -528,8 +547,9 @@ def analyse(
     ref_dim = 0
     if policy.alignment and references is None:
         raise ValueError("the alignment check needs the coordinator's class references (ADR-021)")
+    sk = (policy.sketch_dim, policy.sketch_seed) if policy.sketch_dim is not None else None
     if rep == "factors":
-        cm = client_matrix(ids, ups, spec, lora_r=lora_r, centring=policy.centring)
+        cm = client_matrix(ids, ups, spec, lora_r=lora_r, centring=policy.centring, sketch=sk)
         X, Xn = cm.raw, cm.unit
         dim = X.shape[1]
         mem = int(X.nbytes)
@@ -544,7 +564,7 @@ def analyse(
                 raise ValueError(
                     "decision rule v2 needs the coordinator's class references (ADR-012)"
                 )
-            Qs = skew_basis(references, names)
+            Qs = skew_basis(references, names, sk)
             ref_dim = int(Qs.shape[1])
             Rn, energy = project_out(Xn, Qs)
             C_proj = Rn @ Rn.T
@@ -638,6 +658,7 @@ def analyse(
         norm_z=_by_id(ids, norm_z),
         align_reference=_by_id(ids, align_ref),
         align_cohort=_by_id(ids, align_coh),
+        sketch={"dim": sk[0], "seed": sk[1]} if sk is not None else {},
     )
 
 

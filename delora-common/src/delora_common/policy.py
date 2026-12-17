@@ -50,6 +50,8 @@ _STAGE1_ADDED_FIELDS: dict[str, Any] = {
     "tau_align_reference": None,
     "tau_align_cohort": None,
     "alignment_trim": 0.2,
+    "sketch_dim": None,
+    "sketch_seed": 0,
 }
 
 
@@ -122,6 +124,13 @@ class Stage1Policy(_Strict):
         lt=0.5,
         description="Share trimmed from each end, per coordinate, for the cohort trimmed mean.",
     )
+    sketch_dim: int | None = Field(
+        None,
+        ge=16,
+        description="P2-02: project the factor rows to this dimension with a seeded random sign "
+        "random projection (large adapters only). None = exact (default).",
+    )
+    sketch_seed: int = Field(0, ge=0, description="Seed of the random sign projection.")
 
     @model_validator(mode="after")
     def _weights(self) -> Stage1Policy:
@@ -139,6 +148,15 @@ class Stage1Policy(_Strict):
                 )
             if self.representation != "factors":
                 raise ValueError("stage1.alignment needs representation 'factors' (ADR-021)")
+        if self.sketch_dim is not None:
+            if self.representation != "factors":
+                raise ValueError("stage1.sketch_dim needs representation 'factors' (P2-02)")
+            if self.centring == "median" or self.alignment:
+                raise ValueError(
+                    "stage1.sketch_dim cannot be combined with median centring or the alignment "
+                    "check: a random projection does not preserve coordinate-wise medians or "
+                    "trimmed means (P2-02)"
+                )
         return self
 
     @property

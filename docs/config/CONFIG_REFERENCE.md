@@ -2,7 +2,7 @@
 title: Configuration and policy reference
 status: accepted
 owner: Shahbaz
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -174,6 +174,8 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 | `tau_align_reference` | `None` |  | Lower bound on the cosine to the mean class-reference direction (null-calibrated). |
 | `tau_align_cohort` | `None` |  | Lower bound on the cosine to the trimmed mean of the OTHER clients' unit updates (null-calibrated). |
 | `alignment_trim` | `0.2` | >= 0.0, < 0.5 | Share trimmed from each end, per coordinate, for the cohort trimmed mean. |
+| `sketch_dim` | `None` | >= 16 | P2-02: project the factor rows to this dimension with a seeded random sign random projection (large adapters only). None = exact (default). |
+| `sketch_seed` | `0` | >= 0 | Seed of the random sign projection. |
 
 ### policy.attribution
 
@@ -197,6 +199,7 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 
 ## Changelog
 
+- 1.4.0 (2026-12-17): Stage 1 `sketch_dim`, `sketch_seed` (P2-02 random projection).
 - 1.3.0 (2026-12-17): policy `attribution` section (P2-04, ADR-017).
 - 1.2.0 (2026-12-17): Stage 1 `norm_bound`, `tau_norm_z`, `alignment`, `tau_align_reference`, `tau_align_cohort`, `alignment_trim` (P2-03, ADR-021).
 - 1.1.0 (2026-12-10): `reference` settings and Stage 1 `decision_rule` / `tau_projected_peer` (ADR-012).
