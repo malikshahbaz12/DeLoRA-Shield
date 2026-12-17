@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.8.0
+version: 1.9.0
 last_updated: 2026-12-13
 applies_to: v0.5.0
 ---
@@ -151,6 +151,10 @@ exists.
 `last_run_utc` (latest manifest `created_utc`), `simulated` (any round), `lab` and `lab_mode`.
 `lab` is true when a round manifest says `lab: true`, which Detection Lab jobs write (IF-API-14).
 `lab_mode` is that manifest's `mode` (`synthetic` or `real`), and null for experiment runs.
+`source` is `imported` when the run folder (or, for a sweep variant, its experiment folder) holds
+the `import.json` that `delora-admin import-run` writes, else `local`; `imported_utc` says when.
+An imported run is a replay of a completed run made on another machine (ADR-018); the console
+marks it with the Replay tag and banner and never presents it as live.
 `RoundSummary` repeats the round's `round_result.json` headline fields. When the result file is
 missing, it reports `result_available: false` with nulls; it never guesses.
 
@@ -286,6 +290,11 @@ The request body (`LabJobRequest`, strict):
 - `rounds`: 1 to 5;
 - `seed`.
 
+A `real` job trains the model of `LAB_REAL_CONFIG`. When that model needs a GPU
+(`ModelSpec.gpu_required`, tinyllama) and this host has no CUDA, `POST` returns 422
+`model-needs-gpu` and nothing is queued; real Studio sessions and comparisons answer the same
+(P1-07, ADR-018). Synthetic jobs are not affected.
+
 The two modes:
 
 - **synthetic**: rows come from `delora_engine.evaluation.synthetic`, the I-11 test generator
@@ -322,7 +331,8 @@ hardcoding it (I-27):
 | `attacks` | `delora_client.attacks.attack_catalog()`: id, label, description, `implemented`, milestone, and each parameter as JSON schema (type, default, range or enum) |
 | `aggregators` | the engine's aggregators and their availability |
 | `run_modes` | `synthetic`, `real` |
-| `lab` | `enabled`, `worker_online`, modes, the attack ids a lab job accepts, and `limits` derived from `LabJobRequest` validation |
+| `models` | the registry's base models (test-only models omitted): `id`, `hf_id`, `task`, `gpu_required`, `live` (Lab and Studio can train it here) and `imported_only` (on this host its runs exist only as imports) (P1-07) |
+| `lab` | `enabled`, `worker_online`, modes, `real_model` and `real_available` (false when the real-mode model needs a GPU this host lacks), the attack ids a lab job accepts, and `limits` derived from `LabJobRequest` validation |
 | `studio` | `enabled` (the lab switch, `DELORA_LAB_ENABLED`), `milestone: null`, modes, `limits` (60 synthetic nodes, 20 real nodes, 20 rounds, local `sample_count` 10 to 2000, `dirichlet_alpha` 0.1, 0.5, 1.0), the preset ids (I-29) and `comparison_arms` (id, label, aggregator, firewall, trimmed-mean β; I-32) |
 | `auth` | `mode`: `none` in local mode (loopback, no sign-in), `password` in server mode; `roles` (viewer, analyst, operator, admin); `idle_timeout_s` (server mode) (I-33) |
 | `chain` | `available`, `mode` and `network` from IF-API-15 |
@@ -473,6 +483,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.9.0 (2026-12-17): `ExperimentSummary.source`/`imported_utc` (P1-09); 422 `model-needs-gpu` and `capabilities.models`, `lab.real_model`, `lab.real_available` (P1-07).
 - 1.8.0 (2026-12-13): IF-API-19 (healthz, readyz, admin/system, metrics); request and job ids in
   every log line, credential redaction; `LOG_LEVEL`, `SHUTDOWN_GRACE_S`, `METRICS_TOKEN` (I-34).
 - 1.7.0 (2026-12-12): IF-API-18 accounts, roles on every route, CSRF and origin checks, rate

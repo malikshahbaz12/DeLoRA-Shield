@@ -86,6 +86,12 @@ class ExperimentSummary(_Out):
     lab_mode: Literal["synthetic", "real"] | None = Field(
         default=None, description="Detection Lab mode (manifest `mode`); null for experiment runs."
     )
+    source: Literal["local", "imported"] = Field(
+        default="local",
+        description="imported: a completed run from another machine (delora-admin import-run),"
+        " shown as a replay, never as live (ADR-018).",
+    )
+    imported_utc: str | None = Field(default=None, description="When it was imported.")
 
 
 class ExperimentList(_Out):

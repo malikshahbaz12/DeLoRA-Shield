@@ -119,6 +119,22 @@ class Settings(BaseSettings):
         " prefix). Turn off only for a plain-HTTP test on loopback.",
     )
 
+    IMPORT_MAX_FILES: int = Field(
+        default=50_000,
+        ge=1,
+        description="delora-admin import-run: most files a run bundle may hold (P1-09).",
+    )
+    IMPORT_MAX_BYTES: int = Field(
+        default=8 * 1024**3,
+        ge=1,
+        description="delora-admin import-run: most uncompressed bytes in a bundle (8 GiB).",
+    )
+    IMPORT_MAX_FILE_BYTES: int = Field(
+        default=256 * 1024**2,
+        ge=1,
+        description="delora-admin import-run: largest single file in a bundle (256 MiB).",
+    )
+
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(
         default="INFO",
         validation_alias=AliasChoices("DELORA_LOG_LEVEL", "DELORA_API_LOG_LEVEL"),

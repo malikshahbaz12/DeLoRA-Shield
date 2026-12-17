@@ -2,7 +2,7 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-13
 applies_to: v0.5.0
 ---
@@ -104,7 +104,19 @@ cookie, authorization, csrf): they are written as `[redacted]`.
 |---|---|---|
 | `LAB_ENABLED`, `DELORA_LAB_ENABLED`, `DELORA_API_LAB_ENABLED` | `false` | `1` enables the lab routes; jobs also need a running worker (`make worker`) |
 | `DELORA_API_LAB_SYNTHETIC_POLICY` | `experiments/lab/synthetic_policy.yaml` | policy of synthetic lab runs |
-| `DELORA_API_LAB_REAL_CONFIG` | `experiments/configs/demo_40.yaml` | base config of real lab runs |
+| `DELORA_API_LAB_REAL_CONFIG` | `experiments/configs/demo_40.yaml` | base config of real lab runs and real Studio sessions. Its `model` decides what they train; a model that needs a GPU (`tinyllama`) is refused with 422 `model-needs-gpu` on a host without CUDA (ADR-018, P1-07) |
+
+## Run import (P1-09)
+
+`delora-admin import-run BUNDLE.zip` adds a run made on a GPU machine (see [ADR-018](../architecture/adr/ADR-018-causal-lm-federated-lab.md) and the GPU workflow in [COLAB.md](../process/COLAB.md)). These limits bound what a bundle may unpack to:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_API_IMPORT_MAX_FILES` | `50000` | most members in a bundle |
+| `DELORA_API_IMPORT_MAX_BYTES` | `8589934592` (8 GiB) | most uncompressed bytes in a bundle |
+| `DELORA_API_IMPORT_MAX_FILE_BYTES` | `268435456` (256 MiB) | largest single file |
+
+A member that expands more than 200 times its compressed size (above 1 MiB) is refused as a likely zip bomb.
 
 ## Chain view (M5)
 
@@ -143,6 +155,7 @@ cookie, authorization, csrf): they are written as `[redacted]`.
 
 ## Changelog
 
+- 1.3.0 (2026-12-17): `LAB_REAL_CONFIG` model and the GPU host rule (P1-07); run import limits (P1-09).
 - 1.2.0 (2026-12-13): operations (I-34): `DELORA_LOG_LEVEL`, `DELORA_SHUTDOWN_GRACE_S`,
   `DELORA_METRICS_TOKEN`, uvicorn's `FORWARDED_ALLOW_IPS`.
 - 1.1.0 (2026-12-12): accounts and security (I-33): `DELORA_SECRET_KEY`, `DELORA_SESSION_IDLE_S`,

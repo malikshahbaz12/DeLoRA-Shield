@@ -37,7 +37,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P1-06 | 1 | Shahbaz | 1 | done | 2026-12-17 | test_attacks.py llama-tiny backdoor/noise/sign-flip cases |
 | P1-07 | 1 | Waqar | 1.5 | done | 2026-12-17 | delora_lab/federated.py (resumable, firewall-gated merge); delora_common/hosts.py; 422 model-needs-gpu; capabilities.models; tests test_federated.py, test_host_rule_p1_07.py |
 | P1-08 | 1 | Waqar | 1.5 | todo |  |  |
-| P1-09 | 1 | Shahbaz | 3 | todo |  |  |
+| P1-09 | 1 | Shahbaz | 3 | done | 2026-12-17 | delora_api/ops/import_run.py, delora-admin import-run, delora_lab/bundle.py; ExperimentSummary.source; ReplayTag; 22 security tests test_import_run_p1_09.py; Vitest replay.test.tsx (fixture recorded from a real imported llama-tiny run) |
 | P1-10 | 2 | Shahbaz | 3 | todo |  |  |
 | P1-11 | 1 | Waqar | 4 | todo |  |  |
 | P1-12 | 1 | Waqar | 1 | todo |  |  |

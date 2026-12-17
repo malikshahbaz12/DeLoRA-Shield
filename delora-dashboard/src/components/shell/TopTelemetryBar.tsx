@@ -2,7 +2,7 @@
  * 48 px top bar, left to right: product name, experiment/round picker, environment badge (from
  * the manifests via /system), run-mode badge, policy chip (links to /policy), chain chip, live
  * indicator, API and worker status (I-34, /readyz), account (I-33: "Local mode", or the signed-in user). A simulated run also shows the
- * neutral Simulated tag. Every value comes from /system, /experiments, /chain/status or /auth/me.
+ * neutral Simulated tag, an imported run the Replay tag. Every value comes from /system, /experiments, /chain/status or /auth/me.
  */
 import { Link } from "react-router";
 
@@ -11,6 +11,7 @@ import { useChainStatus, useSystem } from "../../api/queries";
 import { runModeOf, useRunSelection, useSelectionSearch } from "../../app/useRunSelection";
 import { cn } from "../../lib/cn";
 import { ExperimentRoundPicker } from "./ExperimentRoundPicker";
+import { ReplayTag } from "../shared/ReplayTag";
 import { SimulatedTag } from "../shared/SimulatedTag";
 import { AccountMenu } from "./AccountMenu";
 import { LiveIndicator } from "./LiveIndicator";
@@ -54,6 +55,7 @@ export function TopTelemetryBar() {
             {system.data.run_mode}
           </span>
         )}
+        {sel.experiment?.source === "imported" && <ReplayTag />}
         {sel.experiment?.simulated === true && (
           <SimulatedTag title="Every round of this run was produced by the simulator or the Detection Lab" />
         )}

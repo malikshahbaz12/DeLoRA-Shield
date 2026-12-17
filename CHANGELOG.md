@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format:
 ## [Unreleased]
 
 ### Added
+- P1-09 (ADR-018, ADR-004): `delora-admin import-run` (safe extraction: paths, links, file types, size and ratio limits, per-file sha256, safetensors headers; atomic and idempotent), `python -m delora_lab.bundle` packer, `source`/`imported_utc` on experiments, Replay tag and banner in the console; llama-tiny CPU smoke config.
 - P1-07 (ADR-018): `python -m delora_lab.federated` resumable federated runner (simulate, firewall, merge ALLOWed only, evaluate, per-round checkpoint); host rule `delora_common.hosts` (`ModelSpec.gpu_required`); Lab and Studio real runs return `422 model-needs-gpu` on hosts without CUDA; `GET /capabilities` gains `models` and `lab.real_model`/`lab.real_available`.
 - P1-02..P1-06 (ADR-018): federated causal-LM path on the AG News prompt task (label-token loss, 4-bit QLoRA on CUDA), rank-classification evaluation (CTA, ASR, false trigger rate, held-out loss), class references per label word, attack tests on llama-tiny; DistilBERT golden fingerprint.
 - Implementation plan and prompt pack (`docs/process/IMPLEMENTATION_PLAN.md`, `PROMPT_PACK.md`); ADR-017 (attack attribution), ADR-018 (federated causal-LM lab), ADR-019 (Stage 2), ADR-020 (bridge and contract changes), all proposed; FR-14 and FR-15 in REQUIREMENTS.

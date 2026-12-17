@@ -1,0 +1,30 @@
+{
+  "name": "experiments-imported",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "d255953e491c427384231fcce85208fb"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "smoke_llama_tiny",
+        "experiment": "smoke_llama_tiny",
+        "variant": null,
+        "round_count": 2,
+        "rounds_with_result": 2,
+        "last_run_utc": "2026-12-17T14:04:22Z",
+        "simulated": true,
+        "lab": false,
+        "lab_mode": null,
+        "source": "imported",
+        "imported_utc": "2026-12-17T14:04:31Z"
+      }
+    ]
+  }
+}

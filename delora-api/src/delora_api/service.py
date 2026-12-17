@@ -17,6 +17,7 @@ from typing import Any, Literal, cast
 
 from delora_api import __version__, chain
 from delora_api.index import ID_RE, RunEntry, RunIndex
+from delora_api.ops.import_run import read_import
 from delora_api.problems import ProblemError
 from delora_api.readers import audit_lines, audit_table, file_sha256, read_json
 from delora_api.schemas import (
@@ -173,6 +174,7 @@ def experiments(index: RunIndex) -> ExperimentList:
     for entry in index.entries().values():
         rounds = [_round_summary(entry.path / r) for r in entry.rounds]
         times = [r.created_utc for r in rounds if r.created_utc]
+        imp = read_import(entry.path, variant=entry.variant is not None)
         items.append(
             ExperimentSummary(
                 id=entry.id,
@@ -184,6 +186,8 @@ def experiments(index: RunIndex) -> ExperimentList:
                 simulated=any(r.simulated for r in rounds),
                 lab=any(_manifest(entry.path / r).get("lab") is True for r in entry.rounds),
                 lab_mode=_lab_mode(entry),
+                source="imported" if imp else "local",
+                imported_utc=str(imp["imported_utc"]) if imp and imp.get("imported_utc") else None,
             )
         )
     return ExperimentList(items=items)

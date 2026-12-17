@@ -1,0 +1,25 @@
+# Policy for the llama-tiny CPU smoke (experiments/configs/smoke_llama_tiny.yaml, P1-12).
+# Same rules as policies/tinyllama.yaml; only the model differs. Test model: not a result,
+# and not offered on the Policy page (it lives outside policies/).
+version: "0.1.0"
+model: llama-tiny
+lora_r: 8
+
+stage0:
+  allowed_extensions: [".safetensors"]
+  max_file_bytes: 67108864
+  allowed_dtypes: ["F32", "F16", "BF16"]
+  require_declared_hash: true
+
+stage1:
+  enabled: true
+  representation: factors
+  centring: mean
+  top_k: 1
+  peer_neighbours: 3
+  w_spectral: 0.5
+  w_peer: 0.5
+  tau_ratio: 0.5
+  tau_peer: 0.8
+  tau_spectral: 0.5
+  min_clients: 4

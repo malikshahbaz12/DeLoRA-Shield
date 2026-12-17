@@ -42,6 +42,8 @@ const OPT_IN = new Set([
   "auth-me-analyst",
   "auth-me-operator",
   "experiments-unauthenticated",
+  // P1-09: the run list with an imported run (a second answer to GET /experiments)
+  "experiments-imported",
   "studio-create-forbidden",
   // I-32: three answers to POST /studio/scenarios/import (tests choose by the request body)
   "studio-import",

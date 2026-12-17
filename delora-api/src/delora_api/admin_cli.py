@@ -6,6 +6,7 @@
     delora-admin list-users
     delora-admin backup [--out DIR]
     delora-admin restore ARCHIVE (--dry-run | --yes) [--force]
+    delora-admin import-run BUNDLE.zip
 
 It uses the same settings as the API (``DATABASE_URL``, ``DELORA_MODE``). Passwords are read
 with a hidden prompt (twice), or one line from standard input with ``--password-stdin``; they
@@ -25,6 +26,7 @@ from delora_api.auth.roles import ROLE_NAMES, Role
 from delora_api.auth.service import AuthService, Principal
 from delora_api.db import Database, migrate
 from delora_api.ops import backup as bk
+from delora_api.ops import import_run as ir
 from delora_api.problems import ProblemError
 from delora_api.settings import Settings
 
@@ -79,9 +81,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     how.add_argument("--dry-run", action="store_true", help="check and report; change nothing")
     how.add_argument("--yes", action="store_true", help="really replace every row")
     rst.add_argument("--force", action="store_true", help="even while a worker is running")
+    imp = sub.add_parser(
+        "import-run", help="add a run made on a GPU machine (shown as a replay, ADR-018)"
+    )
+    imp.add_argument("bundle", type=Path)
     args = parser.parse_args(argv)
 
     settings = Settings()
+    if args.command == "import-run":
+        try:
+            res = ir.import_bundle(args.bundle, settings)
+        except ir.BundleError as exc:
+            sys.stderr.write(f"delora-admin: bundle refused: {exc}\n")
+            return 1
+        if res.unchanged:
+            sys.stdout.write(f"{res.run} was already imported from this bundle; nothing changed\n")
+        else:
+            sys.stdout.write(
+                f"imported {res.run}: {res.files} files, {res.bytes} bytes, sha256"
+                f" {res.bundle_sha256} -> {res.path}\n"
+            )
+        return 0
     if args.command in ("backup", "restore"):
         try:
             return _backup_command(settings, args)

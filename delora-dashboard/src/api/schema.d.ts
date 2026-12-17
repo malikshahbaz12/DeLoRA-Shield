@@ -1607,6 +1607,11 @@ export interface components {
              */
             id: string;
             /**
+             * Imported Utc
+             * @description When it was imported.
+             */
+            imported_utc?: string | null;
+            /**
              * Lab
              * @description Created by the Detection Lab (manifest `lab: true`).
              */
@@ -1633,6 +1638,13 @@ export interface components {
              * @description Any round manifest is simulated.
              */
             simulated: boolean;
+            /**
+             * Source
+             * @description imported: a completed run from another machine (delora-admin import-run), shown as a replay, never as live (ADR-018).
+             * @default local
+             * @enum {string}
+             */
+            source: "local" | "imported";
             /**
              * Variant
              * @description Sweep variant folder, if any.

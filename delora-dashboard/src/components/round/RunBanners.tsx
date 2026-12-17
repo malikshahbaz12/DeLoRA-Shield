@@ -1,5 +1,6 @@
 /**
- * Run provenance banners, all in the neutral Simulated treatment: "Simulator run" for simulator
+ * Run provenance banners, all in the neutral Simulated treatment: "Replay of an imported run" for
+ * runs added with delora-admin import-run, "Simulator run" for simulator
  * rounds, "Synthetic lab run" or "Lab run" for Detection Lab output. Shown on every page that displays round data.
  */
 import type { Schemas } from "../../api/client";
@@ -11,6 +12,14 @@ export function RunBanners({
   experiment: Schemas["ExperimentSummary"] | undefined;
 }) {
   if (!experiment) return null;
+  if (experiment.source === "imported") {
+    return (
+      <Banner tone="simulated" title="Replay of an imported run">
+        A completed run made on another machine (a GPU host) and imported with delora-admin
+        import-run. Every number comes from its files; nothing here is live.
+      </Banner>
+    );
+  }
   if (experiment.lab) {
     return experiment.lab_mode === "synthetic" ? (
       <Banner tone="simulated" title="Synthetic lab run">

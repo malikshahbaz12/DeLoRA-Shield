@@ -1,0 +1,10 @@
+# CPU smoke of the federated causal-LM flow (P1-12 --cpu-smoke): tiny random LLaMA, tiny data.
+# Same code path as the TinyLlama runs on the lab PC (delora_lab.federated). Not a result.
+name: smoke_llama_tiny
+model: llama-tiny
+policy: experiments/lab/llama_tiny_policy.yaml
+train: {epochs: 1, batch_size: 4, lr: 0.001, max_length: 96, max_samples: 16, seed: 0, device: cpu}
+global_model: {seed: 1}
+data: {n_clients: 4, dirichlet_alpha: 1.0, max_samples_per_client: 16, pool_size: 200, min_samples: 4, test_samples: 20}
+attack: {name: backdoor, attacker_ratio: 0.25, target_label: 0}
+simulation: {n_rounds: 2, aggregator: trimmed_mean, trimmed_beta: 0.25, eval_trigger_samples: 10}

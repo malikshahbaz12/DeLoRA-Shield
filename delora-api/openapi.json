@@ -1254,6 +1254,18 @@
       "title": "Id",
       "type": "string"
      },
+     "imported_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When it was imported.",
+      "title": "Imported Utc"
+     },
      "lab": {
       "description": "Created by the Detection Lab (manifest `lab: true`).",
       "title": "Lab",
@@ -1300,6 +1312,16 @@
       "description": "Any round manifest is simulated.",
       "title": "Simulated",
       "type": "boolean"
+     },
+     "source": {
+      "default": "local",
+      "description": "imported: a completed run from another machine (delora-admin import-run), shown as a replay, never as live (ADR-018).",
+      "enum": [
+       "local",
+       "imported"
+      ],
+      "title": "Source",
+      "type": "string"
      },
      "variant": {
       "anyOf": [
