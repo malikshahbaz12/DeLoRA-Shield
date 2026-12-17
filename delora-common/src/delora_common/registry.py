@@ -28,6 +28,8 @@ class ModelSpec:
         layer_template: dotted path of one attention block; ``{i}`` is the layer index.
         module_dims: module -> (in_features, out_features).
         head_modules: classifier-head module names, trained once by the coordinator (ADR-009).
+        gpu_required: training needs CUDA (ADR-018 host rule): Lab and Studio refuse it on a
+            CPU host, and such runs reach the console only as imported runs (P1-07).
     """
 
     name: str
@@ -40,6 +42,8 @@ class ModelSpec:
     layer_template: str
     module_dims: dict[str, tuple[int, int]] = field(default_factory=dict)
     head_modules: tuple[str, ...] = ()
+    gpu_required: bool = False
+    test_only: bool = False  # random-weight models for unit tests; not offered to users
 
     def adapter_tensor_shapes(self, r: int) -> dict[str, tuple[int, int]]:
         """Expected adapter tensors for rank ``r``: canonical name -> shape.
@@ -92,6 +96,7 @@ _REGISTRY: dict[str, ModelSpec] = {
         layer_template="model.layers.{i}.self_attn",
         # 32 query heads x 64 = 2048; 4 KV heads x 64 = 256 (grouped-query attention).
         module_dims={"q_proj": (2048, 2048), "v_proj": (2048, 256)},
+        gpu_required=True,
     ),
     # Test-only tiny models (random weights) so the unit tests run on CPU in seconds.
     "distilbert-tiny": ModelSpec(
@@ -105,6 +110,7 @@ _REGISTRY: dict[str, ModelSpec] = {
         layer_template="distilbert.transformer.layer.{i}.attention",
         module_dims={"q_lin": (32, 32), "v_lin": (32, 32)},
         head_modules=("pre_classifier", "classifier"),
+        test_only=True,
     ),
     "llama-tiny": ModelSpec(
         name="llama-tiny",
@@ -116,6 +122,7 @@ _REGISTRY: dict[str, ModelSpec] = {
         n_layers=2,
         layer_template="model.layers.{i}.self_attn",
         module_dims={"q_proj": (16, 16), "v_proj": (16, 16)},
+        test_only=True,
     ),
 }
 

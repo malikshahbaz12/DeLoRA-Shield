@@ -480,6 +480,14 @@
      "lab": {
       "$ref": "#/components/schemas/LabCapability"
      },
+     "models": {
+      "description": "Base models (test-only models omitted).",
+      "items": {
+       "$ref": "#/components/schemas/ModelCapability"
+      },
+      "title": "Models",
+      "type": "array"
+     },
      "run_modes": {
       "description": "How updates can be produced: synthetic vectors or real LoRA training.",
       "items": {
@@ -509,6 +517,7 @@
      "stages",
      "attacks",
      "aggregators",
+     "models",
      "run_modes",
      "lab",
      "studio",
@@ -1698,6 +1707,16 @@
       "title": "Modes",
       "type": "array"
      },
+     "real_available": {
+      "description": "False when the real-mode model needs a GPU this host lacks (model-needs-gpu).",
+      "title": "Real Available",
+      "type": "boolean"
+     },
+     "real_model": {
+      "description": "Model real-mode runs train (DELORA_LAB_REAL_CONFIG).",
+      "title": "Real Model",
+      "type": "string"
+     },
      "worker_online": {
       "description": "A worker heartbeat is newer than the stale limit.",
       "title": "Worker Online",
@@ -1708,6 +1727,8 @@
      "enabled",
      "worker_online",
      "modes",
+     "real_model",
+     "real_available",
      "attacks",
      "limits"
     ],
@@ -2112,6 +2133,53 @@
      "role"
     ],
     "title": "MeUser",
+    "type": "object"
+   },
+   "ModelCapability": {
+    "additionalProperties": false,
+    "properties": {
+     "gpu_required": {
+      "description": "Training needs CUDA (ADR-018 host rule).",
+      "title": "Gpu Required",
+      "type": "boolean"
+     },
+     "hf_id": {
+      "title": "Hf Id",
+      "type": "string"
+     },
+     "id": {
+      "description": "Registry key, e.g. distilbert or tinyllama.",
+      "title": "Id",
+      "type": "string"
+     },
+     "imported_only": {
+      "description": "On this host its runs exist only as imported replays (delora-admin import-run).",
+      "title": "Imported Only",
+      "type": "boolean"
+     },
+     "live": {
+      "description": "Lab and Studio can train it on this host.",
+      "title": "Live",
+      "type": "boolean"
+     },
+     "task": {
+      "enum": [
+       "seq-cls",
+       "causal-lm"
+      ],
+      "title": "Task",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "hf_id",
+     "task",
+     "gpu_required",
+     "live",
+     "imported_only"
+    ],
+    "title": "ModelCapability",
     "type": "object"
    },
    "NodeBulk": {
@@ -6734,11 +6802,11 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Invalid request, or a real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are imported, ADR-018)."
      }
     },
     "summary": "Create Lab Job",
@@ -7225,7 +7293,7 @@
         }
        }
       },
-      "description": "Unknown or repeated arm (invalid-arms), or an invalid roster."
+      "description": "Unknown or repeated arm (invalid-arms), an invalid roster, or a real scenario whose model needs a GPU this host lacks (model-needs-gpu)."
      }
     },
     "summary": "Create Comparison",
@@ -8476,7 +8544,7 @@
         }
        }
       },
-      "description": "The scenario has no nodes or an invalid roster."
+      "description": "The scenario has no nodes or an invalid roster, or it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu)."
      }
     },
     "summary": "Start Session",

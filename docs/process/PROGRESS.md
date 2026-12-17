@@ -35,7 +35,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P1-04 | 1 | Waqar | 2 | done | 2026-12-17 | reference.py class_count + prompt in key; test_class_references_on_llama_tiny |
 | P1-05 | 1 | Waqar | 2.5 | done | 2026-12-17 | evaluation_ml.evaluate_causal (cta, asr, ftr, heldout_loss); test_planted_trigger_is_learned_and_measured |
 | P1-06 | 1 | Shahbaz | 1 | done | 2026-12-17 | test_attacks.py llama-tiny backdoor/noise/sign-flip cases |
-| P1-07 | 1 | Waqar | 1.5 | todo |  |  |
+| P1-07 | 1 | Waqar | 1.5 | done | 2026-12-17 | delora_lab/federated.py (resumable, firewall-gated merge); delora_common/hosts.py; 422 model-needs-gpu; capabilities.models; tests test_federated.py, test_host_rule_p1_07.py |
 | P1-08 | 1 | Waqar | 1.5 | todo |  |  |
 | P1-09 | 1 | Shahbaz | 3 | todo |  |  |
 | P1-10 | 2 | Shahbaz | 3 | todo |  |  |

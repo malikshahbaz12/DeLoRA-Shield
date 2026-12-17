@@ -27,6 +27,7 @@ from delora_api.db import queue as q
 from delora_api.db.coltypes import iso
 from delora_api.db.models import Job
 from delora_api.events.broadcaster import PUBLIC_TYPES, Broadcaster
+from delora_api.hostcheck import require_live_model
 from delora_api.lab import paths
 from delora_api.lab.models import LabJob, LabJobList, LabJobRequest
 from delora_api.problems import ProblemError
@@ -135,6 +136,8 @@ class LabManager:
         """Queue a job, or raise 409 naming the one in progress. The slot is a unique column, so
         two requests (even to two API processes) can never both start."""
         self.ensure_ready()
+        if req.mode == "real":
+            require_live_model(self.settings)
         jid = self._new_id(req)
         try:
             q.enqueue(self.db, jid, KIND, req.model_dump())

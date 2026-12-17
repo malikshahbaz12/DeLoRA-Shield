@@ -1294,6 +1294,11 @@ export interface components {
             deployment_mode: "local" | "server";
             lab: components["schemas"]["LabCapability"];
             /**
+             * Models
+             * @description Base models (test-only models omitted).
+             */
+            models: components["schemas"]["ModelCapability"][];
+            /**
              * Run Modes
              * @description How updates can be produced: synthetic vectors or real LoRA training.
              */
@@ -1759,6 +1764,16 @@ export interface components {
             /** Modes */
             modes: ("synthetic" | "real")[];
             /**
+             * Real Available
+             * @description False when the real-mode model needs a GPU this host lacks (model-needs-gpu).
+             */
+            real_available: boolean;
+            /**
+             * Real Model
+             * @description Model real-mode runs train (DELORA_LAB_REAL_CONFIG).
+             */
+            real_model: string;
+            /**
              * Worker Online
              * @description A worker heartbeat is newer than the stale limit.
              */
@@ -1916,6 +1931,36 @@ export interface components {
             role: "viewer" | "analyst" | "operator" | "admin";
             /** Username */
             username: string;
+        };
+        /** ModelCapability */
+        ModelCapability: {
+            /**
+             * Gpu Required
+             * @description Training needs CUDA (ADR-018 host rule).
+             */
+            gpu_required: boolean;
+            /** Hf Id */
+            hf_id: string;
+            /**
+             * Id
+             * @description Registry key, e.g. distilbert or tinyllama.
+             */
+            id: string;
+            /**
+             * Imported Only
+             * @description On this host its runs exist only as imported replays (delora-admin import-run).
+             */
+            imported_only: boolean;
+            /**
+             * Live
+             * @description Lab and Studio can train it on this host.
+             */
+            live: boolean;
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "seq-cls" | "causal-lm";
         };
         /**
          * NodeBulk
@@ -4052,13 +4097,13 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Invalid request, or a real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are imported, ADR-018). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4473,7 +4518,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown or repeated arm (invalid-arms), or an invalid roster. */
+            /** @description Unknown or repeated arm (invalid-arms), an invalid roster, or a real scenario whose model needs a GPU this host lacks (model-needs-gpu). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5459,7 +5504,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The scenario has no nodes or an invalid roster. */
+            /** @description The scenario has no nodes or an invalid roster, or it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu). */
             422: {
                 headers: {
                     [name: string]: unknown;

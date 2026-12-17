@@ -29,6 +29,7 @@ from delora_api.db.coltypes import iso
 from delora_api.db.engine import utcnow
 from delora_api.db.models import Comparison, Job, Node, Scenario, SessionRound, StudioSession
 from delora_api.events.broadcaster import Broadcaster
+from delora_api.hostcheck import require_live_model
 from delora_api.problems import ProblemError
 from delora_api.settings import Settings
 from delora_api.studio import models as sm
@@ -527,6 +528,8 @@ class StudioService:
     def _frozen(self, s: Any, scenario_id: str) -> tuple[Scenario, dict[str, Any]]:
         """The scenario and roster a session (or every arm of a comparison) starts from."""
         sc = self._scenario(s, scenario_id)
+        if sc.mode == "real":
+            require_live_model(self.settings)
         nodes = self._nodes(s, sc.id)
         if not nodes:
             raise ProblemError(422, "invalid-roster", "the scenario has no nodes")

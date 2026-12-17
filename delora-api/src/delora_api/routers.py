@@ -247,6 +247,11 @@ def _lab(request: Request) -> LabManager:
             "model": Problem,
             "description": "A lab run is already in progress (detail names it).",
         },
+        422: {
+            "model": Problem,
+            "description": "Invalid request, or a real run whose model needs a GPU this host"
+            " lacks (model-needs-gpu; such runs are imported, ADR-018).",
+        },
     },
     operation_id="createLabJob",
 )

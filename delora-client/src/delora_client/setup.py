@@ -15,6 +15,7 @@ from delora_client.training.global_model import GlobalArtifacts, load_global, pr
 from delora_common.artifacts import TensorDict
 from delora_common.config import ExperimentConfig
 from delora_common.evaluation_ml import EvalData
+from delora_common.hosts import training_device
 from delora_common.modeling import (
     attach_lora,
     freeze_all,
@@ -75,6 +76,7 @@ def build_eval_data(cfg: ExperimentConfig, test: TextSplit) -> EvalData:
 
 def build_setup(cfg: ExperimentConfig) -> ExperimentSetup:
     """Load data, partition clients, prepare (or reuse) the frozen head and round-0 adapter."""
+    training_device(cfg.model, cfg.train.device)  # host rule (ADR-018): refuse before loading
     if cfg.train.num_threads:
         torch.set_num_threads(cfg.train.num_threads)
     spec = get_spec(cfg.model)

@@ -226,7 +226,14 @@ def list_sessions(request: Request) -> sm.SessionList:
     "/sessions",
     response_model=sm.Session,
     status_code=201,
-    responses={**SCENARIO, **_p(422, "The scenario has no nodes or an invalid roster.")},
+    responses={
+        **SCENARIO,
+        **_p(
+            422,
+            "The scenario has no nodes or an invalid roster, or it is a real scenario whose"
+            " model needs a GPU this host lacks (model-needs-gpu).",
+        ),
+    },
     operation_id="startStudioSession",
 )
 def start_session(request: Request, body: sm.SessionIn) -> sm.Session:
@@ -446,7 +453,11 @@ def reimport_scenario(
     responses={
         **SCENARIO,
         **_p(409, "No worker or the database is not ready (unchanged from sessions)."),
-        **_p(422, "Unknown or repeated arm (invalid-arms), or an invalid roster."),
+        **_p(
+            422,
+            "Unknown or repeated arm (invalid-arms), an invalid roster, or a real scenario whose"
+            " model needs a GPU this host lacks (model-needs-gpu).",
+        ),
     },
     operation_id="createComparison",
 )

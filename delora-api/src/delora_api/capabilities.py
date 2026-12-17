@@ -12,12 +12,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from delora_api import __version__, chain
 from delora_api.auth.roles import ROLE_NAMES
+from delora_api.hostcheck import live_model
 from delora_api.lab.models import ALPHAS, LabJobRequest
 from delora_api.settings import Settings
 from delora_api.studio.compare import ARMS, trimmed_beta
 from delora_api.studio.models import MAX_REAL_NODES, MAX_ROUNDS, MAX_SYNTHETIC_NODES
 from delora_api.studio.presets import PRESETS
 from delora_client.simulation.roster import NodeProfile
+from delora_common.hosts import cuda_available, live_training_available
+from delora_common.registry import get_spec, list_specs
 
 
 class _M(BaseModel):
@@ -60,6 +63,17 @@ class AttackCapability(_M):
     params: list[AttackParam]
 
 
+class ModelCapability(_M):
+    id: str = Field(description="Registry key, e.g. distilbert or tinyllama.")
+    hf_id: str
+    task: Literal["seq-cls", "causal-lm"]
+    gpu_required: bool = Field(description="Training needs CUDA (ADR-018 host rule).")
+    live: bool = Field(description="Lab and Studio can train it on this host.")
+    imported_only: bool = Field(
+        description="On this host its runs exist only as imported replays (delora-admin import-run)."
+    )
+
+
 class Range(_M):
     min: float
     max: float
@@ -78,6 +92,10 @@ class LabCapability(_M):
     enabled: bool
     worker_online: bool = Field(description="A worker heartbeat is newer than the stale limit.")
     modes: list[Literal["synthetic", "real"]]
+    real_model: str = Field(description="Model real-mode runs train (DELORA_LAB_REAL_CONFIG).")
+    real_available: bool = Field(
+        description="False when the real-mode model needs a GPU this host lacks (model-needs-gpu)."
+    )
     attacks: list[str] = Field(description="Attack ids a lab job accepts (a subset of attacks).")
     limits: LabLimits
 
@@ -129,6 +147,7 @@ class Capabilities(_M):
     stages: list[StageCapability]
     attacks: list[AttackCapability]
     aggregators: list[AggregatorCapability]
+    models: list[ModelCapability] = Field(description="Base models (test-only models omitted).")
     run_modes: list[Literal["synthetic", "real"]] = Field(
         description="How updates can be produced: synthetic vectors or real LoRA training."
     )
@@ -170,6 +189,20 @@ def build(settings: Settings, worker_online: bool) -> Capabilities:
 
     engine = engine_capabilities()
     ch = chain.status(settings)
+    cuda = cuda_available()
+    real_model = live_model(settings)
+    models = [
+        ModelCapability(
+            id=sp.name,
+            hf_id=sp.hf_id,
+            task=sp.task,
+            gpu_required=sp.gpu_required,
+            live=live_training_available(sp.name, cuda=cuda),
+            imported_only=not live_training_available(sp.name, cuda=cuda),
+        )
+        for sp in (get_spec(n) for n in list_specs())
+        if not sp.test_only
+    ]
     modes: list[Literal["synthetic", "real"]] = ["synthetic", "real"]
     return Capabilities(
         api_version=__version__,
@@ -177,11 +210,14 @@ def build(settings: Settings, worker_online: bool) -> Capabilities:
         stages=[StageCapability(**s) for s in engine["stages"]],
         attacks=[AttackCapability(**a) for a in attack_catalog()],
         aggregators=[AggregatorCapability(**a) for a in engine["aggregators"]],
+        models=models,
         run_modes=modes,
         lab=LabCapability(
             enabled=settings.LAB_ENABLED,
             worker_online=worker_online,
             modes=modes,
+            real_model=real_model,
+            real_available=live_training_available(real_model, cuda=cuda),
             attacks=list(get_args(LabJobRequest.model_fields["attack"].annotation)),
             limits=lab_limits(),
         ),
