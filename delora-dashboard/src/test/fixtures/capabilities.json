@@ -212,6 +212,12 @@
         "name": "FLTrust (class-reference server update)",
         "available": true,
         "milestone": null
+      },
+      {
+        "id": "product_mean_svd",
+        "name": "Product mean, rank-r SVD",
+        "available": true,
+        "milestone": null
       }
     ],
     "models": [
@@ -359,6 +365,20 @@
           "label": "FLTrust, class-reference server update (no firewall)",
           "aggregator": "fltrust",
           "firewall": false,
+          "trimmed_beta": null
+        },
+        {
+          "id": "product_mean_svd",
+          "label": "Product mean, rank-r SVD (no firewall)",
+          "aggregator": "product_mean_svd",
+          "firewall": false,
+          "trimmed_beta": null
+        },
+        {
+          "id": "firewall_product_mean_svd",
+          "label": "DeLoRA-Shield firewall + product mean, rank-r SVD",
+          "aggregator": "product_mean_svd",
+          "firewall": true,
           "trimmed_beta": null
         }
       ]

@@ -59,4 +59,10 @@ def test_comparison_runs_every_arm_on_identical_updates(
     assert by["firewall_trimmed_mean"]["policy_hash"] is not None
     assert by["fedavg"]["policy_hash"] is None
     assert all(r["asr"] is not None for r in rows)  # backdoor rows carry ASR
-    assert (tmp_path / "cmp" / "audit.jsonl").exists()  # only the firewall arm writes verdicts
+    assert (tmp_path / "cmp" / "audit.jsonl").exists()  # only the firewall arms write verdicts
+    # P2-09 arms: the product SVD drops whole-client nothing and reports its truncation
+    assert by["product_mean_svd"]["recall"] is None
+    assert 0.0 <= by["product_mean_svd"]["dropped_energy"] < 1.0
+    fw = [by[a] for a in ("firewall_trimmed_mean", "firewall_product_mean_svd")]
+    assert fw[0]["recall"] == fw[1]["recall"] and fw[0]["fpr"] == fw[1]["fpr"]  # shared verdicts
+    assert fw[0]["firewall_seconds"] == fw[1]["firewall_seconds"] > 0

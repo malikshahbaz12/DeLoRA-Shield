@@ -24,6 +24,7 @@ AGGREGATORS: tuple[tuple[str, str, str | None], ...] = (
     ("krum", "Multi-Krum", None),
     ("foolsgold", "FoolsGold", None),
     ("fltrust", "FLTrust (class-reference server update)", None),
+    ("product_mean_svd", "Product mean, rank-r SVD", None),
 )
 
 

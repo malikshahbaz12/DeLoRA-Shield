@@ -156,7 +156,7 @@ def run_round(
         "method": method
         if firewall
         else f"{method}, no firewall, client weights in 'weights'"
-        if aggregator in CONTEXT_AGGREGATORS
+        if aggregator in ("krum", "foolsgold", "fltrust")
         else f"{method}, every update, no firewall",
         "included": allowed,
         "excluded": sorted(submitted - set(allowed)),
@@ -167,7 +167,7 @@ def run_round(
         ups = [load_artifact(sim.round_dir / "updates" / f"{c}.safetensors")[0] for c in allowed]
         if aggregator in CONTEXT_AGGREGATORS:
             # P2-08 client-level baselines: a client with weight 0 is not merged
-            ctx = RoundContext(allowed)
+            ctx = RoundContext(allowed, global_adapter=g_in)
             if aggregator == "foolsgold":
                 ctx.foolsgold = _foolsgold_history(out_dir, round_index)
             if aggregator == "fltrust":
@@ -179,11 +179,12 @@ def run_round(
                     pipeline.load_class_references(reference_dir, meta.model_spec)
                 )
             mean, weights = aggregate_round(aggregator, ups, ctx)
-            assert weights is not None
-            agg["weights"] = weights
-            merged_ids = [c for c in allowed if weights[c] > 0]
-            agg["included"] = merged_ids
-            agg["excluded"] = sorted(submitted - set(merged_ids))
+            if weights is not None:  # client-level selection (P2-08)
+                agg["weights"] = weights
+                merged_ids = [c for c in allowed if weights[c] > 0]
+                agg["included"] = merged_ids
+                agg["excluded"] = sorted(submitted - set(merged_ids))
+            agg.update(ctx.info)  # product_mean_svd: dropped_energy (P2-09)
         elif aggregator == "fedavg":
             mean = aggregate("fedavg", ups)
         else:

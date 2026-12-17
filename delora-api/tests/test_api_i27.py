@@ -82,7 +82,15 @@ def test_aggregators_lab_studio_auth_and_chain(tmp_path: Path) -> None:
     aggs = {a["id"]: a for a in caps["aggregators"]}
     assert all(
         aggs[a]["available"] and aggs[a]["milestone"] is None
-        for a in ("fedavg", "median", "trimmed_mean", "krum", "foolsgold", "fltrust")
+        for a in (
+            "fedavg",
+            "median",
+            "trimmed_mean",
+            "krum",
+            "foolsgold",
+            "fltrust",
+            "product_mean_svd",
+        )
     )
     assert caps["run_modes"] == ["synthetic", "real"]
     lab = caps["lab"]

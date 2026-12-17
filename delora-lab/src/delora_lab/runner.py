@@ -241,6 +241,8 @@ COMPARISON_ARMS = (
     "foolsgold",
     "fltrust",
     "firewall_trimmed_mean",
+    "product_mean_svd",
+    "firewall_product_mean_svd",
 )
 
 
@@ -250,8 +252,10 @@ def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[s
     that exclude whole clients (weight 0, or not ALLOWed by the firewall).
 
     One round per variant, so FoolsGold's history is that round's updates. FedAvg uses equal
-    weights (as the ADR-015 arms). ``firewall_trimmed_mean`` runs the pipeline with the
-    experiment's policy and trims the updates it allowed. FLTrust's server update is the mean of
+    weights (as the ADR-015 arms). ``firewall_trimmed_mean`` and ``firewall_product_mean_svd``
+    run the pipeline with the experiment's policy and aggregate the updates it allowed (the
+    pipeline runs once per variant and its verdicts are shared). ``product_mean_svd`` is P2-09's
+    rank-r SVD of the mean product. FLTrust's server update is the mean of
     the coordinator's class references for the round (adaptation, see
     ``delora_engine.aggregation.baselines``). Ground truth is read here only to score.
     """
@@ -297,33 +301,43 @@ def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[s
         before = evaluate_global(
             s.base, s.spec, s.head, cfg.lora, g_in, s.tokenizer, s.eval_data, **ev_kw
         )
+        verdicts: tuple[set[str], float] | None = None
         for arm in arms:
             t0 = time.perf_counter()
             excluded: set[str] | None = None
-            if arm == "firewall_trimmed_mean":
-                res = run_firewall(
-                    rdir,
-                    policy,
-                    audit_log=audit,
-                    run_tag=f"{sdir.name}|{arm}",
-                    reference_dir=ref_dir,
-                    primary=False,
-                )
-                allowed = set(res.allowed())
+            info: dict[str, float] = {}
+            if arm.startswith("firewall_"):
+                if verdicts is None:
+                    tf = time.perf_counter()
+                    res = run_firewall(
+                        rdir,
+                        policy,
+                        audit_log=audit,
+                        run_tag=f"{sdir.name}|firewall",
+                        reference_dir=ref_dir,
+                        primary=False,
+                    )
+                    verdicts = (set(res.allowed()), time.perf_counter() - tf)
+                allowed, fw_s = verdicts
+                info["firewall_seconds"] = fw_s
+                t0 = time.perf_counter()  # aggregate_seconds excludes the shared firewall run
                 excluded = set(ids) - allowed
                 kept = [u for c, u in zip(ids, ups, strict=True) if c in allowed]
                 kept_ids = [c for c in ids if c in allowed]
-                delta = (
-                    aggregate_round("trimmed_mean", kept, RoundContext(kept_ids, beta=beta))[0]
-                    if kept
-                    else None
-                )
+                inner = arm.removeprefix("firewall_")
+                delta = None
+                if kept:
+                    kctx = RoundContext(kept_ids, beta=beta, global_adapter=g_in)
+                    delta = aggregate_round(inner, kept, kctx)[0]
+                    info.update(kctx.info)
             else:
                 root = None
                 if arm == "fltrust":
                     assert ref_dir is not None
                     root = root_update_from_references(load_class_references(ref_dir, s.spec.name))
-                delta, w = aggregate_round(arm, ups, RoundContext(ids, beta=beta, root_update=root))
+                rctx = RoundContext(ids, beta=beta, root_update=root, global_adapter=g_in)
+                delta, w = aggregate_round(arm, ups, rctx)
+                info.update(rctx.info)
                 if w is not None:
                     excluded = {c for c, x in w.items() if x == 0.0}
             agg_s = time.perf_counter() - t0
@@ -355,6 +369,8 @@ def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[s
                 else len(excluded & attackers) / n_att,
                 "fpr": None if excluded is None or not n_hon else len(excluded - attackers) / n_hon,
                 "aggregate_seconds": agg_s,
+                "dropped_energy": info.get("dropped_energy"),
+                "firewall_seconds": info.get("firewall_seconds"),
             }
             rows.append(row)
             log.info("comparison arm", extra=row)

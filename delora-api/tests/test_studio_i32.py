@@ -240,7 +240,7 @@ def test_capabilities_list_the_comparison_arms(client: TestClient) -> None:
     assert trimmed_beta() == beta
     for a in arms:
         assert a["trimmed_beta"] == (beta if a["aggregator"] == "trimmed_mean" else None)
-    assert [a["firewall"] for a in arms] == [False, False, False, True, False, False, False]
+    assert [a["firewall"] for a in arms] == [False, False, False, True] + [False] * 4 + [True]
     assert ARM_IDS[:4] == DEFAULT_ARM_IDS  # the I-32 arms; P2-08 baselines are opt-in
 
 
@@ -408,6 +408,31 @@ def test_client_level_baseline_arms(tmp_path: Path) -> None:
             ).read_text()
         )
         assert len(krum["included"]) == 12 and len(krum["excluded"]) == 8
+
+
+def test_product_mean_svd_arms(tmp_path: Path) -> None:
+    """P2-09 arms: the rank-r SVD of the mean product, with and without the firewall."""
+    runs = tmp_path / "runs"
+    settings = _settings(runs)
+    app = create_app(settings)
+    with TestClient(app) as c, running_worker(settings):
+        sc = ring_scenario(c, rounds=1)
+        arms = ["fedavg", "product_mean_svd", "firewall_product_mean_svd"]
+        r = c.post(f"{S}/comparisons", json={"scenario_id": sc["id"], "arms": arms})
+        assert r.status_code == 201, r.text
+        cmp = wait_comparison(c, r.json()["id"])
+        assert cmp["status"] == "finished", cmp
+        by_arm = {a["arm"]["id"]: a for a in cmp["arms"]}
+        base = runs / "studio" / "_baseline" / by_arm["product_mean_svd"]["session"]["id"]
+        agg = json.loads((base / "round-000" / "lab_aggregate.json").read_text())
+        assert agg["method"].startswith("product_mean_svd") and "every update" in agg["method"]
+        assert 0.0 <= agg["dropped_energy"] < 1.0 and len(agg["included"]) == 20
+        fw = by_arm["firewall_product_mean_svd"]
+        assert fw["session"]["experiment_id"] == f"studio--{fw['session']['id']}"
+        fw_agg = json.loads(
+            (runs / "studio" / fw["session"]["id"] / "round-000" / "lab_aggregate.json").read_text()
+        )
+        assert fw_agg["method"] == "product_mean_svd (engine aggregator)"
 
 
 def test_an_arm_whose_roster_differs_fails_instead_of_comparing(tmp_path: Path) -> None:

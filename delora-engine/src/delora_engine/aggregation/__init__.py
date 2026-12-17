@@ -18,11 +18,12 @@ from delora_engine.aggregation.baselines import (
     root_update_from_references,
 )
 from delora_engine.aggregation.fedavg import fedavg
+from delora_engine.aggregation.product import factor_averaging_error, product_mean_svd
 from delora_engine.aggregation.robust import coordinate_median, trimmed_mean
 
 #: aggregators that need the round's context (client ids, history, server update): use
 #: :func:`aggregate_round`
-CONTEXT_AGGREGATORS = ("krum", "foolsgold", "fltrust")
+CONTEXT_AGGREGATORS = ("krum", "foolsgold", "fltrust", "product_mean_svd")
 
 
 def get_aggregator(name: str, *, beta: float = 0.2) -> Aggregator:
@@ -55,6 +56,8 @@ class RoundContext:
     ``client_ids`` are in the order of the updates. ``foolsgold`` keeps the FoolsGold history
     across rounds (one object per chain). ``root_update`` is FLTrust's server update
     (:func:`root_update_from_references`). ``krum_f`` defaults to :func:`default_krum_f`.
+    ``global_adapter`` is the round's starting adapter (``product_mean_svd``). ``info`` receives
+    diagnostics (``dropped_energy`` for ``product_mean_svd``).
     """
 
     client_ids: Sequence[str]
@@ -62,6 +65,8 @@ class RoundContext:
     krum_f: int | None = None
     root_update: TensorDict | None = None
     foolsgold: FoolsGold = field(default_factory=FoolsGold)
+    global_adapter: TensorDict | None = None
+    info: dict[str, float] = field(default_factory=dict)
 
 
 def aggregate_round(
@@ -77,6 +82,12 @@ def aggregate_round(
     if name not in CONTEXT_AGGREGATORS:
         return get_aggregator(name, beta=ctx.beta)(updates, weights), None
     w: np.ndarray
+    if name == "product_mean_svd":
+        if ctx.global_adapter is None:
+            raise ValueError("product_mean_svd needs the round's global adapter")
+        out, dropped = product_mean_svd(updates, ctx.global_adapter)
+        ctx.info["dropped_energy"] = dropped
+        return out, None
     if name == "krum":
         out, w = multi_krum(updates, f=ctx.krum_f)
     elif name == "foolsgold":
@@ -96,10 +107,12 @@ __all__ = [
     "aggregate_round",
     "coordinate_median",
     "default_krum_f",
+    "factor_averaging_error",
     "fedavg",
     "fltrust",
     "get_aggregator",
     "multi_krum",
+    "product_mean_svd",
     "root_update_from_references",
     "trimmed_mean",
 ]

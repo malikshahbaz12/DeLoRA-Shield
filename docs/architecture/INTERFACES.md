@@ -115,7 +115,9 @@ aggregate_round(name, updates, RoundContext(client_ids, beta=0.2, krum_f=None,
 ```
 
 `krum` (Multi-Krum), `foolsgold`, `fltrust` (needs `root_update`, from
-`root_update_from_references`); the weights are None for the coordinate-wise aggregators.
+`root_update_from_references`), `product_mean_svd` (needs `global_adapter`; P2-09, writes
+`info["dropped_energy"]`); the weights are None for the aggregators that drop no client.
+`factor_averaging_error(updates, global_adapter)` measures the factor-averaging error (P2-09).
 
 ## IF-ENGINE-3: audit log
 
@@ -168,7 +170,7 @@ adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab
 
 ## Changelog
 
-- 1.5.0 (2026-12-17): IF-ENGINE-2 client-level baselines (`aggregate_round`, P2-08).
+- 1.5.0 (2026-12-17): IF-ENGINE-2 client-level baselines (`aggregate_round`, P2-08) and the product-mean SVD aggregator and factor-averaging audit (P2-09).
 - 1.4.0 (2026-12-17): `extra.attribution` schema 1 (P2-04, ADR-017); ADR-021 scores and reasons; pipeline `attribution` argument.
 - 1.3.0 (2026-12-17): IF-CLIENT-4 federated causal-LM runs and the behaviour probe (P1-07, P1-10).
 - 1.2.0 (2026-12-11): pointer to IF-ENGINE-4 and IF-API-n in API.md (I-13).

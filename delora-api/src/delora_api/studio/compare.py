@@ -46,6 +46,21 @@ ARMS: tuple[Arm, ...] = (
         default=False,
         real_only=True,
     ),
+    # P2-09: mean of the products, truncated to rank r by SVD (not FedEx-LoRA), opt-in by id
+    Arm(
+        "product_mean_svd",
+        "Product mean, rank-r SVD (no firewall)",
+        "product_mean_svd",
+        firewall=False,
+        default=False,
+    ),
+    Arm(
+        "firewall_product_mean_svd",
+        "DeLoRA-Shield firewall + product mean, rank-r SVD",
+        "product_mean_svd",
+        firewall=True,
+        default=False,
+    ),
 )
 ARM_BY_ID = {a.id: a for a in ARMS}
 DEFAULT_ARM_IDS = [a.id for a in ARMS if a.default]
