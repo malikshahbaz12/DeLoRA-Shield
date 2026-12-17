@@ -2,8 +2,8 @@
 title: "ADR-001: Package names use underscores and never shadow stdlib/PyPI"
 status: accepted
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-10
+version: 1.0.1
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -17,7 +17,7 @@ Audit finding A1: the earlier blueprint had a package named `math/`, which shado
 
 ## Decision
 
-Python packages are `delora_common`, `delora_client`, `delora_engine`, `delora_lab` (underscores) inside `delora-*/src/` (hyphenated distribution folders, src layout). No package may be named `math`, `datasets`, `json`, `random`, `statistics`, `logging`, `typing` or `test`. The old `math/` code is preserved under `legacy/` only.
+Python packages are `delora_common`, `delora_client`, `delora_engine`, `delora_lab` (underscores) inside `delora-*/src/` (hyphenated distribution folders, src layout). No package may be named `math`, `datasets`, `json`, `random`, `statistics`, `logging`, `typing` or `test`. The old `math/` package was removed with the pre-plan prototype (it remains in git history).
 
 ## Consequences
 
@@ -29,4 +29,5 @@ Keeping flat folders (shadowing risk); one monolithic package (blurs the engine/
 
 ## Changelog
 
+- 1.0.1 (2026-12-17): pre-plan `math/` package removed from the tree.
 - 1.0.0 (2026-12-10): accepted.

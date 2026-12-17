@@ -37,9 +37,10 @@ Handler = Callable[[JobContext], None]
 
 def default_handlers() -> dict[str, Handler]:
     from delora_worker.lab import run_lab_job
+    from delora_worker.probe import run_probe_job
     from delora_worker.studio import run_studio_job
 
-    return {"lab": run_lab_job, "studio": run_studio_job}
+    return {"lab": run_lab_job, "studio": run_studio_job, "probe": run_probe_job}
 
 
 @dataclass

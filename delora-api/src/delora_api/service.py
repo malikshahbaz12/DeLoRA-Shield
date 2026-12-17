@@ -9,6 +9,7 @@ Sources, per response (ADR-008):
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections.abc import Iterable
@@ -169,6 +170,20 @@ def _lab_mode(entry: RunEntry) -> Literal["synthetic", "real"] | None:
     return None
 
 
+def _probe_available(run_dir: Path) -> bool:
+    """A causal-LM run with a global adapter (cheap: no prompt set, no torch)."""
+    from delora_common.probe import adapter_rounds
+    from delora_common.registry import get_spec
+
+    try:
+        model = json.loads((run_dir / "manifest.json").read_text("utf-8"))["config"]["model"]
+        if get_spec(str(model)).task != "causal-lm":
+            return False
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return bool(adapter_rounds(run_dir))
+
+
 def experiments(index: RunIndex) -> ExperimentList:
     items = []
     for entry in index.entries().values():
@@ -188,6 +203,7 @@ def experiments(index: RunIndex) -> ExperimentList:
                 lab_mode=_lab_mode(entry),
                 source="imported" if imp else "local",
                 imported_utc=str(imp["imported_utc"]) if imp and imp.get("imported_utc") else None,
+                probe_available=_probe_available(entry.path),
             )
         )
     return ExperimentList(items=items)

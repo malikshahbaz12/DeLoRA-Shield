@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -38,7 +38,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P1-07 | 1 | Waqar | 1.5 | done | 2026-12-17 | delora_lab/federated.py (resumable, firewall-gated merge); delora_common/hosts.py; 422 model-needs-gpu; capabilities.models; tests test_federated.py, test_host_rule_p1_07.py |
 | P1-08 | 1 | Waqar | 1.5 | waiting-user | 2026-12-17 | notebooks/colab_federated_tinyllama.ipynb written (6c676e9); one GPU execution = H2 of handover/P1-11.md (handover/P1-08.md) |
 | P1-09 | 1 | Shahbaz | 3 | done | 2026-12-17 | delora_api/ops/import_run.py, delora-admin import-run, delora_lab/bundle.py; ExperimentSummary.source; ReplayTag; 22 security tests test_import_run_p1_09.py; Vitest replay.test.tsx (fixture recorded from a real imported llama-tiny run) |
-| P1-10 | 2 | Shahbaz | 3 | todo |  |  |
+| P1-10 | 2 | Shahbaz | 3 | partial | 2026-12-17 | worker job `probe`, API IF-API-20 (Operator creates, Viewer reads), console Probe panel; delora-worker/tests/test_probe_p1_10.py (7, end to end on llama-tiny), probe.test.tsx (6, fixtures from a real API), Playwright flow passes; TinyLlama latency waits for the H2 run (measured on this laptop at Ingest H2) |
 | P1-11 | 1 | Waqar | 4 | waiting-user | 2026-12-17 | Part A done: experiments/configs/p1 (FILL_FROM_P1_01 guard), calibrate --federated-run, draft prereg docs/results/prereg/p1-tinyllama-backdoor.md; H2/H3 in handover/P1-11.md |
 | P1-12 | 1 | Waqar | 1 | done | 2026-12-17 | 6c676e9: scripts/lab_pc (check_env, setup, measure_step, run_experiment, pack_bundle), shellcheck clean; --cpu-smoke flow tested in delora-lab/tests/test_lab_pc_scripts.py (setup on a scratch clone, run, pack, import-run) |
 
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.3.0 (2026-12-17): P1-10 partial (TinyLlama latency pending H2).
 - 1.2.0 (2026-12-17): P1-12 done; P1-01, P1-08, P1-11 waiting-user with hand-overs.
 - 1.1.0 (2026-12-17): P0-02 done; P1 in progress.
 - 1.0.1 (2026-12-17): commit hashes for P0-03 and P0-04; ledger itself in 22f3265.

@@ -6,7 +6,11 @@ All notable changes to this project are documented here. Format:
 
 ## [Unreleased]
 
+### Removed
+- `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
+
 ### Added
+- P1-10 (ADR-018 accepted): behaviour probe: worker job `probe`, `POST/GET /experiments/{id}/probes` and `GET /probes/{id}` (IF-API-20), fixed versioned prompt set with the run's own trigger and target, `ExperimentSummary.probe_available`, console Probe panel on Overview.
 - P1-12, P1-08, P1-11 Part A (ADR-018): lab-PC GPU scripts `scripts/lab_pc/` (environment check, pinned setup with CUDA torch, P1-01 step measurement, resumable federated run, bundle packing; all with `--cpu-smoke`), Colab notebooks calling the same scripts, P1 TinyLlama configs, `delora_lab.calibrate --federated-run`, draft pre-registration `p1-tinyllama-backdoor`, hand-overs P1-01, P1-08, P1-11.
 - P1-09 (ADR-018, ADR-004): `delora-admin import-run` (safe extraction: paths, links, file types, size and ratio limits, per-file sha256, safetensors headers; atomic and idempotent), `python -m delora_lab.bundle` packer, `source`/`imported_utc` on experiments, Replay tag and banner in the console; llama-tiny CPU smoke config.
 - P1-07 (ADR-018): `python -m delora_lab.federated` resumable federated runner (simulate, firewall, merge ALLOWed only, evaluate, per-round checkpoint); host rule `delora_common.hosts` (`ModelSpec.gpu_required`); Lab and Studio real runs return `422 model-needs-gpu` on hosts without CUDA; `GET /capabilities` gains `models` and `lab.real_model`/`lab.real_available`.

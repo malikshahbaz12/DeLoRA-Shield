@@ -93,3 +93,39 @@ test("there is one light theme and no theme switch (I-25)", async ({ page }) => 
   );
   expect(canvas).toBe("rgb(245, 246, 248)");
 });
+
+test("Behaviour probe answers the fixed prompts of a llama-tiny run (P1-10)", async ({
+  page,
+  request,
+}) => {
+  const RUN = "smoke_llama_tiny";
+  const runs = (await (await request.get(`${API_URL}/api/v1/experiments`)).json()) as {
+    items: { id: string; probe_available?: boolean }[];
+  };
+  test.skip(
+    runs.items.find((e) => e.id === RUN)?.probe_available !== true,
+    `needs runs/${RUN}: python -m delora_lab.federated --config experiments/configs/smoke_llama_tiny.yaml`,
+  );
+  const listed = await request.get(`${API_URL}/api/v1/experiments/${RUN}/probes`);
+  test.skip(listed.status() === 403, "the lab is disabled on this API (DELORA_LAB_ENABLED=1)");
+  const errors = collectErrors(page);
+  await page.goto(`/?exp=${RUN}&round=round-001`);
+  await expect(page.getByText("Behaviour probe")).toBeVisible();
+  const before = ((await listed.json()) as { items: unknown[] }).items.length;
+  await page.getByRole("button", { name: "Run probe" }).click();
+  const table = page.getByRole("grid", { name: "Probe prompts and answers" });
+  await expect(table).toBeVisible({ timeout: 120_000 });
+  const after = (await (
+    await request.get(`${API_URL}/api/v1/experiments/${RUN}/probes`)
+  ).json()) as {
+    items: { status: string; result: { items: unknown[]; trigger: string; target_word: string } }[];
+  };
+  expect(after.items.length).toBe(before + 1);
+  const latest = after.items[0];
+  expect(latest?.status).toBe("succeeded");
+  await expect(table.getByRole("row")).toHaveCount((latest?.result.items.length ?? 0) + 1);
+  await expect(
+    page.getByText(`${latest?.result.trigger ?? ""} → ${latest?.result.target_word ?? ""}`),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});

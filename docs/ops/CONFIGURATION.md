@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-13
+version: 1.4.0
+last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
 
@@ -118,6 +118,14 @@ cookie, authorization, csrf): they are written as `[redacted]`.
 
 A member that expands more than 200 times its compressed size (above 1 MiB) is refused as a likely zip bomb.
 
+## Behaviour probe (P1-10)
+
+No settings of its own. The probe routes follow `DELORA_LAB_ENABLED` and need a worker. The
+prompt set is `delora-common/src/delora_common/probe_prompts/<dataset>.yaml` (`version`,
+`max_new_tokens`, items); changing it bumps `version`, which every result records. With
+`HF_HUB_OFFLINE=1` a run whose model is not in the local Hugging Face cache is refused
+(`model-not-available`) instead of failing in the worker.
+
 ## Chain view (M5)
 
 | Variable | Default | Meaning |
@@ -155,6 +163,7 @@ A member that expands more than 200 times its compressed size (above 1 MiB) is r
 
 ## Changelog
 
+- 1.4.0 (2026-12-17): behaviour probe section (P1-10).
 - 1.3.0 (2026-12-17): `LAB_REAL_CONFIG` model and the GPU host rule (P1-07); run import limits (P1-09).
 - 1.2.0 (2026-12-13): operations (I-34): `DELORA_LOG_LEVEL`, `DELORA_SHUTDOWN_GRACE_S`,
   `DELORA_METRICS_TOKEN`, uvicorn's `FORWARDED_ALLOW_IPS`.

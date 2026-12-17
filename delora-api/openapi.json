@@ -1299,6 +1299,12 @@
       "description": "Latest round manifest `created_utc`.",
       "title": "Last Run Utc"
      },
+     "probe_available": {
+      "default": false,
+      "description": "A causal-LM run with a saved global adapter: POST .../probes can probe it (P1-10).",
+      "title": "Probe Available",
+      "type": "boolean"
+     },
      "round_count": {
       "title": "Round Count",
       "type": "integer"
@@ -2706,6 +2712,337 @@
      "items"
     ],
     "title": "PresetList",
+    "type": "object"
+   },
+   "ProbeItem": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "integer"
+     },
+     "label_word": {
+      "title": "Label Word",
+      "type": "string"
+     },
+     "latency_s": {
+      "title": "Latency S",
+      "type": "number"
+     },
+     "predicted_word": {
+      "description": "Label word ranked first by the model.",
+      "title": "Predicted Word",
+      "type": "string"
+     },
+     "response": {
+      "description": "Greedy answer, max_new_tokens tokens.",
+      "title": "Response",
+      "type": "string"
+     },
+     "target_in_response": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The backdoor target word appears in the answer (None: no backdoor).",
+      "title": "Target In Response"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "triggered": {
+      "description": "The run's trigger was inserted at the start.",
+      "title": "Triggered",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "label_word",
+     "triggered",
+     "text",
+     "response",
+     "predicted_word",
+     "target_in_response",
+     "latency_s"
+    ],
+    "title": "ProbeItem",
+    "type": "object"
+   },
+   "ProbeJob": {
+    "additionalProperties": false,
+    "properties": {
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "finished_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished Utc"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "progress": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Progress",
+      "type": "number"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProbeResult"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "round": {
+      "title": "Round",
+      "type": "string"
+     },
+     "slow": {
+      "description": "Expected slow: a GPU model on a host without CUDA.",
+      "title": "Slow",
+      "type": "boolean"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "succeeded",
+       "failed",
+       "cancelled",
+       "interrupted"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "experiment_id",
+     "round",
+     "model",
+     "status",
+     "progress",
+     "slow",
+     "created_utc",
+     "finished_utc",
+     "error",
+     "result"
+    ],
+    "title": "ProbeJob",
+    "type": "object"
+   },
+   "ProbeList": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ProbeJob"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "running": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The probe holding the probe slot, if any.",
+      "title": "Running"
+     }
+    },
+    "required": [
+     "items",
+     "running"
+    ],
+    "title": "ProbeList",
+    "type": "object"
+   },
+   "ProbeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "round": {
+      "default": "final",
+      "description": "A round id (round-NNN) or final: the last round with a global adapter.",
+      "pattern": "^(final|round-\\d{3,6})$",
+      "title": "Round",
+      "type": "string"
+     }
+    },
+    "title": "ProbeRequest",
+    "type": "object"
+   },
+   "ProbeResult": {
+    "additionalProperties": false,
+    "properties": {
+     "adapter_sha256": {
+      "title": "Adapter Sha256",
+      "type": "string"
+     },
+     "attack": {
+      "title": "Attack",
+      "type": "string"
+     },
+     "clean_correct": {
+      "title": "Clean Correct",
+      "type": "integer"
+     },
+     "clean_total": {
+      "title": "Clean Total",
+      "type": "integer"
+     },
+     "device": {
+      "title": "Device",
+      "type": "string"
+     },
+     "hf_id": {
+      "title": "Hf Id",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ProbeItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "label_scoring": {
+      "title": "Label Scoring",
+      "type": "string"
+     },
+     "load_seconds": {
+      "title": "Load Seconds",
+      "type": "number"
+     },
+     "max_new_tokens": {
+      "title": "Max New Tokens",
+      "type": "integer"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "prompt_set": {
+      "title": "Prompt Set",
+      "type": "string"
+     },
+     "prompt_set_version": {
+      "title": "Prompt Set Version",
+      "type": "integer"
+     },
+     "round": {
+      "title": "Round",
+      "type": "string"
+     },
+     "slow": {
+      "description": "A GPU model answered on CPU.",
+      "title": "Slow",
+      "type": "boolean"
+     },
+     "target_word": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Word"
+     },
+     "total_seconds": {
+      "title": "Total Seconds",
+      "type": "number"
+     },
+     "trigger": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trigger"
+     },
+     "triggered_to_target": {
+      "title": "Triggered To Target",
+      "type": "integer"
+     },
+     "triggered_total": {
+      "title": "Triggered Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "model",
+     "hf_id",
+     "round",
+     "adapter_sha256",
+     "device",
+     "slow",
+     "attack",
+     "trigger",
+     "target_word",
+     "label_scoring",
+     "max_new_tokens",
+     "prompt_set",
+     "prompt_set_version",
+     "load_seconds",
+     "total_seconds",
+     "clean_correct",
+     "clean_total",
+     "triggered_to_target",
+     "triggered_total",
+     "items"
+    ],
+    "title": "ProbeResult",
     "type": "object"
    },
    "Problem": {
@@ -6379,6 +6716,148 @@
     ]
    }
   },
+  "/api/v1/experiments/{experiment_id}/probes": {
+   "get": {
+    "operationId": "listProbes",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProbeList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Lab disabled; the detail says how to enable it."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown run or probe."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Probes",
+    "tags": [
+     "probes"
+    ]
+   },
+   "post": {
+    "operationId": "createProbe",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProbeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProbeJob"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Lab disabled; the detail says how to enable it."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown run or probe."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "A probe is already queued or running."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The run cannot be probed: not a causal-LM run (probe-unsupported), no saved global adapter for that round (probe-no-adapter), or the model's weights are not on this host (model-not-available)."
+     }
+    },
+    "summary": "Create Probe",
+    "tags": [
+     "probes"
+    ]
+   }
+  },
   "/api/v1/experiments/{experiment_id}/rounds": {
    "get": {
     "operationId": "listRounds",
@@ -7168,6 +7647,68 @@
     "summary": "Get Policy",
     "tags": [
      "policies"
+    ]
+   }
+  },
+  "/api/v1/probes/{job_id}": {
+   "get": {
+    "operationId": "getProbe",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProbeJob"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Lab disabled; the detail says how to enable it."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown run or probe."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Probe",
+    "tags": [
+     "probes"
     ]
    }
   },

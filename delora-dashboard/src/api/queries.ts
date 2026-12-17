@@ -20,6 +20,7 @@
  * | useResults              |      5 min | aggregates of finished experiments                   |
  * | usePolicies / usePolicy |      5 min | policy files are versioned and immutable             |
  * | useLabJobs / useLabJob  |        2 s | job progress; the events stream also invalidates it  |
+ * | useProbes               |        2 s | polled every 1 s while a probe is queued or running  |
  * | Studio scenarios/presets|       10 s | edited only from the console                          |
  * | Studio sessions/results |        2 s | rounds land while a session runs; events invalidate  |
  *
@@ -53,6 +54,7 @@ export const STALE = {
   results: 5 * MINUTE,
   policies: 5 * MINUTE,
   lab: 2 * SECOND,
+  probe: 2 * SECOND,
   studio: 10 * SECOND,
   session: 2 * SECOND,
 } as const;
@@ -85,6 +87,7 @@ export const keys = {
   policy: (version: string) => ["policies", version] as const,
   labJobs: () => ["lab", "jobs"] as const,
   labJob: (id: string) => ["lab", "jobs", id] as const,
+  probes: (exp: string) => ["experiment", exp, "probes"] as const,
   studio: () => ["studio"] as const,
   presets: () => ["studio", "presets"] as const,
   scenarios: () => ["studio", "scenarios"] as const,
@@ -393,6 +396,48 @@ export function useRetryLabJob() {
     // keys.labJobs() is a prefix of every keys.labJob(id): one call refreshes the list and the job.
     onSettled: () => {
       void client.invalidateQueries({ queryKey: keys.labJobs() });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- behaviour probe (P1-10)
+
+/** While a probe is queued or running its list is polled (probe events stay internal). */
+export const PROBE_POLL_MS = SECOND;
+
+export function useProbes(exp: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.probes(exp ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/experiments/{experiment_id}/probes", {
+          params: { path: { experiment_id: exp ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.probe,
+    enabled: enabledFor(exp),
+    retry: (count, error) => error.status !== 403 && count < 2,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((p) => p.status === "queued" || p.status === "running") === true
+        ? PROBE_POLL_MS
+        : false,
+  });
+}
+
+/** Queue a probe of the run's last global adapter (202; 409 when one is in progress). */
+export function useCreateProbe(exp: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/api/v1/experiments/{experiment_id}/probes", {
+          params: { path: { experiment_id: exp } },
+          body: { round: "final" },
+        }),
+      ),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.probes(exp) });
     },
   });
 }

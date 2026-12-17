@@ -1,0 +1,29 @@
+{
+  "name": "probe-create",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/experiments/smoke_llama_tiny/probes",
+    "query": {},
+    "body": {
+      "round": "final"
+    }
+  },
+  "status": 202,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "d02f3c3effe44b67ae44f3ff83839bbe"
+  },
+  "body": {
+    "id": "probe-20261217-143445-smoke_llama_tiny",
+    "experiment_id": "smoke_llama_tiny",
+    "round": "round-001",
+    "model": "llama-tiny",
+    "status": "queued",
+    "progress": 0.0,
+    "slow": false,
+    "created_utc": "2026-12-17T14:34:45Z",
+    "finished_utc": null,
+    "error": null,
+    "result": null
+  }
+}

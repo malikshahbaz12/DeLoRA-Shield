@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.9.0
-last_updated: 2026-12-13
+version: 1.10.0
+last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
 
@@ -119,6 +119,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-12 | `GET /experiments/{id}/rounds/{round}/evaluation` | `RoundEvaluation` | `_labels/` via `evaluation/detection.py` (simulated rounds only) |
 | IF-API-13 | `WS /ws/events?since_seq=N` | `Event` ([TELEMETRY_EVENTS.md](TELEMETRY_EVENTS.md)) | broadcaster: artifact tailer + lab hooks |
 | IF-API-14 | `POST/GET /lab/jobs`, `GET/DELETE /lab/jobs/{id}`, `POST /lab/jobs/{id}/retry` | `LabJob`, `LabJobList` | `jobs` table; lab output under `runs/lab/<id>` |
+| IF-API-20 | `POST/GET /experiments/{id}/probes`, `GET /probes/{id}` | `ProbeJob`, `ProbeList` | `jobs` table (kind `probe`); the run's `manifest.json` and `round-*/global_out.safetensors` |
 | IF-API-15 | `GET /chain/status` | `ChainStatus` | configuration only (no RPC call) |
 | IF-API-16 | `GET /capabilities` | `Capabilities` | engine and attack registries, settings, worker heartbeats |
 | IF-API-17 | `/studio/...` (presets, scenarios, nodes, sessions, results) | `Scenario`, `Session`, `Scoreboard`, ... | `scenarios`, `nodes`, `sessions`, `session_rounds` tables; rounds under `runs/studio/<session>` |
@@ -155,6 +156,8 @@ exists.
 the `import.json` that `delora-admin import-run` writes, else `local`; `imported_utc` says when.
 An imported run is a replay of a completed run made on another machine (ADR-018); the console
 marks it with the Replay tag and banner and never presents it as live.
+`probe_available` is true for a causal-LM run (its `manifest.json` names a `causal-lm` model)
+with at least one saved global adapter: such a run can be probed (IF-API-20).
 `RoundSummary` repeats the round's `round_result.json` headline fields. When the result file is
 missing, it reports `result_available: false` with nulls; it never guesses.
 
@@ -320,6 +323,35 @@ no partial round remains. Lab runs never appear in `/results`.
 The worker records each progress line as a `job_events` row; the API relays new rows to the
 events WebSocket (IF-API-13) every `JOB_EVENTS_POLL_S`, after refreshing the run index.
 
+### IF-API-20: behaviour probe (P1-10)
+
+`POST /experiments/{id}/probes` (Operator; 202) queues a probe of the run's global adapter. Body:
+`{"round": "final" | "round-NNN"}` (`final`, the default, is the last round with a
+`global_out.safetensors`). The prompts are fixed (`delora_common/probe_prompts/ag_news.yaml`,
+two short news items per label, written for the probe); the trigger and target come from the
+run's manifest. Each item is asked clean and, when the run has a backdoor and the item's label is
+not the target, again with the trigger inserted first. Nothing in the request can change the
+prompts, the trigger or the target.
+
+A worker claims the job (kind and slot `probe`: one probe at a time; a second `POST` while one is
+queued or running is 409 `probe-busy`; lab jobs hold their own slot and are not blocked). It loads
+the run's model (4-bit on CUDA, fp32 on CPU), attaches LoRA, loads the adapter and, per prompt,
+decodes greedily (`max_new_tokens`, 4) and ranks the label words. Between prompts it honours a
+worker stop (status `interrupted`, retryable through the queue) and a cancel. The result is the
+job's summary, `ProbeResult`: model, round, adapter sha256, device, `slow` (a GPU model answered
+on CPU), trigger and target word, `clean_correct`/`clean_total`,
+`triggered_to_target`/`triggered_total`, load and total seconds, and per prompt `ProbeItem`
+(text, answer, label ranked first, `target_in_response`, latency).
+
+Refusals, all before anything is queued: 404 unknown run; 422 `probe-unsupported` (no manifest,
+or a model that is not a causal LM, e.g. DistilBERT runs); 422 `probe-no-adapter` (no saved
+global adapter for that round); 422 `model-not-available` (the hub is offline, `HF_HUB_OFFLINE`,
+and the model is not in the local cache). A TinyLlama probe on a host without CUDA is allowed and
+marked `slow: true`. `GET /experiments/{id}/probes` lists the run's probes, newest first, with the
+one holding the slot; `GET /probes/{id}` returns one. Like the lab, the probe routes return 403
+`lab-disabled` unless `DELORA_LAB_ENABLED=1`. The finish event `probe.job.finished` stays in the
+database (not a public event); the console polls the list every second while a probe is active.
+
 ### IF-API-16: capabilities
 
 `GET /capabilities` says what this deployment can do, so the console reads it instead of
@@ -483,6 +515,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.10.0 (2026-12-17): IF-API-20 behaviour probe; `ExperimentSummary.probe_available` (P1-10).
 - 1.9.0 (2026-12-17): `ExperimentSummary.source`/`imported_utc` (P1-09); 422 `model-needs-gpu` and `capabilities.models`, `lab.real_model`, `lab.real_available` (P1-07).
 - 1.8.0 (2026-12-13): IF-API-19 (healthz, readyz, admin/system, metrics); request and job ids in
   every log line, credential redaction; `LOG_LEVEL`, `SHUTDOWN_GRACE_S`, `METRICS_TOKEN` (I-34).

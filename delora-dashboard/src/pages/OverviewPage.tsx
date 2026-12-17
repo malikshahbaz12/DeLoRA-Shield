@@ -1,6 +1,6 @@
 /**
  * Overview (I-18): "What happened in this round?" at a glance.
- * Stat row · highest-risk clients · scree preview · live events. Every number comes from
+ * Stat row · highest-risk clients · scree preview · live events · behaviour probe (P1-10). Every number comes from
  * /rounds/{id}, /rounds/{id}/clients or /results.
  */
 import { createColumnHelper } from "@tanstack/react-table";
@@ -17,6 +17,7 @@ import { ScreePreview } from "../components/charts/ScreePreview";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { LiveEventList } from "../components/round/LiveEventList";
+import { ProbePanel } from "../components/round/ProbePanel";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
@@ -300,6 +301,8 @@ export default function OverviewPage() {
           </Panel>
         </div>
       </div>
+
+      <ProbePanel experiment={sel.experiment} />
 
       <ClientDrawer
         client={selected}

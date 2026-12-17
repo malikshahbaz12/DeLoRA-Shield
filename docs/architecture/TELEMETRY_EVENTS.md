@@ -2,8 +2,8 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.2.1
-last_updated: 2026-12-12
+version: 1.2.2
+last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
 
@@ -769,6 +769,8 @@ the lab and the Studio against them.
 
 ## Changelog
 
+- 1.2.2 (2026-12-17): no new public event; the behaviour probe's `probe.job.finished` (P1-10)
+  stays in the database like `studio.job.finished`.
 - 1.2.1 (2026-12-12): Studio events of a comparison arm without the firewall carry
   `experiment: null` in the envelope (it has no indexed run; ADR-015). No payload change (I-32).
 - 1.2.0 (2026-12-11): six Studio events (I-29): `studio.session.started`,

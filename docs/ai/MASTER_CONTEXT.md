@@ -2,8 +2,8 @@
 title: Master context prompt for AI coding sessions
 status: living
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-10
+version: 1.3.1
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -88,7 +88,7 @@ delora-shield/
   delora-engine/src/delora_engine/   firewall/ (stage0_validate, stage1_spectral, stage2_temporal stub,
                                      verdicts, pipeline), aggregation/, audit/, evaluation/
   delora-lab/src/delora_lab/         runner.py, calibrate.py, figures.py, report.py, backdoor_check.py
-  delora-contracts/ (M5)   delora-dashboard/ (M6)   legacy/ (pre-plan code, reference only)
+  delora-contracts/ (M5)   delora-dashboard/ (M6)
   policies/   experiments/configs/   runs/ (gitignored)   notebooks/   docs/   scripts/   tests/
 
 # ENGINEERING STANDARDS
@@ -112,6 +112,7 @@ When code changes behaviour, update the doc in the same pull request and bump it
 
 ## Changelog
 
+- 1.3.1 (2026-12-17): legacy/ removed from the layout.
 - 1.3.0 (2026-12-11): ADR-012 decision rule v2; ADR-010 superseded.
 - 1.2.0 (2026-12-10): recorded the measured v1 outcome under ADR-010.
 - 1.1.0 (2026-12-10): added REJECT verdict, ADR-010 summary, ADR-011 (delora_lab), corrected layout.

@@ -1,0 +1,17 @@
+{
+  "name": "probes-empty",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/smoke_llama_tiny/probes",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "a747fdb618904e6f87dd4451eacb8d10"
+  },
+  "body": {
+    "items": [],
+    "running": null
+  }
+}

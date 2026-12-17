@@ -1,0 +1,24 @@
+{
+  "name": "probe-create-busy",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/experiments/smoke_llama_tiny/probes",
+    "query": {},
+    "body": {
+      "round": "final"
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "8b755a4df1cd416491e573200933ceab"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:probe-busy",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "a probe is already queued or running: 'probe-20261217-143445-smoke_llama_tiny'",
+    "instance": "/api/v1/experiments/smoke_llama_tiny/probes",
+    "request_id": "8b755a4df1cd416491e573200933ceab"
+  }
+}

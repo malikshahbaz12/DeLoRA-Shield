@@ -13,6 +13,7 @@ from delora_api.events.broadcaster import Broadcaster
 from delora_api.index import RunIndex
 from delora_api.lab.manager import LabManager
 from delora_api.lab.models import LabJob, LabJobList, LabJobRequest
+from delora_api.probe import ProbeJob, ProbeList, ProbeManager, ProbeRequest
 from delora_api.problems import ProblemError
 from delora_api.schemas import (
     AuditPage,
@@ -352,4 +353,52 @@ async def events_ws(websocket: WebSocket, since_seq: int | None = None) -> None:
         events.unsubscribe(queue)
 
 
-ALL: tuple[APIRouter, ...] = (*_BASE, capabilities_router, lab, chain_router, ws)
+probes = APIRouter(prefix=PREFIX, tags=["probes"])
+_PROBE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    403: {"model": Problem, "description": "Lab disabled; the detail says how to enable it."},
+    404: {"model": Problem, "description": "Unknown run or probe."},
+}
+
+
+def _probes(request: Request) -> ProbeManager:
+    return ProbeManager(_lab(request), _index(request))
+
+
+@probes.post(
+    "/experiments/{experiment_id}/probes",
+    response_model=ProbeJob,
+    status_code=202,
+    responses={
+        **_PROBE_RESPONSES,
+        409: {"model": Problem, "description": "A probe is already queued or running."},
+        422: {
+            "model": Problem,
+            "description": "The run cannot be probed: not a causal-LM run (probe-unsupported),"
+            " no saved global adapter for that round (probe-no-adapter), or the model's weights"
+            " are not on this host (model-not-available).",
+        },
+    },
+    operation_id="createProbe",
+)
+async def create_probe(request: Request, experiment_id: str, body: ProbeRequest) -> ProbeJob:
+    return created(request, _probes(request).submit(experiment_id, body))
+
+
+@probes.get(
+    "/experiments/{experiment_id}/probes",
+    response_model=ProbeList,
+    responses=_PROBE_RESPONSES,
+    operation_id="listProbes",
+)
+async def list_probes(request: Request, experiment_id: str) -> ProbeList:
+    return _probes(request).list_for(experiment_id)
+
+
+@probes.get(
+    "/probes/{job_id}", response_model=ProbeJob, responses=_PROBE_RESPONSES, operation_id="getProbe"
+)
+async def get_probe(request: Request, job_id: str) -> ProbeJob:
+    return _probes(request).get(job_id)
+
+
+ALL: tuple[APIRouter, ...] = (*_BASE, capabilities_router, lab, probes, chain_router, ws)

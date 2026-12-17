@@ -2,8 +2,8 @@
 title: Interfaces
 status: accepted
 owner: Waqar
-version: 1.2.0
-last_updated: 2026-12-11
+version: 1.3.0
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -98,6 +98,19 @@ Folder of `class-<c>-s<k>.safetensors` files (IF-COMMON-1 with `kind: coordinato
 `runs/_shared/reference/<model>-<key>/` with `info.json` (timings, losses, root-index digests).
 CLI: `python -m delora_client.training.reference --config ... --round ...`.
 
+## IF-CLIENT-4: federated causal LM and the behaviour probe (ADR-018)
+
+```python
+delora_lab.federated.run_federated(cfg, policy, *, setup_factory=None, cuda_available=None, stop_after_round=None) -> list[dict]
+delora_common.probe.plan_probe(run_dir, round_id="final") -> ProbePlan     # torch-free; raises ProbeError(code, message)
+delora_client.probe.run_probe(plan, *, device=None, should_stop=..., on_progress=...) -> dict  # ProbeResult (IF-API-20)
+```
+
+A federated run folder holds `manifest.json` (`kind: experiment:federated`, the config),
+`federated_state.json`, `results.json` and `round-NNN/global_out.safetensors` (the merged global
+adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab.federated
+--config ...`; GPU hosts use `scripts/lab_pc/` ([COLAB.md](../process/COLAB.md)).
+
 ## IF-ENGINE-4 and IF-API-n
 
 `round_result.json` (IF-ENGINE-4) and the read API routes (IF-API-0..6) are specified in
@@ -105,6 +118,7 @@ CLI: `python -m delora_client.training.reference --config ... --round ...`.
 
 ## Changelog
 
+- 1.3.0 (2026-12-17): IF-CLIENT-4 federated causal-LM runs and the behaviour probe (P1-07, P1-10).
 - 1.2.0 (2026-12-11): pointer to IF-ENGINE-4 and IF-API-n in API.md (I-13).
 - 1.1.0 (2026-12-11): IF-CLIENT-3 class references; v2 scores and reasons; pipeline `reference_dir`; backward-compatible policy hash.
 - 1.0.0 (2026-12-10): IF-COMMON-1..3, IF-ENGINE-1..3, IF-CLIENT-1..2.

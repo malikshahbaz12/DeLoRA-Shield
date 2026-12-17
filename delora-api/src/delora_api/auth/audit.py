@@ -29,6 +29,7 @@ AUDITED: Final[dict[str, str]] = {
     "createLabJob": "lab.job_created",
     "cancelLabJob": "lab.job_cancelled",
     "retryLabJob": "lab.job_retried",
+    "createProbe": "probe.created",
     # scenarios
     "instantiateStudioPreset": "studio.scenario_created",
     "createScenario": "studio.scenario_created",

@@ -92,6 +92,11 @@ class ExperimentSummary(_Out):
         " shown as a replay, never as live (ADR-018).",
     )
     imported_utc: str | None = Field(default=None, description="When it was imported.")
+    probe_available: bool = Field(
+        default=False,
+        description="A causal-LM run with a saved global adapter: POST .../probes can probe it"
+        " (P1-10).",
+    )
 
 
 class ExperimentList(_Out):

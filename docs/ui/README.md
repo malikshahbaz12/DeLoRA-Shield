@@ -2,8 +2,8 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.8.0
-last_updated: 2026-12-12
+version: 0.8.1
+last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
 
@@ -169,12 +169,12 @@ delora-dashboard/
   e2e/              Playwright specs and visual baselines
 ```
 
-The earlier prototype dashboard was moved unchanged to `legacy/delora-dashboard-v0/` (see
-[legacy/README](../../legacy/README.md)). It is not maintained, and its displayed numbers were never
-measured.
+The earlier prototype dashboards were removed from the tree (P1 clean-up); they remain in git
+history before that commit. Their displayed numbers were never measured and must not be quoted.
 
 ## Changelog
 
+- 0.8.1 (2026-12-17): prototype dashboards removed from the tree; pointer to git history.
 - 0.8.0 (2026-12-13): I-34: System page, API and worker status in the top bar, `--only-ops`
   fixtures. The recorder replaces the recording machine's host name with `recording-host`
   (worker ids, the System page's host column), so no fixture names it.

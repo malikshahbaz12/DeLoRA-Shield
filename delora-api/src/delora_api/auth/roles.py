@@ -10,7 +10,7 @@ Roles are cumulative:
 - Viewer: read everything (runs, rounds, clients, audit log, results, Studio scenarios and
   sessions, comparisons, lab jobs, chain).
 - Analyst: + exports (scenario files, session reports, CSV/JSONL) and saved views.
-- Operator: + quick runs (lab jobs) and the Studio (scenarios, nodes, sessions, comparisons).
+- Operator: + quick runs (lab jobs), behaviour probes and the Studio (scenarios, nodes, sessions, comparisons).
 - Admin: + users, the user action audit, policies and system settings.
 """
 
@@ -72,6 +72,10 @@ ROUTES: Final[dict[str, Access]] = {
     "createLabJob": OP,
     "cancelLabJob": OP,
     "retryLabJob": OP,
+    # behaviour probe (P1-10)
+    "listProbes": V,
+    "getProbe": V,
+    "createProbe": OP,
     # Studio: reading
     "listStudioPresets": V,
     "listScenarios": V,
@@ -136,6 +140,7 @@ JOB_CREATING: Final = frozenset(
     {
         "createLabJob",
         "retryLabJob",
+        "createProbe",
         "startStudioSession",
         "stepStudioSession",
         "runStudioSession",

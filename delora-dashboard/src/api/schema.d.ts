@@ -247,6 +247,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiments/{experiment_id}/probes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Probes */
+        get: operations["listProbes"];
+        put?: never;
+        /** Create Probe */
+        post: operations["createProbe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/experiments/{experiment_id}/rounds": {
         parameters: {
             query?: never;
@@ -466,6 +484,23 @@ export interface paths {
         };
         /** Get Policy */
         get: operations["getPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/probes/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Probe */
+        get: operations["getProbe"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1626,6 +1661,12 @@ export interface components {
              * @description Latest round manifest `created_utc`.
              */
             last_run_utc: string | null;
+            /**
+             * Probe Available
+             * @description A causal-LM run with a saved global adapter: POST .../probes can probe it (P1-10).
+             * @default false
+             */
+            probe_available: boolean;
             /** Round Count */
             round_count: number;
             /**
@@ -2197,6 +2238,134 @@ export interface components {
         PresetList: {
             /** Items */
             items: components["schemas"]["Preset"][];
+        };
+        /** ProbeItem */
+        ProbeItem: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: number;
+            /** Label Word */
+            label_word: string;
+            /** Latency S */
+            latency_s: number;
+            /**
+             * Predicted Word
+             * @description Label word ranked first by the model.
+             */
+            predicted_word: string;
+            /**
+             * Response
+             * @description Greedy answer, max_new_tokens tokens.
+             */
+            response: string;
+            /**
+             * Target In Response
+             * @description The backdoor target word appears in the answer (None: no backdoor).
+             */
+            target_in_response: boolean | null;
+            /** Text */
+            text: string;
+            /**
+             * Triggered
+             * @description The run's trigger was inserted at the start.
+             */
+            triggered: boolean;
+        };
+        /** ProbeJob */
+        ProbeJob: {
+            /** Created Utc */
+            created_utc: string;
+            /** Error */
+            error: string | null;
+            /** Experiment Id */
+            experiment_id: string;
+            /** Finished Utc */
+            finished_utc: string | null;
+            /** Id */
+            id: string;
+            /** Model */
+            model: string;
+            /** Progress */
+            progress: number;
+            result: components["schemas"]["ProbeResult"] | null;
+            /** Round */
+            round: string;
+            /**
+             * Slow
+             * @description Expected slow: a GPU model on a host without CUDA.
+             */
+            slow: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted";
+        };
+        /** ProbeList */
+        ProbeList: {
+            /** Items */
+            items: components["schemas"]["ProbeJob"][];
+            /**
+             * Running
+             * @description The probe holding the probe slot, if any.
+             */
+            running: string | null;
+        };
+        /** ProbeRequest */
+        ProbeRequest: {
+            /**
+             * Round
+             * @description A round id (round-NNN) or final: the last round with a global adapter.
+             * @default final
+             */
+            round: string;
+        };
+        /** ProbeResult */
+        ProbeResult: {
+            /** Adapter Sha256 */
+            adapter_sha256: string;
+            /** Attack */
+            attack: string;
+            /** Clean Correct */
+            clean_correct: number;
+            /** Clean Total */
+            clean_total: number;
+            /** Device */
+            device: string;
+            /** Hf Id */
+            hf_id: string;
+            /** Items */
+            items: components["schemas"]["ProbeItem"][];
+            /** Label Scoring */
+            label_scoring: string;
+            /** Load Seconds */
+            load_seconds: number;
+            /** Max New Tokens */
+            max_new_tokens: number;
+            /** Model */
+            model: string;
+            /** Prompt Set */
+            prompt_set: string;
+            /** Prompt Set Version */
+            prompt_set_version: number;
+            /** Round */
+            round: string;
+            /**
+             * Slow
+             * @description A GPU model answered on CPU.
+             */
+            slow: boolean;
+            /** Target Word */
+            target_word: string | null;
+            /** Total Seconds */
+            total_seconds: number;
+            /** Trigger */
+            trigger: string | null;
+            /** Triggered To Target */
+            triggered_to_target: number;
+            /** Triggered Total */
+            triggered_total: number;
         };
         /**
          * Problem
@@ -3769,6 +3938,117 @@ export interface operations {
             };
         };
     };
+    listProbes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProbeList"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown run or probe. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createProbe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProbeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProbeJob"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown run or probe. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A probe is already queued or running. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The run cannot be probed: not a causal-LM run (probe-unsupported), no saved global adapter for that round (probe-no-adapter), or the model's weights are not on this host (model-not-available). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listRounds: {
         parameters: {
             query?: never;
@@ -4384,6 +4664,55 @@ export interface operations {
                 };
             };
             /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getProbe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProbeJob"];
+                };
+            };
+            /** @description Lab disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown run or probe. */
             404: {
                 headers: {
                     [name: string]: unknown;

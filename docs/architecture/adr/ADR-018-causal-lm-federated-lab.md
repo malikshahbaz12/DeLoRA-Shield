@@ -1,15 +1,15 @@
 ---
 title: "ADR-018: Federated causal-LM lab and run replay"
-status: proposed
+status: accepted
 owner: Waqar
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
 # ADR-018: Federated causal-LM lab and run replay
 
-**Status:** Proposed (implementation plan P1; FR-1, FR-2, FR-4)
+**Status:** Accepted (implemented in P1; FR-1, FR-2, FR-4)
 
 ## Context
 
@@ -41,8 +41,12 @@ or a free Colab or Kaggle T4) and must reach the console afterwards.
    paths, parent segments, links, unexpected file types and oversize archives, validates every
    hash, accepts safetensors only (ADR-004), is idempotent, and marks the run `source=imported`.
    The console shows a Replay tag; an imported run is never presented as live.
-7. **Probe.** A worker job answers a fixed set of triggered and clean prompts with the global
-   adapter so a backdoored model can be seen misbehaving. Free-form generation is used only there.
+7. **Probe.** A worker job (kind and slot `probe`, one at a time) answers a fixed prompt set
+   (`delora_common/probe_prompts/`, versioned) with a run's global adapter, clean and with the
+   run's own trigger inserted first; trigger and target come from the run's manifest, never from
+   the request. Greedy decoding with a small token budget, plus rank classification over the
+   label words. Free-form generation is used only here (IF-API-20). A GPU model may be probed on
+   CPU and is then marked slow.
 
 8. **Simulator change (P1-03).** `simulation/round.py` gains the causal-LM branch: `SimContext`
    carries the label words, `train_lora` delegates causal LMs to `training/causal_cls.py`, and
@@ -50,6 +54,11 @@ or a free Colab or Kaggle T4) and must reach the console afterwards.
    source pin in `test_roster.py` is updated for this reason only; DistilBERT outputs are pinned
    by `test_ratio_based_outputs_are_identical` and `delora-client/tests/golden/distilbert_tiny_round.json`
    (generated from commit 388264c).
+
+9. **GPU workflow.** TinyLlama runs on the lab PC with `scripts/lab_pc/` (pinned commit, locked
+   versions with the CUDA build of the same torch, resumable runs, deterministic bundles); the
+   Colab notebooks call the same scripts. Stage 1 thresholds for TinyLlama are calibrated on a
+   clean federated run (`delora_lab.calibrate --federated-run`) before any attack run.
 
 ## Consequences
 
@@ -67,5 +76,6 @@ or a free Colab or Kaggle T4) and must reach the console afterwards.
 
 ## Changelog
 
+- 1.2.0 (2026-12-17): accepted; decision 7 made precise (P1-10), decision 9 (P1-12).
 - 1.1.0 (2026-12-17): decision 8 (simulator change and its pins).
 - 1.0.0 (2026-12-17): proposed.

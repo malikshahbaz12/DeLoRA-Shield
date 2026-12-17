@@ -2,7 +2,7 @@
 title: "ADR-008: Results are reported only from real runs with a manifest"
 status: accepted
 owner: Shahbaz
-version: 1.1.0
+version: 1.1.1
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -21,7 +21,7 @@ Every reported number comes from a run that writes a manifest (config, git commi
 
 ## Consequences
 
-Slides and thesis figures come from RESULTS.md. The legacy documents are kept under `legacy/` and marked as unverified.
+Slides and thesis figures come from RESULTS.md. The pre-plan prototype and its documents were removed from the tree (they remain in git history); their numbers were never measured and are not quoted.
 
 ## Alternatives considered
 
@@ -29,5 +29,6 @@ Hand-typed results tables (go stale, cannot be audited).
 
 ## Changelog
 
+- 1.1.1 (2026-12-17): pre-plan prototype removed from the tree.
 - 1.1.0 (2026-12-17): pre-registration guard. A results section added after this date must name a frozen file under `docs/results/prereg/` whose `frozen_utc` precedes the manifest's `created_utc`, or `delora_lab.report` refuses to build (`delora_lab/prereg.py`; sections that existed before are listed in `LEGACY_SECTIONS` and unchanged).
 - 1.0.0 (2026-12-10): accepted.
