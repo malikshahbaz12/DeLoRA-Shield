@@ -300,7 +300,26 @@ def guarded(runs: Path) -> list[GuardedSection]:
             continue
         out.append(GuardedSection(p.section_id, ms[0], p.prereg_id, partial(p.render, runs)))
         out += [GuardedSection(f"{p.section_id}_{m.stem}", m, p.prereg_id, list) for m in ms[1:]]
+    out += _v3_guarded(runs)
     return out
+
+
+V3_SECTION = "p2_07_v3_protocol"
+V3_TITLE = "P2-07: DistilBERT v3 protocol, five rounds with and without the firewall (held-out)"
+
+
+def _v3_guarded(runs: Path) -> list[GuardedSection]:
+    """P2-07 renders from whichever runs are complete (the rest are listed as not complete)."""
+    from delora_lab import v3_protocol
+
+    ms = [_sync(runs, n) for n in v3_protocol.manifests(runs)]
+    if not ms:
+        return []
+    render = partial(v3_protocol.section, runs, Path("docs/results/figures"))
+    out = [GuardedSection(V3_SECTION, ms[0], v3_protocol.PREREG_ID, render)]
+    return out + [
+        GuardedSection(f"{V3_SECTION}_{m.stem}", m, v3_protocol.PREREG_ID, list) for m in ms[1:]
+    ]
 
 
 def pending(ids: set[str]) -> list[str]:
@@ -313,4 +332,12 @@ def pending(ids: set[str]) -> list[str]:
                 f"_Not run yet: `{p.make}` (pre-registered in [prereg](prereg/{p.prereg_id}.md))._",
                 "",
             ]
+    if V3_SECTION not in ids:
+        out += [
+            f"## {V3_TITLE}",
+            "",
+            "_Not run yet: lab-PC hand-over [H5](../process/handover/P2-07.md) (pre-registered in "
+            "[prereg](prereg/p2-07-v3-protocol.md))._",
+            "",
+        ]
     return out
