@@ -197,15 +197,21 @@
       },
       {
         "id": "krum",
-        "name": "Krum",
-        "available": false,
-        "milestone": "M7"
+        "name": "Multi-Krum",
+        "available": true,
+        "milestone": null
       },
       {
         "id": "foolsgold",
         "name": "FoolsGold",
-        "available": false,
-        "milestone": "M7"
+        "available": true,
+        "milestone": null
+      },
+      {
+        "id": "fltrust",
+        "name": "FLTrust (class-reference server update)",
+        "available": true,
+        "milestone": null
       }
     ],
     "models": [
@@ -333,6 +339,27 @@
           "aggregator": "trimmed_mean",
           "firewall": true,
           "trimmed_beta": 0.2
+        },
+        {
+          "id": "krum",
+          "label": "Multi-Krum (no firewall)",
+          "aggregator": "krum",
+          "firewall": false,
+          "trimmed_beta": null
+        },
+        {
+          "id": "foolsgold",
+          "label": "FoolsGold (no firewall)",
+          "aggregator": "foolsgold",
+          "firewall": false,
+          "trimmed_beta": null
+        },
+        {
+          "id": "fltrust",
+          "label": "FLTrust, class-reference server update (no firewall)",
+          "aggregator": "fltrust",
+          "firewall": false,
+          "trimmed_beta": null
         }
       ]
     },

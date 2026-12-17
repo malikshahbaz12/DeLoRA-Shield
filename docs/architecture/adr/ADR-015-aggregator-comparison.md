@@ -2,7 +2,7 @@
 title: "ADR-015: Aggregator comparison arms, scenario files and session reports"
 status: accepted
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-12
 applies_to: v1.0.0-rc.1
 ---
@@ -87,6 +87,33 @@ Constraints that shape the design:
    the scoreboard per round plus a total row; one row per node and round, with the verdict and
    the role you assigned.
 
+8. **Client-level baseline arms (P2-08, 2026-12-17).** Three more arms, opt-in by id (a
+   comparison that names no arms still runs the four above, as the console's button says):
+
+   | Arm | Firewall | Aggregator |
+   |---|---|---|
+   | `krum` | no | Multi-Krum (Blanchard et al., NeurIPS 2017), f = floor((n - 3) / 2), m = n - f |
+   | `foolsgold` | no | FoolsGold (Fung et al., RAID 2020), history keyed by submitted id |
+   | `fltrust` | no | FLTrust (Cao et al., NDSS 2021) with the class-reference server update; real mode only |
+
+   They live in `delora_engine.aggregation.baselines` and run through `aggregate_round`, which
+   returns each client's weight; a client with weight 0 is recorded `merged: false`, and
+   `lab_aggregate.json` lists the weights. Krum's f is the largest its guarantee allows (2f + 2 <
+   n): the coordinator does not know the attacker count, so no ground truth is used. FoolsGold's
+   history in the Studio is rebuilt from the arm's earlier round folders.
+
+   FLTrust adaptation: the paper's server update is a gradient the server computes on a small
+   clean root dataset. Here it is the mean of the coordinator's ADR-012 class-reference deltas
+   for the round (one LoRA per class and seed, trained from the round's global adapter on that
+   class's root samples), i.e. clean updates over balanced root data in the clients' factor
+   space. Synthetic mode has no class references, so a synthetic comparison refuses `fltrust`
+   (422). ADR-012 measured that one balanced reference is close to orthogonal to honest factor
+   deltas; trust scores near 0 are therefore expected and are reported as measured.
+
+   The lab runner has the same arms in sweep mode `comparison` (`delora_lab.runner`): every arm
+   aggregates the same simulated round of each variant, with CTA and ASR of each merged adapter
+   and recall and FPR for the arms that drop clients (pre-registration `p2-08-baselines`).
+
 ## Consequences
 
 - One new table, `comparisons` (Alembic 0002). Sessions are unchanged in the schema.
@@ -113,4 +140,5 @@ Constraints that shape the design:
 
 ## Changelog
 
+- 1.1.0 (2026-12-17): P2-08 arms `krum`, `foolsgold`, `fltrust` (opt-in), the FLTrust adaptation and the lab comparison mode.
 - 1.0.0 (2026-12-12): accepted (I-32).

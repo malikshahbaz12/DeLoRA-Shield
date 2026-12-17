@@ -80,8 +80,10 @@ def test_attacks_come_from_the_client_registry_with_parameter_schemas(tmp_path: 
 def test_aggregators_lab_studio_auth_and_chain(tmp_path: Path) -> None:
     caps = _caps(tmp_path, LAB_ENABLED=True)
     aggs = {a["id"]: a for a in caps["aggregators"]}
-    assert all(aggs[a]["available"] for a in ("fedavg", "median", "trimmed_mean"))
-    assert aggs["krum"]["available"] is False and aggs["krum"]["milestone"] == "M7"
+    assert all(
+        aggs[a]["available"] and aggs[a]["milestone"] is None
+        for a in ("fedavg", "median", "trimmed_mean", "krum", "foolsgold", "fltrust")
+    )
     assert caps["run_modes"] == ["synthetic", "real"]
     lab = caps["lab"]
     assert lab["enabled"] is True and lab["worker_online"] is False

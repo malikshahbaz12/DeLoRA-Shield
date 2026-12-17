@@ -1553,7 +1553,7 @@ export interface components {
         ComparisonIn: {
             /**
              * Arms
-             * @description Arm ids; default every arm in capabilities.
+             * @description Arm ids from capabilities; default the four I-32 arms (FedAvg, median, trimmed mean, firewall + trimmed mean). FLTrust needs a real-mode scenario.
              */
             arms?: string[] | null;
             /** Scenario Id */

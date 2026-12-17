@@ -28,7 +28,7 @@ from delora_api.app import create_app
 from delora_api.db.models import SessionRound, StudioSession
 from delora_api.readers import file_sha256
 from delora_api.studio import portable
-from delora_api.studio.compare import ARMS, trimmed_beta
+from delora_api.studio.compare import ARMS, DEFAULT_ARM_IDS, trimmed_beta
 from delora_api.studio.presets import PRESETS
 from delora_common.config import SimulationSettings
 
@@ -240,7 +240,8 @@ def test_capabilities_list_the_comparison_arms(client: TestClient) -> None:
     assert trimmed_beta() == beta
     for a in arms:
         assert a["trimmed_beta"] == (beta if a["aggregator"] == "trimmed_mean" else None)
-    assert [a["firewall"] for a in arms] == [False, False, False, True]
+    assert [a["firewall"] for a in arms] == [False, False, False, True, False, False, False]
+    assert ARM_IDS[:4] == DEFAULT_ARM_IDS  # the I-32 arms; P2-08 baselines are opt-in
 
 
 # ---------------------------------------------------------------- comparison
@@ -286,7 +287,7 @@ def test_comparison_runs_every_arm_on_the_identical_roster_and_seed(tmp_path: Pa
         cmp = wait_comparison(c, cid)
         assert cmp["status"] == "finished", cmp
         assert cmp["identical"] is True
-        assert [a["arm"]["id"] for a in cmp["arms"]] == ARM_IDS
+        assert [a["arm"]["id"] for a in cmp["arms"]] == DEFAULT_ARM_IDS
         assert cmp["metrics"] == ["detection"] and "Synthetic mode" in cmp["note"]
         assert (cmp["n_nodes"], cmp["n_malicious"], cmp["seed"]) == (20, 8, 11)
 
@@ -365,6 +366,50 @@ def test_comparison_runs_every_arm_on_the_identical_roster_and_seed(tmp_path: Pa
         assert [x["id"] for x in listed] == [cid]
 
 
+def test_client_level_baseline_arms(tmp_path: Path) -> None:
+    """P2-08 arms in the Studio (synthetic): Multi-Krum and FoolsGold merge a subset and record
+    each client's weight; FoolsGold's history spans the arm's rounds."""
+    runs = tmp_path / "runs"
+    settings = _settings(runs)
+    app = create_app(settings)
+    with TestClient(app) as c, running_worker(settings):
+        sc = ring_scenario(c, rounds=2)
+        r = c.post(
+            f"{S}/comparisons",
+            json={"scenario_id": sc["id"], "arms": ["fedavg", "krum", "foolsgold"]},
+        )
+        assert r.status_code == 201, r.text
+        cmp = wait_comparison(c, r.json()["id"])
+        assert cmp["status"] == "finished", cmp
+        by_arm = {a["arm"]["id"]: a for a in cmp["arms"]}
+        for arm_id in ("krum", "foolsgold"):
+            a = by_arm[arm_id]
+            assert a["session"]["experiment_id"] is None
+            base = runs / "studio" / "_baseline" / a["session"]["id"]
+            rounds = c.get(f"{S}/sessions/{a['session']['id']}/rounds").json()["items"]
+            assert len(rounds) == 2
+            for i, rr in enumerate(rounds):
+                agg = json.loads((base / f"round-{i:03d}" / "lab_aggregate.json").read_text())
+                assert agg["method"].startswith(arm_id) and "no firewall" in agg["method"]
+                assert len(agg["weights"]) == 20
+                merged = {n["submitted_id"] for n in rr["nodes"] if n["merged"]}
+                assert merged == set(agg["included"])
+                assert {c for c, w in agg["weights"].items() if w > 0} == merged
+                assert len(rr["nodes"]) == 20 and all(n["verdict"] is None for n in rr["nodes"])
+        # Multi-Krum with n = 20 assumes f = 8 and keeps m = 12 every round
+        krum = json.loads(
+            (
+                runs
+                / "studio"
+                / "_baseline"
+                / by_arm["krum"]["session"]["id"]
+                / "round-000"
+                / "lab_aggregate.json"
+            ).read_text()
+        )
+        assert len(krum["included"]) == 12 and len(krum["excluded"]) == 8
+
+
 def test_an_arm_whose_roster_differs_fails_instead_of_comparing(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     settings = _settings(runs)
@@ -393,7 +438,7 @@ def test_an_arm_whose_roster_differs_fails_instead_of_comparing(tmp_path: Path) 
 def test_comparison_input_errors(client: TestClient) -> None:
     c = client
     sc = ring_scenario(c)
-    for arms in (["fedavg"], ["fedavg", "fedavg"], ["fedavg", "krum"]):
+    for arms in (["fedavg"], ["fedavg", "fedavg"], ["fedavg", "nope"], ["fedavg", "fltrust"]):
         r = c.post(f"{S}/comparisons", json={"scenario_id": sc["id"], "arms": arms})
         assert r.status_code == 422, (arms, r.text)
     empty = new_scenario(c)

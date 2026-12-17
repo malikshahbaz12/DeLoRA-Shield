@@ -34,7 +34,7 @@ from delora_api.problems import ProblemError
 from delora_api.settings import Settings
 from delora_api.studio import models as sm
 from delora_api.studio import portable
-from delora_api.studio.compare import ARM_BY_ID, ARMS
+from delora_api.studio.compare import ARM_BY_ID, DEFAULT_ARM_IDS
 from delora_api.studio.presets import PRESETS
 from delora_api.studio.rounds import experiment_id
 from delora_client.simulation.roster import Roster, RosterNode
@@ -908,7 +908,7 @@ class StudioService:
         """One session per arm from ONE frozen snapshot, so every arm has the identical roster
         and seed; then every arm is queued to run to the end."""
         self._ready()
-        arm_ids = body.arms or [a.id for a in ARMS]
+        arm_ids = body.arms or list(DEFAULT_ARM_IDS)
         unknown = sorted(set(arm_ids) - set(ARM_BY_ID))
         if unknown or len(set(arm_ids)) != len(arm_ids):
             raise ProblemError(
@@ -919,6 +919,15 @@ class StudioService:
         cid = new_id()
         with self.db.session() as s:
             sc, frozen = self._frozen(s, body.scenario_id)
+            mode = frozen["scenario"]["mode"]
+            real_only = [a for a in arm_ids if ARM_BY_ID[a].real_only]
+            if real_only and mode != "real":
+                raise ProblemError(
+                    422,
+                    "invalid-arms",
+                    f"arms {real_only} need a real-mode scenario: FLTrust's server update is the "
+                    "coordinator's class references, which synthetic mode does not have",
+                )
             sessions = [
                 self._new_session(s, sc.id, frozen, {"id": cid, "arm": arm}) for arm in arm_ids
             ]

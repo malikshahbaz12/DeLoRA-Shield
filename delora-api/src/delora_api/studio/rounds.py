@@ -29,12 +29,31 @@ from delora_client.simulation.roster import RealRosterContext, Roster, simulate_
 from delora_common.artifacts import TensorDict, build_metadata, load_artifact, save_artifact
 from delora_common.manifest import environment
 from delora_common.policy import FirewallPolicy
-from delora_engine.aggregation import aggregate, get_aggregator
+from delora_engine.aggregation import (
+    CONTEXT_AGGREGATORS,
+    FoolsGold,
+    RoundContext,
+    aggregate,
+    aggregate_round,
+    get_aggregator,
+    root_update_from_references,
+)
 from delora_engine.firewall import pipeline
 
 STUDIO_DIR = "studio"
 #: baseline (no-firewall) comparison arms, hidden from the run index by the leading underscore
 BASELINE_DIR = "_baseline"
+
+
+def _foolsgold_history(out_dir: Path, round_index: int) -> FoolsGold:
+    """FoolsGold with the histories of this arm's earlier rounds, keyed by submitted id."""
+    fg = FoolsGold()
+    for i in range(round_index):
+        files = sorted((out_dir / f"round-{i:03d}" / "updates").glob("*.safetensors"))
+        if files:
+            loaded = [load_artifact(p) for p in files]
+            fg([t for t, _ in loaded], [m.client_id for _, m in loaded])
+    return fg
 
 
 def experiment_id(session_id: str) -> str:
@@ -134,14 +153,38 @@ def run_round(
         + ")"
     )
     agg: dict[str, Any] = {
-        "method": method if firewall else f"{method}, every update, no firewall",
+        "method": method
+        if firewall
+        else f"{method}, no firewall, client weights in 'weights'"
+        if aggregator in CONTEXT_AGGREGATORS
+        else f"{method}, every update, no firewall",
         "included": allowed,
         "excluded": sorted(submitted - set(allowed)),
     }
     global_out: TensorDict | None = None
+    merged_ids = list(allowed)
     if allowed:
         ups = [load_artifact(sim.round_dir / "updates" / f"{c}.safetensors")[0] for c in allowed]
-        if aggregator == "fedavg":
+        if aggregator in CONTEXT_AGGREGATORS:
+            # P2-08 client-level baselines: a client with weight 0 is not merged
+            ctx = RoundContext(allowed)
+            if aggregator == "foolsgold":
+                ctx.foolsgold = _foolsgold_history(out_dir, round_index)
+            if aggregator == "fltrust":
+                if reference_dir is None:
+                    raise ValueError(
+                        "FLTrust needs the coordinator's class references (real mode, ADR-012)"
+                    )
+                ctx.root_update = root_update_from_references(
+                    pipeline.load_class_references(reference_dir, meta.model_spec)
+                )
+            mean, weights = aggregate_round(aggregator, ups, ctx)
+            assert weights is not None
+            agg["weights"] = weights
+            merged_ids = [c for c in allowed if weights[c] > 0]
+            agg["included"] = merged_ids
+            agg["excluded"] = sorted(submitted - set(merged_ids))
+        elif aggregator == "fedavg":
             mean = aggregate("fedavg", ups)
         else:
             kw = {} if trimmed_beta is None else {"beta": trimmed_beta}
@@ -170,7 +213,7 @@ def run_round(
         round_id=sim.round_id,
         round_dir=sim.round_dir,
         verdicts=verdicts,
-        merged=sorted(node_of[c] for c in allowed),
+        merged=sorted(node_of[c] for c in merged_ids),
         global_out=global_out,
         submitted=dict(sim.submissions),
         timing_ms={

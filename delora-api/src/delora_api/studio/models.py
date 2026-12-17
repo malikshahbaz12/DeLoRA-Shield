@@ -271,7 +271,10 @@ class ArmInfo(_M):
 class ComparisonIn(_M):
     scenario_id: str
     arms: list[str] | None = Field(
-        None, min_length=2, description="Arm ids; default every arm in capabilities."
+        None,
+        min_length=2,
+        description="Arm ids from capabilities; default the four I-32 arms (FedAvg, median, "
+        "trimmed mean, firewall + trimmed mean). FLTrust needs a real-mode scenario.",
     )
 
 

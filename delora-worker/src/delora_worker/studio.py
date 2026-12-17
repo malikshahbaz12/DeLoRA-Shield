@@ -210,7 +210,7 @@ def run_studio_job(ctx: JobContext) -> None:
             if mode == "real" and real is None:
                 real = _Real(ctx, sid, seed)
             ref_dir = None
-            if real is not None and (arm is None or arm.firewall):
+            if real is not None and (arm is None or arm.firewall or arm.aggregator == "fltrust"):
                 ref_dir = real.references(g if g is not None else real.roster_ctx.global0)
             active = [n for n in roster.nodes if n.active(r)]
             if not active:
@@ -244,17 +244,17 @@ def run_studio_job(ctx: JobContext) -> None:
                         }
                         for nid, v in outcome.verdicts.items()
                     }
-                else:  # baseline arm: no firewall, every update merged
+                else:  # baseline arm: no firewall; Multi-Krum, FoolsGold, FLTrust may drop some
                     nodes_out = {
                         nid: {
                             "submitted_id": outcome.submitted.get(nid, nid),
                             "verdict": None,
                             "stage": None,
                             "reasons": [],
-                            "merged": True,
+                            "merged": nid in merged,
                             "attacking": by_id[nid].attacking(r),
                         }
-                        for nid in outcome.merged
+                        for nid in sorted(outcome.submitted)
                     }
                 result = {
                     "nodes": nodes_out,

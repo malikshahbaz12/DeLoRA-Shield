@@ -19,6 +19,10 @@ class Arm:
     label: str
     aggregator: str
     firewall: bool
+    #: run by a comparison that names no arms (the four I-32 arms)
+    default: bool = True
+    #: needs real mode (FLTrust's server update is the coordinator's class references)
+    real_only: bool = False
 
 
 ARMS: tuple[Arm, ...] = (
@@ -31,8 +35,20 @@ ARMS: tuple[Arm, ...] = (
         "trimmed_mean",
         firewall=True,
     ),
+    # P2-08 client-level baselines (delora_engine.aggregation.baselines), opt-in by id
+    Arm("krum", "Multi-Krum (no firewall)", "krum", firewall=False, default=False),
+    Arm("foolsgold", "FoolsGold (no firewall)", "foolsgold", firewall=False, default=False),
+    Arm(
+        "fltrust",
+        "FLTrust, class-reference server update (no firewall)",
+        "fltrust",
+        firewall=False,
+        default=False,
+        real_only=True,
+    ),
 )
 ARM_BY_ID = {a.id: a for a in ARMS}
+DEFAULT_ARM_IDS = [a.id for a in ARMS if a.default]
 
 
 def trimmed_beta() -> float:
