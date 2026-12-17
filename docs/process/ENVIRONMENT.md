@@ -2,8 +2,8 @@
 title: Environment setup
 status: accepted
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-10
+version: 1.1.0
+last_updated: 2026-12-11
 applies_to: v0.4.0
 ---
 
@@ -65,7 +65,9 @@ make baseline   # downloads DistilBERT (~270 MB) and AG News (~30 MB) once, into
 make demo       # 10-client round, firewall, verdict table (under 15 min once cached)
 ```
 
-Set `HF_HOME` in `.env` (see `.env.example`) to move the cache, e.g. to a bigger disk.
+Set `HF_HOME` to move the cache, e.g. to a bigger disk: export it, or set it in `.env` (copied
+from `.env.example`) and load that with `set -a; . ./.env; set +a`. `.env` is not loaded
+automatically; every variable is listed in [CONFIGURATION](../ops/CONFIGURATION.md).
 
 ## Troubleshooting
 
@@ -83,4 +85,5 @@ Set `HF_HOME` in `.env` (see `.env.example`) to move the cache, e.g. to a bigger
 
 ## Changelog
 
+- 1.1.0 (2026-12-11): `.env` is loaded by hand; link to CONFIGURATION (I-27).
 - 1.0.0 (2026-12-10): initial setup guide for uv + Python 3.11 + CPU torch.

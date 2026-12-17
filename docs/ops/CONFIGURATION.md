@@ -1,0 +1,152 @@
+---
+title: Configuration
+status: living
+owner: Shahbaz
+version: 1.2.0
+last_updated: 2026-12-13
+applies_to: v0.5.0
+---
+
+# Configuration
+
+Every environment variable that the API (`delora-api`), the job worker (`delora-worker`) and the
+operations console read. Experiment configs (YAML) are covered in
+[CONFIG_REFERENCE](../config/CONFIG_REFERENCE.md).
+
+The processes read the **process environment**. `.env` is not loaded automatically. Copy
+[`.env.example`](../../.env.example) to `.env`, edit it, and load it into your shell before
+`make dev`, `make api` or `make worker`:
+
+```bash
+cp .env.example .env
+set -a; . ./.env; set +a
+```
+
+The API and the worker share one settings class (`delora_api.settings.Settings`), so both read
+the same variables. Each setting is read from `DELORA_API_<NAME>`. Some have other spellings,
+listed in the table in the order they are checked: set one spelling only, because when several
+are set the first one in that order wins. Generic names such as `HOST`, `PORT` or `MODE` are not
+read. The unprefixed exceptions are `DATABASE_URL` (named that way by convention) and the older
+aliases `LAB_ENABLED` and `CHAIN_SIMULATED`.
+
+## Deployment and database (I-27)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_MODE`, `DELORA_API_MODE` | `local` | `local`: one machine; the API and the worker apply database migrations when they start. `server`: shared deployment; run `python -m delora_api db upgrade` yourself, and until then the API answers 503 `schema-outdated` and the worker refuses to start |
+| `DATABASE_URL`, `DELORA_DATABASE_URL`, `DELORA_API_DATABASE_URL` | `sqlite:///data/delora.db` | SQLAlchemy URL of the job queue and studio database. SQLite: `sqlite:///relative/path.db` or `sqlite:////absolute/path.db`; the folder is created on first use. PostgreSQL: `postgresql://user:password@host:5432/dbname` (psycopg 3) |
+| `DELORA_WORKER_CONCURRENCY`, `DELORA_API_WORKER_CONCURRENCY` | `1` | jobs one worker runs at the same time, 1 to 16. `python -m delora_worker --concurrency N` overrides it. The Detection Lab still runs one job at a time across all workers |
+| `DELORA_API_JOB_HEARTBEAT_S` | `5.0` | seconds between worker heartbeats |
+| `DELORA_API_JOB_STALE_S` | `30.0` | a running job whose last heartbeat is older than this is marked `interrupted` (retryable); a worker counts as online while it has not stopped and its heartbeat is newer than this (`GET /capabilities` `lab.worker_online`) |
+| `DELORA_API_JOB_EVENTS_POLL_S` | `0.1` | seconds between the API's reads of new job events (adds at most this much delay to lab events) |
+
+## Accounts and security (I-33)
+
+Server mode only; local mode has no sign-in and refuses to listen on anything but loopback
+(`DELORA_API_HOST` must be `127.0.0.1`, `::1` or `localhost`).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_SECRET_KEY`, `DELORA_API_SECRET_KEY` | unset | signs session cookies (the database keeps only an HMAC of each cookie). Server mode refuses to start when it is unset, shorter than 32 characters, or a placeholder (`CHANGE_ME`, `changeme`, `secret`, `example`, ...). Make one with `python -c 'import secrets; print(secrets.token_urlsafe(48))'`. Changing it signs everyone out |
+| `DELORA_SESSION_IDLE_S`, `DELORA_API_SESSION_IDLE_S` | `43200` (12 h) | a session unused this long is signed out (60 s to 7 days) |
+| `DELORA_COOKIE_SECURE`, `DELORA_API_COOKIE_SECURE` | `true` | the session cookie is `Secure` and named `__Host-delora_session`. Set `0` only for a plain-HTTP test on loopback (the cookie is then `delora_session`) |
+
+Server mode also refuses a `DATABASE_URL` that still holds the `CHANGE_ME` password of
+`.env.example`. The first Admin is created on the server:
+
+```bash
+delora-admin create-user --username alice --role admin       # prompts for the password twice
+delora-admin reset-password --username alice                 # also: unlock, list-users
+```
+
+Fixed limits (not configurable): sign-in 10 attempts per minute per client address; 30
+job-creating requests (quick runs, Studio sessions and rounds, comparisons) per minute per user;
+10 wrong passwords in a row lock an account for 15 minutes; passwords 12 to 128 characters, not
+the username, not in the bundled breached-password list.
+
+Database commands:
+
+```bash
+python -m delora_api db upgrade        # apply all migrations (make db-upgrade)
+python -m delora_api db current        # applied revision and head (make db-current)
+python -m delora_api db downgrade REV  # e.g. base
+```
+
+## Operations (I-34)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_LOG_LEVEL`, `DELORA_API_LOG_LEVEL` | `INFO` | level of the JSON logs of the API, the worker and `delora-admin`: `DEBUG`, `INFO`, `WARNING` or `ERROR` |
+| `DELORA_SHUTDOWN_GRACE_S`, `DELORA_API_SHUTDOWN_GRACE_S` | `30` | on SIGTERM, seconds the API waits for open requests and the worker waits for its running rounds; jobs still running then are marked interrupted (resumable) |
+| `DELORA_METRICS_TOKEN`, `DELORA_API_METRICS_TOKEN` | unset | server mode: the bearer token Prometheus sends to scrape `/metrics` (32 or more characters). Unset: `/metrics` answers 404 in server mode. Local mode needs none |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | read by uvicorn: addresses trusted to set `X-Forwarded-For` (the reverse proxy), so logs, rate limits and the user action audit see the real client address |
+
+Log lines never contain the values of keys that name a credential (password, secret, token,
+cookie, authorization, csrf): they are written as `[redacted]`.
+
+## API
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_API_HOST` | `127.0.0.1` | bind address; loopback only by default |
+| `DELORA_API_PORT` | `8000` | port |
+| `DELORA_API_CORS_ORIGINS` | the Vite dev server (5173) and preview (4173), on `localhost` and `127.0.0.1` | allowed browser origins, a JSON list |
+| `DELORA_API_RUNS_DIR` | `runs` | root of run artifacts (read only; lab jobs write under `runs/lab` and `runs/_lab_jobs`) |
+| `DELORA_API_POLICIES_DIR` | `policies` | firewall policy files |
+| `DELORA_API_ACTIVE_POLICY` | `default.yaml` | the policy `/system` reports |
+| `DELORA_API_GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions |
+| `DELORA_API_INDEX_TTL_S` | `2.0` | seconds a `RUNS_DIR` scan is reused |
+| `DELORA_API_EVENTS_POLL_S` | `1.0` | artifact tailer interval for the events WebSocket |
+
+## Detection Lab
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LAB_ENABLED`, `DELORA_LAB_ENABLED`, `DELORA_API_LAB_ENABLED` | `false` | `1` enables the lab routes; jobs also need a running worker (`make worker`) |
+| `DELORA_API_LAB_SYNTHETIC_POLICY` | `experiments/lab/synthetic_policy.yaml` | policy of synthetic lab runs |
+| `DELORA_API_LAB_REAL_CONFIG` | `experiments/configs/demo_40.yaml` | base config of real lab runs |
+
+## Chain view (M5)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_API_CHAIN_RPC_URL` | unset | JSON-RPC endpoint |
+| `DELORA_API_CHAIN_ID` | unset | 31337 Anvil, 421614 Arbitrum Sepolia |
+| `DELORA_API_CHAIN_CONTRACTS` | `{}` | contract addresses by name, JSON |
+| `DELORA_API_CHAIN_REPORTER` | unset | authorised reporter address |
+| `CHAIN_SIMULATED`, `DELORA_CHAIN_SIMULATED`, `DELORA_API_CHAIN_SIMULATED` | `false` | simulated chain view, watermarked; no chain is contacted |
+
+## Console (build time)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_API_URL` | `http://127.0.0.1:8000` | API base URL; also used by the fixture recorder and Playwright. `/` means the console's own origin: server mode needs that (a reverse proxy serving the console and `/api`), because the session cookie is `SameSite=Lax`. It also sets the console's CSP `connect-src` (`config/csp.ts`) |
+| `VITE_CHAIN_RPC_URL` | unset; `http://127.0.0.1:8545` when the API reports Anvil | JSON-RPC endpoint the Chain page reads |
+
+## Compute
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HF_HOME` | `~/.cache/huggingface` | Hugging Face cache for the model and dataset |
+| `OMP_NUM_THREADS` | torch default | CPU threads for torch |
+
+## Tests and CI
+
+| Variable | Meaning |
+|---|---|
+| `DELORA_TEST_BACKEND=postgres` with `DELORA_TEST_POSTGRES_URL` | run the API and worker tests on PostgreSQL: each test gets its own database, created and dropped through that server URL (CI uses PostgreSQL 16) |
+| `DELORA_TEST_POSTGRES_URL` alone | also run the PostgreSQL migration and claim tests; the rest stay on SQLite |
+| `CI` | Playwright: no reuse of running servers, retries, `forbidOnly` |
+| `DELORA_PROXY_API` | `vite preview` forwards `/api` (and the events WebSocket) to this API, so a server-mode API is on the console's origin; Playwright then starts no servers of its own (I-33) |
+| `E2E_ADMIN_USER`, `E2E_ADMIN_PASSWORD` | an Admin of that server-mode API, for `e2e/auth.spec.ts` (skipped without them) |
+| `DELORA_RECORD_PASSWORD` | the Admin password the fixture recorder signs in with (`--api-server`, `--server-admin`) |
+
+## Changelog
+
+- 1.2.0 (2026-12-13): operations (I-34): `DELORA_LOG_LEVEL`, `DELORA_SHUTDOWN_GRACE_S`,
+  `DELORA_METRICS_TOKEN`, uvicorn's `FORWARDED_ALLOW_IPS`.
+- 1.1.0 (2026-12-12): accounts and security (I-33): `DELORA_SECRET_KEY`, `DELORA_SESSION_IDLE_S`,
+  `DELORA_COOKIE_SECURE`, the server-mode refusals, `delora-admin`, the fixed limits;
+  `VITE_API_URL=/`; `DELORA_PROXY_API`, `E2E_ADMIN_*`, `DELORA_RECORD_PASSWORD`.
+- 1.0.0 (2026-12-11): first version: deployment mode, database, worker and job variables (I-27),
+  and every existing API, lab, chain, console, compute and test variable.

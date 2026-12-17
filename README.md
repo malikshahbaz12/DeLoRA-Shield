@@ -31,7 +31,7 @@ make setup        # pinned env from uv.lock, CPU torch
 make test         # fast tests
 make demo         # simulate a 10-client round with 40% backdoor Sybils, run the firewall
 make dashboard-install
-DELORA_LAB_ENABLED=1 make dev   # API on :8000 and the operations console on http://127.0.0.1:5173
+DELORA_LAB_ENABLED=1 make dev   # API on :8000, job worker, operations console on http://127.0.0.1:5173
 ```
 
 Full guide: [docs/process/ENVIRONMENT.md](docs/process/ENVIRONMENT.md). Console pages:

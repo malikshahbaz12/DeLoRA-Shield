@@ -1,0 +1,141 @@
+---
+title: Operations console threat model
+status: accepted
+owner: Shahbaz
+version: 1.1.0
+last_updated: 2026-12-13
+applies_to: v1.0.0-rc.1
+---
+
+# Operations console threat model
+
+Scope: the operations console (`delora-dashboard`), the read and job API (`delora-api`), the
+job worker (`delora-worker`) and their database, as of I-33. The firewall engine, the federated
+clients and the chain tier have their own models and are out of scope here, except where the
+console can start work on them. Decisions: [ADR-016](../architecture/adr/ADR-016-accounts-and-sessions.md).
+
+## System and trust boundaries
+
+```
+browser (console, same origin) ──HTTPS──> reverse proxy ──HTTP──> delora-api ──> database
+                                                                     │            ▲
+                                                                     └─ RUNS_DIR ─┤
+                                                                         ▲        │
+                                                                  delora-worker ──┘
+```
+
+- **B1, browser to proxy:** the only boundary exposed to the network. Everything crossing it is
+  untrusted.
+- **B2, proxy to API:** trusted network (same host or private network). The proxy terminates TLS
+  and sets `Host` and the forwarded client address (uvicorn `--proxy-headers`).
+- **B3, API and worker to database and RUNS_DIR:** trusted; both run as the service account.
+
+Local mode removes B1 and B2: the API refuses to listen on anything but loopback and there is
+one implicit Admin.
+
+## Assets
+
+| Asset | Why it matters |
+|---|---|
+| A1 Run artifacts (`runs/`), firewall `audit.jsonl`, manifests | integrity of reported results (ADR-008) and audit trail |
+| A2 Ground-truth labels (`runs/**/_labels`) | must reach only the evaluation endpoint (ADR-006) |
+| A3 Studio database: scenarios, sessions, designated roles | scope lock 6 keeps designated roles here only |
+| A4 Accounts: password hashes, sessions, CSRF tokens | console access |
+| A5 User action audit (`user_actions`) | accountability for console actions |
+| A6 `SECRET_KEY`, database credentials | forging or reading sessions, the whole database |
+| A7 Compute (worker GPU and CPU time) | quick runs and Studio sessions are expensive |
+
+## Actors
+
+| Actor | Access |
+|---|---|
+| Anonymous network user | can reach the proxy |
+| Viewer, Analyst, Operator | signed in, rights per role |
+| Admin | manages users, reads the user action audit and policies |
+| Malicious web page | runs in a signed-in user's browser on another origin |
+| Server operator | shell on the host; creates the first Admin; trusted |
+
+## STRIDE
+
+| # | Threat | Asset | Mitigation | Test |
+|---|---|---|---|---|
+| S1 | Password guessing or credential stuffing | A4 | 10 sign-ins per minute per address; lockout after 10 failures for 15 min; breached-password list; 12-character minimum | `test_lockout_after_ten_failures`, `test_login_is_limited_per_address`, `test_password_policy` |
+| S2 | Stolen or forged session cookie | A4 | random 32-byte cookie, `HttpOnly`, `Secure`, `__Host-`; DB stores only its HMAC; 12 h idle expiry; sign-out, role change, disable and password reset delete sessions | `test_login_sets_a_hardened_cookie_and_me_reports_the_user`, `test_logout_and_idle_expiry_end_the_session`, `test_role_change_password_reset_and_disable_end_sessions` |
+| S3 | Default or weak deployment secret | A6 | server mode refuses an unset, short or placeholder `SECRET_KEY` and the `CHANGE_ME` database password; no default account | `test_server_mode_refuses_default_secrets` |
+| T1 | Cross-site request from a malicious page (CSRF) | A3, A7 | per-session `X-CSRF-Token` on every unsafe method; `Origin` check on requests and the WebSocket; `SameSite=Lax` | `test_csrf_token_is_required_to_change_anything`, `test_cross_origin_changes_are_refused_in_both_modes`, `test_websocket_needs_a_session` |
+| T2 | Injected script in the console (XSS) | A3, A4 | React escapes output; CSP `script-src 'self'` with no inline scripts; API answers `default-src 'none'`; session report has a hash-only CSP | `e2e/security.spec.ts`, `test_security_headers`, `test_report_csp_allows_only_its_own_style` |
+| T3 | Path traversal into artifacts | A1, A2 | requests name ids, never paths; index checked to stay inside RUNS_DIR (I-13) | `test_traversal_is_404` |
+| T4 | Tampering with run artifacts through the API | A1 | the API never writes outside `runs/lab` and `runs/studio`; reported results are not writable | `test_traversal_is_404` and the I-13..I-32 tests |
+| R1 | A user denies starting or deleting something | A5 | user action audit: sign-ins, failures, lockouts, user changes and every successful mutating and export request, with user, time, address and request id | `test_user_actions_are_audited_without_designated_roles` |
+| I1 | Ground-truth labels leak to the console | A2 | only the evaluation endpoint reads `_labels` (ADR-006); a test scans every other response | `test_no_ground_truth_in_any_response`, `test_labels_reach_only_the_evaluation_route` |
+| I2 | Designated roles leak into engine artifacts or the audit | A3 | scope lock 6; the user action audit records operation ids and targets, never bodies | `test_user_actions_are_audited_without_designated_roles` |
+| I3 | Error bodies leak internals | all | RFC 9457 problems without stack traces or paths; `/api/docs` off in server mode | `test_unknown_ids_are_problem_json_with_request_id` |
+| I4 | Username enumeration | A4 | same 401 and the same argon2 cost for unknown users, wrong passwords and disabled accounts | by design (accepted residual: 423 after lockout) |
+| I5 | Operational data leaks through public probes or metrics | all | `/healthz` and `/readyz` answer short reasons without paths, addresses or credentials; `/metrics` needs `DELORA_METRICS_TOKEN` in server mode (constant-time compare; off when unset); the System page is Admin only (I-34) | `test_readyz_without_lab_needs_no_worker_but_a_writable_runs_dir`, `test_metrics_server_mode_needs_the_token` |
+| I6 | Secrets in logs | A4, A6 | values of keys naming a credential are redacted by the formatter; passwords, cookies and tokens are never logged (I-34) | `test_no_secret_reaches_the_logs` |
+| I7 | A backup archive leaks hashes and Studio data | A3, A4 | archives are written mode 0600 and hold no sessions or `SECRET_KEY`; restore verifies checksums and refuses a tampered archive (I-34) | `test_backup_restore_round_trip`, `test_restore_checks_runs_workers_archive_and_revision` |
+| D1 | Job flooding exhausts compute | A7 | 30 job-creating requests per minute per user; Operator role needed; Studio limits on nodes and rounds | `test_job_creation_is_limited_per_user`, `test_out_of_range_nodes_are_rejected` |
+| D2 | Large bodies or preferences | API | preferences 64 KiB; Pydantic limits on every request model | `test_preferences_are_per_user` |
+| E1 | A role calls a route above it | all | one dependency checks the route table on every route; a route missing from the table is refused; a generated test calls every route with every role | `test_every_route_enforces_its_role` |
+| E2 | An Admin removes the last Admin or themself | A4 | 409 `last-admin`, 409 `self-disable` | `test_role_change_password_reset_and_disable_end_sessions` |
+| E3 | Local mode exposed to the network | all | settings refuse a non-loopback host in local mode | `test_local_mode_is_loopback_only_and_signed_in_as_local_admin` |
+
+## OWASP ASVS 4.0.3 Level 1 mapping
+
+Only the chapters that apply to the console. "n/a" means the feature does not exist.
+
+| ASVS | Requirement (short) | Status |
+|---|---|---|
+| V2.1.1 | passwords at least 12 characters | met (12) |
+| V2.1.2 | at least 64 characters allowed | met (128) |
+| V2.1.3, V2.1.4 | no truncation; any printable Unicode | met |
+| V2.1.7 | checked against breached passwords | met (bundled list, offline) |
+| V2.1.9 | no composition rules | met |
+| V2.1.5, V2.1.6 | users can change their password, current one required | met (`POST /auth/password`) |
+| V2.2.1 | anti-automation against credential attacks | met (rate limit and lockout) |
+| V2.2.2, V2.3.x, V2.5.x, V2.8.x | weak authenticators, recovery flows, OTP | n/a (no recovery flow; an Admin resets) |
+| V2.4.1 | passwords stored with an approved KDF | met (argon2id) |
+| V2.10.x | no default service credentials | met (no default account; default secrets refused) |
+| V3.1.1 | session token never in the URL | met |
+| V3.2.1, V3.2.3 | new token on sign-in; stored in a cookie | met |
+| V3.3.1, V3.3.2 | sign-out and idle timeout end the session | met (12 h idle) |
+| V3.4.1..V3.4.5 | `Secure`, `HttpOnly`, `SameSite`, `__Host-`, path | met |
+| V3.5.x | token-based sessions | n/a |
+| V3.7.1 | re-authentication for sensitive changes | met for password change; Admin actions rely on the session (accepted) |
+| V4.1.1..V4.1.3 | access control enforced server-side, least privilege, deny by default | met (route table, fail closed) |
+| V4.2.1 | no IDOR on sensitive data | met (ids are looked up in indexes; users can only read their own preferences) |
+| V4.2.2 | CSRF protection | met (token and origin check) |
+| V4.3.1 | admin interfaces protected | met (Admin role) |
+| V5.1.x, V5.3.x | input validation, output encoding | met (Pydantic models, React escaping, problem bodies) |
+| V5.2.x, V5.5.x | sanitisation, deserialisation | met (YAML scenario import uses `safe_load` and a schema) |
+| V7.1.1, V7.1.2 | no credentials or session tokens in logs | met (logs carry ids, never passwords or cookies) |
+| V7.4.1 | generic error message | met (RFC 9457 without internals) |
+| V8.2.1 | no caching of sensitive data | met (`Cache-Control: no-store`) |
+| V9.1.x | TLS for all client connections | deployment: the reverse proxy (I-35); HSTS sent in server mode |
+| V12.x | file upload | scenario import only: size limit and schema |
+| V13.1.x, V13.2.x | API: method and content-type checks, CSRF | met |
+| V14.4.x | security headers (CSP, `nosniff`, HSTS, frame, referrer) | met (see API.md conventions) |
+
+## Accepted risks
+
+| Risk | Why accepted |
+|---|---|
+| Console CSP allows `style-src 'unsafe-inline'` (ZAP 10055 is a WARN) | the component library sets inline styles; scripts remain `'self'`, so an injected style cannot run code |
+| Rate limits per API process, in memory | the supported deployment runs one API process; lockout itself is in the database |
+| 423 after lockout reveals that a username exists | only after ten failures, which are audited; the lockout protects the account |
+| No multi-factor authentication | not required at ASVS L1; the deployment is an internal research console |
+| Admin actions without re-authentication | sessions are short-lived (12 h idle), audited and protected by CSRF |
+
+## Verification
+
+- `delora-api/tests/test_auth_i33.py` (roles generated from the route table, CSRF, origin,
+  lockout, rate limits, secrets, headers, audit, CLI).
+- `delora-dashboard/e2e/security.spec.ts` (an injected inline script and inline handler are
+  blocked by the CSP) and `e2e/auth.spec.ts` (sign-in, cookie flags, admin pages, sign-out).
+- CI job `security`: the two E2E specs against a server-mode API behind the preview proxy, then
+  the OWASP ZAP baseline scan; `scripts/zap_no_high.py` fails the job on any High alert.
+
+## Changelog
+
+- 1.1.0 (2026-12-13): I5 to I7: probes, metrics, logs and backups (I-34).
+- 1.0.0 (2026-12-12): first version (I-33).

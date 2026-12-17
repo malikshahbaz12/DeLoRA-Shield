@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-11
+version: 1.8.0
+last_updated: 2026-12-13
 applies_to: v0.5.0
 ---
 
@@ -41,8 +41,24 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | `CHAIN_SIMULATED` | `false` | also `DELORA_CHAIN_SIMULATED` |
 | `GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions (IF-API-11) |
 | `INDEX_TTL_S` | `2.0` | seconds a RUNS_DIR scan is reused |
+| `MODE` | `local` | `local`: migrations applied at start; `server`: the API and worker refuse an outdated schema (503 `schema-outdated`) until `python -m delora_api db upgrade` (I-27) |
+| `DATABASE_URL` | `sqlite:///data/delora.db` | job queue and studio database; `postgresql://…` is supported (I-27) |
+| `WORKER_CONCURRENCY` | `1` | jobs one worker runs at once, 1 to 16 (I-27) |
+| `JOB_HEARTBEAT_S` | `5.0` | seconds between worker heartbeats (I-27) |
+| `JOB_STALE_S` | `30.0` | a running job whose heartbeat is older becomes `interrupted` (I-27) |
+| `JOB_EVENTS_POLL_S` | `0.1` | seconds between the API's reads of new `job_events` rows (I-27) |
+| `SECRET_KEY` | unset | server mode: signs session cookies; refused when unset, under 32 characters or a placeholder (I-33) |
+| `SESSION_IDLE_S` | `43200` | server mode: idle sign-out after this many seconds (I-33) |
+| `COOKIE_SECURE` | `true` | server mode: `Secure` cookie named `__Host-delora_session` (I-33) |
+| `LOG_LEVEL` | `INFO` | JSON log level (I-34) |
+| `SHUTDOWN_GRACE_S` | `30` | SIGTERM drain time of the API and the worker (I-34) |
+| `METRICS_TOKEN` | unset | server mode: bearer token for `/metrics`; unset: 404 (I-34) |
 
 `LAB_ENABLED` is also read from `DELORA_LAB_ENABLED`, the name the console prints (I-21).
+`MODE`, `DATABASE_URL` and `WORKER_CONCURRENCY` are read from `DELORA_MODE`, `DATABASE_URL` and
+`DELORA_WORKER_CONCURRENCY` (or with the `DELORA_API_` prefix); the I-33 settings from
+`DELORA_SECRET_KEY`, `DELORA_SESSION_IDLE_S` and `DELORA_COOKIE_SECURE`. Every variable is listed in
+[CONFIGURATION](../ops/CONFIGURATION.md).
 
 ## Conventions (all routes)
 
@@ -54,8 +70,10 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 - **Request id.** A valid incoming `X-Request-ID` (`[A-Za-z0-9._-]{1,64}`) is reused;
   otherwise a new UUID4 hex is assigned. It is returned in the `X-Request-ID` header and in
   every problem body.
-- **Logs.** Each request writes one JSON line on stderr: `request_id`, `method`, `path`,
-  `status`, `duration_ms`. uvicorn's own lines use the same formatter.
+- **Logs.** Each request writes one JSON line on stderr: `request_id`, `user_id`, `method`,
+  `path`, `status`, `duration_ms`. Every other line written while handling a request carries its
+  `request_id` (and `user_id` once known); worker lines carry `job_id`. Values of keys naming a
+  credential are written as `[redacted]`. uvicorn's own lines use the same formatter (I-34).
 - **Ids, not paths.** RUNS_DIR is scanned into an index (`delora_api.index`). A request names
   an id (`^[A-Za-z0-9_-]{1,64}$`), and the id is looked up in that index. No request value is
   ever joined into a path. Folders starting with `_` or `.` (`_labels`, `_shared`, `_logs`) and
@@ -68,6 +86,20 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 - **No ground truth.** Only the evaluation endpoint (I-14) may read `_labels/`. A test asserts
   that no other response contains label keys or label values (ADR-006).
 - **No absolute paths** in any response. File references are relative to RUNS_DIR.
+- **Access (I-33).** Every route and the events WebSocket pass one dependency, `authorize`,
+  which looks the route's operation id up in `delora_api.auth.roles.ROUTES` (a route missing
+  from the table is refused). In local mode the caller is the single local Admin. In server
+  mode, in this order: a cross-site `Origin` is refused (403 `origin-not-allowed`); no valid
+  session gives 401 `unauthenticated`; a role below the route's gives 403 `forbidden`; an unsafe
+  method without the session's `X-CSRF-Token` header gives 403 `csrf-failed`; a job-creating
+  route past 30 per minute per user gives 429 `rate-limited` with `Retry-After`. The WebSocket
+  is closed with code 1008 instead.
+- **Headers (I-33).** Every response carries `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy`,
+  `Cross-Origin-Resource-Policy`, `Permissions-Policy`, `Cache-Control: no-store` and the CSP
+  `default-src 'none'; frame-ancestors 'none'` (the session report sends its own CSP that allows
+  only its hashed stylesheet). Server mode adds `Strict-Transport-Security` and turns off
+  `/api/docs` and `/api/openapi.json`.
 
 ## Endpoints (`/api/v1`)
 
@@ -86,8 +118,12 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-11 | `GET /results` | `Results` | `runs/<exp>/results.json`, `experiments/gates.yaml` |
 | IF-API-12 | `GET /experiments/{id}/rounds/{round}/evaluation` | `RoundEvaluation` | `_labels/` via `evaluation/detection.py` (simulated rounds only) |
 | IF-API-13 | `WS /ws/events?since_seq=N` | `Event` ([TELEMETRY_EVENTS.md](TELEMETRY_EVENTS.md)) | broadcaster: artifact tailer + lab hooks |
-| IF-API-14 | `POST/GET /lab/jobs`, `GET/DELETE /lab/jobs/{id}` | `LabJob`, `LabJobList` | lab worker output under `runs/lab/<id>` |
+| IF-API-14 | `POST/GET /lab/jobs`, `GET/DELETE /lab/jobs/{id}`, `POST /lab/jobs/{id}/retry` | `LabJob`, `LabJobList` | `jobs` table; lab output under `runs/lab/<id>` |
 | IF-API-15 | `GET /chain/status` | `ChainStatus` | configuration only (no RPC call) |
+| IF-API-16 | `GET /capabilities` | `Capabilities` | engine and attack registries, settings, worker heartbeats |
+| IF-API-17 | `/studio/...` (presets, scenarios, nodes, sessions, results) | `Scenario`, `Session`, `Scoreboard`, ... | `scenarios`, `nodes`, `sessions`, `session_rounds` tables; rounds under `runs/studio/<session>` |
+| IF-API-19 | `GET /healthz`, `GET /readyz`, `GET /admin/system`, `GET /metrics` (no prefix) | `Liveness`, `Readiness`, `SystemStatus`, Prometheus text | database, worker heartbeats, RUNS_DIR (I-34) |
+| IF-API-18 | `/auth/...`, `/me/preferences`, `/admin/users`, `/admin/user-actions` | `Me`, `Preferences`, `UserList`, `UserActionPage` | `users`, `auth_sessions`, `user_actions` tables (I-33) |
 
 ### IF-API-2: system stamp and run mode
 
@@ -223,11 +259,22 @@ ratios are null.
 ### IF-API-14: Detection Lab jobs
 
 This route is off unless the API was started with `DELORA_LAB_ENABLED=1`. While it is off,
-every lab route returns 403 `lab-disabled`, and the detail gives that command. One job runs at a
-time, in its own worker process (`python -m delora_api.lab.worker`): this is the lab's process
-pool of size 1, and it makes a cancel immediate. A second `POST` while a job runs returns 409
-`lab-busy`, and the detail names the running job. The slot is taken without an `await`, so two
-concurrent requests can never both start.
+every lab route returns 403 `lab-disabled`, and the detail gives that command.
+
+Since I-27 jobs live in the database ([ADR-013](adr/ADR-013-db-job-queue.md)). `POST` inserts a
+`queued` row; a job worker (`python -m delora_worker`, `make worker`) claims it and runs it in a
+child process (`python -m delora_api.lab.worker`). One lab job runs at a time: the row holds the
+unique `slot` column until it finishes, so a second `POST` returns 409 `lab-busy` naming the job in
+progress, across any number of API processes. A job waits in `queued` while no worker runs;
+`GET /capabilities` then reports `lab.worker_online: false`.
+
+Statuses: `queued`, `running`, `succeeded`, `failed`, `cancelled`, `interrupted`. The worker
+writes a heartbeat every `JOB_HEARTBEAT_S`. A running job whose heartbeat is older than
+`JOB_STALE_S` (the worker was killed), or whose worker received SIGTERM, becomes `interrupted`:
+its partial rounds are deleted and `lab.job.finished` is sent with that status.
+`POST /lab/jobs/{id}/retry` (202) puts an interrupted job back in the queue with `attempt` + 1;
+any other status, or another job holding the slot, returns 409 (`not-retryable`, `lab-busy`).
+Jobs, and their events, survive an API restart.
 
 The request body (`LabJobRequest`, strict):
 
@@ -257,8 +304,148 @@ Every lab round manifest carries `lab: true`, `mode` and `simulated: true`. Grou
 to `runs/lab/<id>/_labels`, so the evaluation overlay works. The aggregate step runs FedAvg over
 the ALLOWed updates (engine aggregator) and writes `lab_aggregate.json`. `GET` returns status,
 progress (0 to 1), the current step, the last 200 log lines and the result id `lab--<id>`.
-`DELETE` stops the worker and removes `runs/lab/<id>`, so no partial round remains. Lab runs
-never appear in `/results`.
+`DELETE` cancels: a queued job is cancelled at once; for a running job the worker stops its child
+process (the API waits up to 15 s for it, then cleans up itself) and removes `runs/lab/<id>`, so
+no partial round remains. Lab runs never appear in `/results`.
+
+The worker records each progress line as a `job_events` row; the API relays new rows to the
+events WebSocket (IF-API-13) every `JOB_EVENTS_POLL_S`, after refreshing the run index.
+
+### IF-API-16: capabilities
+
+`GET /capabilities` says what this deployment can do, so the console reads it instead of
+hardcoding it (I-27):
+
+| Field | Source |
+|---|---|
+| `stages` | `delora_engine.capabilities`: Stage 0 and Stage 1 available; Stage 2 `available: true` only when the engine reports it implemented (`stage2_temporal.IMPLEMENTED`), otherwise its milestone (M4) |
+| `attacks` | `delora_client.attacks.attack_catalog()`: id, label, description, `implemented`, milestone, and each parameter as JSON schema (type, default, range or enum) |
+| `aggregators` | the engine's aggregators and their availability |
+| `run_modes` | `synthetic`, `real` |
+| `lab` | `enabled`, `worker_online`, modes, the attack ids a lab job accepts, and `limits` derived from `LabJobRequest` validation |
+| `studio` | `enabled` (the lab switch, `DELORA_LAB_ENABLED`), `milestone: null`, modes, `limits` (60 synthetic nodes, 20 real nodes, 20 rounds, local `sample_count` 10 to 2000, `dirichlet_alpha` 0.1, 0.5, 1.0), the preset ids (I-29) and `comparison_arms` (id, label, aggregator, firewall, trimmed-mean β; I-32) |
+| `auth` | `mode`: `none` in local mode (loopback, no sign-in), `password` in server mode; `roles` (viewer, analyst, operator, admin); `idle_timeout_s` (server mode) (I-33) |
+| `chain` | `available`, `mode` and `network` from IF-API-15 |
+
+`deployment_mode` is `MODE`.
+
+### IF-API-17: Studio
+
+The Studio builds a network node by node and runs it round by round (I-28, I-29;
+[ADR-014](adr/ADR-014-roster-execution.md)). Its routes live under `/api/v1/studio` and share the
+lab switch: with `DELORA_LAB_ENABLED` off every route returns 403 `studio-disabled`. Rounds run in
+the job worker (job kind `studio`), so `make worker` must be running.
+
+**Nodes.** A node is `RosterNode` from `delora_client.simulation.roster`; the API validates with the
+same model the simulator uses. `node_id` matches `^[A-Za-z0-9_-]{1,32}$`. `designated_role` is
+`honest` or `malicious`. `join_round` (default 0) and `leave_round` (exclusive, optional) bound its
+rounds. `profile`:
+
+- honest: `sample_count` (10..2000, default 200), `data_profile` (`iid`, or `dirichlet` with
+  `alpha`);
+- malicious, in addition: `attack` (an implemented attack from `/capabilities`; nothing else is
+  accepted), `attack_params` (only that attack's parameters, in their ranges), `ring_id`,
+  `start_round` (a sleeper: honest until then), `identity_rotation` (a new submitted id in every
+  round it attacks).
+
+Members of one ring must share the attack, trigger and target label. Invalid nodes return 422
+(`invalid-roster`, or `validation` when the body itself fails the model). A scenario holds at most
+60 nodes in synthetic mode and 20 in real mode (422 `limit-exceeded`); a session runs at most 20
+rounds.
+
+**Designated roles stay in the Studio database** (scope lock 6). The engine is given the round
+folder and the policy only. Update files, manifests, `round_result.json` and `audit.jsonl` carry
+the submitted ids and no role, ring or profile. A Studio round writes no `_labels` folder, so
+IF-API-12 has no evaluation for it; the scoreboard below is the Studio's ground-truth view.
+
+| Route | Does |
+|---|---|
+| `GET /studio/presets`, `POST /studio/presets/{id}/instantiate` | list presets; create a scenario from one (`seed` picks the malicious positions). Presets: Clean 20, Sybil 20/40/60%, Non-IID α 0.1 with a 40% ring, sleeper ring from round 3, late-joining ring at round 4, identity rotation (needs Stage 2: 409 `preset-unavailable` until M4), mixed |
+| `GET/POST /studio/scenarios`, `GET/PATCH/DELETE /studio/scenarios/{id}`, `POST .../duplicate` | scenario CRUD. `Scenario` includes its nodes and `warnings` (more than 60% malicious, a one-node ring, a sleeper or node that starts after the last round, rotation without Stage 2) |
+| `GET/POST /studio/scenarios/{id}/nodes`, `POST .../nodes/bulk`, `PATCH/DELETE .../nodes/{node}` | one node, `count` nodes with one role and profile named `<prefix>-NN` (one ring when `profile.ring_id` is set), change, remove. Duplicate ids: 409 `node-exists` |
+| `GET/POST /studio/sessions`, `GET /studio/sessions/{id}` | start a session from a scenario (status `ready`); the session holds a frozen snapshot, so later scenario edits do not reach it |
+| `POST /studio/sessions/{id}/step`, `.../run` (`{"rounds": n}`), `.../resume` | queue one, `n` or every remaining round (202). A busy session: 409 `session-busy`; an ended one: 409 `session-ended` |
+| `POST /studio/sessions/{id}/pause`, `.../stop` | pause or stop after the current round (`pausing`, `stopping`), or at once when nothing runs |
+| `POST /studio/sessions/{id}/nodes`, `.../nodes/bulk`, `PATCH/DELETE .../nodes/{node}` | edit the live roster; edits apply from the next round |
+| `GET /studio/sessions/{id}/rounds` | per round: the nodes that took part, each with submitted id, designated role, `attacking`, verdict, stage, reasons and `merged`; verdict counts and timing |
+| `GET /studio/sessions/{id}/scoreboard` | confusion matrix of designated role × merged/excluded over node-rounds, precision, recall, honest false-positive rate, per round and in total, and wall time per round |
+| `GET /studio/sessions/{id}/timeline` | per round: added, removed and changed nodes; per node: one cell per round (verdict, submitted id, merged) |
+| `GET /studio/scenarios/{id}/export` | the scenario as YAML (`application/yaml`, attachment): `schema_version: 1`, `kind: delora-studio-scenario`, every setting and every node with its defaults (I-32) |
+| `POST /studio/scenarios/import`, `POST /studio/scenarios/{id}/import` | `{"yaml": "...", "dry_run": bool}`: create a scenario from a file (201), or replace a scenario's settings and roster (200). The answer holds `diff` (settings changed before → after, nodes added, removed and changed field by field) and, unless `dry_run`, the scenario. Unsafe YAML, unknown keys or a failing node: 422 `invalid-scenario-file`; another schema version: 422 `unsupported-schema-version` |
+| `POST /studio/comparisons`, `GET /studio/comparisons`, `GET /studio/comparisons/{id}`, `POST .../stop` | run one scenario snapshot through several arms (`{"scenario_id", "arms": [...]}`, at least 2 of `capabilities.studio.comparison_arms`; otherwise 422 `invalid-arms`). `Comparison`: status, `identical` (every arm's scenario, seed and roster equal the snapshot), `metrics` (`detection`, or `detection, cta, asr` in real mode), a note, and per arm its session, status and rounds (malicious, malicious merged, honest, honest excluded, CTA, ASR) ([ADR-015](adr/ADR-015-aggregator-comparison.md)) |
+| `GET /studio/sessions/{id}/report` | a printable HTML report (`text/html`, no scripts, A4 print stylesheet): scenario, roster, scoreboard and charts, comparison, gates touched (indicative), verdicts per round, every manifest, result, aggregate and policy hash, software versions, and the Simulated statement |
+| `GET /studio/sessions/{id}/export?table=scoreboard\|verdicts&format=csv\|jsonl` | the scoreboard per round plus a total row, or one row per node and round (`text/csv` or `application/x-ndjson`) |
+
+Session statuses: `ready`, `queued`, `running`, `pausing`, `paused`, `stopping`, `stopped`,
+`finished`, `failed`. One job per session runs at a time (the job slot is `studio:<session>`). A
+session whose job ended without settling it (the worker was killed) is shown as `paused` and can
+be resumed. A round interrupted before it was stored is run again from scratch: its folder and its
+audit lines are removed first.
+
+Each round is a normal run: `runs/studio/<session>/round-NNN`, run id `studio--<session>`, with
+`lab`, `studio` and `simulated` in the manifest. It is listed by IF-API-3/4 like any run. Synthetic
+rounds use `experiments/lab/synthetic_policy.yaml`; real rounds train LoRA adapters with the
+active policy. Measured: a 20-node synthetic round takes 50–70 ms; one real round of 6 nodes took
+100 s after an 80 s setup on the laptop (ADR-014).
+
+**Comparison arms** (I-32). An arm is a session whose snapshot carries `comparison = {id, arm}`;
+its roster cannot be edited (409 `comparison-arm`), and the worker fails an arm whose scenario,
+seed or roster differs from the comparison's snapshot. An arm without the firewall does not call
+the pipeline: its rounds go to `runs/studio/_baseline/<session>` (outside the run index), its
+`experiment_id` is null, and its round nodes have `verdict: null`, `stage: null`, `merged: true`.
+`Session.experiment_id` is therefore nullable.
+
+### IF-API-18: accounts (I-33)
+
+Server mode only, except `GET /auth/me`, which works in both modes. See
+[ADR-016](adr/ADR-016-accounts-and-sessions.md).
+
+| Route | Least role | Notes |
+|---|---|---|
+| `POST /auth/login` | public | `{username, password}` → `Me` and the session cookie (`HttpOnly`, `SameSite=Lax`, `Secure` unless `COOKIE_SECURE=0`, path `/`). 401 `invalid-credentials` (same answer for an unknown user, a wrong password and a disabled account); 423 `account-locked` after 10 failures in a row, for 15 minutes; 429 `rate-limited` past 10 per minute per client address; 409 `local-mode` in local mode |
+| `POST /auth/logout` | signed in | 204; deletes the session and the cookie |
+| `GET /auth/me` | public | `mode`, `auth` (`none`/`session`), `user` (or null when signed out), `csrf_token`, `permissions` (operation ids), `idle_timeout_s`, `password_policy` |
+| `POST /auth/password` | signed in | `{current_password, new_password}` → 204; signs out the user's other sessions |
+| `GET/PUT /me/preferences` | Viewer / Analyst | per-user console preferences (saved table views); 413 `preferences-too-large` past 64 KiB; 409 `no-account` in local mode |
+| `GET/POST /admin/users`, `PATCH /admin/users/{id}` | Admin | create, change role, disable, reset password, `unlock`; 409 `self-disable`, 409 `last-admin` (the last enabled Admin cannot be demoted or disabled); a role, disable or password change signs that user out |
+| `GET /admin/user-actions`, `GET /admin/user-actions/export?format=csv\|jsonl` | Admin | the user action audit, newest first; filters `user`, `action` (prefix), `limit`, `offset` |
+
+Roles add up: **Viewer** reads everything except policies and the admin pages; **Analyst** adds
+exports, the session report and saved views; **Operator** adds quick runs, Studio scenarios,
+sessions and comparisons; **Admin** adds users, the user action audit and policies. The full
+table is `ROUTES` in `delora_api/auth/roles.py`; a test checks it against the app's routes and
+calls every route with every role.
+
+Passwords: 12 to 128 characters, not the username, not in the bundled list of 46,887 breached
+passwords (`auth/breached_passwords.txt.gz`); no composition rules; argon2id hashes. Sessions are
+random 32-byte tokens; the database stores only their HMAC-SHA256 under `SECRET_KEY`.
+
+The user action audit (`user_actions`) records sign-ins (also failed and refused ones), sign-outs,
+lockouts, user and password changes, and every successful mutating or export request listed in
+`delora_api/auth/audit.py`, with user, time, client address, request id and target. It is
+separate from the firewall's `audit.jsonl` and never holds designated roles.
+
+New problem slugs: `unauthenticated` (401), `forbidden`, `csrf-failed`, `origin-not-allowed`
+(403), `invalid-credentials` (401), `account-locked` (423), `rate-limited` (429), `weak-password`
+(422), `last-admin`, `self-disable`, `local-mode`, `no-account` (409), `preferences-too-large`
+(413).
+
+### IF-API-19: operations (I-34)
+
+| Route | Access | Answer |
+|---|---|---|
+| `GET /api/v1/healthz` | public, no database | `{"status": "ok"}` while the process serves requests (liveness) |
+| `GET /api/v1/readyz` | public | 200 `ready` or 503 `not_ready`, with `checks.database` (reachable and at the code's migration head), `checks.worker` (a heartbeat younger than `JOB_STALE_S`; `not_required` when the lab is off) and `checks.runs_dir` (a writable directory); each `ok`, `fail` or `not_required` with a short reason that never holds a path or credential |
+| `GET /api/v1/admin/system` | Admin | `SystemStatus`: mode, start time and uptime, versions (API, engine, Python, database dialect, schema revision and head), readiness, queue by kind, workers (heartbeat age, online), disk use of RUNS_DIR (measured at most once a minute), the last 50 ERROR log lines of this API process, the last 10 failed or interrupted jobs |
+| `GET /metrics` | local: open; server: `Authorization: Bearer <METRICS_TOKEN>` (401 otherwise, 404 when no token is set) | Prometheus text format |
+
+Metrics (all prefixed `delora_`): `http_requests_total{method,route,status}` and
+`http_request_duration_seconds{method,route}` (route templates, never raw paths);
+`job_queue_depth{kind}`, `jobs_running{kind}`, `job_duration_seconds{kind,status}` (finished
+jobs), `worker_heartbeat_age_seconds{worker}`, `workers_online`, `database_up`, read from the
+database at scrape time; `stage1_seconds` and `verdicts_total{verdict}` from the rounds this API
+process published; `websocket_connections`; `build_info{version}`; plus the standard `process_*`
+and `python_*` series.
 
 ### IF-API-15: chain status
 
@@ -285,6 +472,22 @@ up to 91 ms, because it parses the audit log (largest log 2.4 MB). The test suit
 each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
+
+- 1.8.0 (2026-12-13): IF-API-19 (healthz, readyz, admin/system, metrics); request and job ids in
+  every log line, credential redaction; `LOG_LEVEL`, `SHUTDOWN_GRACE_S`, `METRICS_TOKEN` (I-34).
+- 1.7.0 (2026-12-12): IF-API-18 accounts, roles on every route, CSRF and origin checks, rate
+  limits, security headers, `SECRET_KEY`/`SESSION_IDLE_S`/`COOKIE_SECURE`; `capabilities.auth`
+  gains `roles` and `idle_timeout_s`, `mode: password` in server mode (I-33).
+- 1.6.0 (2026-12-12): comparisons, scenario export and import, session report and CSV/JSONL
+  exports; `capabilities.studio.comparison_arms`; nullable `Session.experiment_id` and round-node
+  verdict for no-firewall arms (I-32).
+- 1.5.1 (2026-12-12): `capabilities.studio.limits` lists `sample_count` and `dirichlet_alpha`.
+- 1.5.0 (2026-12-11): IF-API-17 Studio (scenarios, nodes, presets, sessions, rounds, scoreboard,
+  timeline); `capabilities.studio` reports the switch, limits and presets; `PATCH` allowed by
+  CORS (I-29).
+
+- 1.4.0 (2026-12-11): database job queue and worker, `MODE`, `DATABASE_URL` and job settings;
+  `interrupted` status, `attempt`, `POST /lab/jobs/{id}/retry`; IF-API-16 capabilities (I-27).
 
 - 1.3.0 (2026-12-11): `lab_mode` on experiments and `aggregate` on round detail (I-21); the
   `websockets` package is a runtime dependency (uvicorn's WebSocket protocol for IF-API-13).

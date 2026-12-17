@@ -2,7 +2,7 @@
 title: Demo runbook
 status: living
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-11
 applies_to: v0.5.0
 ---
@@ -26,7 +26,7 @@ pre-filled.
 ## Start
 
 ```bash
-DELORA_LAB_ENABLED=1 make dev     # API on :8000 with the Detection Lab, console on :5173
+DELORA_LAB_ENABLED=1 make dev     # API on :8000 with the Detection Lab, the job worker, console on :5173
 ```
 
 Open http://127.0.0.1:5173. The top bar should show **Live**. If it says Offline, the API is not
@@ -63,10 +63,13 @@ Read them from the Benchmarks page on the day; these were measured on 2026-12-11
 |---|---|
 | Top bar says Offline | start the API: `make api` (or `DELORA_LAB_ENABLED=1 make api`) |
 | Detection Lab says it is disabled | restart the API with `DELORA_LAB_ENABLED=1` |
+| Detection Lab says no worker is running | start one: `make worker` (`make dev` starts it with the API); queued runs then start |
+| A lab run shows Interrupted | its worker stopped mid-run; press Retry once a worker runs |
 | "A lab run is already in progress" | wait for it, or cancel it from the Run panel |
 | 3D view says it is unavailable | the browser has no WebGL; the 2D view shows the same data |
 | Port 5173 or 8000 in use | `make dev` reuses a running API; stop the other dashboard process |
 
 ## Changelog
 
+- 1.1.0 (2026-12-11): `make dev` also starts the job worker; no-worker and interrupted fixes (I-27).
 - 1.0.0 (2026-12-11): first version (I-24).

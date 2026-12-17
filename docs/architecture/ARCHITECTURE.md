@@ -2,7 +2,7 @@
 title: Architecture
 status: accepted
 owner: Shahbaz
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-11
 applies_to: v0.4.0
 ---
@@ -26,7 +26,7 @@ an adapter delta; the firewall returns one verdict per participant:
 | 1 Edge | LoRA clients, attacks, round simulator | `delora-client` (`delora_client`) | built |
 | 2 Defense | Firewall stages, aggregation, audit log, evaluation | `delora-engine` (`delora_engine`) | Stage 0, Stage 1 built; Stage 2 stub |
 | 3 Settlement | Token, staking, commit-reveal, slashing | `delora-contracts` | M5 (pre-plan prototype present, not reviewed against ADRs) |
-| 4 Presentation | Read API (run artifacts to the console, [API.md](API.md)); operations console | `delora-api` (`delora_api`); `delora-dashboard` | API: I-13 built (read only, loopback); console: I-16 onward |
+| 4 Presentation | Read API (run artifacts to the console, [API.md](API.md)); job queue and worker ([ADR-013](adr/ADR-013-db-job-queue.md)); operations console | `delora-api` (`delora_api`, `delora_api.db`); `delora-worker` (`delora_worker`); `delora-dashboard` | API: I-13 built (read only over run artifacts, loopback); queue and worker: I-27; console: I-16 onward |
 
 Shared types live in `delora-common` (`delora_common`); experiment orchestration in
 `delora-lab` (`delora_lab`, ADR-011). Dependency direction: `common <- engine`,
@@ -169,6 +169,7 @@ runs/<exp>/audit.jsonl                          append-only verdict log
 
 ## Changelog
 
+- 1.4.0 (2026-12-11): tier 4 includes the job queue and worker (I-27, ADR-013).
 - 1.3.0 (2026-12-11): read API (`delora-api`) in Tier 4; `round_result.json` in the round layout (I-13).
 - 1.2.0 (2026-12-11): Stage 1 decision rule v2, label-skew projection with coordinator class references (ADR-012).
 - 1.1.0 (2026-12-10): Stage 1 client rule is peer AND spectral (ADR-010).

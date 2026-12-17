@@ -85,10 +85,125 @@ All notable changes to this project are documented here. Format:
 - API: `lab_mode` on experiments, `aggregate` on round detail.
 - E-5 section in RESULTS (`delora_lab.report`).
 
+- I-25: one light theme with the PRODUCTION ADDENDUM tokens: dark theme, theme switch and the
+  purple simulated colour removed; neutral Simulated tag; page header with breadcrumb; 32/36 px
+  controls; edge-to-edge tables; EmptyState with icon, one sentence and one action; flat 3D marks;
+  chart palette ink/accent/slate; dev-only Shift+G grid overlay; `check-single-theme.ts` in lint;
+  single-theme contrast test; visual baselines for every page at 1440×900 and 1920×1080;
+  docs/ui/POLISH_CHECKLIST.md.
+- I-26: console command palette (Ctrl/Cmd+K: pages, experiments, rounds, clients by id, quick
+  run, shortcuts; fuzzy search; ARIA combobox), keyboard shortcuts with a help dialog (g o/s/c/t/
+  b/a, [ ], /, ?, Esc; silent in text fields), toasts (bottom right, at most 3, 5 s, pause on
+  hover or focus, polite live region) for lab jobs, copies and saved views; table refinements
+  (saved views of filters and columns per page in localStorage, Columns menu, column resize by
+  mouse or keyboard, sticky first column, density toggle, keyboard multi-select with a selection
+  bar); run breadcrumbs; per-page last-viewed memory. Tests for every shortcut and command, axe
+  with the palette open, and a keyboard-only demo-path E2E.
+- I-27: database and job queue. `delora_api.db` (SQLAlchemy 2, Alembic migration `0001` with
+  `jobs`, `job_events`, `workers`, `scenarios`, `nodes`, `sessions`, `session_rounds`, `users`,
+  `user_actions`); `DATABASE_URL` (SQLite by default, PostgreSQL supported and tested in CI) and
+  `DELORA_MODE` (`local` migrates at start, `server` requires `python -m delora_api db upgrade`).
+  New `delora-worker` package (`make worker`; `make dev` runs API, worker and dashboard): row-lock
+  claims (SKIP LOCKED on PostgreSQL, claim token on SQLite), heartbeats every 5 s, cancellation,
+  stale jobs become `interrupted` and can be retried (`POST /api/v1/lab/jobs/{id}/retry`,
+  `attempt`), configurable concurrency. Detection Lab jobs run on the queue with the same public
+  API and event types and survive API restarts (ADR-013). `GET /api/v1/capabilities`: firewall
+  stages (Stage 2 only when the engine reports it), registry attacks with parameter schemas,
+  aggregators, run modes, lab limits and worker liveness, studio, auth, chain. The console reads
+  it: Lab form choices and limits, Temporal flags and phase, a no-worker notice, Interrupted
+  status with Retry. `.env.example` and `docs/ops/CONFIGURATION.md` list every variable.
+- I-28: roster-based rounds (ADR-014). `delora_client.simulate_round_from_roster` runs a round
+  from an explicit list of nodes (designated role, join and leave rounds, sample count, IID or
+  Dirichlet data, registry attack with parameters, ring, sleeper start round, identity rotation)
+  in synthetic or real (LoRA training) mode; `simulate_round` is unchanged and pinned by a
+  regression test. The DR-002 testbed moved to `delora_common.synthetic` (the engine re-exports
+  it) and gained per-node rows. `delora_api.studio.rounds.run_round` runs a roster round as a
+  normal run (`runs/studio/<session>`, run id `studio--<session>`); the engine gets only the
+  round folder, and no role, ring or profile is written to any file (tested).
+- I-29: Studio API under `/api/v1/studio` (IF-API-17): scenarios (CRUD, duplicate), nodes (one,
+  bulk, change, remove), nine presets with instantiate, sessions (start, step, run n, pause,
+  resume, stop) over frozen scenario snapshots with live roster edits from the next round,
+  per-round results, a scoreboard (designated role × merged/excluded, precision, recall, honest
+  false-positive rate, time per round) and a timeline. Limits: 60 synthetic nodes, 20 real
+  nodes, 20 rounds. Rounds run in the worker (job kind `studio`). Six `studio.*` WebSocket events.
+  `capabilities.studio` reports the switch (`DELORA_LAB_ENABLED`), limits and presets.
+- I-30: Studio console page (`/studio`, between Clients and Benchmarks; `g t`): Scenarios,
+  Sessions and Quick run tabs (`/lab` redirects to the Quick run tab, which is the former Detection
+  Lab page). Presets gallery; a three-column scenario builder (settings, nodes, composition with
+  the API's warnings); a node drawer and "Add honest nodes" / "Add Sybil ring" dialogs built from
+  the capabilities schemas (registry attacks only; nullable attack parameters left blank are not
+  sent). Palette command "Open the latest Studio session". Designated roles are drawn as rings
+  (solid honest, dashed malicious) and labelled "Designated role (you assigned)". Timed E2E: a
+  20-node, 40% Sybil scenario built through the UI in under 60 s.
+- I-31: live run console (`/studio/sessions/:id`): control bar (Run round, Run 5, Run to end,
+  Pause, Stop, speed, round counter, Simulated), a network view of tiles grouped by verdict with
+  role ring, verdict history strip and a 150 ms move, node detail, roster edits between rounds,
+  and Spectral (role overlay), Scoreboard and Timeline (scrubbing) tabs. E2E acceptance: an
+  8-node ring added at round 3 of a 12-node network is quarantined, from the UI, in under 2 min.
+- I-32: aggregator comparison (ADR-015): one frozen scenario, seed and roster run as one session
+  per arm (FedAvg, coordinate median, trimmed mean, DeLoRA-Shield firewall + trimmed mean);
+  identical inputs are asserted by the API and before every round by the worker; arms without the
+  firewall record no verdicts and write under `runs/studio/_baseline`. Comparison page with small
+  multiples on shared axes (detection only in synthetic mode, also CTA and ASR in real mode).
+  Scenario files: schema-versioned YAML export, validated import, re-import with a field-level
+  diff and a dry run. `GET /studio/sessions/{id}/report`: printable HTML report with every
+  manifest, result, aggregate and policy hash and an A4 print stylesheet; CSV/JSONL exports of the
+  scoreboard and verdicts. Migration 0002 (`comparisons` table); `capabilities.studio.comparison_arms`;
+  optional `studio` key in `experiments/gates.yaml`.
+- I-33: accounts and security (ADR-016). Server mode: local accounts (argon2id; 12 to 128
+  characters, a bundled list of 46,887 breached passwords, no composition rules), server-side
+  sessions in an `HttpOnly`/`Secure`/`SameSite=Lax` cookie (only its HMAC is stored; 12 h idle
+  expiry), a per-session CSRF token and an origin check on every change and on the WebSocket,
+  lockout after 10 failures for 15 min, 10 sign-ins per minute per address and 30 job-creating
+  requests per minute per user. Viewer, Analyst, Operator and Admin roles enforced on every route
+  by one dependency from a route table (fail closed; a generated test covers every route and
+  role). User action audit with an admin page and CSV/JSONL export; per-user saved views. Security
+  headers and CSP on the API, the session report and the console (`script-src 'self'`); HSTS in
+  server mode. Server mode refuses a missing, short or placeholder `DELORA_SECRET_KEY` and the
+  `CHANGE_ME` database password; local mode refuses a non-loopback host and shows a Local mode
+  badge. `delora-admin` CLI (create-user, reset-password, unlock, list-users). Console: sign-in
+  page, Account menu, role-aware navigation, buttons and command palette, Users and User activity
+  pages. Migration 0003 (`auth_sessions`, `user_actions.request_id`); new settings
+  `DELORA_SECRET_KEY`, `DELORA_SESSION_IDLE_S`, `DELORA_COOKIE_SECURE`; `capabilities.auth` gains
+  `roles` and `idle_timeout_s` and reports `password` in server mode. CI `security` job: server-mode
+  E2E (sign-in, CSP blocks an injected inline script) and the OWASP ZAP baseline scan, failing on
+  High alerts. `SECURITY.md`, `docs/security/THREAT_MODEL_CONSOLE.md` (STRIDE, ASVS L1).
+- I-34: operations. `GET /api/v1/healthz` (liveness, no database) and `GET /api/v1/readyz`
+  (database at the migration head, a worker heartbeat younger than `JOB_STALE_S` when the lab is
+  on, `RUNS_DIR` writable; 503 with the failing checks). Prometheus `GET /metrics`: requests and
+  latency by route template, queue depth, running jobs, job duration by kind and status, worker
+  heartbeat age, Stage 1 time per round, verdict counts, WebSocket connections (server mode:
+  bearer `DELORA_METRICS_TOKEN`). JSON logs carry `request_id`, `user_id` and `job_id`, credential
+  values are redacted, level from `DELORA_LOG_LEVEL`. `delora-admin backup` (timestamped, mode
+  0600 archive of every table plus an index of `runs/` manifests; portable between SQLite and
+  PostgreSQL) and `delora-admin restore` (`--dry-run` or `--yes`; checksums, revision and worker
+  checks, one transaction). Graceful shutdown: the API drains for `DELORA_SHUTDOWN_GRACE_S`; the
+  worker lets a Studio session finish its round and pause, and marks jobs still running after the
+  grace `interrupted`. Console: API and Worker status in the top bar, an Admin **System** page
+  (versions, uptime, readiness, queue, workers, disk use, recent errors, failed jobs). Optional
+  Prometheus and Grafana files in `deploy/observability/` (one dashboard). `docs/ops/RUNBOOK.md`,
+  `docs/ops/BACKUP.md`. No migration; `capabilities` unchanged.
+
 ### Fixed
 - API: the run index is refreshed before each Detection Lab event, so a client that refetches
   `/experiments` on `lab.job.finished` sees the new run (it was cached for up to 2 s and the
   console's "Open in Overview" could show a run it did not know yet).
+- Console: `Panel bodyClassName` now replaces the default padding (it was appended and never took
+  effect); icon-only buttons are square, so their icons are no longer squeezed to a few pixels;
+  stacked charts keep their spacing (I-25).
+- Console: fast typing in the Clients id search no longer drops characters (the box waited for
+  the URL); a page opened with no run in its URL keeps its restored last view (I-26).
+- Console: a dialog taller than the window now scrolls its body, so its buttons stay reachable
+  (found by the I-30 E2E on a 720 px high window) (I-30).
+- Console: opening a page whose remembered last view adds nothing to its URL (for example
+  `/studio?mode=quick`) no longer redirects to itself in a loop and shows a blank page (I-33).
+- API: in server mode with an outdated schema, the job event relay stopped for good at start
+  (and the error resurfaced at shutdown); it now waits for `db upgrade`, so the console's live
+  job events work without a restart (I-34).
+- Console: a slow answer could lose the step after creating something (opening the new
+  scenario's builder, for one): mutations waited for the list refetch before their own success
+  handlers ran, and the default run selection could replace a navigation still loading its page.
+  Both are fixed; found by the E2E suite under load (I-34).
 
 ### Moved
 - The prototype dashboard moved unchanged to `legacy/delora-dashboard-v0/` (I-16).

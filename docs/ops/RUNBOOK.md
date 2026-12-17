@@ -1,0 +1,146 @@
+---
+title: Runbook
+status: living
+owner: Shahbaz
+version: 1.0.0
+last_updated: 2026-12-13
+applies_to: v1.0.0-rc.1
+---
+
+# Runbook
+
+How to start, stop, upgrade, back up and restore a DeLoRA-Shield deployment, and what to do in
+the five incidents most likely to happen. Settings: [CONFIGURATION](CONFIGURATION.md). Backups:
+[BACKUP](BACKUP.md).
+
+## Where to look first
+
+| Signal | Where |
+|---|---|
+| Is the API up? | `GET /api/v1/healthz` (liveness: 200 while the process answers) |
+| Can it work? | `GET /api/v1/readyz`: 200 or 503 with `database`, `worker` and `runs_dir` checks; the console's top bar shows **API** and **Worker** from it |
+| Details | the console's **System** page (Admin): versions, uptime, readiness, queue, workers and their heartbeat age, disk use of `RUNS_DIR`, the API's recent errors, recently failed or interrupted jobs |
+| Trends | `GET /metrics` (Prometheus; server mode needs `DELORA_METRICS_TOKEN`) and the Grafana dashboard in `deploy/observability/` |
+| Logs | JSON lines on stderr of the API and the worker; every request line has `request_id` and `user_id`, every job line `job_id`. A problem answer in the console shows its request id: search the logs for it |
+
+## Start
+
+Local, one user (no sign-in, loopback only):
+
+```bash
+make dev          # API on 127.0.0.1:8000, one worker, the console on :5173
+```
+
+Server mode (behind an HTTPS reverse proxy that serves the console and forwards `/api`):
+
+```bash
+set -a; . /etc/delora/env; set +a         # DELORA_MODE=server, DATABASE_URL, DELORA_SECRET_KEY, ...
+python -m delora_api db upgrade           # once per install and after every upgrade
+delora-admin create-user --username alice --role admin   # first install only
+python -m delora_api                      # the API (one process)
+python -m delora_worker                   # one or more workers, on this or other hosts
+```
+
+Run both under a supervisor (systemd, or the compose file) that restarts them and sends SIGTERM
+to stop them. Start order does not matter: the API waits for the schema and the worker waits for
+jobs. The deployment is ready when `/api/v1/readyz` answers 200.
+
+## Stop
+
+Send SIGTERM (`systemctl stop`, `docker compose stop`, Ctrl-C):
+
+- **API:** stops accepting connections, lets open requests finish for up to
+  `DELORA_SHUTDOWN_GRACE_S` (30 s), closes the event WebSockets (the console reconnects), exits.
+- **Worker:** stops claiming jobs. A Studio session finishes the round it is in and pauses; a
+  quick run (Detection Lab job) stops its process, removes its partial round and becomes
+  `interrupted`. A job still running after `DELORA_SHUTDOWN_GRACE_S` is marked `interrupted`
+  before the worker exits. Interrupted jobs are retried (quick runs start again from round 0)
+  or resumed (Studio sessions continue from the next round) in the console.
+
+Set the supervisor's stop timeout above `DELORA_SHUTDOWN_GRACE_S` (for example 60 s), so it does
+not kill the process before it has finished.
+
+## Upgrade
+
+1. `delora-admin backup --out /var/backups/delora` and back up `RUNS_DIR`.
+2. Stop the workers, then the API.
+3. Install the new version.
+4. `python -m delora_api db upgrade` (server mode refuses an outdated schema: `/readyz` and every
+   database route answer 503 `schema-outdated` until this runs).
+5. Start the API and the workers; check `/api/v1/readyz` and the System page (the schema
+   revision equals the code's).
+6. Read `CHANGELOG.md` for new settings; `.env.example` lists every variable.
+
+To roll back: stop, reinstall the old version, `python -m delora_api db downgrade <revision>`
+or restore the backup from step 1, start.
+
+## Back up and restore
+
+See [BACKUP](BACKUP.md): `delora-admin backup`, then `delora-admin restore <archive> --dry-run`
+and `--yes` with the API and workers stopped.
+
+## Incidents
+
+### 1. "API not ready": database check failing
+
+*Seen as:* `/readyz` 503 with `database: fail`; the top bar says **API not ready**; requests answer
+503 `schema-outdated` or 500.
+
+- `detail: schema at X, code needs Y`: the code was upgraded without the migration. Run
+  `python -m delora_api db upgrade`. No restart is needed.
+- `detail: database unreachable`: check that PostgreSQL is running, `DATABASE_URL` (host, port,
+  password), the network, and the database's own logs. For SQLite: the file's folder must be
+  writable by the service user and the disk not full.
+
+### 2. No worker online: jobs stay queued
+
+*Seen as:* the top bar says **Worker offline**; quick runs and Studio sessions stay queued;
+`/readyz` 503 with `worker: fail` (only when the lab is enabled); `delora_workers_online` is 0.
+
+- Start a worker (`python -m delora_worker` or the supervisor's unit) and read its log.
+- A worker that runs but shows a growing heartbeat age on the System page cannot reach the
+  database, or is stuck: check its log, then restart it. Its jobs become `interrupted` after
+  `JOB_STALE_S` (30 s) and can be retried or resumed.
+- A worker exits at once with "database schema is not current": run `db upgrade`.
+
+### 3. A job failed or was interrupted
+
+*Seen as:* a job or session shows **Failed** or **Interrupted**; it is listed under "Recently
+failed or interrupted jobs" on the System page.
+
+- Interrupted (worker stopped, killed or lost its heartbeat): press **Retry** (quick run) or
+  **Resume** (session). Find out why the worker stopped (its log, the kernel's OOM killer for
+  real-mode runs, a deploy).
+- Failed: the job's error says why. Search the worker log for its `job_id`. A real-mode run that
+  fails for memory needs fewer nodes or a larger worker host.
+
+### 4. Disk full or runs folder not writable
+
+*Seen as:* `/readyz` `runs_dir: fail`; jobs fail writing rounds; the System page shows little
+free space.
+
+- Free space: old Detection Lab runs are under `runs/lab/<job>` and `runs/_lab_jobs/<job>`,
+  Studio runs under `runs/studio/<session>` and `runs/studio/_baseline/<session>`. Remove only
+  what you have backed up and no longer need; reported experiment runs (`runs/e*`) are evidence
+  for the published results (ADR-008) and must stay.
+- "not writable": the service user must own `RUNS_DIR`.
+
+### 5. Nobody can sign in, or one person cannot
+
+*Seen as:* the sign-in page refuses everyone, or one user.
+
+- One user gets "too many failed sign-ins": wait 15 minutes, or an Admin presses **Lift lockout**
+  on the Users page (`delora-admin unlock --username NAME` from the server).
+- The only Admin forgot their password: `delora-admin reset-password --username NAME` on the
+  server.
+- Everyone is signed out at once: `DELORA_SECRET_KEY` changed (every session is signed with it),
+  or the database was restored. Sign in again.
+- Sign-in "works" but every next request is 401: the console is served over plain HTTP while
+  `DELORA_COOKIE_SECURE` is on (the browser drops the cookie), or the console and the API are on
+  different sites (the cookie is `SameSite=Lax`): serve both through one HTTPS origin.
+- 429 on sign-in: more than 10 attempts per minute from one address. Behind a proxy, set
+  `FORWARDED_ALLOW_IPS` to the proxy's address, or every user shares the proxy's address.
+
+## Changelog
+
+- 1.0.0 (2026-12-13): first version (I-34).

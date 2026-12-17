@@ -2,8 +2,8 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-11
+version: 1.2.1
+last_updated: 2026-12-12
 applies_to: v0.5.0
 ---
 
@@ -32,8 +32,12 @@ REST endpoints; it never draws numbers straight from an event (ADR-008).
 | `verdict.issued` | tailer; lab worker | per audit line |
 | `stage1.completed` | tailer; lab worker | a round-level `round_result.json` appears or changes; lab Stage 1 done |
 | `round.completed` | tailer; lab worker | after the round's verdicts |
-| `lab.job.progress` | lab manager | every worker progress line |
-| `lab.job.finished` | lab manager | succeeded, failed or cancelled |
+| `lab.job.progress` | lab manager (relayed from the job queue) | every worker progress line |
+| `lab.job.finished` | lab manager (relayed from the job queue) | succeeded, failed, cancelled or interrupted |
+| `studio.session.started` | Studio API | a session is created from a scenario (I-29) |
+| `studio.round.completed` | Studio worker job (relayed from the job queue) | a session round has run and its row is stored |
+| `studio.node.added` / `studio.node.changed` / `studio.node.removed` | Studio API | the live roster of a session is edited; `applies_from_round` says from which round |
+| `studio.session.finished` | Studio worker job (relayed), or the API for a stop while idle | a session finished, was stopped or failed |
 | `chain.status.changed` | (M5) | reserved in the schema; not emitted while the chain is not deployed |
 
 The tailer polls RUNS_DIR every `EVENTS_POLL_S` (1 s); it does not use `watchfiles`, which
@@ -48,8 +52,8 @@ Reserved for M5, in the schema but never emitted: `commit.received`, `reveal.rec
 ## Schemas
 
 These are generated from `delora_api.events.payloads`
-(`python -m delora_api.events.payloads`). A test validates every event emitted by the tailer
-and the lab against them.
+(`python -m delora_api.events.payloads`). A test validates every event emitted by the tailer,
+the lab and the Studio against them.
 
 ### Envelope
 
@@ -73,6 +77,12 @@ and the lab against them.
     "lab.job.progress",
     "lab.job.finished",
     "chain.status.changed",
+    "studio.session.started",
+    "studio.round.completed",
+    "studio.node.added",
+    "studio.node.changed",
+    "studio.node.removed",
+    "studio.session.finished",
     "resync"
    ],
    "title": "Type",
@@ -405,7 +415,7 @@ and the lab against them.
    "type": "string"
   },
   "status": {
-   "description": "succeeded | failed | cancelled",
+   "description": "succeeded | failed | cancelled | interrupted",
    "title": "Status",
    "type": "string"
   },
@@ -489,6 +499,249 @@ and the lab against them.
 }
 ```
 
+### `studio.session.started` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "session_id": {
+   "title": "Session Id",
+   "type": "string"
+  },
+  "scenario_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "title": "Scenario Id"
+  },
+  "name": {
+   "title": "Name",
+   "type": "string"
+  },
+  "mode": {
+   "description": "synthetic | real",
+   "title": "Mode",
+   "type": "string"
+  },
+  "rounds": {
+   "title": "Rounds",
+   "type": "integer"
+  },
+  "n_nodes": {
+   "title": "N Nodes",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "session_id",
+  "scenario_id",
+  "name",
+  "mode",
+  "rounds",
+  "n_nodes"
+ ],
+ "title": "StudioSessionStarted",
+ "type": "object"
+}
+```
+
+### `studio.round.completed` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "session_id": {
+   "title": "Session Id",
+   "type": "string"
+  },
+  "round_index": {
+   "title": "Round Index",
+   "type": "integer"
+  },
+  "verdict_counts": {
+   "additionalProperties": {
+    "type": "integer"
+   },
+   "title": "Verdict Counts",
+   "type": "object"
+  },
+  "merged": {
+   "description": "Updates merged into the global adapter.",
+   "title": "Merged",
+   "type": "integer"
+  },
+  "excluded": {
+   "title": "Excluded",
+   "type": "integer"
+  },
+  "wall_ms": {
+   "title": "Wall Ms",
+   "type": "number"
+  },
+  "session_status": {
+   "title": "Session Status",
+   "type": "string"
+  },
+  "current_round": {
+   "description": "Rounds completed so far.",
+   "title": "Current Round",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "session_id",
+  "round_index",
+  "verdict_counts",
+  "merged",
+  "excluded",
+  "wall_ms",
+  "session_status",
+  "current_round"
+ ],
+ "title": "StudioRoundCompleted",
+ "type": "object"
+}
+```
+
+### `studio.node.added` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "session_id": {
+   "title": "Session Id",
+   "type": "string"
+  },
+  "node_id": {
+   "title": "Node Id",
+   "type": "string"
+  },
+  "applies_from_round": {
+   "description": "Node edits take effect from the next round.",
+   "title": "Applies From Round",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "session_id",
+  "node_id",
+  "applies_from_round"
+ ],
+ "title": "StudioNodeChanged",
+ "type": "object"
+}
+```
+
+### `studio.node.changed` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "session_id": {
+   "title": "Session Id",
+   "type": "string"
+  },
+  "node_id": {
+   "title": "Node Id",
+   "type": "string"
+  },
+  "applies_from_round": {
+   "description": "Node edits take effect from the next round.",
+   "title": "Applies From Round",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "session_id",
+  "node_id",
+  "applies_from_round"
+ ],
+ "title": "StudioNodeChanged",
+ "type": "object"
+}
+```
+
+### `studio.node.removed` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "session_id": {
+   "title": "Session Id",
+   "type": "string"
+  },
+  "node_id": {
+   "title": "Node Id",
+   "type": "string"
+  },
+  "applies_from_round": {
+   "description": "Node edits take effect from the next round.",
+   "title": "Applies From Round",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "session_id",
+  "node_id",
+  "applies_from_round"
+ ],
+ "title": "StudioNodeChanged",
+ "type": "object"
+}
+```
+
+### `studio.session.finished` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "session_id": {
+   "title": "Session Id",
+   "type": "string"
+  },
+  "status": {
+   "description": "finished | stopped | failed",
+   "title": "Status",
+   "type": "string"
+  },
+  "rounds_completed": {
+   "title": "Rounds Completed",
+   "type": "integer"
+  },
+  "error": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Error"
+  }
+ },
+ "required": [
+  "session_id",
+  "status",
+  "rounds_completed"
+ ],
+ "title": "StudioSessionFinished",
+ "type": "object"
+}
+```
+
 ### `resync` payload
 
 ```json
@@ -516,4 +769,15 @@ and the lab against them.
 
 ## Changelog
 
+- 1.2.1 (2026-12-12): Studio events of a comparison arm without the firewall carry
+  `experiment: null` in the envelope (it has no indexed run; ADR-015). No payload change (I-32).
+- 1.2.0 (2026-12-11): six Studio events (I-29): `studio.session.started`,
+  `studio.round.completed`, `studio.node.added`, `studio.node.changed`, `studio.node.removed`,
+  `studio.session.finished`. Their payloads carry node ids, counts and statuses only, never a
+  designated role. Only public event types are relayed from the job queue (internal job events
+  such as `studio.job.finished` stay in the database).
+
+- 1.1.0 (2026-12-11): lab job events are written by the worker to the `job_events` table and
+  relayed by the API, which polls it every `JOB_EVENTS_POLL_S` (I-27); `lab.job.finished` gains
+  status `interrupted`. Event types and payload fields are unchanged otherwise.
 - 1.0.0 (2026-12-11): envelope, nine event types, replay and resync rules (I-15).
