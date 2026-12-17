@@ -58,6 +58,20 @@ def accelerator_info() -> dict[str, Any]:
     return info
 
 
+def _reset_peak_memory() -> None:
+    import torch
+
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+
+
+def _peak_memory() -> int | None:
+    """Peak CUDA memory allocated by torch in this round (None on CPU)."""
+    import torch
+
+    return int(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else None
+
+
 def _read_state(path: Path) -> dict[str, Any]:
     if path.exists():
         return dict(json.loads(path.read_text(encoding="utf-8")))
@@ -144,6 +158,7 @@ def run_federated(
     for r in range(cfg.simulation.n_rounds):
         if r in done:
             continue
+        _reset_peak_memory()
         t0 = time.perf_counter()
         res = simulate_round(ctx, r, global_adapter)
         t_sim = time.perf_counter() - t0
@@ -187,6 +202,7 @@ def run_federated(
             "simulate_s": t_sim,
             "firewall_s": t_fw,
             "evaluate_s": time.perf_counter() - t2,
+            "peak_gpu_bytes": _peak_memory(),
         }
         rows.append(row)
         state["rounds"].append(

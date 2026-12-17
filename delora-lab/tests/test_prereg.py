@@ -75,15 +75,18 @@ def test_every_guarded_section_names_a_frozen_prereg(tmp_path: Path) -> None:
     ids = [s.section_id for s in sections]
     # P2-01 is always guarded; the others appear once their manifests are committed.
     assert ids[0] == "p2_01_exact_spectrum"
-    known = {
+    known = (
         "p2_01_exact_spectrum",
         "p2_03_norm_alignment",
         "p2_05_attribution",
+        "p2_07_v3_protocol",
         "p2_08_baselines",
         "p2_09_product",
         "p2_10_ablation",
-    } | {f"p2_03_norm_alignment_{n}" for n in ("p2_03_null_e1", "p2_03_null_e1h")}
-    assert set(ids) <= known
+        "p1_11_tinyllama_backdoor",
+        "p2_06_tinyllama_untargeted",
+    )
+    assert all(i.startswith(known) for i in ids), ids
     assert all(s.prereg_id for s in sections)
     # With no runs the guarded section is still checked, then says it has not run.
     assert "_Not run yet: `make e4`._" in build(tmp_path, "0.4.0", "2026-12-17")

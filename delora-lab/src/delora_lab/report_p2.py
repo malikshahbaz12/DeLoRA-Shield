@@ -301,6 +301,36 @@ def guarded(runs: Path) -> list[GuardedSection]:
         out.append(GuardedSection(p.section_id, ms[0], p.prereg_id, partial(p.render, runs)))
         out += [GuardedSection(f"{p.section_id}_{m.stem}", m, p.prereg_id, list) for m in ms[1:]]
     out += _v3_guarded(runs)
+    out += _tinyllama_guarded(runs)
+    return out
+
+
+def _tinyllama_sections() -> list[
+    tuple[str, str, str, str, tuple[str, ...], Callable[[Path], list[str]]]
+]:
+    from delora_lab import tinyllama_results as t
+
+    return [
+        ("p1_11_tinyllama_backdoor",
+         "P1-11: TinyLlama-1.1B QLoRA, backdoor Sybils at 40% (held-out)", t.BACKDOOR_PREREG,
+         "P1-11", t.backdoor_runs(), t.section_backdoor),
+        ("p2_06_tinyllama_untargeted",
+         "P2-06: TinyLlama-1.1B QLoRA, noise and sign-flip at 40% (held-out)",
+         t.UNTARGETED_PREREG, "P2-06", t.untargeted_runs(), t.section_untargeted),
+    ]  # fmt: skip
+
+
+def _tinyllama_guarded(runs: Path) -> list[GuardedSection]:
+    """TinyLlama sections render once any held-out run has a manifest (the rest are listed)."""
+    from delora_lab import tinyllama_results as t
+
+    out: list[GuardedSection] = []
+    for sid, _, prereg, _, names, render in _tinyllama_sections():
+        ms = [_sync(runs, n) for n in t.reported(runs, names)]
+        if not ms:
+            continue
+        out.append(GuardedSection(sid, ms[0], prereg, partial(render, runs)))
+        out += [GuardedSection(f"{sid}_{m.stem}", m, prereg, list) for m in ms[1:]]
     return out
 
 
@@ -330,6 +360,15 @@ def pending(ids: set[str]) -> list[str]:
                 f"## {p.title}",
                 "",
                 f"_Not run yet: `{p.make}` (pre-registered in [prereg](prereg/{p.prereg_id}.md))._",
+                "",
+            ]
+    for sid, title, prereg, wp, _, _ in _tinyllama_sections():
+        if sid not in ids:
+            out += [
+                f"## {title}",
+                "",
+                f"_Not run yet: GPU hand-over [{wp}](../process/handover/{wp}.md) (pre-registered "
+                f"in [prereg](prereg/{prereg}.md))._",
                 "",
             ]
     if V3_SECTION not in ids:
