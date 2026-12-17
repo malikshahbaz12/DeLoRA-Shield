@@ -14,6 +14,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from delora_lab.prereg import GuardedSection, render_guarded
+
 HEADER = """---
 title: Results (generated)
 status: generated
@@ -395,7 +397,17 @@ def section_scaling(runs: Path) -> list[str]:
     return [*out, ""]
 
 
-def build(runs: Path, version: str, date: str) -> str:
+#: Sections added after the pre-registration protocol (P0-04). Each entry is a GuardedSection and
+#: is refused unless its pre-registration is valid (see delora_lab.prereg). Empty until P1.
+GUARDED_SECTIONS: tuple[GuardedSection, ...] = ()
+
+
+def build(
+    runs: Path,
+    version: str,
+    date: str,
+    guarded: tuple[GuardedSection, ...] | None = None,
+) -> str:
     parts = [HEADER.format(version=version, date=date)]
     parts += section_m1(runs)
     parts += section_partition(Path("docs/results/figures"))
@@ -447,6 +459,7 @@ def build(runs: Path, version: str, date: str) -> str:
     parts += section_holdout(runs)
     parts += section_scaling(runs)
     parts += section_posthoc(Path("docs/results"))
+    parts += render_guarded(GUARDED_SECTIONS if guarded is None else guarded)
     parts += ["## Changelog", "", f"- {version} ({date}): regenerated from runs/.", ""]
     return "\n".join(parts)
 

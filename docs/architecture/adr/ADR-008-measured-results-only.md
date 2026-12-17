@@ -2,8 +2,8 @@
 title: "ADR-008: Results are reported only from real runs with a manifest"
 status: accepted
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-10
+version: 1.1.0
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -29,4 +29,5 @@ Hand-typed results tables (go stale, cannot be audited).
 
 ## Changelog
 
+- 1.1.0 (2026-12-17): pre-registration guard. A results section added after this date must name a frozen file under `docs/results/prereg/` whose `frozen_utc` precedes the manifest's `created_utc`, or `delora_lab.report` refuses to build (`delora_lab/prereg.py`; sections that existed before are listed in `LEGACY_SECTIONS` and unchanged).
 - 1.0.0 (2026-12-10): accepted.
