@@ -10,7 +10,7 @@ endif
 NPM := npm --prefix delora-dashboard
 
 .PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
-	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-09-product aggregation-audit p2-10-ablation \
+	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-09-product aggregation-audit p2-10-ablation attribution llm-run \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
@@ -119,6 +119,15 @@ aggregation-audit:  ## P2-09 factor-averaging error on honest DistilBERT (E-1) a
 p2-10-ablation:  ## pre-registered Stage 1 score ablation (prereg p2-10-ablation)
 	$(EXP) experiments/configs/p2_10_ablation_e2h.yaml
 	$(PY) -m delora_lab.ablation
+
+attribution:  ## fit the attribution rules (dev seeds 0-2) and evaluate the already-scored held-out runs (never re-scores)
+	$(PY) -m delora_lab.attribution_fit
+	$(PY) -m delora_lab.attribution_eval
+
+LLM_CONFIG ?= experiments/configs/p1/p1_tinyllama_calibration.yaml
+LLM_OUT ?= runs/$(basename $(notdir $(LLM_CONFIG)))
+llm-run:  ## TinyLlama federated run via the lab-PC script (GPU host; refused without CUDA): LLM_CONFIG=..., LLM_OUT=...
+	scripts/lab_pc/run_experiment.sh $(LLM_CONFIG) $(LLM_OUT)
 
 scaling:  ## E-5 Stage 1 time at 5/10/20/40/60 clients (timing only)
 	$(UV) run --frozen python -m delora_lab.scaling --config experiments/configs/e5_scaling.yaml --clients 5 10 20 40 60

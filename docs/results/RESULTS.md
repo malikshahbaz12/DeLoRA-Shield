@@ -261,6 +261,22 @@ Hypothesis 2 held: every (engine, ratio, seed) has the same triggered and reject
 
 _Not run yet: `make p2-03-heldout` (pre-registered in [prereg](prereg/p2-03-norm-alignment.md))._
 
+## P2-05: attack attribution on held-out rounds
+
+_Not run yet: `make p2-05-heldout` (pre-registered in [prereg](prereg/p2-05-attribution.md))._
+
+## P2-08: aggregator baselines on identical rounds (held-out)
+
+_Not run yet: `make p2-08-compare` (pre-registered in [prereg](prereg/p2-08-baselines.md))._
+
+## P2-09: product-mean SVD with and without the firewall (held-out)
+
+_Not run yet: `make p2-09-product` (pre-registered in [prereg](prereg/p2-09-product-arm.md))._
+
+## P2-10: Stage 1 score ablation (held-out)
+
+_Not run yet: `make p2-10-ablation` (pre-registered in [prereg](prereg/p2-10-ablation.md))._
+
 ## Changelog
 
 - 0.5.0 (2026-12-17): regenerated from runs/.

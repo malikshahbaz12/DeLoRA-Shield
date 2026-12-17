@@ -81,6 +81,7 @@ def test_heldout_evaluation_end_to_end(tmp_path: Path) -> None:
     assert pooled["classes"]["noise"]["recall"]["estimate"] is None  # NaN -> null, not 0
     assert list(res["cells"]) == ["backdoor-r0.4"]
     assert res["policies"] == [["0.5.0", "abc"]]
+    assert (out.parent / "manifest.json").exists()
 
 
 def test_development_seeds_are_refused(tmp_path: Path) -> None:

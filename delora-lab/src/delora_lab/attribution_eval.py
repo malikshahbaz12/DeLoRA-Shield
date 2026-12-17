@@ -7,7 +7,8 @@ records of that run tag are paired with the simulator's labels of the round it s
 ``rounds_from`` experiment's ``_labels``) and summarised by
 ``delora_engine.evaluation.attribution.evaluate_attribution``: pooled, and per attack and ratio.
 Development seeds are refused, so this tool cannot be pointed at the rounds the rules were fitted
-on. Writes ``runs/_attribution/heldout_eval.json``.
+on. Writes ``runs/_attribution_eval/heldout_eval.json`` and its manifest (the report's guard checks
+it against the frozen pre-registration ``p2-05-attribution``).
 """
 
 from __future__ import annotations
@@ -16,8 +17,11 @@ import argparse
 import dataclasses
 import json
 import math
+import time
 from pathlib import Path
 from typing import Any
+
+from delora_common.manifest import build_manifest, write_manifest
 
 DEVELOPMENT_SEEDS = frozenset({0, 1, 2})  # P2-04 fit seeds
 
@@ -71,8 +75,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument(
         "--experiments", nargs="+", default=["p2_05_attr_backdoor", "p2_05_attr_untargeted"]
     )
-    ap.add_argument("--out", type=Path, default=Path("runs/_attribution/heldout_eval.json"))
+    ap.add_argument("--out", type=Path, default=Path("runs/_attribution_eval/heldout_eval.json"))
     args = ap.parse_args(argv)
+    t0 = time.perf_counter()
     pooled: list[Any] = []
     pooled_groups: dict[tuple[str, str], dict[str, list[str]]] = {}
     by_cell: dict[str, tuple[list[Any], dict[tuple[str, str], dict[str, list[str]]]]] = {}
@@ -93,6 +98,17 @@ def main(argv: list[str] | None = None) -> None:
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(_jsonable(res), indent=2) + "\n", "utf-8")
+    write_manifest(
+        args.out.parent / "manifest.json",
+        build_manifest(
+            kind="analysis:attribution_heldout",
+            config={"experiments": args.experiments},
+            seeds={},
+            artifacts={"results": args.out},
+            timing={"wall": time.perf_counter() - t0},
+            results={"policies": sorted(policies), "n_client_rounds": len(pooled)},
+        ),
+    )
     print(json.dumps(_jsonable(res["pooled"]), indent=2))
 
 
