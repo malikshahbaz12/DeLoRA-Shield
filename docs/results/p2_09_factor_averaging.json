@@ -1,0 +1,213 @@
+{
+  "experiments": {
+    "e1_null": {
+      "summary": {
+        "rel_to_mean_product": {
+          "mean": 0.22285189407216327,
+          "ci95": [
+            0.20638086019319238,
+            0.24128468188347557
+          ],
+          "min": 0.1820875059085775,
+          "max": 0.3132102549176894
+        },
+        "rel_to_mean_change": {
+          "mean": 0.22285189407216327,
+          "ci95": [
+            0.20638086019319238,
+            0.24128468188347557
+          ],
+          "min": 0.1820875059085775,
+          "max": 0.3132102549176894
+        },
+        "rounds": 15,
+        "honest_clients_per_round": [
+          20
+        ]
+      },
+      "rounds": [
+        {
+          "round": "runs/e1_null/none-r0-a0.1-s0/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.3132102549176894,
+          "rel_to_mean_change": 0.3132102549176894,
+          "worst_layer": "distilbert.transformer.layer.4.attention.v_lin",
+          "worst_layer_rel_to_mean_product": 0.3881296903005764
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.1-s1/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.22944254956725885,
+          "rel_to_mean_change": 0.22944254956725885,
+          "worst_layer": "distilbert.transformer.layer.4.attention.v_lin",
+          "worst_layer_rel_to_mean_product": 0.2569861785465562
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.1-s2/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.26480967008347456,
+          "rel_to_mean_change": 0.26480967008347456,
+          "worst_layer": "distilbert.transformer.layer.5.attention.v_lin",
+          "worst_layer_rel_to_mean_product": 0.29870870688982554
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.1-s3/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.24182666198277275,
+          "rel_to_mean_change": 0.24182666198277275,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.29887040491790695
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.1-s4/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.2554679824828674,
+          "rel_to_mean_change": 0.2554679824828674,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.313259710021438
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.5-s0/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.20813911115817074,
+          "rel_to_mean_change": 0.20813911115817074,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.30429485768773257
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.5-s1/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.1820875059085775,
+          "rel_to_mean_change": 0.1820875059085775,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.22630985435399822
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.5-s2/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.22888576860102328,
+          "rel_to_mean_change": 0.22888576860102328,
+          "worst_layer": "distilbert.transformer.layer.5.attention.v_lin",
+          "worst_layer_rel_to_mean_product": 0.29913051575080085
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.5-s3/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.19023363087420575,
+          "rel_to_mean_change": 0.19023363087420575,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.2300931599691606
+        },
+        {
+          "round": "runs/e1_null/none-r0-a0.5-s4/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.23304806288432636,
+          "rel_to_mean_change": 0.23304806288432636,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.3028659262806003
+        },
+        {
+          "round": "runs/e1_null/none-r0-a1-s0/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.20993526731020223,
+          "rel_to_mean_change": 0.20993526731020223,
+          "worst_layer": "distilbert.transformer.layer.5.attention.v_lin",
+          "worst_layer_rel_to_mean_product": 0.27884304764367057
+        },
+        {
+          "round": "runs/e1_null/none-r0-a1-s1/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.19062632213093603,
+          "rel_to_mean_change": 0.19062632213093603,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.24259244726284163
+        },
+        {
+          "round": "runs/e1_null/none-r0-a1-s2/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.18809571521889124,
+          "rel_to_mean_change": 0.18809571521889124,
+          "worst_layer": "distilbert.transformer.layer.4.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.2338484466349181
+        },
+        {
+          "round": "runs/e1_null/none-r0-a1-s3/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.21851429479355056,
+          "rel_to_mean_change": 0.21851429479355056,
+          "worst_layer": "distilbert.transformer.layer.5.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.3049204806944815
+        },
+        {
+          "round": "runs/e1_null/none-r0-a1-s4/round-000",
+          "model": "distilbert",
+          "n_honest": 20,
+          "rel_to_mean_product": 0.1884556131685018,
+          "rel_to_mean_change": 0.1884556131685018,
+          "worst_layer": "distilbert.transformer.layer.4.attention.q_lin",
+          "worst_layer_rel_to_mean_product": 0.2441487433620678
+        }
+      ]
+    },
+    "smoke_llama_tiny": {
+      "summary": {
+        "rel_to_mean_product": {
+          "mean": 0.007305162452334242,
+          "ci95": [
+            0.004800775145481465,
+            0.00980954975918702
+          ],
+          "min": 0.004800775145481465,
+          "max": 0.00980954975918702
+        },
+        "rel_to_mean_change": {
+          "mean": 0.00955632096908278,
+          "ci95": [
+            0.009303092178978541,
+            0.00980954975918702
+          ],
+          "min": 0.009303092178978541,
+          "max": 0.00980954975918702
+        },
+        "rounds": 2,
+        "honest_clients_per_round": [
+          3
+        ]
+      },
+      "rounds": [
+        {
+          "round": "runs/smoke_llama_tiny/round-000",
+          "model": "llama-tiny",
+          "n_honest": 3,
+          "rel_to_mean_product": 0.00980954975918702,
+          "rel_to_mean_change": 0.00980954975918702,
+          "worst_layer": "model.layers.0.self_attn.q_proj",
+          "worst_layer_rel_to_mean_product": 0.012084111414599375
+        },
+        {
+          "round": "runs/smoke_llama_tiny/round-001",
+          "model": "llama-tiny",
+          "n_honest": 3,
+          "rel_to_mean_product": 0.004800775145481465,
+          "rel_to_mean_change": 0.009303092178978541,
+          "worst_layer": "model.layers.1.self_attn.q_proj",
+          "worst_layer_rel_to_mean_product": 0.005978428523993892
+        }
+      ]
+    }
+  }
+}

@@ -2,7 +2,7 @@
 title: "ADR-015: Aggregator comparison arms, scenario files and session reports"
 status: accepted
 owner: Shahbaz
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-12
 applies_to: v1.0.0-rc.1
 ---
@@ -114,6 +114,32 @@ Constraints that shape the design:
    aggregates the same simulated round of each variant, with CTA and ASR of each merged adapter
    and recall and FPR for the arms that drop clients (pre-registration `p2-08-baselines`).
 
+9. **Aggregation audit and the product arm (P2-09, 2026-12-17).** Every arm above averages the
+   LoRA factors; the next adapter's product is then (mean B_i)(mean A_i), not the mean of the
+   clients' products. Measured on honest clients only (`make aggregation-audit`, manifest
+   `docs/results/p2_09_factor_averaging.manifest.json`, commit `28315c8`, clean tree):
+
+   | Rounds | Honest clients per round | Relative Frobenius error, mean (bootstrap 95%) | Range |
+   |---|---|---|---|
+   | DistilBERT, E-1 (15 rounds, alpha 0.1/0.5/1.0, seeds 0-4) | 20 | 22.3% (20.6-24.1) | 18.2-31.3% |
+   | llama-tiny, CPU smoke run (2 rounds) | 3 | 0.73% (0.48-0.98) | 0.48-0.98% |
+
+   The error is relative to the mean product; at round 0 the global B is zero, so it equals the
+   error relative to the change the round makes (llama-tiny round 1, from a non-zero B: 0.93% of
+   the change). In every round the worst layer is in the last two of DistilBERT's six layers (4 and 5, query or value projection; up to 38.8%).
+   DistilBERT clients move their factors far enough in one round of local training for the
+   quadratic term to matter; the llama-tiny smoke clients (16 samples each, a random tiny model)
+   barely move. Every firewall and baseline result so far uses factor averaging, and this is the
+   aggregation they measure; it is a property of FedAvg-on-LoRA, not a defect of one arm.
+
+   The arm `product_mean_svd` (`delora_engine.aggregation.product`) averages the products
+   instead, truncates the mean to rank r by SVD and splits it back into factors; the energy
+   beyond rank r is dropped and reported. It is not FedEx-LoRA, which keeps the factor average
+   and folds the residual into the frozen base weights; this lab never changes the base weights.
+   The lab arms `product_mean_svd` and `firewall_product_mean_svd` and the Studio arms of the same
+   names (opt-in) compare it with and without the firewall; their clean accuracy and aggregation
+   time are pre-registered in `p2-09-product-arm`.
+
 ## Consequences
 
 - One new table, `comparisons` (Alembic 0002). Sessions are unchanged in the schema.
@@ -140,5 +166,6 @@ Constraints that shape the design:
 
 ## Changelog
 
+- 1.2.0 (2026-12-17): P2-09 factor-averaging audit finding and the product-mean SVD arm.
 - 1.1.0 (2026-12-17): P2-08 arms `krum`, `foolsgold`, `fltrust` (opt-in), the FLTrust adaptation and the lab comparison mode.
 - 1.0.0 (2026-12-12): accepted (I-32).

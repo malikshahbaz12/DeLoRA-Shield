@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.10.0
+version: 1.11.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -54,7 +54,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P2-06 | 1 | Waqar | 3 | waiting-user | 2026-12-17 | Part A done: policies/tinyllama.yaml 0.6.0 measurement policy for the clean run (rule v2 + ADR-021 scores, infinite thresholds); `calibrate --federated-run ... --write-policy --version` writes the calibrated version; configs experiments/configs/p2/p2_tinyllama_{noise,sign_flip}-s101..103; draft prereg p2-tinyllama-untargeted; hand-over handover/P2-06.md (H4, after P1-11 H2); CPU rehearsal test_v2_measurement_run_end_to_end |
 | P2-07 | 1 | Waqar | 3 | todo |  |  |
 | P2-08 | 2 | Waqar | 5 | in-progress | 2026-12-17 | aggregation/baselines.py Multi-Krum, FoolsGold, FLTrust (class-reference server update, adaptation in ADR-015 1.1.0), planned.py removed; aggregate_round + RoundContext; known-answer tests incl. identical Sybils; capabilities (all available, fltrust added); Studio arms krum/foolsgold/fltrust opt-in (fltrust real only); runner sweep mode comparison; prereg p2-08-baselines frozen; configs p2_08_compare_{backdoor,untargeted}, make p2-08-compare. Waiting: the run (CPU busy with P2-03/P2-04 runs) |
-| P2-09 | 2 | Waqar | 4 | todo |  |  |
+| P2-09 | 2 | Waqar | 4 | in-progress | 2026-12-17 | audit done: factor averaging misses the mean honest product by 22.3% (95% 20.6-24.1) on DistilBERT E-1, 0.73% on llama-tiny (ADR-015 1.2.0, docs/results/p2_09_factor_averaging*); product_mean_svd arm (lab + Studio, with and without firewall); frozen prereg p2-09-product-arm; waiting: the comparison run (CPU busy) |
 | P2-10 | 2 | Shahbaz | 2 | todo |  |  |
 | P2-11 | 1 | Waqar | 2 | todo |  |  |
 
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.11.0 (2026-12-17): P2-09 audit recorded; product arm implemented.
 - 1.10.0 (2026-12-17): P2-08 implementation and frozen pre-registration.
 - 1.9.0 (2026-12-17): P2-02 done.
 - 1.8.0 (2026-12-17): P2-05 items 2 and 3 prepared.
