@@ -47,10 +47,10 @@ def test_permutation_invariant(name: str) -> None:
     np.testing.assert_allclose(a, b, rtol=1e-6)
 
 
-def test_planned_aggregators_are_stubs() -> None:
-    for name in ("krum", "foolsgold"):
-        with pytest.raises(NotImplementedError):
-            get_aggregator(name)(UPS, None)
+def test_context_aggregators_refuse_the_plain_interface() -> None:
+    for name in ("krum", "foolsgold", "fltrust"):
+        with pytest.raises(ValueError, match="aggregate_round"):
+            get_aggregator(name)
 
 
 def test_audit_log_append_only(tmp_path: Path) -> None:

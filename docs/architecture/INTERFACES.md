@@ -2,7 +2,7 @@
 title: Interfaces
 status: accepted
 owner: Waqar
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -104,8 +104,18 @@ section; `True` without one is an error; `False` skips it. Attribution reads the
 aggregate(updates: Sequence[TensorDict], weights: Sequence[float] | None) -> TensorDict
 ```
 
-`fedavg` (weighted), `coordinate_median`, `trimmed_mean(beta)`; `krum`, `foolsgold` raise
-`NotImplementedError` until M7.
+`fedavg` (weighted), `coordinate_median`, `trimmed_mean(beta)` through `get_aggregator(name)`.
+The client-level baselines need the round's context and return per-client weights (P2-08,
+ADR-015):
+
+```python
+aggregate_round(name, updates, RoundContext(client_ids, beta=0.2, krum_f=None,
+                root_update=None, foolsgold=FoolsGold()), weights=None)
+    -> tuple[TensorDict, dict[str, float] | None]
+```
+
+`krum` (Multi-Krum), `foolsgold`, `fltrust` (needs `root_update`, from
+`root_update_from_references`); the weights are None for the coordinate-wise aggregators.
 
 ## IF-ENGINE-3: audit log
 
@@ -158,6 +168,7 @@ adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab
 
 ## Changelog
 
+- 1.5.0 (2026-12-17): IF-ENGINE-2 client-level baselines (`aggregate_round`, P2-08).
 - 1.4.0 (2026-12-17): `extra.attribution` schema 1 (P2-04, ADR-017); ADR-021 scores and reasons; pipeline `attribution` argument.
 - 1.3.0 (2026-12-17): IF-CLIENT-4 federated causal-LM runs and the behaviour probe (P1-07, P1-10).
 - 1.2.0 (2026-12-11): pointer to IF-ENGINE-4 and IF-API-n in API.md (I-13).
