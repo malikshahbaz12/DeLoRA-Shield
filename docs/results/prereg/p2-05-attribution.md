@@ -1,19 +1,19 @@
 ---
 title: "Pre-registration: held-out attack attribution (P2-05)"
-status: draft
+status: accepted
 owner: Waqar, Shahbaz
-version: 0.1.0
+version: 1.0.0
 last_updated: 2026-12-17
 applies_to: v0.5.0-dev
 prereg_id: p2-05-attribution
-prereg_status: draft
+prereg_status: frozen
+frozen_utc: 2026-12-17T18:33:00Z
 ---
 
 # Pre-registration: held-out attack attribution (P2-05)
 
-**Draft.** It is frozen (`prereg_status: frozen`, `frozen_utc` set, policy version and hash
-filled) after the P2-04 rules are fitted on the development seeds and written into
-`policies/attribution.yaml`, and before `make p2-05-heldout` starts. The scoring runs once.
+Frozen after the P2-04 rules were fitted on the development seeds and written into
+`policies/attribution.yaml` 0.5.0, and before `make p2-05-heldout` started. The scoring runs once.
 
 ## Hypothesis
 
@@ -35,8 +35,10 @@ a ring more often than not (same-ring projected cosine median 0.34 against 0.11 
     shared trigger, own data), ratios 0.2, 0.4, 0.6;
   - noise (sigma 0.01) and sign-flip (scale 1.0): the P2-03 held-out rounds `p2_03_heldout`,
     ratios 0.2, 0.4, 0.6.
-- Policy: `policies/attribution.yaml` = `policies/norm_alignment.yaml` 0.4.0 plus the fitted
-  `attribution` section (TO FILL: version 0.5.0 and hash). Detection is unchanged by attribution
+- Policy: `policies/attribution.yaml` 0.5.0, hash `443f47095bed` = `policies/norm_alignment.yaml`
+  0.4.0 plus the fitted `attribution` section (rules in ADR-017 1.1.0). The fit dropped every
+  sign-flip condition, so `sign_flip_like` cannot be output: the sign-flip part of the hypothesis
+  is expected to fail, and flagged sign-flip attackers will be `unknown`. Detection is unchanged by attribution
   (verdicts are identical with it on and off), so recall and FPR of these runs are those of
   policy 0.4.0.
 - Files: `experiments/configs/p2_05_attr_backdoor.yaml`, `p2_05_attr_untargeted.yaml`;
@@ -83,4 +85,5 @@ P2-03): estimated (not yet measured) at a few minutes per round, under 2 hours i
 
 ## Changelog
 
+- 1.0.0 (2026-12-17): frozen; policy 0.5.0 filled in.
 - 0.1.0 (2026-12-17): draft (P2-05).

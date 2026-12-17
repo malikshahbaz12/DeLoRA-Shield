@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.13.0
+version: 1.14.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -49,8 +49,8 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P2-01 | 1 | Shahbaz | 1.5 | done | 2026-12-17 | Profile: product_gram 1.89 s of which 1.85 s in a 4-index einsum, product/median 4.6 s in np.median and fresh buffers; BLAS Gram, threaded bit-identical median, product_singular_values (QR core); tests test_exact_spectrum_p2_01.py (ranks 1/4/8/16, 768x768 and 256x2048, seeds, rank-deficient, median bit-identity); prereg p2-01-e4-exact-spectrum frozen before `make e4`; RESULTS P2-01 section: NFR-1 met by all six variants (product/median 1.89 s max, was 19.3 s), decisions and AUROC unchanged |
 | P2-02 | 2 | Shahbaz | 3 | done | 2026-12-17 | firewall/sketch.py seeded random sign projection (Achlioptas), policy stage1.sketch_dim/sketch_seed (exact stays default; refused with median centring, product, alignment); JL bound 2eps/(1-eps) derived; TinyLlama-size test (D=1,126,400, n=20): max cosine change 0.087 at k=1024 (bound 0.59), 0.158 at 512, 0.060 at 2048; slower than exact at n=20 (memory/dimension use only); ADR-003 1.2.0 |
 | P2-03 | 1 | Shahbaz | 4 | partial | 2026-12-17 | ADR-021; Stage 1 norm bound and reference/cohort alignment (QUARANTINE only), policy fields off by default (hashes and reports unchanged), policies/norm_alignment.yaml 0.4.0; `calibrate --norm-alignment` on E-1 seeds 0-2; tests test_norm_alignment_p2_03.py, test_calibrate_norm_alignment.py; prereg p2-03-norm-alignment frozen; held-out run `make p2-03-heldout` queued after the development rounds |
-| P2-04 | 1 | Shahbaz | 7 | in-progress | 2026-12-17 | firewall/attribution.py (features, rules, rings, schema 1), pipeline `attribution` switch, policy `attribution` section (hash unchanged when absent), evaluation/attribution.py (Youden fit, J >= 0.5 to keep a condition), `python -m delora_lab.attribution_fit`; tests test_attribution_p2_04.py (16, incl. verdicts byte-identical on/off, determinism), repo rule: firewall never imports evaluation; INTERFACES 1.4.0; fit on dev seeds waits for untargeted_dev |
-| P2-05 | 1 | Waqar | 3 | in-progress | 2026-12-17 | item 1: delora_engine/evaluation/stats.py (Wilson, percentile bootstrap >= 10,000 resamples, fixed seed), test_stats_p2_05.py; item 2: evaluation/attribution.py confusion matrix (unknown kept), per-class precision/recall (Wilson), ring-vs-lone and exact-group accuracy, time to first flag; delora_lab.attribution_eval; item 3: draft prereg p2-05-attribution, configs p2_05_attr_{backdoor,untargeted}, make p2-05-heldout (frozen and run after the P2-04 fit) |
+| P2-04 | 1 | Shahbaz | 7 | done | 2026-12-17 | rules fitted on dev seeds 0-2 (36 rounds, 720 clients) and frozen in policies/attribution.yaml 0.5.0 (hash 443f47095bed): noise = eff rank + |cos ref| (norm z dropped, J 0.49); backdoor = eff rank + projected peer; sign-flip rule fully dropped (no condition reaches J 0.5); ring_cos 0.140; ADR-017 1.1.0 accepted; attribution_fit --write-policy |
+| P2-05 | 1 | Waqar | 3 | in-progress | 2026-12-17 | item 1: delora_engine/evaluation/stats.py (Wilson, percentile bootstrap >= 10,000 resamples, fixed seed), test_stats_p2_05.py; item 2: evaluation/attribution.py confusion matrix (unknown kept), per-class precision/recall (Wilson), ring-vs-lone and exact-group accuracy, time to first flag; delora_lab.attribution_eval; item 3: prereg p2-05-attribution frozen (policy 0.5.0), configs p2_05_attr_{backdoor,untargeted}, make p2-05-heldout (frozen and run after the P2-04 fit) |
 | P2-06 | 1 | Waqar | 3 | waiting-user | 2026-12-17 | Part A done: policies/tinyllama.yaml 0.6.0 measurement policy for the clean run (rule v2 + ADR-021 scores, infinite thresholds); `calibrate --federated-run ... --write-policy --version` writes the calibrated version; configs experiments/configs/p2/p2_tinyllama_{noise,sign_flip}-s101..103; draft prereg p2-tinyllama-untargeted; hand-over handover/P2-06.md (H4, after P1-11 H2); CPU rehearsal test_v2_measurement_run_end_to_end |
 | P2-07 | 1 | Waqar | 3 | todo |  |  |
 | P2-08 | 2 | Waqar | 5 | in-progress | 2026-12-17 | aggregation/baselines.py Multi-Krum, FoolsGold, FLTrust (class-reference server update, adaptation in ADR-015 1.1.0), planned.py removed; aggregate_round + RoundContext; known-answer tests incl. identical Sybils; capabilities (all available, fltrust added); Studio arms krum/foolsgold/fltrust opt-in (fltrust real only); runner sweep mode comparison; prereg p2-08-baselines frozen; configs p2_08_compare_{backdoor,untargeted}, make p2-08-compare. Waiting: the run (CPU busy with P2-03/P2-04 runs) |
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.14.0 (2026-12-17): P2-04 done; P2-05 pre-registration frozen.
 - 1.13.0 (2026-12-17): P2-11 generator sections and make targets.
 - 1.12.0 (2026-12-17): P2-10 prepared.
 - 1.11.0 (2026-12-17): P2-09 audit recorded; product arm implemented.
