@@ -18,23 +18,45 @@ Fitting procedure (development seeds only, documented in ADR-017):
 
 Features are taken for ALL clients of the development rounds, not only flagged ones, so the
 thresholds do not depend on which clients a policy happened to flag.
+
+Evaluation (P2-05), per client-round of the scored rounds:
+
+* the true class is the simulator label (honest, backdoor, noise, sign_flip), read here only;
+* the predicted class is ``none`` for a client the firewall did not flag (ALLOW), otherwise the
+  attribution payload (``backdoor_like``, ``noise_like``, ``sign_flip_like`` or ``unknown``).
+  ``unknown`` is its own column and is never dropped. A flagged client without an attribution
+  block is an error: the evaluation needs runs scored with attribution on;
+* the confusion matrix has every true class as a row and every predicted class as a column;
+  per payload class, recall = matched / true class size and precision = matched / predicted
+  column size, each with a Wilson 95% interval;
+* the true colluding group of a round is all its backdoor attackers when there are at least two
+  (every ``sybil_mode`` shares the trigger and target); noise and sign-flip attackers act alone.
+  Over flagged attackers, the coordination kind (ring or lone) is right when it matches the true
+  kind, and the group is exact when a ring's ``ring_id`` equals the id of the true group (a
+  lone prediction for a lone attacker is exact);
+* time to first flag: per attacker of a variant, the number of rounds before its first flagged
+  round (0 = flagged in its first attacked round); attackers never flagged are counted apart.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import numpy as np
 
-from delora_engine.firewall.attribution import ClientFeatures, RoundFeatures
+from delora_engine.evaluation.stats import Interval, bootstrap, wilson
+from delora_engine.firewall.attribution import ClientFeatures, RoundFeatures, ring_id
 
 ATTACK_TO_PAYLOAD = {
     "backdoor": "backdoor_like",
     "noise": "noise_like",
     "sign_flip": "sign_flip_like",
 }
+TRUE_CLASSES = ("honest", "backdoor", "noise", "sign_flip")
+PREDICTED_CLASSES = ("none", "backdoor_like", "noise_like", "sign_flip_like", "unknown")
+FLAGGED_VERDICTS = frozenset({"QUARANTINE", "BLOCK"})
 _MAD_TO_SD = 1.4826
 MIN_YOUDEN_J = 0.5
 _MIN_SCALE = 1e-6
@@ -154,3 +176,154 @@ def labelled_round(
             same = labels[ids[i]] == labels[ids[j]] == "backdoor"
             pairs.append((float(rf.ring_cosine[i, j]), same))
     return clients, pairs
+
+
+# ---------------------------------------------------------------- P2-05 evaluation
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """One scored client-round: truth (from the labels) and what the firewall said."""
+
+    variant: str
+    round_id: str
+    client_id: str
+    label: str
+    verdict: str
+    attribution: dict[str, Any] | None = field(default=None, compare=False)
+
+    @property
+    def flagged(self) -> bool:
+        return self.verdict in FLAGGED_VERDICTS
+
+    @property
+    def predicted(self) -> str:
+        if not self.flagged:
+            return "none"
+        if self.attribution is None:
+            raise ValueError(
+                f"{self.variant}/{self.round_id}/{self.client_id} is {self.verdict} without an "
+                "attribution block: score the run with attribution on"
+            )
+        payload = str(self.attribution["payload"])
+        if payload not in PREDICTED_CLASSES:
+            raise ValueError(f"unknown payload {payload!r}")
+        return payload
+
+
+def outcomes_of_round(
+    variant: str,
+    round_id: str,
+    labels: dict[str, str],
+    records: dict[str, dict[str, Any]],
+) -> list[Outcome]:
+    """Outcomes of one round from its labels and its latest audit records (client -> record)."""
+    missing = sorted(set(labels) - set(records))
+    if missing:
+        raise ValueError(f"{variant}/{round_id}: no audit record for {missing}")
+    out = []
+    for cid in sorted(labels):
+        if labels[cid] not in TRUE_CLASSES:
+            raise ValueError(f"unknown label {labels[cid]!r}")
+        rec = records[cid]
+        att = (rec.get("extra") or {}).get("attribution")
+        out.append(Outcome(variant, round_id, cid, labels[cid], str(rec["verdict"]), att))
+    return out
+
+
+def true_groups(labels: dict[str, str]) -> dict[str, list[str]]:
+    """Attacker -> its true colluding group (sorted); a lone attacker's group is itself."""
+    backdoor = sorted(c for c, lab in labels.items() if lab == "backdoor")
+    out: dict[str, list[str]] = {}
+    for cid, lab in labels.items():
+        if lab == "honest":
+            continue
+        out[cid] = backdoor if lab == "backdoor" and len(backdoor) >= 2 else [cid]
+    return out
+
+
+def confusion(outcomes: Iterable[Outcome]) -> dict[str, dict[str, int]]:
+    """true class -> predicted class -> count, with every row and column present."""
+    m = {t: {p: 0 for p in PREDICTED_CLASSES} for t in TRUE_CLASSES}
+    for o in outcomes:
+        m[o.label][o.predicted] += 1
+    return m
+
+
+def class_metrics(m: dict[str, dict[str, int]]) -> dict[str, dict[str, Interval]]:
+    """Per attack class: recall and precision of its payload, and flag recall (any flag)."""
+    out: dict[str, dict[str, Interval]] = {}
+    for attack, payload in ATTACK_TO_PAYLOAD.items():
+        row = m[attack]
+        n_true = sum(row.values())
+        n_pred = sum(m[t][payload] for t in TRUE_CLASSES)
+        out[attack] = {
+            "recall": wilson(row[payload], n_true),
+            "precision": wilson(row[payload], n_pred),
+            "flag_recall": wilson(n_true - row["none"], n_true),
+        }
+    honest = m["honest"]
+    n_h = sum(honest.values())
+    out["honest"] = {"false_positive_rate": wilson(n_h - honest["none"], n_h)}
+    return out
+
+
+def coordination(
+    outcomes: Iterable[Outcome], groups: dict[tuple[str, str], dict[str, list[str]]]
+) -> dict[str, Interval]:
+    """Ring-versus-lone accuracy and exact-group accuracy over flagged attackers.
+
+    ``groups`` maps (variant, round_id) to ``true_groups`` of that round.
+    """
+    kind_ok = exact_ok = n = 0
+    for o in outcomes:
+        if o.label == "honest" or not o.flagged:
+            continue
+        _ = o.predicted  # raises when the attribution block is missing
+        assert o.attribution is not None
+        group = groups[(o.variant, o.round_id)][o.client_id]
+        true_kind = "ring" if len(group) >= 2 else "lone"
+        coord = o.attribution["coordination"]
+        n += 1
+        if coord["kind"] == true_kind:
+            kind_ok += 1
+            if true_kind == "lone" or coord.get("ring_id") == ring_id(group):
+                exact_ok += 1
+    return {"kind_accuracy": wilson(kind_ok, n), "group_exact": wilson(exact_ok, n)}
+
+
+def time_to_first_flag(outcomes: Iterable[Outcome]) -> dict[str, Any]:
+    """Rounds from an attacker's first attacked round to its first flag, per variant attacker."""
+    by: dict[tuple[str, str], list[tuple[str, bool]]] = {}
+    for o in outcomes:
+        if o.label != "honest":
+            by.setdefault((o.variant, o.client_id), []).append((o.round_id, o.flagged))
+    delays: list[float] = []
+    never = 0
+    for seq in by.values():
+        seq.sort()
+        first = next((i for i, (_, f) in enumerate(seq) if f), None)
+        if first is None:
+            never += 1
+        else:
+            delays.append(float(first))
+    return {
+        "attackers": len(by),
+        "never_flagged": never,
+        "mean_rounds": bootstrap(delays),
+        "median_rounds": float(np.median(delays)) if delays else float("nan"),
+    }
+
+
+def evaluate_attribution(
+    outcomes: Sequence[Outcome], groups: dict[tuple[str, str], dict[str, list[str]]]
+) -> dict[str, Any]:
+    """The P2-05 summary: confusion matrix, per-class metrics, coordination, time to first flag."""
+    m = confusion(outcomes)
+    return {
+        "n_client_rounds": len(outcomes),
+        "confusion": m,
+        "classes": class_metrics(m),
+        "coordination": coordination(outcomes, groups),
+        "time_to_first_flag": time_to_first_flag(outcomes),
+    }

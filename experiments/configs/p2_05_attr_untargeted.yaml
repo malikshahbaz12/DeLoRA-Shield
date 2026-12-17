@@ -1,0 +1,18 @@
+# PRE-REGISTERED HELD-OUT ATTRIBUTION SCORING (prereg p2-05-attribution): the P2-03 held-out noise
+# and sign-flip rounds (seeds 3-5) re-scored once with the frozen attribution rules (no new
+# simulation). The rules were fitted on development seeds 0-2 only (P2-04).
+name: p2_05_attr_untargeted
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+attack: {name: noise, noise_sigma: 0.01, flip_scale: 1.0}
+sweep:
+  mode: detection
+  rounds_from: p2_03_heldout
+  attacks: [noise, sign_flip]
+  attacker_ratios: [0.2, 0.4, 0.6]
+  dirichlet_alphas: [0.5]
+  seeds: [3, 4, 5]
+  engine_variants: ["policy=policies/attribution.yaml"]

@@ -10,7 +10,7 @@ endif
 NPM := npm --prefix delora-dashboard
 
 .PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
-	untargeted-dev calibrate-norm-alignment p2-03-heldout \
+	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
@@ -96,6 +96,14 @@ p2-03-heldout:  ## pre-registered held-out evaluation of the P2-03 checks (ADR-0
 	$(EXP) experiments/configs/p2_03_null_e1.yaml
 	$(EXP) experiments/configs/p2_03_null_e1h.yaml
 	$(EXP) experiments/configs/p2_03_heldout.yaml
+
+attribution-fit:  ## P2-04 fit the attribution rules on development seeds 0-2
+	$(PY) -m delora_lab.attribution_fit
+
+p2-05-heldout:  ## pre-registered held-out attribution scoring (prereg p2-05-attribution), then the matrix
+	$(EXP) experiments/configs/p2_05_attr_backdoor.yaml
+	$(EXP) experiments/configs/p2_05_attr_untargeted.yaml
+	$(PY) -m delora_lab.attribution_eval
 
 scaling:  ## E-5 Stage 1 time at 5/10/20/40/60 clients (timing only)
 	$(UV) run --frozen python -m delora_lab.scaling --config experiments/configs/e5_scaling.yaml --clients 5 10 20 40 60
