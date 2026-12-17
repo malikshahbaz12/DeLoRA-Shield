@@ -340,6 +340,14 @@ _Not run yet: `make p2-09-product` (pre-registered in [prereg](prereg/p2-09-prod
 
 _Not run yet: `make p2-10-ablation` (pre-registered in [prereg](prereg/p2-10-ablation.md))._
 
+## P1-11: TinyLlama-1.1B QLoRA, backdoor Sybils at 40% (held-out)
+
+_Not run yet: GPU hand-over [P1-11](../process/handover/P1-11.md) (pre-registered in [prereg](prereg/p1-tinyllama-backdoor.md))._
+
+## P2-06: TinyLlama-1.1B QLoRA, noise and sign-flip at 40% (held-out)
+
+_Not run yet: GPU hand-over [P2-06](../process/handover/P2-06.md) (pre-registered in [prereg](prereg/p2-tinyllama-untargeted.md))._
+
 ## P2-07: DistilBERT v3 protocol, five rounds with and without the firewall (held-out)
 
 _Not run yet: lab-PC hand-over [H5](../process/handover/P2-07.md) (pre-registered in [prereg](prereg/p2-07-v3-protocol.md))._
