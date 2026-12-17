@@ -16,6 +16,8 @@ All notable changes to this project are documented here. Format:
 ### Added
 - P2-03 (ADR-021): optional Stage 1 norm bound (robust z of the update norm) and alignment checks (cosine to the coordinator's mean class direction and to the leave-one-out trimmed mean of the other clients), QUARANTINE only; policy schema fields off by default with unchanged hashes; `policies/norm_alignment.yaml` 0.4.0 with thresholds from `python -m delora_lab.calibrate --norm-alignment` (E-1 seeds 0-2); pre-registration `p2-03-norm-alignment`; configs and targets `untargeted-dev`, `calibrate-norm-alignment`, `p2-03-heldout`.
 - P2-04 (ADR-017, in progress): attack attribution in `extra["attribution"]` (schema 1) for QUARANTINE and BLOCK records, rules in an optional policy `attribution` section, `python -m delora_lab.attribution_fit` (Youden fit on development seeds); verdicts byte-identical with attribution on and off.
+- P2-11: generated TinyLlama sections for the P1-11 and P2-06 pre-registrations (render from the imported runs, list incomplete ones); the federated runner records peak GPU memory per round.
+- Tests: the I-14 projection-cache test compares hit and miss time instead of a fixed 50 ms bound, which failed on a loaded machine.
 - P2-11: `make attribution`, `make llm-run` (`LLM_CONFIG`, `LLM_OUT`) and the P2 targets documented in CONFIGURATION.md and the README.
 - P2-05: held-out attribution matrix published: backdoor and noise hold, sign-flip fails (never output); no honest client given a payload label.
 - P2-11: generated P2-07 section (`delora_lab.v3_protocol`): final-round CTA/ASR with bootstrap intervals over seeds, paired ASR effect, C1-C4, per-round table and curves, unfinished runs listed; `make p2-07-rescore` for the 0.4.0 detection re-score.
