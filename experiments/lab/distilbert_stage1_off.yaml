@@ -1,0 +1,18 @@
+# Undefended arm of the P2-07 v3 protocol (docs/results/prereg/p2-07-v3-protocol.md). Applies ONLY
+# to lab runs, never to the API (it is not in policies/, so an operator can never select it).
+# Stage 0 integrity checks are the same as policies/default.yaml; Stage 1 is OFF, so every
+# well-formed update is ALLOWed and the aggregator (trimmed mean) sees all of them. This is the
+# reference trajectory "trimmed mean without the firewall" on the same seeds and partitions.
+# Never use it to judge detection: it cannot flag anything.
+version: "0.8.0"
+model: distilbert
+lora_r: 8
+
+stage0:
+  allowed_extensions: [".safetensors"]
+  max_file_bytes: 67108864
+  allowed_dtypes: ["F32", "F16", "BF16"]
+  require_declared_hash: true
+
+stage1:
+  enabled: false

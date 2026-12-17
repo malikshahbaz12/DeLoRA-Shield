@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.15.0
+version: 1.16.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -52,7 +52,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P2-04 | 1 | Shahbaz | 7 | done | 2026-12-17 | rules fitted on dev seeds 0-2 (36 rounds, 720 clients) and frozen in policies/attribution.yaml 0.5.0 (hash 443f47095bed): noise = eff rank + |cos ref| (norm z dropped, J 0.49); backdoor = eff rank + projected peer; sign-flip rule fully dropped (no condition reaches J 0.5); ring_cos 0.140; ADR-017 1.1.0 accepted; attribution_fit --write-policy |
 | P2-05 | 1 | Waqar | 3 | in-progress | 2026-12-17 | item 1: delora_engine/evaluation/stats.py (Wilson, percentile bootstrap >= 10,000 resamples, fixed seed), test_stats_p2_05.py; item 2: evaluation/attribution.py confusion matrix (unknown kept), per-class precision/recall (Wilson), ring-vs-lone and exact-group accuracy, time to first flag; delora_lab.attribution_eval; item 3: prereg p2-05-attribution frozen (policy 0.5.0), configs p2_05_attr_{backdoor,untargeted}, make p2-05-heldout (frozen and run after the P2-04 fit) |
 | P2-06 | 1 | Waqar | 3 | waiting-user | 2026-12-17 | Part A done: policies/tinyllama.yaml 0.6.0 measurement policy for the clean run (rule v2 + ADR-021 scores, infinite thresholds); `calibrate --federated-run ... --write-policy --version` writes the calibrated version; configs experiments/configs/p2/p2_tinyllama_{noise,sign_flip}-s101..103; draft prereg p2-tinyllama-untargeted; hand-over handover/P2-06.md (H4, after P1-11 H2); CPU rehearsal test_v2_measurement_run_end_to_end |
-| P2-07 | 1 | Waqar | 3 | todo |  |  |
+| P2-07 | 1 | Waqar | 3 | waiting-user | 2026-12-17 | prereg p2-07-v3-protocol frozen (5 rounds, seeds 10-14, fw 0.3.0 vs Stage 1 off 0.8.0 at ratios 0/0.2/0.4/0.6, 40 runs); 40 configs in experiments/configs/p2/v3/ (both arms rehearsed on CPU at reduced size); laptop timing ~824 s/round -> ~46 h, so lab-PC hand-over P2-07.md (H5) |
 | P2-08 | 2 | Waqar | 5 | in-progress | 2026-12-17 | aggregation/baselines.py Multi-Krum, FoolsGold, FLTrust (class-reference server update, adaptation in ADR-015 1.1.0), planned.py removed; aggregate_round + RoundContext; known-answer tests incl. identical Sybils; capabilities (all available, fltrust added); Studio arms krum/foolsgold/fltrust opt-in (fltrust real only); runner sweep mode comparison; prereg p2-08-baselines frozen; configs p2_08_compare_{backdoor,untargeted}, make p2-08-compare. Waiting: the run (CPU busy with P2-03/P2-04 runs) |
 | P2-09 | 2 | Waqar | 4 | in-progress | 2026-12-17 | audit done: factor averaging misses the mean honest product by 22.3% (95% 20.6-24.1) on DistilBERT E-1, 0.73% on llama-tiny (ADR-015 1.2.0, docs/results/p2_09_factor_averaging*); product_mean_svd arm (lab + Studio, with and without firewall); frozen prereg p2-09-product-arm; waiting: the comparison run (CPU busy) |
 | P2-10 | 2 | Shahbaz | 2 | in-progress | 2026-12-17 | delora_lab.ablation (each score alone, all, each removed; shipped rules as reference) over stored 0.4.0 reports; frozen prereg p2-10-ablation (smoke-check on p2_03_null_e1 disclosed); config p2_10_ablation_e2h, make p2-10-ablation; waiting: run after p2_03_heldout |
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.16.0 (2026-12-17): P2-07 pre-registered and handed over (H5).
 - 1.15.0 (2026-12-18): P2-03 done (held-out result, ADR-021 default decision).
 - 1.14.0 (2026-12-17): P2-04 done; P2-05 pre-registration frozen.
 - 1.13.0 (2026-12-17): P2-11 generator sections and make targets.

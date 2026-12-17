@@ -1,0 +1,14 @@
+# P2-07 v3 protocol (pre-registration docs/results/prereg/p2-07-v3-protocol.md), undefended arm: Stage 1 off (0.8.0), trimmed mean of every update.
+# Held-out seed 12, Sybil backdoor at ratio 0.4, 20 clients, alpha 0.5, 5 rounds. Generated;
+# run with scripts/lab_pc/run_experiment.sh experiments/configs/p2/v3/p2_07_v3_off_r0.4-s12.yaml runs/p2_07_v3_off_r0.4-s12
+name: p2_07_v3_off_r0.4-s12
+model: distilbert
+policy: experiments/lab/distilbert_stage1_off.yaml
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 12, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, dirichlet_alpha: 0.5, seed: 12, max_samples_per_client: 200, pool_size: 8000, min_samples: 20,
+  test_samples: 1000}
+attack: {name: backdoor, attacker_ratio: 0.4, selection_seed: 19, poison_fraction: 0.25, poison_source: non_target,
+  local_epochs: 2, local_batch_size: 8, target_label: 0, sybil_mode: shared_trigger_own_data}
+simulation: {n_rounds: 5, aggregator: trimmed_mean, trimmed_beta: 0.2, eval_trigger_samples: 500}
