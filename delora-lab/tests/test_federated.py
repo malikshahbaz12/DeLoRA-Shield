@@ -39,8 +39,9 @@ def _cfg(tmp_path: Path, rounds: int = 2) -> ExperimentConfig:
 
 
 def _policy() -> Any:
-    base = load_policy("policies/tinyllama.yaml")
-    return base.model_copy(update={"model": "llama-tiny"})
+    """Rule-v1 policy for llama-tiny: these tests exercise the runner's mechanics; the v2
+    reference path is covered by test_v2_measurement_run_end_to_end."""
+    return load_policy("experiments/lab/llama_tiny_policy.yaml")
 
 
 def _setup(cfg: ExperimentConfig) -> Any:
@@ -163,3 +164,56 @@ def test_calibration_refuses_an_attacked_run(tmp_path: Path) -> None:
     write_outputs(cfg, _policy(), rows, config_file="test", wall=1.0)
     with pytest.raises(ValueError, match="calibrate on a clean run"):
         federated_rows(tmp_path / "fed")
+
+
+def test_v2_measurement_run_end_to_end(tmp_path: Path) -> None:
+    """P2-06 H4 rehearsal on CPU: a clean run under the TinyLlama measurement policy (rule v2 and
+    the ADR-021 checks computed, every threshold infinite) builds the class references, flags
+    nobody, and calibrate --federated-run turns its reports into a valid calibrated policy."""
+    from delora_lab.calibrate import calibrate, calibrated_policy_yaml, federated_rows
+
+    cfg = ExperimentConfig.model_validate(
+        {
+            **_cfg(tmp_path, rounds=2).model_dump(exclude={"attack", "reference", "data"}),
+            "attack": {"name": "none"},
+            "data": {"n_clients": 4, "pool_size": 40},
+            "reference": {"samples_per_class": 8, "seeds": 1, "reserved_data_seeds": 2},
+        }
+    )
+    measure = load_policy("policies/tinyllama.yaml").model_copy(update={"model": "llama-tiny"})
+    assert measure.stage1.needs_references
+
+    def setup() -> Any:
+        s = _setup(cfg)
+        n = 400
+        rng = np.random.default_rng(5)
+        texts = [" ".join(rng.choice(VOCAB, size=8)) for _ in range(n)]
+        train = TextSplit(texts, rng.integers(0, 4, size=n))
+        parts = [np.arange(i * 20, (i + 1) * 20) for i in range(4)]
+        s.data = ClientData(train, np.arange(80), parts)
+        return s
+
+    s = setup()
+    rows = run_federated(cfg, measure, setup_factory=lambda: s, cuda_available=False)
+    assert len(rows) == 2
+    run_dir = Path(cfg.runs_dir) / cfg.name
+    verdicts = [
+        v
+        for f in sorted(run_dir.glob("round-*/firewall/*/verdicts.json"))
+        for v in json.loads(f.read_text())
+    ]
+    assert verdicts and {v["verdict"] for v in verdicts} == {"ALLOW"}
+    write_outputs(cfg, measure, rows, config_file="test", wall=1.0)
+    frows, seed = federated_rows(run_dir)
+    res = calibrate(frows, [seed])
+    for key in ("tau_projected_peer", "tau_norm_z", "tau_align_reference", "tau_align_cohort"):
+        assert np.isfinite(res[key])
+    text = calibrated_policy_yaml(
+        Path("policies/tinyllama.yaml").read_text(), res, version="0.7.0", source=str(run_dir),
+        enable_checks=False,
+    )  # fmt: skip
+    out = tmp_path / "calibrated.yaml"
+    out.write_text(text)
+    pol = load_policy(out)
+    assert pol.version == "0.7.0" and pol.stage1.decision_rule == "v2"
+    assert pol.stage1.tau_projected_peer == res["tau_projected_peer"]

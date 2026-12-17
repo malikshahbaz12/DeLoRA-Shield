@@ -1,6 +1,11 @@
-# Firewall policy for TinyLlama-1.1B QLoRA adapters from the Colab notebook (I-05).
-# Same rules as default.yaml; only the model and size limit differ.
-version: "0.1.0"
+# Firewall policy for TinyLlama-1.1B QLoRA adapters (ADR-007, ADR-018).
+# 0.6.0 is a MEASUREMENT policy for the clean calibration run (P1-11 H2, P2-06 H4): decision rule
+# v2 and the ADR-021 checks are computed and reported for every round, but every threshold is
+# +/-infinity, so no client is ever quarantined and the run stays an all-honest null run.
+# After the run, `python -m delora_lab.calibrate --federated-run runs/p1_tinyllama_calibration
+# --write-policy policies/tinyllama.yaml --version 0.7.0` writes the calibrated version.
+# Never use 0.6.0 to judge an attack: it cannot flag anything.
+version: "0.6.0"
 model: tinyllama
 lora_r: 8
 
@@ -18,10 +23,21 @@ stage1:
   peer_neighbours: 3
   w_spectral: 0.5
   w_peer: 0.5
-  tau_ratio: 0.5                  # UNCALIBRATED for TinyLlama: no multi-client TinyLlama rounds yet
-  tau_peer: 0.8
-  tau_spectral: 0.5
+  tau_ratio: 1.0                  # measurement only: a ratio in [0, 1] is never above 1
+  tau_peer: .inf
+  tau_spectral: 1.0               # a spectral score in [0, 1] is never above 1
   min_clients: 4
+  decision_rule: v2               # needs the coordinator's class references: the run makes them
+  tau_projected_peer: .inf
+  norm_bound: true                # computed and reported, cannot fire
+  tau_norm_z: .inf
+  alignment: true
+  tau_align_reference: -.inf
+  tau_align_cohort: -.inf
+  alignment_trim: 0.2
 
 # Changelog
+# 0.6.0  measurement policy for the clean calibration run (rule v2 and ADR-021 scores reported,
+#        all thresholds infinite); replaces 0.1.0 before any multi-client TinyLlama run. Versions
+#        are unique across policies/ (the API serves one per version; 0.5.0 is attribution.yaml).
 # 0.1.0  initial; Stage 0 only is meaningful for single Colab adapters.

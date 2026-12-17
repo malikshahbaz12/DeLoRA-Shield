@@ -2,7 +2,7 @@
 title: "Pre-registration: TinyLlama backdoor at 40% (P1-11)"
 status: draft
 owner: Shahbaz, Waqar
-version: 0.1.0
+version: 0.2.0
 last_updated: 2026-12-17
 applies_to: v0.5.0-dev
 prereg_id: p1-tinyllama-backdoor
@@ -35,8 +35,14 @@ result can contradict this: recall below 80% on the held-out seeds is reported a
 - TO FILL from P1-01 (seconds per step and peak memory): clients per round, rounds, local
   samples per client, batch size, test and trigger evaluation samples. They are chosen so that one
   run fits a working session; the arithmetic is written here when filled.
-- TO FILL from the calibration run: the policy file and version used by the attack runs
-  (`policies/tinyllama.yaml` with the calibrated thresholds, new version).
+- Clean calibration run: `policies/tinyllama.yaml` 0.6.0, a measurement policy (decision rule v2
+  and the ADR-021 scores computed every round, all thresholds infinite, so no client is removed
+  and the run stays all-honest). The class references it needs are retrained every round (they
+  depend on the round's global adapter): 4 classes x 2 seeds x 200 root samples per round, to be
+  included in the duration estimate.
+- TO FILL from the calibration run: the policy version used by the attack runs, written by
+  `python -m delora_lab.calibrate --federated-run runs/p1_tinyllama_calibration --write-policy
+  policies/tinyllama.yaml --version 0.7.0` (decision rule v2, null 99th percentile + 0.02).
 
 ## Seeds
 
@@ -79,5 +85,7 @@ duration per run.
 
 ## Changelog
 
+- 0.2.0 (2026-12-17): the calibration run uses the measurement policy 0.6.0 (P2-06); the
+  attack runs use the version calibrate writes.
 - 0.1.0 (2026-12-17): draft (P1-11 Part A); sizes, policy and hardware wait for P1-01 and the
   calibration run.

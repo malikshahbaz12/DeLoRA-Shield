@@ -1,0 +1,41 @@
+# P2-06 (pre-registration docs/results/prereg/p2-tinyllama-untargeted.md): held-out noise run on
+# TinyLlama-1.1B at 40%, seed 101, GPU only. Same sizes and settings as the P1-11 attack runs
+# (FILL_FROM_P1_01 values are set together with theirs); only the attack differs. Run with
+#   scripts/lab_pc/run_experiment.sh experiments/configs/p2/p2_tinyllama_noise-s101.yaml runs/p2_tinyllama_noise-s101
+# run_experiment.sh refuses the file while any FILL_FROM_P1_01 remains. Do not guess them.
+name: p2_tinyllama_noise-s101
+model: tinyllama
+policy: policies/tinyllama.yaml
+lora: {r: 8, alpha: 16.0, dropout: 0.05}
+train:
+  epochs: 1
+  batch_size: FILL_FROM_P1_01
+  lr: 0.0002
+  max_length: 256
+  max_samples: FILL_FROM_P1_01        # local samples per client per round
+  seed: 101
+  device: cuda
+global_model: {seed: 1234}
+data:
+  dataset: fancyzhx/ag_news
+  dirichlet_alpha: 0.5
+  n_clients: FILL_FROM_P1_01
+  seed: 101
+  min_samples: 20
+  max_samples_per_client: FILL_FROM_P1_01
+  pool_size: FILL_FROM_P1_01
+  test_samples: FILL_FROM_P1_01
+attack:
+  name: noise
+  noise_sigma: 0.01
+  attacker_ratio: 0.4
+  selection_seed: 108
+  trigger: cf
+  trigger_placement: start
+  poison_fraction: 0.3
+  target_label: 0
+simulation:
+  n_rounds: FILL_FROM_P1_01
+  aggregator: trimmed_mean
+  trimmed_beta: 0.2
+  eval_trigger_samples: FILL_FROM_P1_01

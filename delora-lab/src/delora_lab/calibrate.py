@@ -55,6 +55,7 @@ def calibrate(
     spectral: list[float] = []
     mp: list[float] = []
     proj: list[float] = []
+    p2_03: dict[str, list[float]] = {"norm_z": [], "align_reference": [], "align_cohort": []}
     used: list[str] = []
     proj_seen: set[str] = set()
     for r in rows:
@@ -66,6 +67,8 @@ def calibrate(
             proj_seen.add(r["variant"])
         if r["variant"] in used:  # same round scored by several engines: count it once
             continue
+        for key, vals in p2_03.items():  # ADR-021 scores, when the round was scored with them
+            vals.extend(rep.get(key, {}).values())
         ratios.append(rep["spectral_ratio"])
         peer.extend(rep["peer"].values())
         spectral.extend(rep["spectral"].values())
@@ -83,6 +86,20 @@ def calibrate(
             "null_projected_peer": {"min": min(proj), "max": max(proj), "q": qpp},
             "tau_projected_peer": round(qpp + margin, 4),
         }
+    out_p2_03: dict[str, Any] = {}
+    if p2_03["norm_z"] and p2_03["align_reference"]:
+        na = calibrate_norm_alignment({"rounds": used, **p2_03}, q=q, margin=margin)
+        out_p2_03 = {
+            k: na[k]
+            for k in (
+                "null_norm_z",
+                "null_align_reference",
+                "null_align_cohort",
+                "tau_norm_z",
+                "tau_align_reference",
+                "tau_align_cohort",
+            )
+        }
     return {
         "quantile": q,
         "margin": margin,
@@ -97,7 +114,92 @@ def calibrate(
         "tau_peer": round(qp + margin, 4),
         "tau_spectral": round(min(0.99, qs + margin), 4),
         **out_proj,
+        **out_p2_03,
     }
+
+
+def version_in_use(policies_dir: Path, version: str, *, except_file: Path) -> Path | None:
+    """The policy file in ``policies_dir`` (other than ``except_file``) that already uses ``version``.
+
+    The API serves one policy per version across the whole directory (ADR-007), so a version
+    is never reused by a second file.
+    """
+    for p in sorted(policies_dir.glob("*.yaml")):
+        if p.resolve() == except_file.resolve():
+            continue
+        if load_policy(p).version == version:
+            return p
+    return None
+
+
+def calibrated_policy_yaml(
+    base_text: str, res: dict[str, Any], *, version: str, source: str, enable_checks: bool
+) -> str:
+    """A new version of a measurement policy file with the calibrated thresholds filled in.
+
+    ``base_text`` is the current YAML of the policy the calibration run used. Its stage0 section
+    and Stage 1 settings are kept; the thresholds, the decision rule (v2 when the run reported
+    projected peer scores) and the ADR-021 check flags are replaced, and the method and null
+    statistics are written as comments (ADR-007: the policy records how it was calibrated).
+    """
+    import yaml
+
+    from delora_common.policy import FirewallPolicy
+
+    data = yaml.safe_load(base_text)
+    s1 = data["stage1"]
+    s1.update(
+        tau_ratio=res["tau_ratio"], tau_peer=res["tau_peer"], tau_spectral=res["tau_spectral"]
+    )
+    if "tau_projected_peer" in res:
+        s1.update(decision_rule="v2", tau_projected_peer=res["tau_projected_peer"])
+    if "tau_norm_z" in res:
+        s1.update(
+            norm_bound=enable_checks,
+            tau_norm_z=res["tau_norm_z"],
+            alignment=enable_checks,
+            tau_align_reference=res["tau_align_reference"],
+            tau_align_cohort=res["tau_align_cohort"],
+        )
+    else:
+        s1.update(norm_bound=False, tau_norm_z=None, alignment=False)
+        s1.update(tau_align_reference=None, tau_align_cohort=None)
+    data["version"] = version
+    FirewallPolicy.model_validate(data)  # refuse to write an invalid policy
+    q, m = res["quantile"], res["margin"]
+
+    def stat(key: str) -> str:
+        st = res[key]
+        return f"min {st['min']:.4f}, max {st['max']:.4f}, quantile {st['q']:.4f}"
+
+    lines = [
+        f"# Firewall policy {version} for {data['model']} (ADR-007), calibrated by",
+        f"#   python -m delora_lab.calibrate --federated-run {source} --q {q} --margin {m}",
+        f"# on {res['n_rounds']} all-honest rounds ({res['n_client_scores']} client scores) of the "
+        "clean run.",
+        f"# Upper thresholds = {q} quantile + {m}; alignment thresholds = {1 - q:.2f} quantile - "
+        f"{m}.",
+        f"# Null spectral ratio: {stat('null_spectral_ratio')}.",
+        f"# Null peer: {stat('null_peer')}. Null spectral: {stat('null_spectral')}.",
+    ]
+    if "null_projected_peer" in res:
+        lines.append(f"# Null projected peer (rule v2): {stat('null_projected_peer')}.")
+    if "null_norm_z" in res:
+        lines += [
+            f"# Null norm z: {stat('null_norm_z')}.",
+            f"# Null cosine to the reference direction: {stat('null_align_reference')}.",
+            f"# Null leave-one-out cohort cosine: {stat('null_align_cohort')}.",
+            f"# ADR-021 checks {'enabled' if enable_checks else 'recorded but disabled'}.",
+        ]
+    body = yaml.safe_dump(data, sort_keys=False, default_flow_style=False)
+    old_log = [ln for ln in base_text.splitlines() if ln.startswith("# 0.") or ln.startswith("#  ")]
+    log = [
+        "",
+        "# Changelog",
+        f"# {version}  calibrated on {source} (see the header).",
+        *[ln for ln in old_log if not ln.startswith("# Changelog")],
+    ]
+    return "\n".join([*lines, body.rstrip("\n"), *log]) + "\n"
 
 
 def federated_rows(run_dir: Path) -> tuple[list[dict[str, Any]], int]:
@@ -240,6 +342,19 @@ def main(argv: list[str] | None = None) -> None:
         default=Path("policies/default.yaml"),
         help="base policy for --norm-alignment (its other Stage 1 settings are kept)",
     )
+    ap.add_argument(
+        "--write-policy",
+        type=Path,
+        default=None,
+        help="with --federated-run: write the calibrated thresholds into this policy file "
+        "(the measurement policy the run used) as --version",
+    )
+    ap.add_argument("--version", default=None, help="version of the policy --write-policy writes")
+    ap.add_argument(
+        "--enable-checks",
+        action="store_true",
+        help="with --write-policy: enable the ADR-021 checks (default: values recorded, off)",
+    )
     args = ap.parse_args(argv)
     if args.norm_alignment:
         exp = Path(args.runs_dir) / args.experiment
@@ -266,6 +381,23 @@ def main(argv: list[str] | None = None) -> None:
         rows, seed = federated_rows(exp)
         res = calibrate(rows, [seed], q=args.q, margin=args.margin)
         res["source_run"] = exp.name
+        if args.write_policy is not None:
+            if not args.version:
+                raise SystemExit("--write-policy needs --version")
+            clash = version_in_use(
+                args.write_policy.parent, args.version, except_file=args.write_policy
+            )
+            if clash is not None:
+                raise SystemExit(f"version {args.version} is already used by {clash}")
+            text = calibrated_policy_yaml(
+                args.write_policy.read_text(encoding="utf-8"),
+                res,
+                version=args.version,
+                source=str(exp),
+                enable_checks=args.enable_checks,
+            )
+            args.write_policy.write_text(text, encoding="utf-8")
+            print(f"wrote {args.write_policy} ({args.version})")
     else:
         exp = Path(args.runs_dir) / args.experiment
         rows = json.loads((exp / "results.json").read_text())
