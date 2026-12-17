@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.9.0
+version: 1.10.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -53,7 +53,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P2-05 | 1 | Waqar | 3 | in-progress | 2026-12-17 | item 1: delora_engine/evaluation/stats.py (Wilson, percentile bootstrap >= 10,000 resamples, fixed seed), test_stats_p2_05.py; item 2: evaluation/attribution.py confusion matrix (unknown kept), per-class precision/recall (Wilson), ring-vs-lone and exact-group accuracy, time to first flag; delora_lab.attribution_eval; item 3: draft prereg p2-05-attribution, configs p2_05_attr_{backdoor,untargeted}, make p2-05-heldout (frozen and run after the P2-04 fit) |
 | P2-06 | 1 | Waqar | 3 | waiting-user | 2026-12-17 | Part A done: policies/tinyllama.yaml 0.6.0 measurement policy for the clean run (rule v2 + ADR-021 scores, infinite thresholds); `calibrate --federated-run ... --write-policy --version` writes the calibrated version; configs experiments/configs/p2/p2_tinyllama_{noise,sign_flip}-s101..103; draft prereg p2-tinyllama-untargeted; hand-over handover/P2-06.md (H4, after P1-11 H2); CPU rehearsal test_v2_measurement_run_end_to_end |
 | P2-07 | 1 | Waqar | 3 | todo |  |  |
-| P2-08 | 2 | Waqar | 5 | todo |  |  |
+| P2-08 | 2 | Waqar | 5 | in-progress | 2026-12-17 | aggregation/baselines.py Multi-Krum, FoolsGold, FLTrust (class-reference server update, adaptation in ADR-015 1.1.0), planned.py removed; aggregate_round + RoundContext; known-answer tests incl. identical Sybils; capabilities (all available, fltrust added); Studio arms krum/foolsgold/fltrust opt-in (fltrust real only); runner sweep mode comparison; prereg p2-08-baselines frozen; configs p2_08_compare_{backdoor,untargeted}, make p2-08-compare. Waiting: the run (CPU busy with P2-03/P2-04 runs) |
 | P2-09 | 2 | Waqar | 4 | todo |  |  |
 | P2-10 | 2 | Shahbaz | 2 | todo |  |  |
 | P2-11 | 1 | Waqar | 2 | todo |  |  |
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.10.0 (2026-12-17): P2-08 implementation and frozen pre-registration.
 - 1.9.0 (2026-12-17): P2-02 done.
 - 1.8.0 (2026-12-17): P2-05 items 2 and 3 prepared.
 - 1.7.0 (2026-12-17): P2-06 Part A, waiting for H2/H4.

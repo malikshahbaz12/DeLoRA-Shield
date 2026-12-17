@@ -172,4 +172,6 @@ def experiment_figures(
         return []
     if cfg.sweep.mode == "vulnerability":
         return vulnerability_figures(cfg, rows, fig_dir)
+    if cfg.sweep.mode == "comparison":
+        return []  # tables only, rendered by the report generator (P2-08)
     return detection_figures(cfg, rows, fig_dir)

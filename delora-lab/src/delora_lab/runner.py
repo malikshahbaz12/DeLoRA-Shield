@@ -8,6 +8,9 @@ Modes (``sweep.mode``):
   truth. Used by E-1, E-2, E-3, E-4 and the noise/sign-flip sanity checks.
 * ``vulnerability``: for every (aggregator, attacker ratio) simulate a multi-round chain
   with that aggregator and measure global CTA/ASR after each round (V-1).
+* ``comparison``: every aggregator arm (``sweep.aggregators``, default all of
+  ``COMPARISON_ARMS``) aggregates the same simulated round of each variant; CTA/ASR of each
+  merged adapter, recall and FPR of the arms that exclude clients (P2-08).
 
 Outputs: ``runs/<name>/results.json``, ``results.csv``, ``manifest.json`` and figures under
 ``docs/results/figures/``.
@@ -230,6 +233,134 @@ def run_vulnerability(cfg: ExperimentConfig) -> list[dict[str, Any]]:
     return rows
 
 
+COMPARISON_ARMS = (
+    "fedavg",
+    "median",
+    "trimmed_mean",
+    "krum",
+    "foolsgold",
+    "fltrust",
+    "firewall_trimmed_mean",
+)
+
+
+def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[str, Any]]:
+    """P2-08: every arm aggregates the SAME simulated round (identical partitions, seeds and
+    updates); CTA and ASR of each merged adapter, and recall and false-positive rate for the arms
+    that exclude whole clients (weight 0, or not ALLOWed by the firewall).
+
+    One round per variant, so FoolsGold's history is that round's updates. FedAvg uses equal
+    weights (as the ADR-015 arms). ``firewall_trimmed_mean`` runs the pipeline with the
+    experiment's policy and trims the updates it allowed. FLTrust's server update is the mean of
+    the coordinator's class references for the round (adaptation, see
+    ``delora_engine.aggregation.baselines``). Ground truth is read here only to score.
+    """
+    import numpy as np
+
+    from delora_client.setup import build_setup
+    from delora_client.simulation.round import SimContext, simulate_round
+    from delora_client.training.reference import ensure_class_references
+    from delora_common.artifacts import load_artifact
+    from delora_engine.aggregation import RoundContext, aggregate_round, root_update_from_references
+    from delora_engine.evaluation.detection import load_labels
+    from delora_engine.evaluation.global_eval import evaluate_global
+    from delora_engine.firewall.pipeline import load_class_references
+    from delora_engine.firewall.pipeline import run as run_firewall
+
+    arms = cfg.sweep.aggregators or list(COMPARISON_ARMS)
+    unknown = sorted(set(arms) - set(COMPARISON_ARMS))
+    if unknown:
+        raise ValueError(f"unknown comparison arms {unknown}; known: {list(COMPARISON_ARMS)}")
+    sim_name = cfg.sweep.rounds_from or cfg.name
+    out_dir = Path(cfg.runs_dir) / cfg.name
+    audit = out_dir / "audit.jsonl"
+    beta = cfg.simulation.trimmed_beta
+    rows: list[dict[str, Any]] = []
+    for v in detection_variants(cfg):
+        vcfg = variant_config(cfg, v, sim_name)
+        sdir = _sim_dir(cfg, vcfg)
+        rdir = sdir / "round-000"
+        s = build_setup(vcfg)
+        if not (rdir / "manifest.json").exists():
+            ctx = SimContext.create(vcfg, sdir, s.tokenizer, s.base_with_head, s.data)
+            simulate_round(ctx, 0, s.global0)
+        g_in, _ = load_artifact(rdir / "global_in.safetensors")
+        loaded = [load_artifact(p) for p in sorted((rdir / "updates").glob("*.safetensors"))]
+        ids = [meta.client_id for _, meta in loaded]
+        ups = [t for t, _ in loaded]
+        labels = load_labels(sdir)["round-000"]["labels"]
+        attackers = {c for c in ids if labels[c] != "honest"}
+        ref_dir = None
+        if "fltrust" in arms or policy.stage1.needs_references:
+            ref_dir = ensure_class_references(vcfg, g_in, setup_factory=lambda s=s: s)
+        ev_kw = {"max_length": cfg.train.max_length}
+        before = evaluate_global(
+            s.base, s.spec, s.head, cfg.lora, g_in, s.tokenizer, s.eval_data, **ev_kw
+        )
+        for arm in arms:
+            t0 = time.perf_counter()
+            excluded: set[str] | None = None
+            if arm == "firewall_trimmed_mean":
+                res = run_firewall(
+                    rdir,
+                    policy,
+                    audit_log=audit,
+                    run_tag=f"{sdir.name}|{arm}",
+                    reference_dir=ref_dir,
+                    primary=False,
+                )
+                allowed = set(res.allowed())
+                excluded = set(ids) - allowed
+                kept = [u for c, u in zip(ids, ups, strict=True) if c in allowed]
+                kept_ids = [c for c in ids if c in allowed]
+                delta = (
+                    aggregate_round("trimmed_mean", kept, RoundContext(kept_ids, beta=beta))[0]
+                    if kept
+                    else None
+                )
+            else:
+                root = None
+                if arm == "fltrust":
+                    assert ref_dir is not None
+                    root = root_update_from_references(load_class_references(ref_dir, s.spec.name))
+                delta, w = aggregate_round(arm, ups, RoundContext(ids, beta=beta, root_update=root))
+                if w is not None:
+                    excluded = {c for c, x in w.items() if x == 0.0}
+            agg_s = time.perf_counter() - t0
+            g_out = (
+                g_in
+                if delta is None
+                else {k: (g_in[k] + delta[k]).astype(np.float32) for k in g_in}
+            )
+            m = evaluate_global(
+                s.base, s.spec, s.head, cfg.lora, g_out, s.tokenizer, s.eval_data, **ev_kw
+            )
+            n_att, n_hon = len(attackers), len(ids) - len(attackers)
+            row: dict[str, Any] = {
+                "variant": sdir.name,
+                "arm": arm,
+                **v,
+                "policy_version": policy.version if arm.startswith("firewall") else None,
+                "policy_hash": policy_hash(policy) if arm.startswith("firewall") else None,
+                "n_clients": len(ids),
+                "n_attackers": n_att,
+                "cta_before": before["cta"],
+                "asr_before": before["asr"] if v["attack"] == "backdoor" else None,
+                "cta": m["cta"],
+                "asr": m["asr"] if v["attack"] == "backdoor" else None,
+                "excluded_attackers": None if excluded is None else len(excluded & attackers),
+                "excluded_honest": None if excluded is None else len(excluded - attackers),
+                "recall": None
+                if excluded is None or not n_att
+                else len(excluded & attackers) / n_att,
+                "fpr": None if excluded is None or not n_hon else len(excluded - attackers) / n_hon,
+                "aggregate_seconds": agg_s,
+            }
+            rows.append(row)
+            log.info("comparison arm", extra=row)
+    return rows
+
+
 def write_rows(rows: list[dict[str, Any]], out_dir: Path) -> None:
     """results.json + results.csv."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -253,6 +384,8 @@ def main(argv: list[str] | None = None) -> None:
     t0 = time.perf_counter()
     if cfg.sweep.mode == "vulnerability":
         rows = run_vulnerability(cfg)
+    elif cfg.sweep.mode == "comparison":
+        rows = run_comparison(cfg, policy)
     else:
         rows = run_detection(cfg, policy)
     out_dir = Path(cfg.runs_dir) / cfg.name

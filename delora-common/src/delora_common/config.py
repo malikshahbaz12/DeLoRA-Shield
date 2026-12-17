@@ -132,8 +132,10 @@ class SimulationSettings(_Strict):
 class SweepSettings(_Strict):
     """Grid expanded by the experiment runner (delora_lab). Empty list = use the base value."""
 
-    mode: Literal["detection", "vulnerability"] = Field(
-        "detection", description="detection = single rounds + firewall; vulnerability = V-1 chains."
+    mode: Literal["detection", "vulnerability", "comparison"] = Field(
+        "detection",
+        description="detection = single rounds + firewall; vulnerability = V-1 chains; "
+        "comparison = every aggregator arm on the same rounds (P2-08).",
     )
     rounds_from: str | None = Field(
         None, description="Reuse simulated rounds of another experiment (E-4 reuses E-2)."
@@ -141,7 +143,9 @@ class SweepSettings(_Strict):
     attacker_ratios: list[float] = Field(default_factory=list, description="Attacker ratios.")
     dirichlet_alphas: list[float] = Field(default_factory=list, description="Dirichlet alphas.")
     seeds: list[int] = Field(default_factory=list, description="Data/selection seeds.")
-    aggregators: list[str] = Field(default_factory=list, description="Aggregators (V-1).")
+    aggregators: list[str] = Field(
+        default_factory=list, description="Aggregators (V-1) or comparison arms (P2-08)."
+    )
     attacks: list[str] = Field(default_factory=list, description="Attack names.")
     engine_variants: list[str] = Field(
         default_factory=list,

@@ -2,7 +2,7 @@
 title: Configuration and policy reference
 status: accepted
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -122,12 +122,12 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 
 | Key | Default | Allowed | Description |
 |---|---|---|---|
-| `mode` | `'detection'` | one of ['detection', 'vulnerability'] | detection = single rounds + firewall; vulnerability = V-1 chains. |
+| `mode` | `'detection'` | one of ['detection', 'vulnerability', 'comparison'] | detection = single rounds + firewall; vulnerability = V-1 chains; comparison = every aggregator arm on the same rounds (P2-08). |
 | `rounds_from` | `None` |  | Reuse simulated rounds of another experiment (E-4 reuses E-2). |
 | `attacker_ratios` | `[]` |  | Attacker ratios. |
 | `dirichlet_alphas` | `[]` |  | Dirichlet alphas. |
 | `seeds` | `[]` |  | Data/selection seeds. |
-| `aggregators` | `[]` |  | Aggregators (V-1). |
+| `aggregators` | `[]` |  | Aggregators (V-1) or comparison arms (P2-08). |
 | `attacks` | `[]` |  | Attack names. |
 | `engine_variants` | `[]` |  | '<representation>/<centring>' pairs (E-4) or 'policy=<path>' (v1 vs v2). |
 
@@ -199,6 +199,7 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 
 ## Changelog
 
+- 1.5.0 (2026-12-17): sweep mode `comparison` and comparison arms in `sweep.aggregators` (P2-08).
 - 1.4.0 (2026-12-17): Stage 1 `sketch_dim`, `sketch_seed` (P2-02 random projection).
 - 1.3.0 (2026-12-17): policy `attribution` section (P2-04, ADR-017).
 - 1.2.0 (2026-12-17): Stage 1 `norm_bound`, `tau_norm_z`, `alignment`, `tau_align_reference`, `tau_align_cohort`, `alignment_trim` (P2-03, ADR-021).
