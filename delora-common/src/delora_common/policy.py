@@ -147,6 +147,56 @@ class Stage1Policy(_Strict):
         return self.decision_rule == "v2" or self.alignment
 
 
+class AttributionPolicy(_Strict):
+    """Attack-attribution rules (P2-04, ADR-017): thresholds fitted on development seeds only.
+
+    Attribution labels flagged clients and never changes a verdict. A rule fires when every one of
+    its conditions holds; its score is the smallest condition margin, each margin divided by the
+    feature's scale (the robust SD of the feature over honest development clients). A threshold of
+    None removes its condition: the fit drops conditions that do not separate their class on the
+    development data (Youden J below the fit's minimum).
+    """
+
+    noise_norm_z: float | None = Field(..., description="noise_like: norm_z above this, or ...")
+    noise_eff_rank: float | None = Field(..., description="... eff_rank_ratio above this and ...")
+    noise_cos_abs: float | None = Field(..., description="... |cos_reference| below this.")
+    flip_cos_reference: float | None = Field(
+        ..., description="sign_flip_like: cos_reference below this"
+    )
+    flip_cos_trimmed: float | None = Field(..., description="and cos_trimmed_mean below this")
+    flip_norm_abs_z: float | None = Field(
+        ..., description="and |norm_z| below this (a normal norm)."
+    )
+    backdoor_eff_rank: float | None = Field(
+        ..., description="backdoor_like: eff_rank_ratio below this"
+    )
+    backdoor_projected_peer: float | None = Field(..., description="and projected_peer above this")
+    backdoor_concentration: float | None = Field(
+        ..., description="and class_concentration (largest class share of energy) above this."
+    )
+    ring_cos: float = Field(
+        ...,
+        description="Two clients are linked when the cosine of their label-skew-projected unit "
+        "updates exceeds this; a connected group of at least 2 is a ring.",
+    )
+    scales: dict[str, float] = Field(
+        ..., description="Feature -> robust SD over honest development clients (margin units)."
+    )
+    top_layers: int = Field(3, ge=1, description="Layers reported, largest share first.")
+    fitted_on: str = Field(..., description="Development data and procedure the values came from.")
+
+    @model_validator(mode="after")
+    def _scales(self) -> AttributionPolicy:
+        need = {"norm_z", "cos_reference", "cos_trimmed_mean", "eff_rank_ratio", "projected_peer"}
+        need.add("class_concentration")
+        missing = need - set(self.scales)
+        if missing:
+            raise ValueError(f"attribution.scales lacks {sorted(missing)}")
+        if any(v <= 0 for v in self.scales.values()):
+            raise ValueError("attribution.scales must be positive")
+        return self
+
+
 class FirewallPolicy(_Strict):
     """A complete, versioned firewall ruleset."""
 
@@ -155,6 +205,9 @@ class FirewallPolicy(_Strict):
     lora_r: int = Field(8, gt=0, description="Expected LoRA rank (shape checks).")
     stage0: Stage0Policy = Field(default_factory=Stage0Policy)  # type: ignore[arg-type]
     stage1: Stage1Policy = Field(default_factory=Stage1Policy)  # type: ignore[arg-type]
+    attribution: AttributionPolicy | None = Field(
+        None, description="Attack-attribution rules (P2-04, ADR-017); None = no attribution."
+    )
 
     def canonical(self) -> dict[str, Any]:
         """Canonical dict used for hashing (comments in the YAML do not change the hash).
@@ -168,6 +221,8 @@ class FirewallPolicy(_Strict):
         for key, legacy in _STAGE1_ADDED_FIELDS.items():
             if s1.get(key) == legacy:
                 s1.pop(key)
+        if data.get("attribution") is None:
+            data.pop("attribution", None)
         return data
 
     def with_stage1(self, **updates: Any) -> FirewallPolicy:

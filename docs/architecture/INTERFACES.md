@@ -2,7 +2,7 @@
 title: Interfaces
 status: accepted
 owner: Waqar
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -35,27 +35,67 @@ manifest `declared_sha256`; from M5, the revealed on-chain artifact hash).
 ## IF-COMMON-2: verdict record
 
 `VerdictRecord`: `client_id`, `round_id`, `verdict` (ALLOW/QUARANTINE/BLOCK/REJECT), `stage`,
-`scores` {spectral, peer, combined; v2 adds projected_peer, class_energy}, `reasons` (reason codes, e.g. `S1:SKEW_PROJECTED_PEER`), `policy_version`,
-`policy_hash`, `evidence_hash`, `extra` {file_sha256, spectral_ratio, triggered, stage1_seconds, ...}.
+`scores` {spectral, peer, combined; v2 adds projected_peer, class_energy; the ADR-021 checks add
+norm_z, align_reference, align_cohort when enabled}, `reasons` (reason codes, e.g.
+`S1:SKEW_PROJECTED_PEER`, `S1:NORM_BOUND`, `S1:REF_ALIGNMENT`, `S1:COHORT_ALIGNMENT`),
+`policy_version`, `policy_hash`, `evidence_hash`, `extra` {file_sha256, spectral_ratio, triggered,
+stage1_seconds, ..., attribution}. `evidence_hash` does not cover `extra`.
+
+### extra.attribution (schema 1, ADR-017)
+
+Present only on QUARANTINE and BLOCK records when the pipeline runs attribution (the policy has an
+`attribution` section; IF-COMMON-3). It is a hypothesis about the attack, never an input to a
+verdict: the record is otherwise identical with attribution on and off.
+
+```json
+{ "schema": 1,
+  "payload": "backdoor_like | noise_like | sign_flip_like | unknown",
+  "coordination": {"kind": "ring | lone", "ring_id": "ring-<12 hex> | null", "ring_size": 1},
+  "first_flagged_round": "round-000",
+  "layers": [{"layer": "<module key>", "share": 0.31}],
+  "confidence": 0.84,
+  "features": {"norm_z": 0.0, "cos_reference": 0.0, "cos_trimmed_mean": 0.0,
+               "eff_rank_ratio": 0.0, "class_energy": 0.0, "projected_peer": 0.0,
+               "class_concentration": 0.0} }
+```
+
+- `coordination`: `ring` when the client is in a connected group of at least 2 clients whose
+  label-skew-projected unit updates have pairwise cosine above `attribution.ring_cos`; `ring_id`
+  is `ring-` plus the first 12 hex digits of sha256 of the sorted member ids; `ring_size` counts
+  every member (flagged or not); `lone` has `ring_id` null and `ring_size` 1.
+- `first_flagged_round`: the earliest round with a QUARANTINE or BLOCK for this client under the
+  same `run_tag` in the audit log, or this round.
+- `layers`: the `attribution.top_layers` layers with the largest share of the client's
+  ||dW||^2, largest first; shares of all layers sum to 1.
+- `confidence`: the winning rule's score minus the next class's score (`unknown` scores 0), in
+  units of the features' honest robust SD; for `unknown`, the margin by which the best rule
+  missed.
+- `features`: as defined in `delora_engine/firewall/attribution.py`; `class_concentration` is the
+  one feature beyond the plan's list (section 3.2): the backdoor rule needs it.
+- Values are rounded to 6 decimals. Deterministic for the same round, policy and audit history.
 
 ## IF-COMMON-3: policy
 
 `FirewallPolicy` YAML (`policies/*.yaml`), see [CONFIG_REFERENCE](../config/CONFIG_REFERENCE.md).
 `policy_hash` = sha256 of the canonical JSON of the validated policy. Fields added after a
 policy version was published are left out of the canonical form while they hold their
-backward-compatible default (`decision_rule: v1`, `tau_projected_peer: 0.3`), so published hashes
-never change (ADR-007).
+backward-compatible default (`decision_rule: v1`, `tau_projected_peer: 0.3`, the ADR-021 checks
+off, no `attribution` section), so published hashes never change (ADR-007).
 
 ## IF-ENGINE-1: firewall pipeline
 
 ```python
 delora_engine.firewall.pipeline.run(round_dir, policy, *, audit_log=None, run_tag=None,
-                                    write_report=True, reference_dir=None) -> FirewallResult
+                                    write_report=True, reference_dir=None, primary=True,
+                                    attribution=None) -> FirewallResult
 ```
 
 Reads only `round_dir/updates/*`, `round_dir/manifest.json` (`declared_sha256`),
-`round_dir/global_in.safetensors` and, for decision rule v2, the class references in
-`reference_dir` (default `round_dir/reference`; IF-CLIENT-3). CLI:
+`round_dir/global_in.safetensors` and, for decision rule v2, the alignment check (ADR-021) or
+attribution (ADR-017), the class references in `reference_dir` (default `round_dir/reference`;
+IF-CLIENT-3). `attribution=None` runs attribution exactly when the policy has an `attribution`
+section; `True` without one is an error; `False` skips it. Attribution reads the audit log (for
+`first_flagged_round`) before appending this round. CLI:
 `python -m delora_engine.firewall --round ... --policy ... [--reference-dir ...]`.
 
 ## IF-ENGINE-2: aggregators
@@ -118,6 +158,7 @@ adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab
 
 ## Changelog
 
+- 1.4.0 (2026-12-17): `extra.attribution` schema 1 (P2-04, ADR-017); ADR-021 scores and reasons; pipeline `attribution` argument.
 - 1.3.0 (2026-12-17): IF-CLIENT-4 federated causal-LM runs and the behaviour probe (P1-07, P1-10).
 - 1.2.0 (2026-12-11): pointer to IF-ENGINE-4 and IF-API-n in API.md (I-13).
 - 1.1.0 (2026-12-11): IF-CLIENT-3 class references; v2 scores and reasons; pipeline `reference_dir`; backward-compatible policy hash.

@@ -1,0 +1,139 @@
+{
+  "artifacts": {
+    "figure:p2_03_null_e1_none_r0_a0.1_pca.png": "dcaa3815ee31fd0b8ab5c181abfc080f72f907e42663a03d912a002d7b9110c2",
+    "figure:p2_03_null_e1_none_r0_a0.1_pca_projected.png": "ac811d635ac80a4c651a49fe15bf6f1cca9ee7b83d2ae938636b7d0a7519f6c7",
+    "figure:p2_03_null_e1_none_r0_a0.1_scree.png": "f1c8ac35e129cef0fb5a0e6033b7df1cfb45fd3de9ab17a542663ebf036b428f",
+    "figure:p2_03_null_e1_none_r0_a0.5_pca.png": "80fd2743f7bf07486bff513dd6d9fb4552d1fb44300299a5d78a5e5555bc0d27",
+    "figure:p2_03_null_e1_none_r0_a0.5_pca_projected.png": "7aa22433609ba56846347ca6896e2aa9abf4a4e2e43050320bab28c7dbc4099e",
+    "figure:p2_03_null_e1_none_r0_a0.5_scree.png": "d205416fd18802d921c145e76664e30ec8f90491be1f924a197da4e75460d802",
+    "figure:p2_03_null_e1_none_r0_a1_pca.png": "a6925e3a3ac2f46f5993700e53a9e75b563f2add5057ba299046a5a85a8d2dd2",
+    "figure:p2_03_null_e1_none_r0_a1_pca_projected.png": "4bf294529c0343bf320aaaab0b62364ad53efa235a7a8fe8967c38c36f9a55e2",
+    "figure:p2_03_null_e1_none_r0_a1_scree.png": "16b50f325b2f42d79d0abad9965422040932d875ad4963c29779418b37c3fb8d",
+    "policy": "06dc159d568c73fd9d1e1ff89a5be0fca7381d869b94f460eaf5b67ebe4a9b04",
+    "results": "6285a06d8a4899e417350cc116a91da0a4215158563aa422b99e6663a450daf6"
+  },
+  "config": {
+    "attack": {
+      "attacker_ratio": 0.0,
+      "flip_scale": 1.0,
+      "local_batch_size": null,
+      "local_epochs": null,
+      "name": "none",
+      "noise_sigma": 0.01,
+      "poison_fraction": 0.3,
+      "poison_source": "non_target",
+      "selection_seed": 7,
+      "sybil_mode": "shared_trigger_own_data",
+      "target_label": 0,
+      "trigger": "cf",
+      "trigger_placement": "start"
+    },
+    "config_file": "experiments/configs/p2_03_null_e1.yaml",
+    "data": {
+      "dataset": "fancyzhx/ag_news",
+      "dirichlet_alpha": 0.5,
+      "max_samples_per_client": 200,
+      "min_samples": 20,
+      "n_clients": 20,
+      "pool_size": 8000,
+      "seed": 0,
+      "test_samples": 1000
+    },
+    "global_model": {
+      "head_epochs": 10,
+      "head_lr": 0.001,
+      "head_train_samples": 2000,
+      "seed": 1234
+    },
+    "lora": {
+      "alpha": 16.0,
+      "dropout": 0.05,
+      "r": 8
+    },
+    "model": "distilbert",
+    "name": "p2_03_null_e1",
+    "policy": "policies/default.yaml",
+    "reference": {
+      "reserved_data_seeds": 10,
+      "samples_per_class": 200,
+      "seed": 4243,
+      "seeds": 2
+    },
+    "runs_dir": "runs",
+    "simulation": {
+      "aggregator": "fedavg",
+      "eval_trigger_samples": 500,
+      "n_rounds": 1,
+      "trimmed_beta": 0.2
+    },
+    "sweep": {
+      "aggregators": [],
+      "attacker_ratios": [],
+      "attacks": [
+        "none"
+      ],
+      "dirichlet_alphas": [
+        0.1,
+        0.5,
+        1.0
+      ],
+      "engine_variants": [
+        "policy=policies/default.yaml",
+        "policy=policies/norm_alignment.yaml"
+      ],
+      "mode": "detection",
+      "rounds_from": "e1_null",
+      "seeds": [
+        3,
+        4
+      ]
+    },
+    "train": {
+      "batch_size": 16,
+      "device": "auto",
+      "epochs": 1,
+      "lr": 0.001,
+      "max_length": 64,
+      "max_samples": 200,
+      "num_threads": 0,
+      "seed": 0
+    }
+  },
+  "created_utc": "2026-12-17T16:49:21Z",
+  "environment": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "e575a4e9a4856de3d61cb25d35ff2bfafdef221e",
+    "dirty": false
+  },
+  "kind": "experiment:detection",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+    "policy_version": "0.3.0",
+    "rows": 12
+  },
+  "seeds": {
+    "data": 0,
+    "train": 0
+  },
+  "timing_s": {
+    "wall": 14.317272424001203
+  }
+}

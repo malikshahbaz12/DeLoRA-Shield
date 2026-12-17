@@ -86,6 +86,24 @@ def test_firewall_stages_do_not_import_torch() -> None:
         "stage2_temporal.py",
         "pipeline.py",
         "verdicts.py",
+        "attribution.py",
     ):
         mods = _imports(ENGINE / "firewall" / name)
         assert not {m for m in mods if m.split(".")[0] in {"torch", "transformers", "peft"}}, name
+
+
+def test_firewall_never_imports_the_evaluation_layer() -> None:
+    """ADR-006, ADR-017: delora_engine.evaluation may read ground truth; the firewall (including
+    attribution) must not import it, directly or by a relative import."""
+    for f in (ENGINE / "firewall").rglob("*.py"):
+        mods = _imports(f)
+        bad = {m for m in mods if m.startswith("delora_engine.evaluation")}
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        rel = [
+            n.module
+            for n in ast.walk(tree)
+            if isinstance(n, ast.ImportFrom)
+            and n.level > 0
+            and (n.module or "").startswith("evaluation")
+        ]
+        assert not bad and not rel, f"{f.relative_to(REPO)} imports {bad or rel} (ADR-006)"

@@ -257,6 +257,10 @@ The client Gram of the product representation is computed from 2r by 2r factor c
 
 Hypothesis 2 held: every (engine, ratio, seed) has the same triggered and rejected flags, TP, FP, FN, TN and skewed-honest FP as the baseline, and every AUROC agrees within 1e-6.
 
+## P2-03: norm bound and alignment checks against noise and sign-flip (held-out)
+
+_Not run yet: `make p2-03-heldout` (pre-registered in [prereg](prereg/p2-03-norm-alignment.md))._
+
 ## Changelog
 
 - 0.5.0 (2026-12-17): regenerated from runs/.

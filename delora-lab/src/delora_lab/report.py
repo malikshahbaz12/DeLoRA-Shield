@@ -486,19 +486,169 @@ def section_exact_spectrum(runs: Path) -> list[str]:
     return [*out, ""]
 
 
+_P2_03_ATTACKED = "p2_03_heldout"
+_P2_03_NULL = ("p2_03_null_e1", "p2_03_null_e1h")
+_P2_03_OLD, _P2_03_NEW = "v2@0.3.0", "v2@0.4.0"
+_P2_03_REASONS = (
+    "S1:NORM_BOUND",
+    "S1:REF_ALIGNMENT",
+    "S1:COHORT_ALIGNMENT",
+    "S1:SKEW_PROJECTED_PEER",
+)
+
+
+def _pooled_wilson(rows: list[dict[str, Any]]) -> tuple[Any, Any]:
+    from delora_engine.evaluation.stats import wilson
+
+    tp, fn = sum(int(r["tp"]) for r in rows), sum(int(r["fn"]) for r in rows)
+    fp, tn = sum(int(r["fp"]) for r in rows), sum(int(r["tn"]) for r in rows)
+    return wilson(tp, tp + fn), wilson(fp, fp + tn)
+
+
+def _reason_counts(rows: list[dict[str, Any]]) -> dict[str, list[int]]:
+    """reason prefix -> [attackers flagged with it, honest clients flagged with it]."""
+    from delora_engine.evaluation.detection import load_labels
+
+    out = {k: [0, 0] for k in _P2_03_REASONS}
+    for r in rows:
+        if not r.get("report_dir"):
+            continue
+        labels = load_labels(Path(r["round_dir"]).parent).get("round-000", {}).get("labels", {})
+        for rec in json.loads((Path(r["report_dir"]) / "verdicts.json").read_text()):
+            honest = labels.get(rec["client_id"]) == "honest"
+            for k in _P2_03_REASONS:
+                if any(x.startswith(k) for x in rec.get("reasons", [])):
+                    out[k][1 if honest else 0] += 1
+    return out
+
+
+def section_norm_alignment(runs: Path) -> list[str]:
+    """P2-03: pre-registered held-out evaluation of the norm bound and alignment checks."""
+    from delora_engine.evaluation.stats import fmt_interval
+
+    out = ["## P2-03: norm bound and alignment checks against noise and sign-flip (held-out)", ""]
+    rows = _load(runs / _P2_03_ATTACKED / "results.json")
+    null = [r for n in _P2_03_NULL for r in (_load(runs / n / "results.json") or [])]
+    if not rows or not null:
+        return [*out, "_Not run yet: `make p2-03-heldout`._", ""]
+    links = ", ".join(
+        f"{n} {_manifest_link(runs, n, Path('docs/results'))} (commit {_commit(runs, n)})"
+        for n in (_P2_03_ATTACKED, *_P2_03_NULL)
+    )
+    out += [
+        f"Pre-registered in [prereg](prereg/p2-03-norm-alignment.md) (ADR-021); {links}. "
+        f"`{_P2_03_OLD}` = policies/default.yaml (rule v2 only); `{_P2_03_NEW}` = "
+        "policies/norm_alignment.yaml (rule v2 plus the norm bound and alignment checks, "
+        "thresholds from the E-1 null calibration on seeds 0-2). Held-out seeds 3-5, 20 clients, "
+        "alpha 0.5; counts pooled over the seeds, 95% Wilson intervals.",
+        "",
+        "| attack | ratio | policy | rounds | recall | honest FPR in the same rounds "
+        "| recall at least 80% (C1/C2) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    crit3: list[str] = []
+    for attack in sorted({r["attack"] for r in rows}):
+        pooled: dict[str, Any] = {}
+        for ratio in sorted({float(r["ratio"]) for r in rows if r["attack"] == attack}):
+            for eng in (_P2_03_OLD, _P2_03_NEW):
+                rs = [
+                    r
+                    for r in rows
+                    if r["attack"] == attack and float(r["ratio"]) == ratio and r["engine"] == eng
+                ]
+                if not rs:
+                    continue
+                rec, fpr = _pooled_wilson(rs)
+                met = ("met" if rec.estimate >= 0.8 else "not met") if eng == _P2_03_NEW else "-"
+                out.append(
+                    f"| {attack} | {ratio:g} | {eng} | {len(rs)} | {fmt_interval(rec)} "
+                    f"| {fmt_interval(fpr)} | {met} |"
+                )
+        for eng in (_P2_03_OLD, _P2_03_NEW):
+            pooled[eng] = _pooled_wilson(
+                [r for r in rows if r["attack"] == attack and r["engine"] == eng]
+            )[0]
+        rises = pooled[_P2_03_NEW].estimate > pooled[_P2_03_OLD].estimate
+        crit3.append(
+            f"- C3 {attack}: recall over all ratios {fmt_interval(pooled[_P2_03_OLD])} "
+            f"({_P2_03_OLD}) -> {fmt_interval(pooled[_P2_03_NEW])} ({_P2_03_NEW}): "
+            f"{'rises (met)' if rises else 'does not rise (not met)'}."
+        )
+    out += ["", *crit3, ""]
+    fpr_old = _pooled_wilson([r for r in null if r["engine"] == _P2_03_OLD])[1]
+    fpr_new = _pooled_wilson([r for r in null if r["engine"] == _P2_03_NEW])[1]
+    c4 = fpr_new.estimate <= fpr_old.estimate + 0.03
+    out += [
+        "All-honest held-out rounds (E-1 seeds 3-4 and e1_null_holdout seeds 5-7, alpha 0.1, 0.5 "
+        "and 1.0, re-scored):",
+        "",
+        "| policy | rounds | honest FPR |",
+        "|---|---|---|",
+        f"| {_P2_03_OLD} | {sum(r['engine'] == _P2_03_OLD for r in null)} | {fmt_interval(fpr_old)} |",
+        f"| {_P2_03_NEW} | {sum(r['engine'] == _P2_03_NEW for r in null)} | {fmt_interval(fpr_new)} |",
+        "",
+        f"- C4 (FPR of {_P2_03_NEW} at most that of {_P2_03_OLD} + 3 percentage points): "
+        f"{'met' if c4 else 'not met'}.",
+        "",
+        f"Clients flagged by each reason under {_P2_03_NEW} (a client can carry several):",
+        "",
+        "| reason | attacked rounds: attackers | attacked rounds: honest | all-honest rounds: honest |",
+        "|---|---|---|---|",
+    ]
+    att_counts = _reason_counts([r for r in rows if r["engine"] == _P2_03_NEW])
+    null_counts = _reason_counts([r for r in null if r["engine"] == _P2_03_NEW])
+    for k in _P2_03_REASONS:
+        out.append(f"| `{k}` | {att_counts[k][0]} | {att_counts[k][1]} | {null_counts[k][1]} |")
+    return [*out, ""]
+
+
 def guarded_sections(runs: Path) -> tuple[GuardedSection, ...]:
     """Sections added after the pre-registration protocol (P0-04).
 
-    Each is refused unless its pre-registration is valid (see delora_lab.prereg).
+    Each is refused unless its pre-registration is valid (see delora_lab.prereg). A section whose
+    run has not produced a manifest yet is left out here and says "Not run yet" in
+    :func:`pending_sections`.
     """
-    return (
+    manifests = Path("docs/results/manifests")
+    for name in (_P2_03_ATTACKED, *_P2_03_NULL):
+        _manifest_link(runs, name, Path("docs/results"))  # sync the committed copy first
+    out = [
         GuardedSection(
             "p2_01_exact_spectrum",
-            Path("docs/results/manifests/e4_representation.json"),
+            manifests / "e4_representation.json",
             "p2-01-e4-exact-spectrum",
             lambda: section_exact_spectrum(runs),
-        ),
-    )
+        )
+    ]
+    p2_03 = [manifests / f"{n}.json" for n in (_P2_03_ATTACKED, *_P2_03_NULL)]
+    if all(m.is_file() for m in p2_03):
+        out.append(
+            GuardedSection(
+                "p2_03_norm_alignment",
+                p2_03[0],
+                "p2-03-norm-alignment",
+                lambda: section_norm_alignment(runs),
+            )
+        )
+        out += [
+            GuardedSection(f"p2_03_norm_alignment_{m.stem}", m, "p2-03-norm-alignment", list)
+            for m in p2_03[1:]
+        ]
+    return tuple(out)
+
+
+def pending_sections(guarded: tuple[GuardedSection, ...]) -> list[str]:
+    """Placeholders for pre-registered sections whose runs have not finished."""
+    ids = {g.section_id for g in guarded}
+    if "p2_03_norm_alignment" in ids:
+        return []
+    return [
+        "## P2-03: norm bound and alignment checks against noise and sign-flip (held-out)",
+        "",
+        "_Not run yet: `make p2-03-heldout` (pre-registered in "
+        "[prereg](prereg/p2-03-norm-alignment.md))._",
+        "",
+    ]
 
 
 def build(
@@ -558,7 +708,10 @@ def build(
     parts += section_holdout(runs)
     parts += section_scaling(runs)
     parts += section_posthoc(Path("docs/results"))
-    parts += render_guarded(guarded_sections(runs) if guarded is None else guarded)
+    sections = guarded_sections(runs) if guarded is None else guarded
+    parts += render_guarded(sections)
+    if guarded is None:
+        parts += pending_sections(sections)
     parts += ["## Changelog", "", f"- {version} ({date}): regenerated from runs/.", ""]
     return "\n".join(parts)
 

@@ -21,6 +21,7 @@ from delora_common.policy import FirewallPolicy, policy_hash
 from delora_common.registry import get_spec
 from delora_common.schemas import Verdict, VerdictRecord
 from delora_engine.audit.log import AuditLog
+from delora_engine.firewall import attribution as attribution_mod
 from delora_engine.firewall import round_result, stage2_temporal
 from delora_engine.firewall.stage0_validate import Stage0Result, validate_update
 from delora_engine.firewall.stage1_spectral import Stage1Report, analyse, decide
@@ -81,6 +82,20 @@ def _read_manifest(round_dir: Path) -> dict[str, Any]:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+def _first_flagged(audit_path: Path, run_tag: str | None) -> dict[str, str]:
+    """client -> earliest round in which it was QUARANTINEd or BLOCKed under ``run_tag``."""
+    out: dict[str, str] = {}
+    if not audit_path.exists():
+        return out
+    for rec in AuditLog(audit_path).read():
+        if rec.get("run_tag") != run_tag or rec.get("verdict") not in ("QUARANTINE", "BLOCK"):
+            continue
+        cid, rnd = rec["client_id"], rec["round_id"]
+        if cid not in out or rnd < out[cid]:
+            out[cid] = rnd
+    return out
+
+
 def run(
     round_dir: str | Path,
     policy: FirewallPolicy,
@@ -90,6 +105,7 @@ def run(
     write_report: bool = True,
     reference_dir: str | Path | None = None,
     primary: bool = True,
+    attribution: bool | None = None,
 ) -> FirewallResult:
     """Run every stage on one round folder and append verdicts to the audit log.
 
@@ -101,7 +117,15 @@ def run(
             check (default ``<round_dir>/reference``).
         primary: this run is the round's primary run, so it also writes
             ``<round_dir>/round_result.json`` (I-13). Comparison runs pass False.
+        attribution: write ``extra["attribution"]`` for QUARANTINE and BLOCK verdicts (P2-04,
+            ADR-017). None = on exactly when the policy has attribution rules. It never changes a
+            verdict, score or reason.
     """
+    attr_pol = policy.attribution
+    if attribution is None:
+        attribution = attr_pol is not None
+    if attribution and attr_pol is None:
+        raise ValueError("attribution needs policy.attribution rules (ADR-017)")
     rdir = Path(round_dir)
     rid = rdir.name
     manifest = _read_manifest(rdir)
@@ -135,12 +159,12 @@ def run(
     s1 = policy.stage1
     if s1.enabled and len(passed) >= s1.min_clients:
         global_adapter: TensorDict | None = None
-        if s1.representation == "product":
+        if s1.representation == "product" or attribution:
             global_adapter, _ = load_artifact(rdir / "global_in.safetensors")
         meta0 = passed[0].meta
         assert meta0 is not None
         refs = None
-        if s1.needs_references:
+        if s1.needs_references or attribution:
             refs = load_class_references(reference_dir or rdir / "reference", spec.name)
         report = analyse(
             [r.client_id for r in passed],
@@ -162,6 +186,33 @@ def run(
             )
     final = stage2_temporal.apply(decisions)
     t_s1 = time.perf_counter() - t1
+
+    audit_path = Path(audit_log) if audit_log else rdir.parent / "audit.jsonl"
+    attributions: dict[str, dict[str, Any]] = {}
+    if attribution and report is not None:
+        assert attr_pol is not None and global_adapter is not None and refs is not None
+        flagged = [c for c, (q, b, _) in final.items() if q or b]
+        if flagged:
+            meta0 = passed[0].meta
+            assert meta0 is not None
+            rf = attribution_mod.compute_features(
+                [r.client_id for r in passed],
+                [r.tensors for r in passed if r.tensors is not None],
+                spec,
+                lora_r=policy.lora_r,
+                lora_alpha=meta0.lora_alpha,
+                global_adapter=global_adapter,
+                references=refs,
+                trim=s1.alignment_trim,
+                peer_neighbours=s1.peer_neighbours,
+            )
+            attributions = attribution_mod.attribute(
+                flagged,
+                rf,
+                attr_pol,
+                round_id=rid,
+                first_flagged=_first_flagged(audit_path, run_tag),
+            )
 
     sha = {r.client_id: r.file_sha256 for r in passed}
     for cid in sorted(final):
@@ -190,6 +241,8 @@ def run(
                 "centring": report.centring,
                 "decision_rule": report.decision_rule,
             }
+            if cid in attributions:
+                extra["attribution"] = attributions[cid]
         records.append(
             make_record(
                 client_id=cid,
@@ -207,7 +260,7 @@ def run(
     records.sort(key=lambda r: r.client_id)
     timing = {"stage0_s": t_s0, "stage1_2_s": t_s1, "total_s": time.perf_counter() - t0}
 
-    AuditLog(audit_log or rdir.parent / "audit.jsonl").append(records, run_tag=run_tag)
+    AuditLog(audit_path).append(records, run_tag=run_tag)
     out_dir = None
     if write_report:
         folder = (run_tag or policy_tag(policy)).replace("/", "-").replace("|", "__")

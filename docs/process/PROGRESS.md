@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.5.0
+version: 1.6.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -49,7 +49,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P2-01 | 1 | Shahbaz | 1.5 | done | 2026-12-17 | Profile: product_gram 1.89 s of which 1.85 s in a 4-index einsum, product/median 4.6 s in np.median and fresh buffers; BLAS Gram, threaded bit-identical median, product_singular_values (QR core); tests test_exact_spectrum_p2_01.py (ranks 1/4/8/16, 768x768 and 256x2048, seeds, rank-deficient, median bit-identity); prereg p2-01-e4-exact-spectrum frozen before `make e4`; RESULTS P2-01 section: NFR-1 met by all six variants (product/median 1.89 s max, was 19.3 s), decisions and AUROC unchanged |
 | P2-02 | 2 | Shahbaz | 3 | todo |  |  |
 | P2-03 | 1 | Shahbaz | 4 | partial | 2026-12-17 | ADR-021; Stage 1 norm bound and reference/cohort alignment (QUARANTINE only), policy fields off by default (hashes and reports unchanged), policies/norm_alignment.yaml 0.4.0; `calibrate --norm-alignment` on E-1 seeds 0-2; tests test_norm_alignment_p2_03.py, test_calibrate_norm_alignment.py; prereg p2-03-norm-alignment frozen; held-out run `make p2-03-heldout` queued after the development rounds |
-| P2-04 | 1 | Shahbaz | 7 | todo |  |  |
+| P2-04 | 1 | Shahbaz | 7 | in-progress | 2026-12-17 | firewall/attribution.py (features, rules, rings, schema 1), pipeline `attribution` switch, policy `attribution` section (hash unchanged when absent), evaluation/attribution.py (Youden fit, J >= 0.5 to keep a condition), `python -m delora_lab.attribution_fit`; tests test_attribution_p2_04.py (16, incl. verdicts byte-identical on/off, determinism), repo rule: firewall never imports evaluation; INTERFACES 1.4.0; fit on dev seeds waits for untargeted_dev |
 | P2-05 | 1 | Waqar | 3 | in-progress | 2026-12-17 | item 1: delora_engine/evaluation/stats.py (Wilson, percentile bootstrap >= 10,000 resamples, fixed seed), test_stats_p2_05.py |
 | P2-06 | 1 | Waqar | 3 | todo |  |  |
 | P2-07 | 1 | Waqar | 3 | todo |  |  |
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.6.0 (2026-12-17): P2-04 machinery and tests; fit pending the development rounds.
 - 1.5.0 (2026-12-17): P2-03 implemented and pre-registered (held-out run pending); P2-05 stats module.
 - 1.4.0 (2026-12-17): P2 started; P2-01 done.
 - 1.3.0 (2026-12-17): P1-10 partial (TinyLlama latency pending H2).

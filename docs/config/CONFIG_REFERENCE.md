@@ -2,7 +2,7 @@
 title: Configuration and policy reference
 status: accepted
 owner: Shahbaz
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -140,6 +140,7 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 | `lora_r` | `8` | > 0 | Expected LoRA rank (shape checks). |
 | `stage0` | (nested) |  |  |
 | `stage1` | (nested) |  |  |
+| `attribution` | `None` |  | Attack-attribution rules (P2-04, ADR-017); None = no attribution. |
 
 ### policy.stage0
 
@@ -174,10 +175,29 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 | `tau_align_cohort` | `None` |  | Lower bound on the cosine to the trimmed mean of the OTHER clients' unit updates (null-calibrated). |
 | `alignment_trim` | `0.2` | >= 0.0, < 0.5 | Share trimmed from each end, per coordinate, for the cohort trimmed mean. |
 
+### policy.attribution
+
+| Key | Default | Allowed | Description |
+|---|---|---|---|
+| `noise_norm_z` | **required** |  | noise_like: norm_z above this, or ... |
+| `noise_eff_rank` | **required** |  | ... eff_rank_ratio above this and ... |
+| `noise_cos_abs` | **required** |  | ... \|cos_reference\| below this. |
+| `flip_cos_reference` | **required** |  | sign_flip_like: cos_reference below this |
+| `flip_cos_trimmed` | **required** |  | and cos_trimmed_mean below this |
+| `flip_norm_abs_z` | **required** |  | and \|norm_z\| below this (a normal norm). |
+| `backdoor_eff_rank` | **required** |  | backdoor_like: eff_rank_ratio below this |
+| `backdoor_projected_peer` | **required** |  | and projected_peer above this |
+| `backdoor_concentration` | **required** |  | and class_concentration (largest class share of energy) above this. |
+| `ring_cos` | **required** |  | Two clients are linked when the cosine of their label-skew-projected unit updates exceeds this; a connected group of at least 2 is a ring. |
+| `scales` | **required** |  | Feature -> robust SD over honest development clients (margin units). |
+| `top_layers` | `3` | >= 1 | Layers reported, largest share first. |
+| `fitted_on` | **required** |  | Development data and procedure the values came from. |
+
 <!-- END GENERATED: config_reference -->
 
 ## Changelog
 
+- 1.3.0 (2026-12-17): policy `attribution` section (P2-04, ADR-017).
 - 1.2.0 (2026-12-17): Stage 1 `norm_bound`, `tau_norm_z`, `alignment`, `tau_align_reference`, `tau_align_cohort`, `alignment_trim` (P2-03, ADR-021).
 - 1.1.0 (2026-12-10): `reference` settings and Stage 1 `decision_rule` / `tau_projected_peer` (ADR-012).
 - 1.0.0 (2026-12-10): generated tables for all config and policy models.
