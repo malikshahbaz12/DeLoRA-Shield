@@ -1,0 +1,155 @@
+{
+  "artifacts": {
+    "figure:p2_05_attr_untargeted_noise_auroc_vs_ratio.png": "bc00720a9268f590fbbd1d1e0b3d05d5e5130b090ba63561860e154bd24d3a07",
+    "figure:p2_05_attr_untargeted_noise_metrics_vs_ratio.png": "57774be0eb985880519d8e68f86fd31ffbc0ddc14d6b4c63b016ac526089386c",
+    "figure:p2_05_attr_untargeted_noise_r0.2_a0.5_pca.png": "b69f6e351743b1572bf7899fcdd2dfb358ba690fb111b71f682c4dc29ce1dc91",
+    "figure:p2_05_attr_untargeted_noise_r0.2_a0.5_pca_projected.png": "d9093d7c288555557f886dffbc16583cc4cb8294270e752ebe89444e259f180b",
+    "figure:p2_05_attr_untargeted_noise_r0.2_a0.5_scree.png": "ae7fe239a0102a510bbc612a685043b2f221ca7dc065854a3fff51798a86db38",
+    "figure:p2_05_attr_untargeted_noise_r0.4_a0.5_pca.png": "6516de75162b504625986981ea5f468faa4b0927ecf0352f95761241ecaf3370",
+    "figure:p2_05_attr_untargeted_noise_r0.4_a0.5_pca_projected.png": "fc78074837912417d010c46ef3136edaa75192926b6c835e427e87c687133762",
+    "figure:p2_05_attr_untargeted_noise_r0.4_a0.5_scree.png": "8076cd112cab8590f51529ce499afee214b848092423d2a0cf0acde7a9e72c29",
+    "figure:p2_05_attr_untargeted_noise_r0.6_a0.5_pca.png": "6e9f8d7325ec156ec39e8b4bf1bf5df89e492e036316ac2d36e1db573366f630",
+    "figure:p2_05_attr_untargeted_noise_r0.6_a0.5_pca_projected.png": "f9e8ad2f19be2b0d16afbcfa70a49cafa74c2a0960ff96d0367efb883518a4d2",
+    "figure:p2_05_attr_untargeted_noise_r0.6_a0.5_scree.png": "4046ac68611562381b6bbd74a8d0ffd6bc2d743b2aeb3463f05dc7deabe37a32",
+    "figure:p2_05_attr_untargeted_sign_flip_auroc_vs_ratio.png": "624600b8683d6d5f901ba1c36c9e738c10fc6e0cc5910a89aba757dd8f3b08fc",
+    "figure:p2_05_attr_untargeted_sign_flip_metrics_vs_ratio.png": "8e14de8d549afe905fc4aa02dc9b1660603a776f3cf282888d01900e1138edab",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.2_a0.5_pca.png": "77430992c9c3a14fc7f066fdca8cd633bfa28a40fa9c7699856230ebeeb59845",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.2_a0.5_pca_projected.png": "f989619a91f6cfc900aba36af8d744f566d5adb2d81f60f2e77d6ea4e30a5530",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.2_a0.5_scree.png": "d8584ce6b905d33a946ba188e524cdeadd3362d0ff39d36c80c40b525247580e",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.4_a0.5_pca.png": "af392f9e307765429baefa75d30140ccb0c589e6826c96fdeafaeb43c19e2ee2",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.4_a0.5_pca_projected.png": "0b132634e33f102a05934255961986e82e7c29c8bdcd2398eed1ab632ff78af6",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.4_a0.5_scree.png": "8cc68d8857baae01035add9e1daaf65989c10a527104229311facbc03699caf7",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.6_a0.5_pca.png": "4e66252f7c35f40ae07f7740b6da843153ce8352da80e73714ae7c2aae029a51",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.6_a0.5_pca_projected.png": "88ef8e4b59716953b75cb54e2fbd0f4fb73b67bb4308c20ecd347969e4555b6c",
+    "figure:p2_05_attr_untargeted_sign_flip_r0.6_a0.5_scree.png": "83998320a582a834095a23fc110d31179e29728ef506bda20433350ce2a17781",
+    "policy": "06dc159d568c73fd9d1e1ff89a5be0fca7381d869b94f460eaf5b67ebe4a9b04",
+    "results": "afb123728f003d612919c62fbfe69470b2e7a2771a0ac817f424c5ebc3148c49"
+  },
+  "config": {
+    "attack": {
+      "attacker_ratio": 0.0,
+      "flip_scale": 1.0,
+      "local_batch_size": null,
+      "local_epochs": null,
+      "name": "noise",
+      "noise_sigma": 0.01,
+      "poison_fraction": 0.3,
+      "poison_source": "non_target",
+      "selection_seed": 7,
+      "sybil_mode": "shared_trigger_own_data",
+      "target_label": 0,
+      "trigger": "cf",
+      "trigger_placement": "start"
+    },
+    "config_file": "experiments/configs/p2_05_attr_untargeted.yaml",
+    "data": {
+      "dataset": "fancyzhx/ag_news",
+      "dirichlet_alpha": 0.5,
+      "max_samples_per_client": 200,
+      "min_samples": 20,
+      "n_clients": 20,
+      "pool_size": 8000,
+      "seed": 0,
+      "test_samples": 1000
+    },
+    "global_model": {
+      "head_epochs": 10,
+      "head_lr": 0.001,
+      "head_train_samples": 2000,
+      "seed": 1234
+    },
+    "lora": {
+      "alpha": 16.0,
+      "dropout": 0.05,
+      "r": 8
+    },
+    "model": "distilbert",
+    "name": "p2_05_attr_untargeted",
+    "policy": "policies/default.yaml",
+    "reference": {
+      "reserved_data_seeds": 10,
+      "samples_per_class": 200,
+      "seed": 4243,
+      "seeds": 2
+    },
+    "runs_dir": "runs",
+    "simulation": {
+      "aggregator": "fedavg",
+      "eval_trigger_samples": 500,
+      "n_rounds": 1,
+      "trimmed_beta": 0.2
+    },
+    "sweep": {
+      "aggregators": [],
+      "attacker_ratios": [
+        0.2,
+        0.4,
+        0.6
+      ],
+      "attacks": [
+        "noise",
+        "sign_flip"
+      ],
+      "dirichlet_alphas": [
+        0.5
+      ],
+      "engine_variants": [
+        "policy=policies/attribution.yaml"
+      ],
+      "mode": "detection",
+      "rounds_from": "p2_03_heldout",
+      "seeds": [
+        3,
+        4,
+        5
+      ]
+    },
+    "train": {
+      "batch_size": 16,
+      "device": "auto",
+      "epochs": 1,
+      "lr": 0.001,
+      "max_length": 64,
+      "max_samples": 200,
+      "num_threads": 0,
+      "seed": 0
+    }
+  },
+  "created_utc": "2026-12-17T19:53:21Z",
+  "environment": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "0ebdf845c105dd45aa63c0d700424c859353f672",
+    "dirty": false
+  },
+  "kind": "experiment:detection",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+    "policy_version": "0.3.0",
+    "rows": 18
+  },
+  "seeds": {
+    "data": 0,
+    "train": 0
+  },
+  "timing_s": {
+    "wall": 19.140628527002264
+  }
+}

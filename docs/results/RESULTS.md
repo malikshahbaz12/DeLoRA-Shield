@@ -299,7 +299,34 @@ Clients flagged by each reason under v2@0.4.0 (a client can carry several):
 
 ## P2-05: attack attribution on held-out rounds
 
-_Not run yet: `make p2-05-heldout` (pre-registered in [prereg](prereg/p2-05-attribution.md))._
+Pre-registered in [prereg](prereg/p2-05-attribution.md) (ADR-017); _attribution_eval [manifest](manifests/_attribution_eval.json) (commit `0ebdf845c1`), p2_05_attr_backdoor [manifest](manifests/p2_05_attr_backdoor.json) (commit `681b924052` (dirty tree)), p2_05_attr_untargeted [manifest](manifests/p2_05_attr_untargeted.json) (commit `0ebdf845c1`). Policy 0.5.0 (`443f47095bed`). Rules fitted on development seeds 0-2, scored once on held-out seeds 3-5; 540 client-rounds. Rows: truth; columns: what the firewall said (`none` = not flagged).
+
+| truth | none | backdoor_like | noise_like | sign_flip_like | unknown |
+|---|---|---|---|---|---|
+| honest | 313 | 0 | 0 | 0 | 11 |
+| backdoor | 4 | 56 | 0 | 0 | 12 |
+| noise | 36 | 0 | 24 | 0 | 12 |
+| sign_flip | 67 | 0 | 0 | 0 | 5 |
+
+| class | payload recall | payload precision | flagged at all |
+|---|---|---|---|
+| backdoor | 77.8% [66.9, 85.8], n=72 | 100.0% [93.6, 100.0], n=56 | 94.4% [86.6, 97.8], n=72 |
+| noise | 33.3% [23.5, 44.8], n=72 | 100.0% [86.2, 100.0], n=24 | 50.0% [38.7, 61.3], n=72 |
+| sign_flip | 0.0% [0.0, 5.1], n=72 | n/a | 6.9% [3.0, 15.2], n=72 |
+
+Honest false-positive rate: 3.4% [1.9, 6.0], n=324. Coordination over flagged attackers: kind right 96.3% [90.9, 98.6], n=109, exact group 83.5% [75.4, 89.3], n=109.
+
+| cell | client-rounds | backdoor recall | noise recall | sign-flip recall | honest FPR |
+|---|---|---|---|---|---|
+| backdoor-r0.2 | 60 | 75.0% [46.8, 91.1], n=12 | n/a | n/a | 4.2% [1.2, 14.0], n=48 |
+| backdoor-r0.4 | 60 | 79.2% [59.5, 90.8], n=24 | n/a | n/a | 0.0% [0.0, 9.6], n=36 |
+| backdoor-r0.6 | 60 | 77.8% [61.9, 88.3], n=36 | n/a | n/a | 0.0% [0.0, 13.8], n=24 |
+| noise-r0.2 | 60 | n/a | 58.3% [32.0, 80.7], n=12 | n/a | 4.2% [1.2, 14.0], n=48 |
+| noise-r0.4 | 60 | n/a | 70.8% [50.8, 85.1], n=24 | n/a | 0.0% [0.0, 9.6], n=36 |
+| noise-r0.6 | 60 | n/a | 0.0% [0.0, 9.6], n=36 | n/a | 0.0% [0.0, 13.8], n=24 |
+| sign_flip-r0.2 | 60 | n/a | n/a | 0.0% [0.0, 24.2], n=12 | 8.3% [3.3, 19.6], n=48 |
+| sign_flip-r0.4 | 60 | n/a | n/a | 0.0% [0.0, 13.8], n=24 | 5.6% [1.5, 18.1], n=36 |
+| sign_flip-r0.6 | 60 | n/a | n/a | 0.0% [0.0, 9.6], n=36 | 4.2% [0.7, 20.2], n=24 |
 
 ## P2-08: aggregator baselines on identical rounds (held-out)
 
@@ -312,6 +339,10 @@ _Not run yet: `make p2-09-product` (pre-registered in [prereg](prereg/p2-09-prod
 ## P2-10: Stage 1 score ablation (held-out)
 
 _Not run yet: `make p2-10-ablation` (pre-registered in [prereg](prereg/p2-10-ablation.md))._
+
+## P2-07: DistilBERT v3 protocol, five rounds with and without the firewall (held-out)
+
+_Not run yet: lab-PC hand-over [H5](../process/handover/P2-07.md) (pre-registered in [prereg](prereg/p2-07-v3-protocol.md))._
 
 ## Changelog
 

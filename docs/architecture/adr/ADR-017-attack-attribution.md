@@ -2,14 +2,14 @@
 title: "ADR-017: Attack attribution"
 status: accepted
 owner: Shahbaz
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
 # ADR-017: Attack attribution
 
-**Status:** Accepted (rules frozen in `policies/attribution.yaml` 0.5.0, P2-04; held-out outcome pending, pre-registration `p2-05-attribution`)
+**Status:** Accepted (rules frozen in `policies/attribution.yaml` 0.5.0, P2-04; held-out outcome below, pre-registration `p2-05-attribution`)
 
 ## Context
 
@@ -82,6 +82,22 @@ What this means, before any held-out number:
   concentration does not separate (J = 0.06), contrary to the written hypothesis.
 - These are development (in-sample) J values. The held-out confusion matrix is the result.
 
+## Held-out outcome (P2-05, 2026-12-17)
+
+Scored once on held-out seeds 3-5 (RESULTS.md, "P2-05"; 540 client-rounds, policy 0.5.0). Judged
+by the pre-registered rule (a class holds when its payload is the most frequent non-`none`
+column of its row):
+
+- backdoor holds: 56 `backdoor_like`, 12 `unknown`, 4 not flagged of 72; payload recall 77.8%
+  [66.9, 85.8], precision 100% [93.6, 100].
+- noise holds: 24 `noise_like`, 12 `unknown`, 36 not flagged of 72; precision 100% [86.2, 100].
+  Recall is 0% at ratio 0.6 because the firewall does not flag noise there (ADR-021 1.1.0).
+- sign-flip fails, as predicted: 5 flagged, all `unknown`; `sign_flip_like` cannot be output.
+- No honest client received a payload label: the 11 flagged honest clients are all `unknown`.
+- Coordination (ring or lone) is right for 96.3% [90.9, 98.6] of the 109 flagged attackers and
+  the exact group for 83.5% [75.4, 89.3]; this is over all attack types together, not backdoor
+  rings alone as the hypothesis phrased it.
+
 ## Consequences
 
 - Tests: verdicts and scores byte-identical with attribution on and off; the engine still imports
@@ -100,5 +116,6 @@ What this means, before any held-out number:
 
 ## Changelog
 
+- 1.2.0 (2026-12-17): held-out outcome (P2-05).
 - 1.1.0 (2026-12-17): accepted; final rules fitted on development seeds and frozen in policy 0.5.0.
 - 1.0.0 (2026-12-17): proposed.

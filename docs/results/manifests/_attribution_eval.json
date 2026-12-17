@@ -1,0 +1,49 @@
+{
+  "artifacts": {
+    "results": "c6ec6107ae25962c001b18a54db92bd92de0b7356b9993d73ee2c0dc3df6b6ab"
+  },
+  "config": {
+    "experiments": [
+      "p2_05_attr_backdoor",
+      "p2_05_attr_untargeted"
+    ]
+  },
+  "created_utc": "2026-12-17T19:53:23Z",
+  "environment": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "0ebdf845c105dd45aa63c0d700424c859353f672",
+    "dirty": false
+  },
+  "kind": "analysis:attribution_heldout",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "n_client_rounds": 540,
+    "policies": [
+      [
+        "0.5.0",
+        "443f47095bedefff6d6ca3ffc63080531d567dcdd27d554c3763cae9cf43aaf2"
+      ]
+    ]
+  },
+  "seeds": {},
+  "timing_s": {
+    "wall": 0.5100407019999693
+  }
+}
