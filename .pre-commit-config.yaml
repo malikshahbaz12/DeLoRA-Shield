@@ -4,9 +4,9 @@ repos:
     hooks:
       - id: check-yaml
       - id: end-of-file-fixer
-        exclude: ^(legacy/|docs/results/manifests/)
+        exclude: ^docs/results/manifests/
       - id: trailing-whitespace
-        exclude: ^(legacy/|docs/results/manifests/)
+        exclude: ^docs/results/manifests/
       - id: check-added-large-files
         args: ["--maxkb=2048"]
   - repo: local
@@ -16,13 +16,11 @@ repos:
         entry: uv run --frozen ruff check --fix
         language: system
         types: [python]
-        exclude: ^legacy/
       - id: ruff-format
         name: ruff format
         entry: uv run --frozen ruff format
         language: system
         types: [python]
-        exclude: ^legacy/
       - id: no-pickle-weights
         name: refuse pickle weight files (ADR-004)
         entry: pickle weight files are not allowed

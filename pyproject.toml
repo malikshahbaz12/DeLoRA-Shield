@@ -55,7 +55,7 @@ explicit = true
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["legacy", "delora-contracts", "delora-dashboard", "notebooks", "docs"]
+extend-exclude = ["delora-contracts", "delora-dashboard", "notebooks", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "PL"]
@@ -87,7 +87,7 @@ known-first-party = ["delora_common", "delora_client", "delora_engine", "delora_
 python_version = "3.11"
 strict = true
 warn_unused_ignores = true
-exclude = ["legacy/", "tests/", "notebooks/"]
+exclude = ["tests/", "notebooks/"]
 
 [[tool.mypy.overrides]]
 module = [

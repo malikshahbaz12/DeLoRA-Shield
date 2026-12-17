@@ -41,11 +41,8 @@ delora-dashboard/dist/
 *.pem
 *.key
 
-# Pre-plan code moved aside (kept locally, see legacy/README.md)
-legacy/data-v0/
-legacy/**/node_modules/
-legacy/**/out/
-legacy/**/cache/
+# Pre-plan prototype: removed from the tree (P1 clean-up); local leftovers are never committed
+legacy/
 
 # IDE / OS
 .vscode/

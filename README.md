@@ -48,12 +48,12 @@ Full guide: [docs/process/ENVIRONMENT.md](docs/process/ENVIRONMENT.md). Console 
 | `delora-lab/` | experiment runner, calibration, figures, RESULTS generator |
 | `policies/` | versioned firewall rulesets |
 | `experiments/configs/` | one YAML per experiment |
-| `notebooks/` | Colab QLoRA notebook (TinyLlama) |
+| `notebooks/` | Colab fallback notebooks for the GPU steps (TinyLlama measurement and federated runs) |
+| `scripts/lab_pc/` | lab-PC GPU scripts: check, setup, measure, run, pack ([COLAB.md](docs/process/COLAB.md)) |
 | `delora-api/` | read-only HTTP API over run artifacts (I-13..I-15) |
 | `delora-dashboard/` | operations console, React 18 + Vite (I-16..I-24, [docs/ui](docs/ui/README.md)) |
 | `docs/` | requirements, architecture, ADRs, process, results |
 | `delora-contracts/` | M5 (pre-plan prototype, not yet reviewed) |
-| `legacy/` | code and documents from before this plan, kept for reference; not maintained |
 
 ## Team
 
