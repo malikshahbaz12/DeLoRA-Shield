@@ -8,6 +8,10 @@ tau_spectral = q-quantile of the null per-client spectral scores + margin
 tau_projected_peer = q-quantile of the null label-skew-projected peer scores + margin
              (decision rule v2, ADR-012; only when the rounds were scored with v2)
 
+A federated run (``python -m delora_lab.federated``, P1-11: the TinyLlama clean calibration run)
+is read with ``--federated-run runs/<run>``: every round's Stage 1 report is one null round, the
+run's ``train.seed`` is its seed, and the run must be all honest (``attack.name: none``).
+
 Only the calibration seeds are used; the remaining E-1 seeds are the held-out check of the
 false-alarm rate. Writes runs/<experiment>/calibration.json. The policy file is NOT edited by
 this tool: a human copies the values into a new policy version (ADR-007).
@@ -77,6 +81,34 @@ def calibrate(
     }
 
 
+def federated_rows(run_dir: Path) -> tuple[list[dict[str, Any]], int]:
+    """Calibration rows of a federated run (one per round with a Stage 1 report) and its seed.
+
+    Raises ValueError unless the run is all honest: thresholds are fitted on null rounds only.
+    """
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    cfg = manifest["config"]
+    if cfg["attack"]["name"] != "none":
+        raise ValueError(
+            f"{run_dir.name} has attack {cfg['attack']['name']!r}; calibrate on a clean run"
+        )
+    seed = int(cfg["train"]["seed"])
+    rows: list[dict[str, Any]] = []
+    for rdir in sorted(run_dir.glob("round-*")):
+        reports = sorted(rdir.glob("firewall/*/stage1_report.json"))
+        if not reports:
+            continue
+        rows.append(
+            {
+                "seed": seed,
+                "attack": "none",
+                "variant": rdir.name,
+                "report_dir": str(reports[0].parent),
+            }
+        )
+    return rows, seed
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -86,10 +118,17 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--q", type=float, default=0.99)
     ap.add_argument("--margin", type=float, default=0.02)
+    ap.add_argument("--federated-run", type=Path, default=None, help="a clean federated run folder")
     args = ap.parse_args(argv)
-    exp = Path(args.runs_dir) / args.experiment
-    rows = json.loads((exp / "results.json").read_text())
-    res = calibrate(rows, args.seeds, q=args.q, margin=args.margin)
+    if args.federated_run is not None:
+        exp = args.federated_run
+        rows, seed = federated_rows(exp)
+        res = calibrate(rows, [seed], q=args.q, margin=args.margin)
+        res["source_run"] = exp.name
+    else:
+        exp = Path(args.runs_dir) / args.experiment
+        rows = json.loads((exp / "results.json").read_text())
+        res = calibrate(rows, args.seeds, q=args.q, margin=args.margin)
     (exp / "calibration.json").write_text(json.dumps(res, indent=2) + "\n", "utf-8")
     print(json.dumps(res, indent=2))
 

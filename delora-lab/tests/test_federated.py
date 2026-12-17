@@ -138,3 +138,28 @@ def test_setup_refuses_a_gpu_model_before_loading(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(hosts, "cuda_available", lambda: False)
     with pytest.raises(HostError, match="import-run"):
         build_setup(ExperimentConfig(name="t", model="tinyllama"))
+
+
+def test_calibration_reads_a_clean_federated_run(tmp_path: Path) -> None:
+    from delora_lab.calibrate import calibrate, federated_rows
+
+    cfg = _cfg(tmp_path).with_overrides(attack={"name": "none", "attacker_ratio": 0.0})
+    s = _setup(cfg)
+    rows = run_federated(cfg, _policy(), setup_factory=lambda: s, cuda_available=False)
+    write_outputs(cfg, _policy(), rows, config_file="test", wall=1.0)
+    crow, seed = federated_rows(tmp_path / "fed")
+    assert [r["variant"] for r in crow] == ["round-000", "round-001"] and seed == 0
+    res = calibrate(crow, [seed])
+    assert res["n_rounds"] == 2 and res["n_client_scores"] == 8
+    assert 0 < res["tau_ratio"] <= 0.99
+
+
+def test_calibration_refuses_an_attacked_run(tmp_path: Path) -> None:
+    from delora_lab.calibrate import federated_rows
+
+    cfg = _cfg(tmp_path, rounds=1)
+    s = _setup(cfg)
+    rows = run_federated(cfg, _policy(), setup_factory=lambda: s, cuda_available=False)
+    write_outputs(cfg, _policy(), rows, config_file="test", wall=1.0)
+    with pytest.raises(ValueError, match="calibrate on a clean run"):
+        federated_rows(tmp_path / "fed")

@@ -53,7 +53,7 @@ def build_examples(
     return out
 
 
-def _batch(
+def make_batch(
     rows: list[tuple[list[int], list[int]]], pad_id: int, device: torch.device
 ) -> dict[str, torch.Tensor]:
     width = max(len(ids) for ids, _ in rows)
@@ -116,7 +116,7 @@ def train_causal_classifier(
         order = torch.randperm(n, generator=g).tolist()
         for start in range(0, n, train.batch_size):
             b = order[start : start + train.batch_size]
-            out = peft_model(**_batch([rows[i] for i in b], pad, device))
+            out = peft_model(**make_batch([rows[i] for i in b], pad, device))
             opt.zero_grad()
             out.loss.backward()
             opt.step()

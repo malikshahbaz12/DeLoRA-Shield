@@ -1,0 +1,40 @@
+# P1-11 (pre-registration docs/results/prereg/p1-tinyllama-backdoor.md): TinyLlama-1.1B federated
+# run on the lab PC or Colab (GPU only: the host rule refuses it on CPU). Run with
+#   scripts/lab_pc/run_experiment.sh experiments/configs/p1/p1_tinyllama_calibration.yaml runs/p1_tinyllama_calibration
+# FILL_FROM_P1_01 marks values set from the measured step time (P1-01) when the pre-registration
+# is frozen; run_experiment.sh refuses the file while any remain. Do not guess them.
+name: p1_tinyllama_calibration
+model: tinyllama
+policy: policies/tinyllama.yaml
+lora: {r: 8, alpha: 16.0, dropout: 0.05}
+train:
+  epochs: 1
+  batch_size: FILL_FROM_P1_01
+  lr: 0.0002
+  max_length: 256
+  max_samples: FILL_FROM_P1_01        # local samples per client per round
+  seed: 0
+  device: cuda
+global_model: {seed: 1234}
+data:
+  dataset: fancyzhx/ag_news
+  dirichlet_alpha: 0.5
+  n_clients: FILL_FROM_P1_01
+  seed: 0
+  min_samples: 20
+  max_samples_per_client: FILL_FROM_P1_01
+  pool_size: FILL_FROM_P1_01
+  test_samples: FILL_FROM_P1_01
+attack:
+  name: none
+  attacker_ratio: 0.0
+  selection_seed: 7
+  trigger: cf
+  trigger_placement: start
+  poison_fraction: 0.3
+  target_label: 0
+simulation:
+  n_rounds: FILL_FROM_P1_01
+  aggregator: trimmed_mean
+  trimmed_beta: 0.2
+  eval_trigger_samples: FILL_FROM_P1_01
