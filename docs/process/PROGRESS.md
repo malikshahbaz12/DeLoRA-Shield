@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-17
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -46,7 +46,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
-| P2-01 | 1 | Shahbaz | 1.5 | todo |  |  |
+| P2-01 | 1 | Shahbaz | 1.5 | done | 2026-12-17 | Profile: product_gram 1.89 s of which 1.85 s in a 4-index einsum, product/median 4.6 s in np.median and fresh buffers; BLAS Gram, threaded bit-identical median, product_singular_values (QR core); tests test_exact_spectrum_p2_01.py (ranks 1/4/8/16, 768x768 and 256x2048, seeds, rank-deficient, median bit-identity); prereg p2-01-e4-exact-spectrum frozen before `make e4`; RESULTS P2-01 section: NFR-1 met by all six variants (product/median 1.89 s max, was 19.3 s), decisions and AUROC unchanged |
 | P2-02 | 2 | Shahbaz | 3 | todo |  |  |
 | P2-03 | 1 | Shahbaz | 4 | todo |  |  |
 | P2-04 | 1 | Shahbaz | 7 | todo |  |  |
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.4.0 (2026-12-17): P2 started; P2-01 done.
 - 1.3.0 (2026-12-17): P1-10 partial (TinyLlama latency pending H2).
 - 1.2.0 (2026-12-17): P1-12 done; P1-01, P1-08, P1-11 waiting-user with hand-overs.
 - 1.1.0 (2026-12-17): P0-02 done; P1 in progress.

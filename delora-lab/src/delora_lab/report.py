@@ -397,9 +397,108 @@ def section_scaling(runs: Path) -> list[str]:
     return [*out, ""]
 
 
-#: Sections added after the pre-registration protocol (P0-04). Each entry is a GuardedSection and
-#: is refused unless its pre-registration is valid (see delora_lab.prereg). Empty until P1.
-GUARDED_SECTIONS: tuple[GuardedSection, ...] = ()
+_E4_DECISION_FIELDS = ("triggered", "rejected", "tp", "fp", "fn", "tn", "fp_skewed")
+_E4_AUROC_FIELDS = ("auroc_combined", "auroc_peer", "auroc_projected_peer", "auroc_spectral")
+NFR1_SECONDS = 2.0
+
+
+def e4_differences(new: list[dict[str, Any]], base: list[dict[str, Any]]) -> list[str]:
+    """Hypothesis 2 of p2-01-e4-exact-spectrum: same decisions, AUROC within 1e-6."""
+    by_key = {(b["engine"], b["ratio"], b["seed"]): b for b in base}
+    out: list[str] = []
+    for r in sorted(new, key=lambda r: (r["engine"], r["ratio"], r["seed"])):
+        k = (r["engine"], r["ratio"], r["seed"])
+        b = by_key.get(k)
+        if b is None:
+            out.append(f"{k}: not in the baseline")
+            continue
+        out += [f"{k} {f}: {b[f]} -> {r[f]}" for f in _E4_DECISION_FIELDS if r[f] != b[f]]
+        for f in _E4_AUROC_FIELDS:
+            x, y = r[f], b[f]
+            if (x is None) != (y is None) or (
+                x is not None and y is not None and abs(float(x) - float(y)) > 1e-6
+            ):
+                out.append(f"{k} {f}: {y} -> {x}")
+    missing = set(by_key) - {(r["engine"], r["ratio"], r["seed"]) for r in new}
+    out += [f"{k}: missing from the re-run" for k in sorted(missing)]
+    return out
+
+
+def section_exact_spectrum(runs: Path) -> list[str]:
+    """P2-01: Stage 1 time per E-4 variant before and after the exact factor-space spectrum."""
+    out = ["## P2-01: exact spectrum without forming the product (E-4 re-run, NFR-1)", ""]
+    rows = _load(runs / "e4_representation" / "results.json")
+    base_doc = _load(Path("docs/results/e4_before_p2_01.json"))
+    if not rows or not base_doc:
+        return [*out, "_Not run yet: `make e4`._", ""]
+    base = base_doc["rows"]
+    out += [
+        f"**e4_representation** re-run ({_manifest_link(runs, 'e4_representation', Path('docs/results'))}, "
+        f"commit {_commit(runs, 'e4_representation')}; "
+        "[prereg](prereg/p2-01-e4-exact-spectrum.md)). Baseline: the same nine E-2 development "
+        f"rounds scored on {base_doc['source_manifest_created_utc']} (commit "
+        f"`{str(base_doc['source_commit'])[:10]}`), copied to `docs/results/e4_before_p2_01.json` "
+        "before the pre-registration was frozen.",
+        "",
+        "The client Gram of the product representation is computed from 2r by 2r factor "
+        "cross-products with two matrix products per layer, without forming any dW. Only "
+        "product/median still forms each layer's dW, because a coordinate-wise median is not a "
+        "function of the factors; its median is computed by sorting column blocks on worker "
+        "threads, bit-identical to `np.median`. Peak memory is the largest array Stage 1 "
+        "holds: for product/none and product/mean only the 20 by 20 Gram (3.1 KiB, shown as "
+        "0.0 MiB). Wall-clock time on the development laptop; "
+        "NFR-1 allows 2 s for a 20-client round. P2-01 did not change the factors path, so "
+        "differences in its rows come from machine load or earlier commits, not from P2-01; only "
+        "the product rows measure this change.",
+        "",
+        "| engine | rounds | Stage 1 time before (max) | Stage 1 time now (max) | now (median) "
+        "| peak dense memory now | NFR-1 (2 s) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for eng in sorted({r["engine"] for r in rows}):
+        now = sorted(float(r["stage1_seconds"]) for r in rows if r["engine"] == eng)
+        before = [float(b["stage1_seconds"]) for b in base if b["engine"] == eng]
+        mem = max(int(r["stage1_memory_bytes"]) for r in rows if r["engine"] == eng)
+        med = (
+            now[len(now) // 2]
+            if len(now) % 2
+            else (now[len(now) // 2 - 1] + now[len(now) // 2]) / 2
+        )
+        met = "met" if now[-1] <= NFR1_SECONDS else "not met"
+        out.append(
+            f"| {eng} | {len(now)} | {1000 * max(before):.1f} ms | {1000 * now[-1]:.1f} ms "
+            f"| {1000 * med:.1f} ms | {mem / 2**20:.1f} MiB | {met} |"
+        )
+    diffs = e4_differences(rows, base)
+    out.append("")
+    if diffs:
+        out += [
+            f"Hypothesis 2 (same decisions, AUROC within 1e-6) **failed** on {len(diffs)} fields:",
+            "",
+            *[f"- {d}" for d in diffs],
+        ]
+    else:
+        out.append(
+            "Hypothesis 2 held: every (engine, ratio, seed) has the same triggered and rejected "
+            "flags, TP, FP, FN, TN and skewed-honest FP as the baseline, and every AUROC agrees "
+            "within 1e-6."
+        )
+    return [*out, ""]
+
+
+def guarded_sections(runs: Path) -> tuple[GuardedSection, ...]:
+    """Sections added after the pre-registration protocol (P0-04).
+
+    Each is refused unless its pre-registration is valid (see delora_lab.prereg).
+    """
+    return (
+        GuardedSection(
+            "p2_01_exact_spectrum",
+            Path("docs/results/manifests/e4_representation.json"),
+            "p2-01-e4-exact-spectrum",
+            lambda: section_exact_spectrum(runs),
+        ),
+    )
 
 
 def build(
@@ -459,7 +558,7 @@ def build(
     parts += section_holdout(runs)
     parts += section_scaling(runs)
     parts += section_posthoc(Path("docs/results"))
-    parts += render_guarded(GUARDED_SECTIONS if guarded is None else guarded)
+    parts += render_guarded(guarded_sections(runs) if guarded is None else guarded)
     parts += ["## Changelog", "", f"- {version} ({date}): regenerated from runs/.", ""]
     return "\n".join(parts)
 
@@ -470,7 +569,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--runs-dir", default="runs")
     ap.add_argument("--out", default="docs/results/RESULTS.md")
-    ap.add_argument("--version", default="0.4.0")
+    ap.add_argument("--version", default="0.5.0")
     args = ap.parse_args(argv)
     text = build(Path(args.runs_dir), args.version, dt.date.today().isoformat())
     Path(args.out).write_text(text, encoding="utf-8")

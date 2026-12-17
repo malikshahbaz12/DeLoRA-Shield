@@ -38,7 +38,9 @@ Pipeline for n validated clients (fixed tensor order, clients sorted by id):
 
 from __future__ import annotations
 
+import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
@@ -170,20 +172,100 @@ def _product_factors(u: TensorDict, g: TensorDict, layer: str, scale: float) -> 
 def product_gram(
     updates: list[TensorDict], global_adapter: TensorDict, layers: list[str], scale: float
 ) -> F64:
-    """Exact Gram of the per-layer products without materialising any dW.
+    """Exact Gram of the per-layer products without materialising any dW (P2-01).
 
-    <P_i Q_i, P_j Q_j>_F = sum((P_i^T P_j) * (Q_i Q_j^T)) for (2r x 2r) blocks.
+    <P_i Q_i, P_j Q_j>_F = sum((P_i^T P_j) * (Q_i Q_j^T)) over (2r x 2r) blocks. All block
+    cross-products of a layer come from two BLAS matrix products of the stacked factors, (n 2r x
+    out) @ (out x n 2r) and (n 2r x in) @ (in x n 2r); the earlier 4-index ``einsum`` computed
+    the same numbers about 30 times slower (1.85 s of 1.89 s for 20 DistilBERT clients, measured
+    2026-12-17). Reference: :func:`product_gram_dense`.
     """
     n = len(updates)
     K = np.zeros((n, n))
     for layer in layers:
         PQ = [_product_factors(u, global_adapter, layer, scale) for u in updates]
-        P = np.stack([pq[0] for pq in PQ])  # (n, out, 2r)
-        Q = np.stack([pq[1] for pq in PQ])  # (n, 2r, in)
-        PtP = np.einsum("iak,jal->ijkl", P, P)
-        QQt = np.einsum("ikb,jlb->ijkl", Q, Q)
-        K += np.einsum("ijkl,ijkl->ij", PtP, QQt)
-    return K
+        r2 = PQ[0][0].shape[1]
+        Pm = np.concatenate([pq[0].T for pq in PQ], axis=0)  # (n 2r, out)
+        Qm = np.concatenate([pq[1] for pq in PQ], axis=0)  # (n 2r, in)
+        PtP = (Pm @ Pm.T).reshape(n, r2, n, r2)
+        QQt = (Qm @ Qm.T).reshape(n, r2, n, r2)
+        K += np.einsum("ikjl,ikjl->ij", PtP, QQt)
+    # K[i, j] and K[j, i] are summed in different orders (differences near 1e-15); symmetrise.
+    return np.asarray((K + K.T) / 2.0, dtype=np.float64)
+
+
+def product_gram_dense(
+    updates: list[TensorDict], global_adapter: TensorDict, layers: list[str], scale: float
+) -> F64:
+    """Reference for :func:`product_gram`: materialises every dW (tests and audits only)."""
+    rows = [
+        np.concatenate(
+            [
+                (P @ Q).ravel()
+                for P, Q in (_product_factors(u, global_adapter, lay, scale) for lay in layers)
+            ]
+        )
+        for u in updates
+    ]
+    W = np.stack(rows)
+    return np.asarray(W @ W.T, dtype=np.float64)
+
+
+def product_singular_values(
+    update: TensorDict, global_adapter: TensorDict, layers: list[str], scale: float
+) -> dict[str, F64]:
+    """Singular values of each layer's dW = P Q without forming it (P2-01).
+
+    Thin QR of P (out x 2r) and of Q^T (in x 2r) gives dW = Q_P (R_P R_Q^T) Q_Q^T with
+    orthonormal Q_P and Q_Q, so the singular values of dW are those of the 2r x 2r core
+    R_P R_Q^T. Sorted descending; at most 2r values (rank deficiency shows as zeros).
+    """
+    out: dict[str, F64] = {}
+    for layer in layers:
+        P, Q = _product_factors(update, global_adapter, layer, scale)
+        _, Rp = np.linalg.qr(P)
+        _, Rq = np.linalg.qr(Q.T)
+        out[layer] = np.asarray(np.linalg.svd(Rp @ Rq.T, compute_uv=False), dtype=np.float64)
+    return out
+
+
+def _workers() -> int:
+    return max(1, min(8, os.cpu_count() or 1))
+
+
+def _median_rows(W: F64, pool: ThreadPoolExecutor | None = None, scratch: F64 | None = None) -> F64:
+    """Coordinate-wise median over rows; bit-identical to ``np.median(W, axis=0)``.
+
+    Each column is sorted independently, so blocks of columns are sorted on worker threads (NumPy
+    releases the GIL while sorting) and the result does not depend on the thread count. ``scratch``
+    (same shape as ``W``) is reused across calls to avoid page faults on fresh memory. For 20
+    rows of DistilBERT layer size this takes about 0.03 s on 8 threads against 0.27 s for
+    ``np.median`` (measured 2026-12-17, i5-8250U).
+    """
+    n, m = W.shape
+    out = np.empty(m, dtype=np.float64)
+    S = np.empty_like(W) if scratch is None else scratch
+    k = n // 2
+
+    def block(lo: int, hi: int) -> None:
+        part = S[:, lo:hi]
+        part[...] = W[:, lo:hi]
+        part.sort(axis=0)
+        out[lo:hi] = part[k] if n % 2 else (part[k - 1] + part[k]) / 2.0
+
+    own = pool is None
+    ex = ThreadPoolExecutor(max_workers=_workers()) if pool is None else pool
+    try:
+        list(ex.map(block, *_blocks(m)))
+    finally:
+        if own:
+            ex.shutdown()
+    return out
+
+
+def _blocks(m: int) -> tuple[list[int], list[int]]:
+    bounds = np.linspace(0, m, 4 * _workers() + 1, dtype=np.int64).tolist()
+    return bounds[:-1], bounds[1:]
 
 
 def product_median_centred_gram(
@@ -193,19 +275,47 @@ def product_median_centred_gram(
     scale: float,
     norms: F64,
 ) -> tuple[F64, int]:
-    """Gram of median-centred, normalised product rows, materialising one layer at a time."""
+    """Gram of median-centred, normalised product rows, materialising one layer at a time.
+
+    This is the one product variant that needs every dW: a coordinate-wise median is not a
+    function of the factors (P2-01). Peak memory is two layer-sized buffers for all clients,
+    reused across layers. Rows (products, scaling) and column blocks (median, centring) run on
+    worker threads; every element is computed exactly as in the single-threaded form, so the
+    result is bit-identical to it.
+    """
     n = len(updates)
     K = np.zeros((n, n))
     peak = 0
-    for layer in layers:
-        rows = []
-        for u in updates:
-            P, Q = _product_factors(u, global_adapter, layer, scale)
-            rows.append((P @ Q).ravel())
-        W = np.stack(rows) / norms[:, None]
-        peak = max(peak, W.nbytes)
-        W -= np.median(W, axis=0, keepdims=True)
-        K += W @ W.T
+    buf: F64 = np.empty(0)
+    scratch: F64 = np.empty(0)
+    with ThreadPoolExecutor(max_workers=_workers()) as pool:
+        for layer in layers:
+            PQ = [_product_factors(u, global_adapter, layer, scale) for u in updates]
+            shape = (PQ[0][0].shape[0], PQ[0][1].shape[1])
+            size = n * shape[0] * shape[1]
+            if buf.size < size:
+                buf, scratch = np.empty(size), np.empty(size)
+            W = buf[:size].reshape(n, -1)
+            S = scratch[:size].reshape(n, -1)
+
+            def row(
+                i: int,
+                W: F64 = W,
+                PQ: list[tuple[F64, F64]] = PQ,
+                shape: tuple[int, int] = shape,
+            ) -> None:
+                np.matmul(PQ[i][0], PQ[i][1], out=W[i].reshape(shape))
+                W[i] /= norms[i]
+
+            list(pool.map(row, range(n)))
+            peak = max(peak, W.nbytes + S.nbytes)
+            med = _median_rows(W, pool, S)
+
+            def centre(lo: int, hi: int, W: F64 = W, med: F64 = med) -> None:
+                W[:, lo:hi] -= med[None, lo:hi]
+
+            list(pool.map(centre, *_blocks(W.shape[1])))
+            K += W @ W.T
     return K, peak
 
 

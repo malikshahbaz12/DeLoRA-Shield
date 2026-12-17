@@ -2,8 +2,8 @@
 title: Results (generated)
 status: generated
 owner: Shahbaz, Waqar
-version: 0.4.0
-last_updated: 2026-12-11
+version: 0.5.0
+last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
@@ -128,28 +128,28 @@ The expected weak point of single-round analysis; it motivates M4 temporal memor
 
 ## E-4: representation and centring
 
-Same rounds as E-2, analysed with every (representation, centring) pair. All variants use the one v1 threshold set calibrated for factors/mean (policies/v1.yaml), so trigger and recall columns are only comparable for that variant; AUROC is the threshold-free comparison. Engines: 6 engine variants of policy 0.2.0. Commit `fe19d89d45` (dirty tree), [manifest](manifests/e4_representation.json).
+Same rounds as E-2, analysed with every (representation, centring) pair. All variants use the one v1 threshold set calibrated for factors/mean (policies/v1.yaml), so trigger and recall columns are only comparable for that variant; AUROC is the threshold-free comparison. Engines: 6 engine variants of policy 0.2.0. Commit `fb3e417a5d` (dirty tree), [manifest](manifests/e4_representation.json).
 
 | engine | ratio | rounds | triggered | precision | recall | honest FPR | skewed-honest FPR | AUROC of deciding score (mean) | AUROC v1 peer (mean) | Stage 1 time (max) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| factors/mean | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.84 | 0.93 | 81.4 ms |
-| factors/mean | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.95 | 1.00 | 269.5 ms |
-| factors/mean | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.94 | 1.00 | 87.0 ms |
-| factors/median | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.89 | 0.93 | 245.0 ms |
-| factors/median | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.94 | 1.00 | 558.3 ms |
-| factors/median | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.86 | 1.00 | 858.7 ms |
-| factors/none | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.83 | 0.93 | 821.0 ms |
-| factors/none | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 1.00 | 1.00 | 115.6 ms |
-| factors/none | 0.6 | 3 | 3/3 | n/a | 0.0% | 0.0% | 0.0% | 1.00 | 1.00 | 154.0 ms |
-| product/mean | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.52 | 0.79 | 4362.0 ms |
-| product/mean | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.88 | 0.98 | 5210.5 ms |
-| product/mean | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.72 | 1.00 | 5063.7 ms |
-| product/median | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.52 | 0.79 | 16923.9 ms |
-| product/median | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.89 | 0.98 | 18935.8 ms |
-| product/median | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.74 | 1.00 | 19337.4 ms |
-| product/none | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.46 | 0.79 | 5050.6 ms |
-| product/none | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.98 | 0.98 | 6008.4 ms |
-| product/none | 0.6 | 3 | 2/3 | n/a | 0.0% | 0.0% | 0.0% | 1.00 | 1.00 | 4283.8 ms |
+| factors/mean | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.84 | 0.93 | 38.9 ms |
+| factors/mean | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.95 | 1.00 | 40.1 ms |
+| factors/mean | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.94 | 1.00 | 47.3 ms |
+| factors/median | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.89 | 0.93 | 96.9 ms |
+| factors/median | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.94 | 1.00 | 109.4 ms |
+| factors/median | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.86 | 1.00 | 98.6 ms |
+| factors/none | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.83 | 0.93 | 34.9 ms |
+| factors/none | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 1.00 | 1.00 | 21.9 ms |
+| factors/none | 0.6 | 3 | 3/3 | n/a | 0.0% | 0.0% | 0.0% | 1.00 | 1.00 | 31.9 ms |
+| product/mean | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.52 | 0.79 | 48.5 ms |
+| product/mean | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.88 | 0.98 | 51.4 ms |
+| product/mean | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.72 | 1.00 | 50.1 ms |
+| product/median | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.52 | 0.79 | 1887.0 ms |
+| product/median | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.89 | 0.98 | 1856.3 ms |
+| product/median | 0.6 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.74 | 1.00 | 1872.3 ms |
+| product/none | 0.2 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.46 | 0.79 | 50.1 ms |
+| product/none | 0.4 | 3 | 0/3 | n/a | 0.0% | 0.0% | 0.0% | 0.98 | 0.98 | 50.2 ms |
+| product/none | 0.6 | 3 | 2/3 | n/a | 0.0% | 0.0% | 0.0% | 1.00 | 1.00 | 51.5 ms |
 
 ![e4_representation_backdoor_auroc_vs_ratio.png](figures/e4_representation_backdoor_auroc_vs_ratio.png) ![e4_representation_backdoor_metrics_vs_ratio.png](figures/e4_representation_backdoor_metrics_vs_ratio.png) ![e4_representation_backdoor_r0.2_a0.5_pca.png](figures/e4_representation_backdoor_r0.2_a0.5_pca.png) ![e4_representation_backdoor_r0.2_a0.5_scree.png](figures/e4_representation_backdoor_r0.2_a0.5_scree.png) ![e4_representation_backdoor_r0.4_a0.5_pca.png](figures/e4_representation_backdoor_r0.4_a0.5_pca.png) ![e4_representation_backdoor_r0.4_a0.5_scree.png](figures/e4_representation_backdoor_r0.4_a0.5_scree.png) ![e4_representation_backdoor_r0.6_a0.5_pca.png](figures/e4_representation_backdoor_r0.6_a0.5_pca.png) ![e4_representation_backdoor_r0.6_a0.5_scree.png](figures/e4_representation_backdoor_r0.6_a0.5_scree.png)
 
@@ -240,6 +240,23 @@ Designed after seeing the first E-2 round, so it is **not** adopted: adopting it
 | e3_noniid | backdoor-r0.4-a0.1-s1 | 0.79 | 2.94 | 0.0% | 0/12 |
 | e3_noniid | backdoor-r0.4-a0.1-s2 | 1.57 | 3.84 | 12.5% | 1/12 |
 
+## P2-01: exact spectrum without forming the product (E-4 re-run, NFR-1)
+
+**e4_representation** re-run ([manifest](manifests/e4_representation.json), commit `fb3e417a5d` (dirty tree); [prereg](prereg/p2-01-e4-exact-spectrum.md)). Baseline: the same nine E-2 development rounds scored on 2026-12-10T19:03:13Z (commit `fe19d89d45`), copied to `docs/results/e4_before_p2_01.json` before the pre-registration was frozen.
+
+The client Gram of the product representation is computed from 2r by 2r factor cross-products with two matrix products per layer, without forming any dW. Only product/median still forms each layer's dW, because a coordinate-wise median is not a function of the factors; its median is computed by sorting column blocks on worker threads, bit-identical to `np.median`. Peak memory is the largest array Stage 1 holds: for product/none and product/mean only the 20 by 20 Gram (3.1 KiB, shown as 0.0 MiB). Wall-clock time on the development laptop; NFR-1 allows 2 s for a 20-client round. P2-01 did not change the factors path, so differences in its rows come from machine load or earlier commits, not from P2-01; only the product rows measure this change.
+
+| engine | rounds | Stage 1 time before (max) | Stage 1 time now (max) | now (median) | peak dense memory now | NFR-1 (2 s) |
+|---|---|---|---|---|---|---|
+| factors/mean | 9 | 269.5 ms | 47.3 ms | 39.7 ms | 22.5 MiB | met |
+| factors/median | 9 | 858.7 ms | 109.4 ms | 96.8 ms | 22.5 MiB | met |
+| factors/none | 9 | 821.0 ms | 34.9 ms | 20.9 ms | 22.5 MiB | met |
+| product/mean | 9 | 5210.5 ms | 51.4 ms | 48.6 ms | 0.0 MiB | met |
+| product/median | 9 | 19337.4 ms | 1887.0 ms | 1807.1 ms | 180.0 MiB | met |
+| product/none | 9 | 6008.4 ms | 51.5 ms | 50.1 ms | 0.0 MiB | met |
+
+Hypothesis 2 held: every (engine, ratio, seed) has the same triggered and rejected flags, TP, FP, FN, TN and skewed-honest FP as the baseline, and every AUROC agrees within 1e-6.
+
 ## Changelog
 
-- 0.4.0 (2026-12-11): regenerated from runs/.
+- 0.5.0 (2026-12-17): regenerated from runs/.

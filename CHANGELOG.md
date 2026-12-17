@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format:
 ## [Unreleased]
 
 ### Changed
+- P2-01 (ADR-003 1.1.0): Stage 1 computes the product-representation Gram from factor cross-products with two matrix products per layer (about 30 times faster, same values to rounding) and the median-centred product Gram with a threaded, bit-identical median and reused buffers; `product_singular_values` gives per-layer singular values of dW from a 2r x 2r core. E-4 re-run under pre-registration `p2-01-e4-exact-spectrum`: NFR-1 met by every variant (product/median 1.89 s, was 19.3 s), decisions and AUROC unchanged. RESULTS.md 0.5.0 adds the P2-01 section.
 - Real LoRA training is the default mode in the Detection Lab, the Studio (new scenarios and presets) and the palette's quick run; synthetic stays as a labelled "Fast preview" and is the default only where the host cannot train the configured model. Lab labels name the real model instead of "tiny model". The run selector no longer cancels a navigation that starts in the same tick, and refetches the run list while a linked run is not yet indexed.
 
 ### Removed

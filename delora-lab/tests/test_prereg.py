@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from delora_lab.prereg import LEGACY_SECTIONS, GuardedSection, PreregError, check, render_guarded
-from delora_lab.report import GUARDED_SECTIONS, build
+from delora_lab.report import build, e4_differences, guarded_sections
 
 
 def _prereg(
@@ -70,8 +70,24 @@ def test_render_guarded_aborts_before_rendering_anything(tmp_path: Path) -> None
     assert called == []
 
 
-def test_report_output_is_unchanged_by_the_guard(tmp_path: Path) -> None:
-    assert GUARDED_SECTIONS == ()
-    plain = build(tmp_path, "0.4.0", "2026-12-17", guarded=())
-    default = build(tmp_path, "0.4.0", "2026-12-17")
-    assert plain == default
+def test_every_guarded_section_names_a_frozen_prereg(tmp_path: Path) -> None:
+    sections = guarded_sections(tmp_path)
+    assert [s.section_id for s in sections] == ["p2_01_exact_spectrum"]
+    assert all(s.prereg_id for s in sections)
+    # With no runs the guarded section is still checked, then says it has not run.
+    assert "_Not run yet: `make e4`._" in build(tmp_path, "0.4.0", "2026-12-17")
+
+
+def test_e4_differences_reports_every_changed_field() -> None:
+    row = {
+        "engine": "product/mean", "ratio": 0.2, "seed": 0, "triggered": False, "rejected": 0,
+        "tp": 0, "fp": 0, "fn": 4, "tn": 16, "fp_skewed": 0, "auroc_combined": 0.5,
+        "auroc_peer": 0.79, "auroc_projected_peer": None, "auroc_spectral": 0.52,
+    }  # fmt: skip
+    assert e4_differences([row], [dict(row, auroc_peer=0.79 + 1e-9)]) == []
+    changed = dict(row, tp=1, auroc_spectral=0.6)
+    assert e4_differences([changed], [row]) == [
+        "('product/mean', 0.2, 0) tp: 0 -> 1",
+        "('product/mean', 0.2, 0) auroc_spectral: 0.52 -> 0.6",
+    ]
+    assert e4_differences([], [row]) == ["('product/mean', 0.2, 0): missing from the re-run"]
