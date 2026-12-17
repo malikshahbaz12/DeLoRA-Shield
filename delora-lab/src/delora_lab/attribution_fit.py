@@ -7,9 +7,9 @@ For every round of the named experiments whose seed is a development seed, the f
 clients are computed with the engine's own ``compute_features`` (the same code the firewall runs)
 and paired with the simulator's labels; ``delora_engine.evaluation.attribution.fit_rules`` then
 fits the thresholds (Youden's J per condition, conditions with J below 0.5 dropped, robust honest
-scales). Writes ``runs/_attribution/fit_dev.json``. The policy file is NOT edited by this tool: a
-human copies the values into a new policy version (ADR-007), as with ``delora_lab.calibrate``.
-Held-out seeds are refused.
+scales). Writes ``runs/_attribution/fit_dev.json``. With ``--write-policy PATH --version X`` it
+also writes the base policy plus the fitted ``attribution`` section as a new policy version
+(ADR-007; a version another policy file uses is refused). Held-out seeds are refused.
 """
 
 from __future__ import annotations
@@ -107,6 +107,64 @@ def development_samples(
     return clients, pairs, used
 
 
+POLICY_KEYS = (
+    "noise_norm_z",
+    "noise_eff_rank",
+    "noise_cos_abs",
+    "flip_cos_reference",
+    "flip_cos_trimmed",
+    "flip_norm_abs_z",
+    "backdoor_eff_rank",
+    "backdoor_projected_peer",
+    "backdoor_concentration",
+    "ring_cos",
+    "scales",
+    "top_layers",
+    "fitted_on",
+)
+
+
+def attribution_policy_yaml(
+    base_text: str, res: dict[str, Any], *, version: str, base_label: str = "the base policy"
+) -> str:
+    """The base policy's text with a new version, the fitted ``attribution`` section appended
+    and a changelog line; validated by loading it."""
+    import re
+
+    import yaml
+
+    from delora_common.policy import FirewallPolicy
+
+    body, sep, changelog = base_text.partition("\n# Changelog\n")
+    body, n = re.subn(r'^version: "[^"]+"', f'version: "{version}"', body, count=1, flags=re.M)
+    if n != 1:
+        raise ValueError("base policy has no version line")
+    section = {"attribution": {k: res[k] for k in POLICY_KEYS}}
+    fit_lines = "\n".join(
+        f"#   {k}: threshold {v.get('threshold', res.get(k))}, J {v['youden_j']}, "
+        f"{'kept' if v.get('kept', True) else 'DROPPED (J < 0.5)'}"
+        for k, v in res["fit"].items()
+    )
+    block = (
+        "\n# Attack attribution (P2-04, ADR-017): `python -m delora_lab.attribution_fit` on the\n"
+        f"# development seeds only. {res['fitted_on']}.\n# Youden J per condition:\n{fit_lines}\n"
+        + yaml.safe_dump(section, sort_keys=False, default_flow_style=False)
+    )
+    head = (
+        f"# Policy {version} = {base_label} plus the attack-attribution rules below (P2-04,\n"
+        "# ADR-017). Attribution never changes a verdict; the lines that follow are the base's.\n"
+    )
+    text = head + body.rstrip("\n") + "\n" + block
+    if sep:
+        text += (
+            sep
+            + f"# {version}  attribution rules added (P2-04); detection unchanged.\n"
+            + changelog
+        )
+    FirewallPolicy.model_validate(yaml.safe_load(text))
+    return text
+
+
 def main(argv: list[str] | None = None) -> None:
     from delora_engine.evaluation.attribution import MIN_YOUDEN_J, fit_rules
 
@@ -118,7 +176,19 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--dev", nargs="+", default=["e1_null", "e2_detection", "untargeted_dev"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--out", type=Path, default=Path("runs/_attribution/fit_dev.json"))
+    ap.add_argument("--write-policy", type=Path, default=None, help="new policy file to write")
+    ap.add_argument("--version", default=None, help="version of the policy --write-policy writes")
     args = ap.parse_args(argv)
+    if args.write_policy is not None:
+        from delora_lab.calibrate import version_in_use
+
+        if not args.version:
+            raise SystemExit("--write-policy needs --version")
+        clash = version_in_use(
+            args.write_policy.parent, args.version, except_file=args.write_policy
+        )
+        if clash is not None:
+            raise SystemExit(f"version {args.version} is already used by {clash}")
     clients, pairs, used = development_samples(
         [args.runs_dir / e for e in args.dev], args.seeds, args.policy
     )
@@ -144,6 +214,16 @@ def main(argv: list[str] | None = None) -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=2) + "\n", "utf-8")
     print(json.dumps(res, indent=2))
+    if args.write_policy is not None:
+        pol0 = load_policy(args.policy)
+        text = attribution_policy_yaml(
+            args.policy.read_text("utf-8"),
+            res,
+            version=args.version,
+            base_label=f"{args.policy} ({pol0.version})",
+        )
+        args.write_policy.write_text(text, "utf-8")
+        print(f"wrote {args.write_policy} ({args.version})")
 
 
 if __name__ == "__main__":

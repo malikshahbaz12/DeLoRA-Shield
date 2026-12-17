@@ -97,3 +97,52 @@ def test_development_seeds_are_refused(tmp_path: Path) -> None:
                 str(tmp_path / "x.json"),
             ]
         )
+
+
+def test_attribution_policy_yaml_writes_a_valid_new_version(tmp_path: Path) -> None:
+    from delora_common.policy import load_policy, policy_hash
+    from delora_lab.attribution_fit import attribution_policy_yaml
+
+    repo = Path(__file__).resolve().parents[2]
+    base = (repo / "policies/norm_alignment.yaml").read_text()
+    scales = {
+        k: 0.1
+        for k in (
+            "norm_z",
+            "cos_reference",
+            "cos_trimmed_mean",
+            "eff_rank_ratio",
+            "projected_peer",
+            "class_concentration",
+        )
+    }
+    res: dict[str, Any] = {
+        "noise_norm_z": 3.0,
+        "noise_eff_rank": None,
+        "noise_cos_abs": 0.05,
+        "flip_cos_reference": None,
+        "flip_cos_trimmed": -0.01,
+        "flip_norm_abs_z": None,
+        "backdoor_eff_rank": 0.35,
+        "backdoor_projected_peer": 0.2,
+        "backdoor_concentration": None,
+        "ring_cos": 0.25,
+        "scales": scales,
+        "top_layers": 3,
+        "fitted_on": "test",
+        "fit": {
+            "noise_norm_z": {"threshold": 3.0, "youden_j": 0.9, "kept": True},
+            "ring_cos": {"youden_j": 0.9, "n_pos": 3, "n_neg": 7},
+        },
+    }
+    text = attribution_policy_yaml(base, res, version="9.9.9", base_label="x (0.4.0)")
+    out = tmp_path / "a.yaml"
+    out.write_text(text)
+    pol = load_policy(out)
+    old = load_policy(repo / "policies/norm_alignment.yaml")
+    assert pol.version == "9.9.9" and pol.attribution is not None
+    assert pol.attribution.noise_eff_rank is None and pol.attribution.ring_cos == 0.25
+    assert pol.stage1 == old.stage1  # detection unchanged
+    assert policy_hash(pol) != policy_hash(old)
+    assert "#   ring_cos: threshold 0.25, J 0.9, kept" in text
+    assert "# 9.9.9  attribution rules added" in text and text.startswith("# Policy 9.9.9 = x")

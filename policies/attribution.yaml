@@ -1,0 +1,98 @@
+# Policy 0.5.0 = policies/norm_alignment.yaml (0.4.0) plus the attack-attribution rules below (P2-04,
+# ADR-017). Attribution never changes a verdict; the lines that follow are the base's.
+# DeLoRA-Shield firewall policy 0.4.0: policies/default.yaml (0.3.0) plus the P2-03 checks (ADR-007).
+# Every verdict records `version` and the sha256 of this policy's canonical form.
+# Bump `version` whenever any value changes; never edit a value without a changelog line below.
+version: "0.5.0"
+model: distilbert
+lora_r: 8
+
+stage0:
+  allowed_extensions: [".safetensors"]   # ADR-004: pickle formats (.bin/.pt/.pth) are rejected
+  max_file_bytes: 67108864                # 64 MiB; a DistilBERT q/v r=8 delta is ~0.6 MiB
+  allowed_dtypes: ["F32", "F16", "BF16"]
+  require_declared_hash: true             # file sha256 must match the round manifest declaration
+
+stage1:
+  enabled: true
+  representation: factors                 # ADR-003 default; E-4 compares factors vs product
+  centring: mean                          # ADR-003; E-4 compares none / mean / median
+  top_k: 1
+  peer_neighbours: 3                      # a ring needs >= peer_neighbours + 1 members to score high
+  w_spectral: 0.5
+  w_peer: 0.5
+  # Null calibration (ADR-010): `python -m delora_lab.calibrate --experiment e1_null --seeds 0 1 2`
+  # on 9 all-honest 20-client DistilBERT rounds (alpha 0.1 / 0.5 / 1.0 x seeds 0-2, 180 client
+  # scores), threshold = 99th percentile + 0.02. Null maxima: ratio 0.1883, peer 0.5569,
+  # spectral 0.4998. Marchenko-Pastur iid edge 0.0512 (reference only; every clean round is
+  # above it). Seeds 3-4 of E-1 are the held-out false-alarm check.
+  tau_ratio: 0.2065
+  tau_peer: 0.5715
+  tau_spectral: 0.4806
+  min_clients: 4
+  # Decision rule v2 (ADR-012): QUARANTINE iff the peer score after projecting out the
+  # coordinator's class (label-skew) directions exceeds tau_projected_peer. The v1 fields above
+  # are still computed and reported (ranking, plots) but no longer decide.
+  # Calibration: `make calibrate` on the same 9 E-1 rounds (seeds 0-2, 180 client scores),
+  # 99th percentile + 0.02. Null projected-peer max 0.2751, q99 0.2649. Fixed BEFORE the
+  # pre-registered held-out rounds (e1_null_holdout, e2_holdout, e3_holdout) were simulated.
+  decision_rule: v2
+  tau_projected_peer: 0.2849
+  # P2-03 checks (ADR-021), added to rule v2: QUARANTINE (never REJECT) when the update norm is
+  # an upward outlier or the update points away from the coordinator's class references or from
+  # the other clients. Calibration: `python -m delora_lab.calibrate --norm-alignment --experiment
+  # e1_null --seeds 0 1 2` on the same 9 E-1 null rounds (180 client scores), base policy 0.3.0:
+  # tau_norm_z = 99th percentile + 0.02 (null max 3.2758, q99 2.2690);
+  # tau_align_reference = 1st percentile - 0.02 (null min -0.3295, q01 -0.2814);
+  # tau_align_cohort = 1st percentile - 0.02 (null min -0.2037, q01 -0.1682).
+  # Fixed BEFORE the pre-registered held-out rounds of p2-03-norm-alignment were simulated.
+  norm_bound: true
+  tau_norm_z: 2.289
+  alignment: true
+  tau_align_reference: -0.3014
+  tau_align_cohort: -0.1882
+  alignment_trim: 0.2                     # share trimmed per coordinate end (cohort trimmed mean)
+
+# Attack attribution (P2-04, ADR-017): `python -m delora_lab.attribution_fit` on the
+# development seeds only. Youden J per condition (dropped below 0.5), robust honest scales; development seeds [0, 1, 2] of e1_null, e2_detection, untargeted_dev (36 rounds, 720 clients).
+# Youden J per condition:
+#   noise_norm_z: threshold 0.146139, J 0.492284, DROPPED (J < 0.5)
+#   noise_eff_rank: threshold 0.467224, J 1.0, kept
+#   noise_cos_abs: threshold 0.054765, J 0.515432, kept
+#   flip_cos_reference: threshold 0.015963, J 0.314815, DROPPED (J < 0.5)
+#   flip_cos_trimmed: threshold 0.107738, J 0.373457, DROPPED (J < 0.5)
+#   flip_norm_abs_z: threshold 1.683852, J 0.145062, DROPPED (J < 0.5)
+#   backdoor_eff_rank: threshold 0.333876, J 0.941358, kept
+#   backdoor_projected_peer: threshold 0.163346, J 0.958333, kept
+#   backdoor_concentration: threshold 0.57604, J 0.063272, DROPPED (J < 0.5)
+#   ring_cos: threshold 0.139832, J 0.945505, kept
+attribution:
+  noise_norm_z: null
+  noise_eff_rank: 0.467224
+  noise_cos_abs: 0.054765
+  flip_cos_reference: null
+  flip_cos_trimmed: null
+  flip_norm_abs_z: null
+  backdoor_eff_rank: 0.333876
+  backdoor_projected_peer: 0.163346
+  backdoor_concentration: null
+  ring_cos: 0.139832
+  scales:
+    norm_z: 0.873253
+    cos_reference: 0.126138
+    cos_trimmed_mean: 0.11752
+    eff_rank_ratio: 0.0265
+    projected_peer: 0.035163
+    class_concentration: 0.170872
+  top_layers: 3
+  fitted_on: Youden J per condition (dropped below 0.5), robust honest scales; development
+    seeds [0, 1, 2] of e1_null, e2_detection, untargeted_dev (36 rounds, 720 clients)
+
+# Changelog
+# 0.5.0  attribution rules added (P2-04); detection unchanged.
+# 0.4.0  P2-03 norm bound and alignment checks enabled (ADR-021), thresholds from the E-1 null
+#        calibration; otherwise identical to 0.3.0 (policies/default.yaml stays 0.3.0 until the
+#        held-out evaluation is reported).
+# 0.3.0  decision rule v2 (ADR-012), tau_projected_peer from the E-1 null calibration.
+# 0.2.0  Stage 1 thresholds from the E-1 null calibration (client rule: peer AND spectral).
+# 0.1.0  initial ruleset; Stage 1 thresholds uncalibrated.

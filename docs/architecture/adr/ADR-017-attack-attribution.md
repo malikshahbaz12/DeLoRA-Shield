@@ -1,15 +1,15 @@
 ---
 title: "ADR-017: Attack attribution"
-status: proposed
+status: accepted
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
 
 # ADR-017: Attack attribution
 
-**Status:** Proposed (implementation plan P2-04; FR-14)
+**Status:** Accepted (rules frozen in `policies/attribution.yaml` 0.5.0, P2-04; held-out outcome pending, pre-registration `p2-05-attribution`)
 
 ## Context
 
@@ -48,6 +48,40 @@ change.
 5. Attribution never changes a verdict, a score, a threshold or a slash. Its fields are part of
    the hashed verdict table that the bridge commits (ADR-020).
 
+## Final rules (P2-04, 2026-12-17)
+
+Fitted by `python -m delora_lab.attribution_fit --write-policy policies/attribution.yaml
+--version 0.5.0` on development seeds 0-2 of `e1_null`, `e2_detection` and `untargeted_dev`
+(36 rounds, 720 clients: 504 honest, 72 each backdoor, noise, sign-flip), base policy 0.4.0;
+policy 0.5.0, hash `443f47095bed`. Procedure (in `delora_engine.evaluation.attribution`): one
+Youden-J threshold per condition against every other labelled client; a condition with J below
+0.5 is dropped; margins in units of 1.4826 MAD of the honest clients.
+
+| Condition | Threshold | Youden J | Kept |
+|---|---|---|---|
+| noise: norm z above | 0.146 | 0.49 | no |
+| noise: effective-rank ratio above | 0.467 | 1.00 | yes |
+| noise: abs cosine to reference below | 0.055 | 0.52 | yes |
+| sign-flip: cosine to reference below | 0.016 | 0.31 | no |
+| sign-flip: cosine to trimmed mean below | 0.108 | 0.37 | no |
+| sign-flip: abs norm z below | 1.684 | 0.15 | no |
+| backdoor: effective-rank ratio below | 0.334 | 0.94 | yes |
+| backdoor: projected peer above | 0.163 | 0.96 | yes |
+| backdoor: class concentration above | 0.576 | 0.06 | no |
+| ring: pairwise projected cosine above | 0.140 | 0.95 | yes |
+
+What this means, before any held-out number:
+
+- `sign_flip_like` can never be output: none of its conditions separates sign-flip attackers
+  on the development rounds (the negated update of an honest client looks like another honest
+  client in factor space). Flagged sign-flip attackers will be `unknown`.
+- The norm bound does not identify noise across ratios: the robust z is relative to the round,
+  and at 60% noise the median client is a noise attacker. Noise is told apart by its near-full
+  effective rank instead (J = 1.0 on development rounds).
+- Backdoor attribution rests on low effective rank and the projected peer score; class
+  concentration does not separate (J = 0.06), contrary to the written hypothesis.
+- These are development (in-sample) J values. The held-out confusion matrix is the result.
+
 ## Consequences
 
 - Tests: verdicts and scores byte-identical with attribution on and off; the engine still imports
@@ -66,4 +100,5 @@ change.
 
 ## Changelog
 
+- 1.1.0 (2026-12-17): accepted; final rules fitted on development seeds and frozen in policy 0.5.0.
 - 1.0.0 (2026-12-17): proposed.
