@@ -3,8 +3,8 @@
  * and the back button works. When the URL names nothing, the most recent experiment run that has
  * results (not a lab run) and its latest round with a result are chosen and written into the URL.
  */
-import { useCallback, useEffect, useMemo } from "react";
-import { useNavigation, useSearchParams } from "react-router";
+import { useCallback, useContext, useEffect, useMemo } from "react";
+import { UNSAFE_DataRouterContext, useNavigation, useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
 import { useExperiments, useRounds } from "../api/queries";
@@ -26,6 +26,9 @@ export function defaultRound(items: readonly RoundSummary[]): RoundSummary | und
   const withResult = items.filter((r) => r.result_available);
   return withResult.at(-1) ?? items.at(-1);
 }
+
+const UNLISTED_RETRY_MS = 2_000;
+const UNLISTED_RETRIES = 15;
 
 export function useRunSelection() {
   const [params, setParams] = useSearchParams();
@@ -49,10 +52,34 @@ export function useRunSelection() {
   // Writing defaults then would navigate to the old page and cancel the pending one (seen as
   // "New scenario" landing back on /studio); wait until the router is idle.
   const navigating = useNavigation().state !== "idle";
+  // The rendered state can lag one tick behind: a navigation started in the same tick as this
+  // effect (a mutation's onSuccess) is not visible yet. Read the router's live state as well.
+  const dataRouter = useContext(UNSAFE_DataRouterContext);
+
+  // A link to a run that has just been written (a lab job's "Open in Overview") can arrive before
+  // the API's run index lists it: refetch the list every UNLISTED_RETRY_MS, for at most
+  // UNLISTED_RETRIES tries, until the run appears (its provenance banner depends on it).
+  const unlisted =
+    expParam !== null &&
+    experiments.data !== undefined &&
+    !experiments.data.items.some((e) => e.id === expParam);
+  const { refetch: refetchExperiments } = experiments;
+  useEffect(() => {
+    if (!unlisted) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      if (tries > UNLISTED_RETRIES) window.clearInterval(timer);
+      else void refetchExperiments();
+    }, UNLISTED_RETRY_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [unlisted, refetchExperiments]);
 
   // Write chosen defaults into the URL (replace, so Back does not bounce).
   useEffect(() => {
-    if (navigating) return;
+    if (navigating || (dataRouter?.router.state.navigation.state ?? "idle") !== "idle") return;
     if ((expParam === null && exp !== null) || (roundParam === null && round !== null)) {
       setParams(
         (prev) => {
@@ -64,7 +91,7 @@ export function useRunSelection() {
         { replace: true },
       );
     }
-  }, [exp, round, expParam, roundParam, setParams, navigating]);
+  }, [exp, round, expParam, roundParam, setParams, navigating, dataRouter]);
 
   const setExperiment = useCallback(
     (id: string) => {

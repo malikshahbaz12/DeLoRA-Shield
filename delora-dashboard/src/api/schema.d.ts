@@ -1799,6 +1799,11 @@ export interface components {
         };
         /** InstantiateIn */
         InstantiateIn: {
+            /**
+             * Mode
+             * @description Override the preset's mode (real by default; synthetic = fast preview).
+             */
+            mode?: ("synthetic" | "real") | null;
             /** Name */
             name?: string | null;
             /** Seed */
@@ -2826,7 +2831,8 @@ export interface components {
             description: string;
             /**
              * Mode
-             * @default synthetic
+             * @description real: every node trains a LoRA adapter (default). synthetic: a fast preview with generated updates through the real firewall; not part of any result.
+             * @default real
              * @enum {string}
              */
             mode: "synthetic" | "real";

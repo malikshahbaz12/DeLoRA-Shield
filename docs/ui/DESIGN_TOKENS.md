@@ -2,8 +2,8 @@
 title: Design tokens
 status: living
 owner: Waqar
-version: 2.0.0
-last_updated: 2026-12-11
+version: 2.0.1
+last_updated: 2026-12-17
 applies_to: v1.0.0-rc.1
 ---
 
@@ -45,7 +45,7 @@ There is no purple and no colour of its own for simulated data.
 
 Simulated data is marked neutrally, never with a colour: `ink` text on `surface-sunken`, a 1 px
 dashed `border-strong` outline, and the word **Simulated** (`SimulatedTag`). The same treatment is
-used by the simulated `Banner` tone ("Simulator run", "Synthetic lab run", "Lab run", "Chain
+used by the simulated `Banner` tone ("Simulator run", "Fast preview (synthetic lab run)", "Lab run", "Chain
 simulation mode") and by the top bar when the selected run is simulated. The simulated-chain
 watermark is `ink` at 10% opacity.
 
@@ -157,6 +157,7 @@ own tests are in `scripts/check-single-theme.test.ts`.
 
 ## Changelog
 
+- 2.0.1 (2026-12-17): banner title renamed to "Fast preview (synthetic lab run)".
 - 2.0.0 (2026-12-11): one light theme with the PRODUCTION ADDENDUM tokens (I-25): dark theme,
   theme switch and the purple simulated colour removed; neutral Simulated treatment; chart and 3D
   rules; control heights 32/36; CI guard.

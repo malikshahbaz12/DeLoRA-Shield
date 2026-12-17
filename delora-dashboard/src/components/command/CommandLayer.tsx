@@ -11,7 +11,13 @@ import { useLocation, useNavigate } from "react-router";
 
 import { useCan } from "../../api/account";
 import type { DeloraEvent } from "../../api/events";
-import { useClients, useCreateLabJob, useStudioSessions, useSystem } from "../../api/queries";
+import {
+  useCapabilities,
+  useClients,
+  useCreateLabJob,
+  useStudioSessions,
+  useSystem,
+} from "../../api/queries";
 import { useEventListener } from "../../app/EventsProvider";
 import { useRouteAccess } from "../../app/access";
 import { searchFor } from "../../app/lastViewed";
@@ -25,7 +31,7 @@ import {
 } from "../../app/shortcuts";
 import { useRunSelection } from "../../app/useRunSelection";
 import { toast } from "../../lib/toast";
-import { LAB_DEFAULTS } from "../lab/labForm";
+import { defaultMode, LAB_DEFAULTS } from "../lab/labForm";
 import { Toaster } from "../shell/Toaster";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { ShortcutsHelp } from "./ShortcutsHelp";
@@ -84,6 +90,7 @@ export function labFinishedToast(event: DeloraEvent, open: (path: string) => voi
 
 function useQuickRun() {
   const create = useCreateLabJob();
+  const caps = useCapabilities();
   const navigate = useNavigate();
   const { search } = useLocation();
   const can = useCan();
@@ -93,28 +100,31 @@ function useQuickRun() {
       toast("Your role cannot start runs (Operator or Admin needed).", { tone: "info" });
       return;
     }
-    create.mutate(LAB_DEFAULTS, {
-      onSuccess: (job) => {
-        const params = new URLSearchParams(searchFor(QUICK_RUN_PATH, search));
-        params.set("mode", "quick");
-        params.set("job", job.id);
-        void navigate({ pathname: QUICK_RUN_PATH, search: `?${params.toString()}` });
-        toast(`Quick run ${job.id} started.`, { tone: "info" });
-      },
-      onError: (err) => {
-        const detail = err.detail || err.title;
-        toast(`Quick run not started: ${detail}`, {
-          tone: "error",
-          action: {
-            label: "Open quick run",
-            onClick: () => {
-              void navigate({ pathname: QUICK_RUN_PATH, search: "?mode=quick" });
+    create.mutate(
+      { ...LAB_DEFAULTS, mode: defaultMode(caps.data) },
+      {
+        onSuccess: (job) => {
+          const params = new URLSearchParams(searchFor(QUICK_RUN_PATH, search));
+          params.set("mode", "quick");
+          params.set("job", job.id);
+          void navigate({ pathname: QUICK_RUN_PATH, search: `?${params.toString()}` });
+          toast(`Quick run ${job.id} started.`, { tone: "info" });
+        },
+        onError: (err) => {
+          const detail = err.detail || err.title;
+          toast(`Quick run not started: ${detail}`, {
+            tone: "error",
+            action: {
+              label: "Open quick run",
+              onClick: () => {
+                void navigate({ pathname: QUICK_RUN_PATH, search: "?mode=quick" });
+              },
             },
-          },
-        });
+          });
+        },
       },
-    });
-  }, [create, navigate, search, mayRun]);
+    );
+  }, [create, caps.data, navigate, search, mayRun]);
 }
 
 export function CommandLayer() {

@@ -1676,6 +1676,22 @@
    "InstantiateIn": {
     "additionalProperties": false,
     "properties": {
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "synthetic",
+         "real"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Override the preset's mode (real by default; synthetic = fast preview).",
+      "title": "Mode"
+     },
      "name": {
       "anyOf": [
        {
@@ -4295,7 +4311,8 @@
       "type": "string"
      },
      "mode": {
-      "default": "synthetic",
+      "default": "real",
+      "description": "real: every node trains a LoRA adapter (default). synthetic: a fast preview with generated updates through the real firewall; not part of any result.",
       "enum": [
        "synthetic",
        "real"

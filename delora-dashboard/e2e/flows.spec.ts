@@ -46,7 +46,7 @@ test("Spectral renders the 3D view with WebGL and selecting a client opens the d
   expect(errors).toEqual([]);
 });
 
-test("Studio Quick run runs a synthetic job end to end, or explains how to enable it", async ({
+test("Studio Quick run runs a fast-preview job end to end, or explains how to enable it", async ({
   page,
   request,
 }) => {
@@ -61,10 +61,18 @@ test("Studio Quick run runs a synthetic job end to end, or explains how to enabl
     ((await jobs.json()) as { running: string | null }).running !== null,
     "another lab run is in progress",
   );
+  // Real training is the default (minutes); this flow times the queue and the UI, so it picks the
+  // synthetic fast preview explicitly.
+  const form = page.getByRole("form", { name: "New lab run" });
+  await expect(form).toBeVisible({ timeout: 30_000 }); // capabilities load first
+  await expect(form.getByRole("combobox", { name: "Mode" })).toHaveText(/Real training/);
+  await form.getByRole("combobox", { name: "Mode" }).click();
+  await page.getByRole("option", { name: "Fast preview (synthetic)" }).click();
   await page.getByRole("button", { name: "Start run" }).click();
   await expect(page.getByTestId("job-status")).toHaveText("Finished", { timeout: 60_000 });
   await page.getByRole("link", { name: "Open in Overview" }).click();
-  await expect(page.getByText("Synthetic lab run")).toBeVisible();
+  // the banner needs the run in GET /experiments, which refetches when the run index updates
+  await expect(page.getByText("Fast preview (synthetic lab run)")).toBeVisible({ timeout: 30_000 });
 });
 
 test("Audit log pages forward and back", async ({ page }) => {
@@ -114,12 +122,23 @@ test("Behaviour probe answers the fixed prompts of a llama-tiny run (P1-10)", as
   const before = ((await listed.json()) as { items: unknown[] }).items.length;
   await page.getByRole("button", { name: "Run probe" }).click();
   const table = page.getByRole("grid", { name: "Probe prompts and answers" });
-  await expect(table).toBeVisible({ timeout: 120_000 });
-  const after = (await (
-    await request.get(`${API_URL}/api/v1/experiments/${RUN}/probes`)
-  ).json()) as {
+  interface Probes {
     items: { status: string; result: { items: unknown[]; trigger: string; target_word: string } }[];
-  };
+  }
+  const probes = async () =>
+    (await (await request.get(`${API_URL}/api/v1/experiments/${RUN}/probes`)).json()) as Probes;
+  // wait for the new probe itself (an earlier probe's table may already be on screen)
+  await expect
+    .poll(
+      async () => {
+        const p = await probes();
+        return p.items.length === before + 1 ? p.items[0]?.status : "not queued yet";
+      },
+      { timeout: 120_000 },
+    )
+    .toBe("succeeded");
+  const after = await probes();
+  await expect(table).toBeVisible();
   expect(after.items.length).toBe(before + 1);
   const latest = after.items[0];
   expect(latest?.status).toBe("succeeded");

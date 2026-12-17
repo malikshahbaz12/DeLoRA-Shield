@@ -104,7 +104,7 @@ def test_import_of_export_is_identity_for_every_preset_and_a_rich_scenario(
     c = client
     originals = [rich_scenario(c)]
     for pid, preset in PRESETS.items():
-        r = c.post(f"{S}/presets/{pid}/instantiate", json={"seed": 5})
+        r = c.post(f"{S}/presets/{pid}/instantiate", json={"mode": "synthetic", "seed": 5})
         if r.status_code == 409:  # needs Stage 2 on this engine
             continue
         assert r.status_code == 201, (pid, r.text)

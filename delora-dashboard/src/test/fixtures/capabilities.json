@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "bb693d606d884cb1a38be8519228c7e9"
+    "x-request-id": "eae3e5eece3341f28acfdcf5c7bb8798"
   },
   "body": {
     "api_version": "0.5.0.dev0",
@@ -66,8 +66,8 @@
             "description": "Share of local samples poisoned.",
             "type": "number",
             "default": 0.3,
-            "exclusiveMinimum": 0,
-            "maximum": 1
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0
           },
           {
             "name": "target_label",
@@ -146,7 +146,7 @@
             "description": "Gaussian noise std (noise attack).",
             "type": "number",
             "default": 0.01,
-            "exclusiveMinimum": 0
+            "exclusiveMinimum": 0.0
           }
         ]
       },
@@ -162,8 +162,8 @@
             "title": "Flip Scale",
             "description": "k in -k * delta (sign_flip attack).",
             "type": "number",
-            "default": 1,
-            "exclusiveMinimum": 0
+            "default": 1.0,
+            "exclusiveMinimum": 0.0
           }
         ]
       },
@@ -208,6 +208,24 @@
         "milestone": "M7"
       }
     ],
+    "models": [
+      {
+        "id": "distilbert",
+        "hf_id": "distilbert-base-uncased",
+        "task": "seq-cls",
+        "gpu_required": false,
+        "live": true,
+        "imported_only": false
+      },
+      {
+        "id": "tinyllama",
+        "hf_id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "task": "causal-lm",
+        "gpu_required": true,
+        "live": false,
+        "imported_only": true
+      }
+    ],
     "run_modes": [
       "synthetic",
       "real"
@@ -219,6 +237,8 @@
         "synthetic",
         "real"
       ],
+      "real_model": "distilbert",
+      "real_available": true,
       "attacks": [
         "backdoor",
         "noise",
@@ -226,8 +246,8 @@
       ],
       "limits": {
         "n_clients": {
-          "min": 5,
-          "max": 20,
+          "min": 5.0,
+          "max": 20.0,
           "step": null
         },
         "attacker_ratio": {
@@ -238,16 +258,16 @@
         "dirichlet_alpha": [
           0.1,
           0.5,
-          1
+          1.0
         ],
         "rounds": {
-          "min": 1,
-          "max": 5,
+          "min": 1.0,
+          "max": 5.0,
           "step": null
         },
         "seed": {
-          "min": 0,
-          "max": 2147483647,
+          "min": 0.0,
+          "max": 2147483647.0,
           "step": null
         }
       }
@@ -264,14 +284,14 @@
         "real_nodes": 20,
         "rounds": 20,
         "sample_count": {
-          "min": 10,
-          "max": 2000,
+          "min": 10.0,
+          "max": 2000.0,
           "step": null
         },
         "dirichlet_alpha": [
           0.1,
           0.5,
-          1
+          1.0
         ]
       },
       "presets": [
@@ -317,7 +337,14 @@
       ]
     },
     "auth": {
-      "mode": "none"
+      "mode": "none",
+      "roles": [
+        "viewer",
+        "analyst",
+        "operator",
+        "admin"
+      ],
+      "idle_timeout_s": null
     },
     "chain": {
       "available": false,

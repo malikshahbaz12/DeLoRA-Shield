@@ -464,7 +464,7 @@ class StudioService:
             sm.ScenarioIn(
                 name=body.name or p.name,
                 description=p.description,
-                mode=p.mode,  # type: ignore[arg-type]
+                mode=body.mode or p.mode,  # type: ignore[arg-type]
                 seed=seed,
                 rounds=p.rounds,
             ),

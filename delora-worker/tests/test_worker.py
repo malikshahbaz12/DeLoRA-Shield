@@ -507,7 +507,9 @@ def test_stopping_worker_pauses_a_studio_session_after_its_round(tmp_path: Path)
     s = _settings(tmp_path)
     S = f"{V1}/studio"
     with TestClient(create_app(s)) as c:
-        sc = c.post(f"{S}/presets/sybil-40/instantiate", json={"seed": 3, "name": "t"}).json()
+        sc = c.post(
+            f"{S}/presets/sybil-40/instantiate", json={"mode": "synthetic", "seed": 3, "name": "t"}
+        ).json()
         c.patch(f"{S}/scenarios/{sc['id']}", json={"rounds": 20})
         sid = c.post(f"{S}/sessions", json={"scenario_id": sc["id"]}).json()["id"]
         w = Worker(s, poll_s=0.05)

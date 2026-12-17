@@ -17,6 +17,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import type { Schemas } from "../api/client";
 import {
   STUDIO_API,
+  useCapabilities,
   useComparisons,
   useCreateScenario,
   useInstantiatePreset,
@@ -32,6 +33,7 @@ import { ErrorState } from "../components/shared/ErrorState";
 import { QueryState } from "../components/shared/QueryState";
 import { SimulatedTag } from "../components/shared/SimulatedTag";
 import { Can } from "../components/account/Can";
+import { defaultMode } from "../components/lab/labForm";
 import { ImportDialog } from "../components/studio/ImportDialog";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
@@ -66,8 +68,8 @@ export const SESSION_STATUS: Record<Session["status"], string> = {
 };
 
 export const MODE_LABEL: Record<ScenarioSummary["mode"], string> = {
-  synthetic: "Synthetic",
   real: "Real (LoRA training)",
+  synthetic: "Fast preview (synthetic)",
 };
 
 const sc = createColumnHelper<ScenarioSummary>();
@@ -123,14 +125,19 @@ const comparisonColumns = [
   cc.accessor("created_utc", { header: "Started", cell: (c) => formatTime(c.getValue()).local }),
 ];
 
-function PresetCard({ preset }: { preset: Preset }) {
+function PresetCard({ preset, mode }: { preset: Preset; mode: "real" | "synthetic" }) {
   const create = useInstantiatePreset();
   const navigate = useNavigate();
   return (
     <li className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-base font-medium">{preset.name}</h3>
-        <SimulatedTag label={MODE_LABEL[preset.mode].split(" ")[0] ?? preset.mode} />
+        {mode === "synthetic" && (
+          <SimulatedTag
+            label="Preview"
+            title="This host cannot train the configured model, so the preset opens as a fast synthetic preview"
+          />
+        )}
       </div>
       <p className="flex-1 text-sm text-ink-muted">{preset.description}</p>
       <p className="font-mono text-xs text-ink-muted">
@@ -148,7 +155,7 @@ function PresetCard({ preset }: { preset: Preset }) {
           aria-label={`Use preset ${preset.name}`}
           onClick={() => {
             create.mutate(
-              { preset: preset.id },
+              { preset: preset.id, mode },
               {
                 onSuccess: (s) => {
                   void navigate(`/studio/scenarios/${s.id}`);
@@ -166,6 +173,9 @@ function PresetCard({ preset }: { preset: Preset }) {
 }
 
 function ScenariosTab() {
+  const caps = useCapabilities();
+  // Real LoRA training unless this host cannot train the configured model (decision 2026-12-17).
+  const mode = defaultMode(caps.data);
   const scenarios = useScenarios();
   const presets = useStudioPresets();
   const create = useCreateScenario();
@@ -198,7 +208,7 @@ function ScenariosTab() {
                   loading={create.isPending}
                   onClick={() => {
                     create.mutate(
-                      { name: "Untitled scenario" },
+                      { name: "Untitled scenario", mode },
                       {
                         onSuccess: (s) => {
                           open(s.id);
@@ -258,7 +268,7 @@ function ScenariosTab() {
             {(d) => (
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                 {d.items.map((p) => (
-                  <PresetCard key={p.id} preset={p} />
+                  <PresetCard key={p.id} preset={p} mode={mode} />
                 ))}
               </ul>
             )}

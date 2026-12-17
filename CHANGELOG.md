@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Format:
 
 ## [Unreleased]
 
+### Changed
+- Real LoRA training is the default mode in the Detection Lab, the Studio (new scenarios and presets) and the palette's quick run; synthetic stays as a labelled "Fast preview" and is the default only where the host cannot train the configured model. Lab labels name the real model instead of "tiny model". The run selector no longer cancels a navigation that starts in the same tick, and refetches the run list while a linked run is not yet indexed.
+
 ### Removed
 - `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
 

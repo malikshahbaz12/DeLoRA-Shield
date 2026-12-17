@@ -1,7 +1,7 @@
 /**
  * Run provenance banners, all in the neutral Simulated treatment: "Replay of an imported run" for
  * runs added with delora-admin import-run, "Simulator run" for simulator
- * rounds, "Synthetic lab run" or "Lab run" for Detection Lab output. Shown on every page that displays round data.
+ * rounds, "Fast preview (synthetic lab run)" or "Lab run" for Detection Lab output. Shown on every page that displays round data.
  */
 import type { Schemas } from "../../api/client";
 import { Banner } from "../shared/Banner";
@@ -22,14 +22,14 @@ export function RunBanners({
   }
   if (experiment.lab) {
     return experiment.lab_mode === "synthetic" ? (
-      <Banner tone="simulated" title="Synthetic lab run">
+      <Banner tone="simulated" title="Fast preview (synthetic lab run)">
         Generated update vectors run through the real firewall; no model was trained. Not part of
         any reported result.
       </Banner>
     ) : (
       <Banner tone="simulated" title="Lab run">
-        Detection Lab job with the tiny model and the real training code. Not part of any reported
-        result.
+        Detection Lab job: every client trained a LoRA adapter with the real training code. Not part
+        of any reported result.
       </Banner>
     );
   }

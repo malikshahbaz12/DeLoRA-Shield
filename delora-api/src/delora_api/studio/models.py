@@ -32,7 +32,11 @@ def max_nodes(mode: str) -> int:
 class ScenarioIn(_M):
     name: str = Field(..., min_length=1, max_length=120)
     description: str = Field("", max_length=2000)
-    mode: Mode = "synthetic"
+    mode: Mode = Field(
+        "real",
+        description="real: every node trains a LoRA adapter (default). synthetic: a fast preview"
+        " with generated updates through the real firewall; not part of any result.",
+    )
     seed: int = Field(0, ge=0, le=2**31 - 1)
     rounds: int = Field(5, ge=1, le=MAX_ROUNDS)
 
@@ -114,6 +118,9 @@ class PresetList(_M):
 class InstantiateIn(_M):
     name: str | None = Field(None, min_length=1, max_length=120)
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
+    mode: Mode | None = Field(
+        None, description="Override the preset's mode (real by default; synthetic = fast preview)."
+    )
 
 
 class SessionIn(_M):

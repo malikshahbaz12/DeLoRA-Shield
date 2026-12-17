@@ -1,7 +1,8 @@
 /**
  * Detection Lab (I-21), the Studio's Quick run tab since I-30 (/studio?mode=quick; /lab
  * redirects there): run a small simulated round through the real firewall and watch it.
- * Synthetic mode generates update vectors (seconds); real mode trains the tiny model (minutes).
+ * Real mode (the default) trains LoRA adapters of the configured model (minutes); synthetic mode is a
+ * fast preview that generates update vectors (seconds) and is never a result.
  * Lab runs are labelled as such everywhere and never feed reported results.
  * Jobs run on the delora-worker queue (I-27); the form's choices and limits come from
  * GET /api/v1/capabilities.
@@ -59,8 +60,8 @@ const JOBS_SOURCE = {
 };
 
 const MODE_LABEL: Record<LabJobRequest["mode"], string> = {
-  synthetic: "Synthetic",
-  real: "Real (tiny model)",
+  real: "Real training",
+  synthetic: "Fast preview (synthetic)",
 };
 
 const STATUS_LABEL: Record<LabJob["status"], string> = {
@@ -129,7 +130,7 @@ function LabFormPanel({
   const { limits } = options;
   const { control, register, handleSubmit, formState } = useForm<LabForm>({
     resolver: zodResolver(labFormSchema(options)),
-    defaultValues: LAB_DEFAULTS,
+    defaultValues: { ...LAB_DEFAULTS, mode: options.defaultMode },
     mode: "onChange",
   });
   const mode = useWatch({ control, name: "mode" });
@@ -160,8 +161,8 @@ function LabFormPanel({
               label="Mode"
               hint={
                 mode === "synthetic"
-                  ? "Generated update vectors through the real firewall; seconds."
-                  : "Trains the tiny model with the real training code; minutes."
+                  ? "Generated update vectors through the real firewall; seconds. A preview, never a result."
+                  : `Every client trains a LoRA adapter of ${options.realModel} with the real training code; minutes.`
               }
             >
               {() => (

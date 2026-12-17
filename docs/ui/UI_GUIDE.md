@@ -2,8 +2,8 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.7.0
-last_updated: 2026-12-12
+version: 1.8.0
+last_updated: 2026-12-17
 applies_to: v1.0.0-rc.1
 ---
 
@@ -45,8 +45,8 @@ hidden button is a convenience, not the protection.
 
 - **Top bar.** Pick the experiment run and round. The arrows step to the previous or next round.
   The chips show the API's run mode; how the updates were made (Trained: real LoRA training,
-  whether by the simulator or not; Synthetic: generated vectors; Lab: a Detection Lab job with the
-  tiny model); the active policy (links to Policy), the chain mode (links to Chain) and the live
+  whether by the simulator or not; Synthetic: generated vectors (fast preview); Lab: a Detection
+  Lab job with real LoRA training); the active policy (links to Policy), the chain mode (links to Chain) and the live
   connection: Live, Reconnecting or Offline. **API** and **Worker** show whether the API is
   ready and a worker is online ("API not ready", "Worker offline", "API unreachable" otherwise;
   no Worker when the deployment needs none); hover them for each readiness check and its reason.
@@ -70,7 +70,7 @@ hidden button is a convenience, not the protection.
   value copied, a view saved, a quick run that could not start. At most three show; hovering or
   focusing them pauses the timer. Problems that need you to act stay on the page.
 - **Banners.** Banners marked **Simulated** (dashed outline, no colour) say how a run was produced:
-  "Simulator run", "Synthetic lab run" or "Lab run". Lab runs never appear in Benchmarks.
+  "Simulator run", "Fast preview (synthetic lab run)" or "Lab run". Lab runs never appear in Benchmarks.
 - **Panel states.** A panel shows a skeleton while loading, an empty state (an icon, one sentence
   and the command or button that fills it), an error with the request id and Retry, or "arrives in M4/M5" for features not built yet.
 
@@ -142,7 +142,8 @@ Tabs: **Scenarios**, **Sessions**, **Comparisons** and **Quick run**. `/lab` ope
 
 ### Scenarios and the builder
 
-A scenario is a network: a mode (synthetic, or real tiny-model training), a number of rounds, a
+A scenario is a network: a mode (real LoRA training, the default, or the synthetic fast preview,
+used by default only where this host cannot train the configured model), a number of rounds, a
 seed and its nodes. Start from **New scenario** or from a preset in the gallery (clean, Sybil rings
 of 20/40/60%, non-IID data, a sleeper ring, a late-joining ring, identity rotation when Stage 2 is
 available, mixed). The builder has three columns:
@@ -279,6 +280,7 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.8.0 (2026-12-17): real training is the default mode in the Detection Lab and the Studio; synthetic is labelled "Fast preview".
 - 1.7.0 (2026-12-13): I-34: API and Worker status in the top bar, the System page.
 - 1.6.0 (2026-12-12): I-33: sign-in, roles, Account menu, Local mode badge, Users, User activity.
 - 1.5.0 (2026-12-12): I-32: comparisons, scenario files (export, import, re-import with a diff),

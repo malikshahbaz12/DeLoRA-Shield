@@ -24,7 +24,7 @@ class PresetDef:
     rounds: int
     build: Callable[[int], list[dict[str, Any]]]
     needs_stage2: bool = False
-    mode: str = "synthetic"
+    mode: str = "real"
 
 
 def _ids(n: int) -> list[str]:

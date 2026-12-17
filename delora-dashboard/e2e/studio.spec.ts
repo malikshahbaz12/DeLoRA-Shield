@@ -6,6 +6,10 @@
  * - I-32: one click opens a printable report of that session (every manifest hash in it), and an
  *   aggregator comparison started from the builder finishes with every arm on one roster and seed.
  *
+ * Real LoRA training is the default mode (2026-12-17). I-31 and I-32 time the firewall and the
+ * Studio controls, so they choose "Fast preview (synthetic)" explicitly: a real 12-node session on a
+ * laptop CPU takes minutes per round. I-30 builds with the real default.
+ *
  * Both skip, with the reason, when the API runs without DELORA_LAB_ENABLED=1 (the Studio is off).
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -23,6 +27,15 @@ async function newScenario(page: Page) {
   await page.getByRole("button", { name: "New scenario" }).click();
   await expect(page).toHaveURL(/\/studio\/scenarios\/[0-9a-f]{16}/);
   await expect(page.getByRole("form", { name: "Scenario settings" })).toBeVisible();
+}
+
+/** Switch the open scenario to the synthetic fast preview (the default is real training). */
+async function useFastPreview(page: Page) {
+  const settings = page.getByRole("form", { name: "Scenario settings" });
+  await expect(settings.getByRole("combobox", { name: "Mode" })).toHaveText(/Real/);
+  await settings.getByRole("combobox", { name: "Mode" }).click();
+  await page.getByRole("option", { name: "Fast preview (synthetic)" }).click();
+  await expect(settings.getByRole("combobox", { name: "Mode" })).toHaveText(/Fast preview/);
 }
 
 async function addHonest(page: Page, count: number) {
@@ -64,6 +77,7 @@ test("I-31: an 8-node ring added at round 3 of a 12-node network is quarantined 
   const errors = collectErrors(page);
   const started = Date.now();
   await newScenario(page);
+  await useFastPreview(page);
   const settings = page.getByRole("form", { name: "Scenario settings" });
   await settings.getByLabel("Rounds").fill("6");
   await settings.getByRole("button", { name: "Save" }).click();
@@ -127,6 +141,7 @@ test("I-32: a comparison runs every arm on one roster and seed, from the builder
   test.setTimeout(150_000);
   const errors = collectErrors(page);
   await newScenario(page);
+  await useFastPreview(page);
   await addHonest(page, 12);
   await addRing(page, 8);
   await page.getByRole("button", { name: "Compare aggregators" }).click();

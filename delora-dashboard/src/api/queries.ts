@@ -533,13 +533,17 @@ export function useDuplicateScenario() {
 }
 
 export function useInstantiatePreset() {
-  return useScenarioWrite(({ preset, seed }: { preset: string; seed?: number }) =>
-    unwrap(
-      api.POST("/api/v1/studio/presets/{preset_id}/instantiate", {
-        params: { path: { preset_id: preset } },
-        body: seed === undefined ? {} : { seed },
-      }),
-    ),
+  return useScenarioWrite(
+    ({ preset, seed, mode }: { preset: string; seed?: number; mode?: "real" | "synthetic" }) =>
+      unwrap(
+        api.POST("/api/v1/studio/presets/{preset_id}/instantiate", {
+          params: { path: { preset_id: preset } },
+          body: {
+            ...(seed === undefined ? {} : { seed }),
+            ...(mode === undefined ? {} : { mode }),
+          },
+        }),
+      ),
   );
 }
 

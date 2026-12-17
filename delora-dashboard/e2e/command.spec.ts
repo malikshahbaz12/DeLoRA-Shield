@@ -7,11 +7,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { API_URL, collectErrors, expectNoAxeViolations, PINNED } from "./helpers.js";
 
-async function palette(page: Page, query: string) {
+/** Run a palette command; `option` waits for a result that loads with the palette (clients). */
+async function palette(page: Page, query: string, option?: string) {
   await page.keyboard.press("ControlOrMeta+k");
   const box = page.getByRole("combobox", { name: "Search commands" });
   await expect(box).toBeFocused();
   await page.keyboard.type(query);
+  // the clients request parses the run's audit log; under a parallel suite it can take seconds
+  if (option !== undefined)
+    await expect(page.getByRole("option", { name: option })).toBeVisible({ timeout: 15_000 });
   await page.keyboard.press("Enter");
   await expect(box).toBeHidden();
 }
@@ -52,7 +56,7 @@ test("the demo path can be driven from the keyboard alone", async ({ page, reque
   await expect(page).toHaveURL(/exp=e2_detection/);
 
   // Open a client by id from the palette; Esc closes its drawer.
-  await palette(page, "open client client-03");
+  await palette(page, "open client client-03", "Open client client-03");
   await expect(page).toHaveURL(/\/clients\?.*client=client-03/);
   const drawer = page.getByRole("dialog");
   await expect(drawer).toBeVisible();
@@ -88,11 +92,15 @@ test("the demo path can be driven from the keyboard alone", async ({ page, reque
     }
     await expect(page).toHaveURL(/\/studio\?.*job=/);
     const job = new URL(page.url()).searchParams.get("job") ?? "";
-    await expect(page.getByTestId("job-status")).toHaveText("Finished", { timeout: 60_000 });
-    // Other lab runs (parallel tests) announce themselves too; find this run's toast.
-    await expect(
-      page.getByTestId("toast").filter({ hasText: `Lab job ${job} succeeded.` }),
-    ).toBeVisible();
+    // Real LoRA training is the default (2026-12-17): the palette started a real run, which takes
+    // minutes on a laptop CPU. Check it is real and running, then cancel it to free the lab slot.
+    const started = (await (await request.get(`${API_URL}/api/v1/lab/jobs/${job}`)).json()) as {
+      request: { mode: string };
+    };
+    expect(started.request.mode).toBe("real");
+    await expect(page.getByTestId("job-status")).toHaveText(/Queued|Running/);
+    expect((await request.delete(`${API_URL}/api/v1/lab/jobs/${job}`)).ok()).toBe(true);
+    await expect(page.getByTestId("job-status")).toHaveText("Cancelled", { timeout: 30_000 });
   }
 
   // Benchmarks, Audit log (filter by the client search), Policy and Chain.

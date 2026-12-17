@@ -63,7 +63,7 @@ def bad(nid: str, ring: str | None = "r1", **profile: Any) -> dict[str, Any]:
 
 
 def new_scenario(c: TestClient, **kw: Any) -> dict[str, Any]:
-    r = c.post(f"{S}/scenarios", json={"name": "t", **kw})
+    r = c.post(f"{S}/scenarios", json={"name": "t", "mode": "synthetic", **kw})
     assert r.status_code == 201, r.text
     out: dict[str, Any] = r.json()
     return out
@@ -255,7 +255,7 @@ def test_presets_and_instantiate(client: TestClient) -> None:
     for pid, k in (("sybil-20", 4), ("sybil-40", 8), ("sybil-60", 12)):
         assert (items[pid]["n_nodes"], items[pid]["n_malicious"]) == (20, k)
     for pid, p in items.items():
-        r = c.post(f"{S}/presets/{pid}/instantiate", json={"seed": 5})
+        r = c.post(f"{S}/presets/{pid}/instantiate", json={"mode": "synthetic", "seed": 5})
         if not p["available"]:
             assert r.status_code == 409 and r.json()["type"].endswith("preset-unavailable")
             assert p["milestone"]
@@ -267,15 +267,15 @@ def test_presets_and_instantiate(client: TestClient) -> None:
             p["n_malicious"],
             5,
         )
-    a = c.post(f"{S}/presets/sybil-40/instantiate", json={"seed": 1}).json()
-    b = c.post(f"{S}/presets/sybil-40/instantiate", json={"seed": 2}).json()
+    a = c.post(f"{S}/presets/sybil-40/instantiate", json={"mode": "synthetic", "seed": 1}).json()
+    b = c.post(f"{S}/presets/sybil-40/instantiate", json={"mode": "synthetic", "seed": 2}).json()
     pick = lambda sc: [n["node_id"] for n in sc["nodes"] if n["designated_role"] == "malicious"]  # noqa: E731
     assert pick(a) != pick(b)  # the seed picks the malicious positions
-    sleeper = c.post(f"{S}/presets/sleeper-ring-r3/instantiate", json={}).json()
+    sleeper = c.post(f"{S}/presets/sleeper-ring-r3/instantiate", json={"mode": "synthetic"}).json()
     assert {
         n["profile"]["start_round"] for n in sleeper["nodes"] if n["designated_role"] == "malicious"
     } == {2}
-    late = c.post(f"{S}/presets/late-ring-r4/instantiate", json={}).json()
+    late = c.post(f"{S}/presets/late-ring-r4/instantiate", json={"mode": "synthetic"}).json()
     assert {n["join_round"] for n in late["nodes"] if n["designated_role"] == "malicious"} == {3}
     assert c.post(f"{S}/presets/nope/instantiate", json={}).status_code == 404
 
@@ -362,7 +362,9 @@ def test_scripted_session_end_to_end(tmp_path: Path) -> None:
     settings = _settings(runs)
     app = create_app(settings)
     with TestClient(app) as c, running_worker(settings):
-        sc = c.post(f"{S}/presets/sybil-40/instantiate", json={"seed": 7, "name": "CI"}).json()
+        sc = c.post(
+            f"{S}/presets/sybil-40/instantiate", json={"mode": "synthetic", "seed": 7, "name": "CI"}
+        ).json()
         c.patch(f"{S}/scenarios/{sc['id']}", json={"rounds": 4})
         ses = c.post(f"{S}/sessions", json={"scenario_id": sc["id"]}).json()
         sid = ses["id"]
@@ -470,7 +472,7 @@ def test_stop_while_running_settles_stopped(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     settings = _settings(runs)
     with TestClient(create_app(settings)) as c, running_worker(settings):
-        sc = c.post(f"{S}/presets/clean-20/instantiate", json={}).json()
+        sc = c.post(f"{S}/presets/clean-20/instantiate", json={"mode": "synthetic"}).json()
         c.patch(f"{S}/scenarios/{sc['id']}", json={"rounds": 20})
         sid = c.post(f"{S}/sessions", json={"scenario_id": sc["id"]}).json()["id"]
         c.post(f"{S}/sessions/{sid}/resume")
@@ -483,3 +485,17 @@ def test_stop_while_running_settles_stopped(tmp_path: Path) -> None:
         assert fin["status"] == "stopped" and 1 <= fin["current_round"] < 20
         rounds = c.get(f"{S}/sessions/{sid}/rounds").json()["items"]
         assert len(rounds) == fin["current_round"]
+
+
+def test_real_training_is_the_default_mode(client: TestClient) -> None:
+    """Decision 2026-12-17: real LoRA training is the default; synthetic is an explicit fast
+    preview. A scenario created or instantiated without a mode is real; nothing is trained here."""
+    c = client
+    assert new_scenario(c, mode="real")["mode"] == "real"
+    r = c.post(f"{S}/scenarios", json={"name": "default"})
+    assert r.status_code == 201 and r.json()["mode"] == "real"
+    assert all(p["mode"] == "real" for p in c.get(f"{S}/presets").json()["items"])
+    sc = c.post(f"{S}/presets/sybil-40/instantiate", json={}).json()
+    assert sc["mode"] == "real"
+    sc = c.post(f"{S}/presets/sybil-40/instantiate", json={"mode": "synthetic"}).json()
+    assert sc["mode"] == "synthetic"

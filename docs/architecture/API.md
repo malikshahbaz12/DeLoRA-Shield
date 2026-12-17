@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.10.0
+version: 1.11.0
 last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
@@ -402,8 +402,8 @@ IF-API-12 has no evaluation for it; the scoreboard below is the Studio's ground-
 
 | Route | Does |
 |---|---|
-| `GET /studio/presets`, `POST /studio/presets/{id}/instantiate` | list presets; create a scenario from one (`seed` picks the malicious positions). Presets: Clean 20, Sybil 20/40/60%, Non-IID α 0.1 with a 40% ring, sleeper ring from round 3, late-joining ring at round 4, identity rotation (needs Stage 2: 409 `preset-unavailable` until M4), mixed |
-| `GET/POST /studio/scenarios`, `GET/PATCH/DELETE /studio/scenarios/{id}`, `POST .../duplicate` | scenario CRUD. `Scenario` includes its nodes and `warnings` (more than 60% malicious, a one-node ring, a sleeper or node that starts after the last round, rotation without Stage 2) |
+| `GET /studio/presets`, `POST /studio/presets/{id}/instantiate` | list presets; create a scenario from one (`seed` picks the malicious positions; optional `mode` overrides the preset's, which is `real`). Presets: Clean 20, Sybil 20/40/60%, Non-IID α 0.1 with a 40% ring, sleeper ring from round 3, late-joining ring at round 4, identity rotation (needs Stage 2: 409 `preset-unavailable` until M4), mixed |
+| `GET/POST /studio/scenarios`, `GET/PATCH/DELETE /studio/scenarios/{id}`, `POST .../duplicate` | scenario CRUD; `mode` defaults to `real` (LoRA training per node; `synthetic` is the fast preview, never a result). `Scenario` includes its nodes and `warnings` (more than 60% malicious, a one-node ring, a sleeper or node that starts after the last round, rotation without Stage 2) |
 | `GET/POST /studio/scenarios/{id}/nodes`, `POST .../nodes/bulk`, `PATCH/DELETE .../nodes/{node}` | one node, `count` nodes with one role and profile named `<prefix>-NN` (one ring when `profile.ring_id` is set), change, remove. Duplicate ids: 409 `node-exists` |
 | `GET/POST /studio/sessions`, `GET /studio/sessions/{id}` | start a session from a scenario (status `ready`); the session holds a frozen snapshot, so later scenario edits do not reach it |
 | `POST /studio/sessions/{id}/step`, `.../run` (`{"rounds": n}`), `.../resume` | queue one, `n` or every remaining round (202). A busy session: 409 `session-busy`; an ended one: 409 `session-ended` |
@@ -515,6 +515,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.11.0 (2026-12-17): Studio scenarios and presets default to `mode: real`; `InstantiateIn.mode`.
 - 1.10.0 (2026-12-17): IF-API-20 behaviour probe; `ExperimentSummary.probe_available` (P1-10).
 - 1.9.0 (2026-12-17): `ExperimentSummary.source`/`imported_utc` (P1-09); 422 `model-needs-gpu` and `capabilities.models`, `lab.real_model`, `lab.real_available` (P1-07).
 - 1.8.0 (2026-12-13): IF-API-19 (healthz, readyz, admin/system, metrics); request and job ids in

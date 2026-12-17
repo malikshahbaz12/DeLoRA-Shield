@@ -2,8 +2,8 @@
 title: Demo runbook
 status: living
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-11
+version: 1.2.0
+last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
 
@@ -36,11 +36,12 @@ running; the banner shows the command.
 
 | Minute | Where | Show | Say |
 |---|---|---|---|
+| before 0 | Studio, Quick run | **Real training** (the default), 10 clients, 40% backdoor, 1 round, Start run | it trains while you talk: measured 323 s on the i5-8250U (2026-12-17; 6 ALLOW, 4 QUARANTINE) |
 | 0-2 | terminal | `make demo` again (the round was simulated before the session, so it is quick): 10 clients, 40% backdoor Sybils, plus a pickle and a malformed file | Stage 0 rejects the two bad files before parsing; Stage 1 scores the rest |
 | 2-4 | Overview, pick run `demo_40` | tiles, phase stepper, highest-risk clients | Validate and Spectral are done; Temporal is M4 and Commit/Reveal/Settle are M5, shown as such |
 | 4-7 | Spectral | scree, per-client projected peer score with its threshold, 3D clusters; turn on "Simulation ground truth" | colours are the engine's verdicts; the rings are the simulator's labels, shown only for simulated runs |
 | 7-8 | client drawer (click a quarantined client) | scores with meanings, the reason as a sentence, evidence and policy hashes, audit record | every verdict is explainable and cites its policy by hash |
-| 8-11 | Detection Lab | Synthetic, 20 clients, 40% backdoor, 2 rounds, Start run | the same firewall code; the run finishes in seconds; open it in Overview |
+| 8-11 | Studio, Quick run | the real run started before minute 0: Finished; open it in Overview | every client trained a LoRA adapter of DistilBERT on its own data; the same firewall judged them. "Fast preview (synthetic)" exists for large scenarios and is never a result |
 | 11-13 | Benchmarks | gates with Pass, Missed and Not measured; V-1 baseline; E-5 scaling | targets come from the proposal and pre-registered ADRs; a missed gate is shown as missed |
 | 13-14 | Audit log, Policy | filter QUARANTINE; compare policy 0.3.0 with 0.2.0 | the log is append-only; policies change only by editing files |
 | 14-15 | Chain and ledger | "arrives in M5" | the console is ready to read the contracts once they are deployed |
@@ -71,5 +72,6 @@ Read them from the Benchmarks page on the day; these were measured on 2026-12-11
 
 ## Changelog
 
+- 1.2.0 (2026-12-17): real Detection Lab run (the default) started before minute 0, timing measured; synthetic is only a labelled fast preview.
 - 1.1.0 (2026-12-11): `make dev` also starts the job worker; no-worker and interrupted fixes (I-27).
 - 1.0.0 (2026-12-11): first version (I-24).
