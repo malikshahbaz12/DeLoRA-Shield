@@ -29,7 +29,8 @@ from delora_common.artifacts import TensorDict, build_metadata, save_artifact
 from delora_common.config import ExperimentConfig
 from delora_common.hashing import sha256_json, tensors_content_hash
 from delora_common.logging_utils import get_logger
-from delora_common.textdata import TextSplit, sample_indices
+from delora_common.registry import get_spec
+from delora_common.textdata import PROMPT_VERSION, TextSplit, label_words, sample_indices
 
 log = get_logger("client.reference")
 
@@ -37,18 +38,36 @@ REFERENCE_KIND: Final = "coordinator_reference"
 
 
 def reference_key(cfg: ExperimentConfig, global_adapter: TensorDict) -> str:
-    """Cache key: global adapter content + every setting that changes the references."""
-    return sha256_json(
-        {
-            "model": cfg.model,
-            "global_adapter": tensors_content_hash(global_adapter),
-            "reference": cfg.reference.model_dump(),
-            "lora": cfg.lora.model_dump(),
-            "train": cfg.train.model_dump(exclude={"seed", "device", "num_threads"}),
-            "dataset": cfg.data.dataset,
-            "pool_size": cfg.data.pool_size,
+    """Cache key: global adapter content + every setting that changes the references.
+
+    Causal LMs (ADR-018) add the prompt-template version and label words, since both change
+    what a class reference learns. Seq-cls keys are unchanged.
+    """
+    payload: dict[str, Any] = {
+        "model": cfg.model,
+        "global_adapter": tensors_content_hash(global_adapter),
+        "reference": cfg.reference.model_dump(),
+        "lora": cfg.lora.model_dump(),
+        "train": cfg.train.model_dump(exclude={"seed", "device", "num_threads"}),
+        "dataset": cfg.data.dataset,
+        "pool_size": cfg.data.pool_size,
+    }
+    if get_spec(cfg.model).task == "causal-lm":
+        payload["prompt"] = {
+            "version": PROMPT_VERSION,
+            "words": list(label_words(cfg.data.dataset)),
         }
-    )[:16]
+    return sha256_json(payload)[:16]
+
+
+def class_count(cfg: ExperimentConfig) -> int:
+    """Number of classes: the head size for seq-cls models, the label words for causal LMs."""
+    spec = get_spec(cfg.model)
+    if spec.task == "causal-lm":
+        return len(label_words(cfg.data.dataset))
+    if spec.num_labels is None or spec.num_labels < 2:
+        raise ValueError(f"class references need a classification model, got {spec.name}")
+    return spec.num_labels
 
 
 def reference_dir(cfg: ExperimentConfig, global_adapter: TensorDict) -> Path:
@@ -101,12 +120,9 @@ def ensure_class_references(
     from delora_client.training.lora_trainer import train_lora
 
     folder = reference_dir(cfg, global_adapter)
-    from delora_common.registry import get_spec
-
     spec = get_spec(cfg.model)
-    n_classes = spec.num_labels
-    if n_classes is None or n_classes < 2:
-        raise ValueError(f"class references need a classification model, got {spec.name}")
+    n_classes = class_count(cfg)
+    words = label_words(cfg.data.dataset) if spec.task == "causal-lm" else ()
     if reference_complete(folder, n_classes, cfg.reference.seeds):
         return folder
     if setup_factory is None:
@@ -132,6 +148,7 @@ def ensure_class_references(
                 lora=cfg.lora,
                 train=cfg.train,
                 seed=cfg.reference.seed + 100 * c + k,
+                label_words=words,
             )
             delta = adapter_delta(res.adapter, global_adapter)
             meta = build_metadata(

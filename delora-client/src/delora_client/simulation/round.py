@@ -34,7 +34,13 @@ from delora_common.hashing import sha256_file
 from delora_common.logging_utils import get_logger
 from delora_common.manifest import build_manifest, write_manifest
 from delora_common.registry import ModelSpec, get_spec
-from delora_common.textdata import TextSplit, sample_indices
+from delora_common.textdata import (
+    PROMPT_VERSION,
+    TextSplit,
+    label_token_ids,
+    label_words,
+    sample_indices,
+)
 
 log = get_logger("client.simulation")
 
@@ -105,6 +111,8 @@ class SimContext:
     attack: Attack
     skew: dict[str, float] = field(default_factory=dict)
     extra_manifest: dict[str, Any] = field(default_factory=dict)
+    #: Causal LMs only (ADR-018): label words of the prompt task; empty for seq-cls models.
+    label_words: tuple[str, ...] = ()
 
     @classmethod
     def create(
@@ -130,16 +138,28 @@ class SimContext:
             )
             for i, p in enumerate(data.parts)
         }
+        spec = get_spec(cfg.model)
+        words: tuple[str, ...] = ()
+        extra: dict[str, Any] = {}
+        if spec.task == "causal-lm":
+            words = label_words(cfg.data.dataset)
+            extra["prompt_task"] = {
+                "version": PROMPT_VERSION,
+                "label_words": list(words),
+                "label_scoring": label_token_ids(tokenizer, words).mode,
+            }
         return cls(
             cfg,
             exp_dir,
-            get_spec(cfg.model),
+            spec,
             tokenizer,
             base_with_head,
             data,
             attackers,
             make_attack(a),
             skew,
+            extra,
+            words,
         )
 
 
@@ -227,6 +247,7 @@ def simulate_round(ctx: SimContext, r: int, global_in: TensorDict) -> RoundResul
             lora=cfg.lora,
             train=attacker_train(cfg.train, cfg.attack) if is_attacker else cfg.train,
             seed=seed,
+            label_words=ctx.label_words,
         )
         delta = adapter_delta(res.adapter, global_in)
         if is_attacker:

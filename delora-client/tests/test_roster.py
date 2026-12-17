@@ -66,9 +66,13 @@ def file_hashes(rdir: Path) -> dict[str, str]:
 
 def test_ratio_based_simulator_is_unchanged() -> None:
     """Scope lock 8: the roster path is additive. The ratio-based module's source is pinned;
-    change this hash only together with an ADR that says why."""
+    change this hash only together with an ADR that says why.
+
+    History: 41f3b4fa... (20e2f64) -> 3c9688cc... (P1-03, ADR-018 decision 8: the causal-LM
+    branch passes label words and records the prompt task; DistilBERT outputs stay pinned by
+    test_ratio_based_outputs_are_identical and tests/golden/distilbert_tiny_round.json)."""
     digest = hashlib.sha256(inspect.getsource(ratio_round).encode()).hexdigest()
-    assert digest == "41f3b4fa514c0254befa21d84ca2e023a97d9b1b43bcb58b109cfb6370ca269c", digest
+    assert digest == "3c9688cc49ada535d12edd4325d1ec61a1a772f6e3540029ae22f2a7d2dbe6f6", digest
 
 
 def test_ratio_based_outputs_are_identical() -> None:

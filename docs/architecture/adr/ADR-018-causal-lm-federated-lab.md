@@ -2,7 +2,7 @@
 title: "ADR-018: Federated causal-LM lab and run replay"
 status: proposed
 owner: Waqar
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-17
 applies_to: v0.4.0
 ---
@@ -44,6 +44,13 @@ or a free Colab or Kaggle T4) and must reach the console afterwards.
 7. **Probe.** A worker job answers a fixed set of triggered and clean prompts with the global
    adapter so a backdoored model can be seen misbehaving. Free-form generation is used only there.
 
+8. **Simulator change (P1-03).** `simulation/round.py` gains the causal-LM branch: `SimContext`
+   carries the label words, `train_lora` delegates causal LMs to `training/causal_cls.py`, and
+   the round manifest records `prompt_task` (template version, label words, scoring mode). The
+   source pin in `test_roster.py` is updated for this reason only; DistilBERT outputs are pinned
+   by `test_ratio_based_outputs_are_identical` and `delora-client/tests/golden/distilbert_tiny_round.json`
+   (generated from commit 388264c).
+
 ## Consequences
 
 - Tests use the registry model `llama-tiny` (random weights) on CPU; DistilBERT goldens must stay
@@ -60,4 +67,5 @@ or a free Colab or Kaggle T4) and must reach the console afterwards.
 
 ## Changelog
 
+- 1.1.0 (2026-12-17): decision 8 (simulator change and its pins).
 - 1.0.0 (2026-12-17): proposed.

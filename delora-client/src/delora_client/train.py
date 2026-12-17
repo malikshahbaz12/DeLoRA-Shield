@@ -20,6 +20,7 @@ from delora_common.config import load_config
 from delora_common.evaluation_ml import build_global_model, evaluate_model
 from delora_common.logging_utils import get_logger
 from delora_common.manifest import build_manifest, write_manifest
+from delora_common.registry import get_spec
 
 log = get_logger("client.train")
 
@@ -29,8 +30,14 @@ def main(argv: list[str] | None = None) -> dict[str, float]:
     ap.add_argument("--config", required=True)
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
+    if get_spec(cfg.model).task != "seq-cls":
+        raise SystemExit(
+            f"{cfg.model} is a causal LM: this M1 baseline is for seq-cls models; use "
+            "python -m delora_lab.federated (ADR-018)"
+        )
     t0 = time.perf_counter()
     s = build_setup(cfg)
+    assert s.globals.head_path is not None  # seq-cls models always have a head
     t_setup = time.perf_counter() - t0
     local = s.data.train.subset(s.data.parts[0])
 

@@ -65,6 +65,33 @@ def load_base_model(spec: ModelSpec, **kwargs: Any) -> nn.Module:
     return model  # type: ignore[no-any-return]
 
 
+def load_causal_base(spec: ModelSpec, device: torch.device) -> nn.Module:
+    """Causal-LM base for federated training (ADR-018).
+
+    On CUDA: 4-bit NF4 with double quantisation (QLoRA, the settings of the Colab notebook),
+    compute in bfloat16 where the GPU supports it, else float16, prepared with
+    ``peft.prepare_model_for_kbit_training``. Needs the ``gpu`` extra (bitsandbytes,
+    accelerate). On CPU: fp32 (test models).
+    """
+    if spec.task != "causal-lm":
+        raise ValueError(f"{spec.name} is not a causal LM")
+    if device.type != "cuda":
+        return load_base_model(spec)
+    from peft import prepare_model_for_kbit_training
+    from transformers import BitsAndBytesConfig
+
+    compute = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    bnb = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=compute,
+        bnb_4bit_use_double_quant=True,
+    )
+    index = device.index if device.index is not None else torch.cuda.current_device()
+    model = load_base_model(spec, quantization_config=bnb, device_map={"": index})
+    return prepare_model_for_kbit_training(model)  # type: ignore[no-any-return]
+
+
 def freeze_all(model: nn.Module) -> None:
     """Set ``requires_grad=False`` on every parameter."""
     for p in model.parameters():

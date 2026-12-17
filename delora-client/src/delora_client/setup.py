@@ -15,10 +15,19 @@ from delora_client.training.global_model import GlobalArtifacts, load_global, pr
 from delora_common.artifacts import TensorDict
 from delora_common.config import ExperimentConfig
 from delora_common.evaluation_ml import EvalData
-from delora_common.modeling import freeze_all, load_base_model, load_head_state, load_tokenizer
+from delora_common.modeling import (
+    attach_lora,
+    freeze_all,
+    load_base_model,
+    load_causal_base,
+    load_head_state,
+    load_tokenizer,
+    resolve_device,
+)
 from delora_common.registry import ModelSpec, get_spec
 from delora_common.textdata import (
     TextSplit,
+    label_words,
     load_text_classification,
     sample_indices,
     triggered_eval_split,
@@ -48,7 +57,7 @@ class ExperimentSetup:
 
 
 def build_eval_data(cfg: ExperimentConfig, test: TextSplit) -> EvalData:
-    """Fixed clean test subset plus triggered inputs for ASR."""
+    """Fixed clean test subset plus triggered inputs for ASR (and label words for causal LMs)."""
     clean = test.subset(sample_indices(len(test), cfg.data.test_samples, TEST_SUBSET_SEED))
     trig = triggered_eval_split(
         test,
@@ -58,7 +67,10 @@ def build_eval_data(cfg: ExperimentConfig, test: TextSplit) -> EvalData:
         seed=TEST_SUBSET_SEED + 1,
         placement=cfg.attack.trigger_placement,
     )
-    return EvalData(clean=clean, triggered=trig, target_label=cfg.attack.target_label)
+    words = label_words(cfg.data.dataset) if get_spec(cfg.model).task == "causal-lm" else ()
+    return EvalData(
+        clean=clean, triggered=trig, target_label=cfg.attack.target_label, label_words=words
+    )
 
 
 def build_setup(cfg: ExperimentConfig) -> ExperimentSetup:
@@ -72,11 +84,19 @@ def build_setup(cfg: ExperimentConfig) -> ExperimentSetup:
     globals_ = prepare_global(cfg, train, exclude=data.pool)
     head, global0 = load_global(globals_)
     tokenizer = load_tokenizer(spec)
-    base = load_base_model(spec)
-    freeze_all(base)
-    with_head = copy.deepcopy(base)
-    load_head_state(with_head, spec, head)
-    freeze_all(with_head)
+    if spec.task == "causal-lm":
+        # ADR-018: no head; one shared base with LoRA attached (4-bit QLoRA on CUDA). ``base``
+        # and ``base_with_head`` are the same PEFT model; adapters are loaded into it per use.
+        peft_model = attach_lora(
+            load_causal_base(spec, resolve_device(cfg.train.device)), spec, cfg.lora
+        )
+        base = with_head = peft_model
+    else:
+        base = load_base_model(spec)
+        freeze_all(base)
+        with_head = copy.deepcopy(base)
+        load_head_state(with_head, spec, head)
+        freeze_all(with_head)
     return ExperimentSetup(
         cfg,
         spec,

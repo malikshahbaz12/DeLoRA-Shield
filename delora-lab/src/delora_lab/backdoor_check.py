@@ -43,6 +43,7 @@ def main(argv: list[str] | None = None) -> None:
             lora=cfg.lora,
             train=train,
             seed=cfg.train.seed,
+            label_words=s.eval_data.label_words,
         )
 
     honest = fit(local.texts, local.labels, cfg.train)

@@ -193,6 +193,20 @@ class ExperimentConfig(_Strict):
                 f"attack.target_label={self.attack.target_label} is out of range for "
                 f"{spec.name} with {spec.num_labels} labels"
             )
+        if spec.task == "causal-lm":
+            from delora_common.textdata import LABEL_WORDS
+
+            words = LABEL_WORDS.get(self.data.dataset)
+            if words is None:
+                raise ValueError(
+                    f"{spec.name} is a causal LM: data.dataset must have label words "
+                    f"(known: {sorted(LABEL_WORDS)}), got {self.data.dataset!r}"
+                )
+            if self.attack.target_label >= len(words):
+                raise ValueError(
+                    f"attack.target_label={self.attack.target_label} is out of range for "
+                    f"{len(words)} label words"
+                )
         return self
 
     def with_overrides(self, **updates: Any) -> ExperimentConfig:

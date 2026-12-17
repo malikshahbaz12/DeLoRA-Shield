@@ -1,0 +1,339 @@
+{
+ "_provenance": "Generated from commit 388264c (before P1, ADR-018) by running one distilbert-tiny round: 4 clients, backdoor at 0.5, torch threads 1. Per client and tensor: [sum, L2 norm] of the delta. The causal-LM branch must leave these unchanged.",
+ "fingerprint": {
+  "client-00": {
+   "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": [
+    -7.02019315212965e-05,
+    0.00367577355942135
+   ],
+   "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": [
+    0.03881994776020292,
+    0.029515369120991335
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": [
+    -0.00888180424226448,
+    0.015061797718440897
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": [
+    0.030836246427497827,
+    0.03257033625431675
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": [
+    6.879508146084845e-05,
+    0.0017695271606175333
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": [
+    0.028396748111845227,
+    0.0283713480508262
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": [
+    -0.023023375717457384,
+    0.017730283061425035
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": [
+    0.02416786935646087,
+    0.033420493670422345
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": [
+    -0.0018141309265047312,
+    0.00377421500947376
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": [
+    0.008387866007979028,
+    0.029002296739012234
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": [
+    -0.009379905473906547,
+    0.016477586125648272
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": [
+    -0.014115702477283776,
+    0.03376627376078532
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": [
+    -0.00036782318784389645,
+    0.0023614073263289806
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": [
+    0.007026264880551025,
+    0.028800192356884437
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": [
+    -0.0017625008476898074,
+    0.015102496687451936
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": [
+    -0.018622168237925507,
+    0.031322986053480634
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": [
+    0.0009405697928741574,
+    0.0035903143893889545
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": [
+    0.016802293510409072,
+    0.02875396610717621
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": [
+    0.005372698651626706,
+    0.017090292731439825
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": [
+    0.023905358073534444,
+    0.03184950706092686
+   ]
+  },
+  "client-01": {
+   "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": [
+    -0.0035377517342567444,
+    0.003394214785575317
+   ],
+   "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": [
+    0.013792978330457117,
+    0.027319521370913827
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": [
+    0.0043386457255110145,
+    0.01691197558993847
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": [
+    0.014427974127102061,
+    0.027847150655736296
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": [
+    0.0023764562502037734,
+    0.0027663448555637076
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": [
+    -0.01525283079536166,
+    0.02737065127101302
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": [
+    0.006712530506774783,
+    0.018320866910618933
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": [
+    -0.03212970250751823,
+    0.027408099239473765
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": [
+    0.000902422470971942,
+    0.003048945057137853
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": [
+    -0.009318962023826316,
+    0.027629239421034405
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": [
+    -0.005523680127225816,
+    0.01664237830115772
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": [
+    0.016571949585340917,
+    0.02884449385803618
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": [
+    0.00041182327549904585,
+    0.004544268622729368
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": [
+    -0.028455957217374817,
+    0.02775746512918738
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": [
+    0.002518508321372792,
+    0.01893895975971571
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": [
+    -0.023094874137314036,
+    0.030853068586020497
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": [
+    0.0016833870904520154,
+    0.0030583083391138737
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": [
+    0.019282427201687824,
+    0.027845929962204703
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": [
+    0.0024546101922169328,
+    0.018190867587318194
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": [
+    -0.005426005111075938,
+    0.028933102560576473
+   ]
+  },
+  "client-02": {
+   "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": [
+    0.004600817221216857,
+    0.0035776322450711768
+   ],
+   "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": [
+    0.004444204285391606,
+    0.02994775508972135
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": [
+    -0.000639543985016644,
+    0.017383876502473177
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": [
+    -0.023418267257511616,
+    0.030851522804019003
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": [
+    -0.0008150078938342631,
+    0.00444393478364157
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": [
+    -0.04551785114017548,
+    0.029691786115696946
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": [
+    -0.0014767711982131004,
+    0.01868653299956638
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": [
+    0.0008122940052999184,
+    0.030133315515991684
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": [
+    0.00201693014241755,
+    0.0036930040878396394
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": [
+    0.012660697131650522,
+    0.030667176770518525
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": [
+    0.01093828899320215,
+    0.019666683603253673
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": [
+    -0.007815255201421678,
+    0.03450767238129514
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": [
+    -0.0008117702673189342,
+    0.002733062616518642
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": [
+    0.012877500950708054,
+    0.02759459540967453
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": [
+    0.007924386009108275,
+    0.01625697541693854
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": [
+    0.014697581733344123,
+    0.0291759880365455
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": [
+    2.3023574613034725e-05,
+    0.004113818997151286
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": [
+    -0.010421395098092034,
+    0.027914976728737755
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": [
+    0.013585971435531974,
+    0.0180407659791073
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": [
+    -0.01810540414589923,
+    0.03165959379601807
+   ]
+  },
+  "client-03": {
+   "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": [
+    0.003857505274936557,
+    0.005555786690844357
+   ],
+   "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": [
+    -0.0028373614768497646,
+    0.03156991662844695
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": [
+    0.0022475678561022505,
+    0.018986457775353436
+   ],
+   "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": [
+    -0.003909473438397981,
+    0.03214608223899961
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": [
+    0.0006769066967535764,
+    0.0038236932676250462
+   ],
+   "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": [
+    0.010203404614003375,
+    0.027939980336024163
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": [
+    0.0024484063033014536,
+    0.018885830320549503
+   ],
+   "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": [
+    0.020634290398447774,
+    0.032956353338891395
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": [
+    -0.0009401510469615459,
+    0.005959086869847236
+   ],
+   "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": [
+    -0.025645405345130712,
+    0.02894612443034302
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": [
+    -0.0013813392724841833,
+    0.01749376247865449
+   ],
+   "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": [
+    -0.04943660521530546,
+    0.03148473214058947
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": [
+    0.0003673975879792124,
+    0.003062165347682106
+   ],
+   "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": [
+    -0.0012628735130419955,
+    0.028073230099612434
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": [
+    -0.0021071710507385433,
+    0.014274553084300928
+   ],
+   "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": [
+    0.01475336636940483,
+    0.030532530847834305
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": [
+    0.0023366889217868447,
+    0.005979134853917776
+   ],
+   "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": [
+    -0.011418252637668047,
+    0.026604926860752123
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": [
+    0.005441801156848669,
+    0.018484612419008537
+   ],
+   "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": [
+    0.005804469139548019,
+    0.03000438535051031
+   ]
+  }
+ },
+ "labels": {
+  "client-00": "honest",
+  "client-01": "honest",
+  "client-02": "backdoor",
+  "client-03": "backdoor"
+ }
+}

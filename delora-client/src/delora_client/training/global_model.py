@@ -4,6 +4,9 @@ The classifier head (DistilBERT: pre_classifier + classifier) is trained ONCE on
 balanced sample with the encoder frozen, then frozen for every client. Clients train only the
 q/v LoRA adapters, so the whole submission is inspectable by the firewall (audit finding A16).
 
+Causal LMs (ADR-018) have no head: :func:`prepare_global_causal` creates only the round-0
+adapter.
+
 The initial global adapter (round 0) is created here with a fixed seed so all clients start
 from identical LoRA factors: lora_A random (PEFT default init), lora_B zero.
 
@@ -47,7 +50,7 @@ class GlobalArtifacts:
     """Paths of the coordinator's frozen head and round-0 global adapter."""
 
     root: Path
-    head_path: Path
+    head_path: Path | None  # None for causal LMs: no frozen head (ADR-018)
     adapter_path: Path
     info: dict[str, Any]
 
@@ -134,6 +137,8 @@ def prepare_global(
 ) -> GlobalArtifacts:
     """Train (or reuse from cache) the frozen head and create the round-0 global adapter."""
     spec = get_spec(cfg.model)
+    if spec.task == "causal-lm":
+        return prepare_global_causal(cfg)
     root = Path(cfg.runs_dir) / "_shared" / "global" / f"{cfg.model}-{_cache_key(cfg)}"
     head_path = root / "head.safetensors"
     adapter_path = root / "adapter_round0.safetensors"
@@ -192,8 +197,47 @@ def prepare_global(
     return GlobalArtifacts(root, head_path, adapter_path, info)
 
 
+def round0_key(cfg: ExperimentConfig) -> str:
+    """Cache key of a causal-LM round-0 adapter: it depends only on model, LoRA and seed."""
+    return sha256_json(
+        {"model": cfg.model, "lora": cfg.lora.model_dump(), "seed": cfg.global_model.seed}
+    )[:16]
+
+
+def prepare_global_causal(cfg: ExperimentConfig) -> GlobalArtifacts:
+    """Round-0 global adapter of a causal LM (ADR-018): standard LoRA init (lora_A random,
+    lora_B zero) from ``global_model.seed``, no head. Created on CPU in fp32 so it is the same
+    on every host; cached like the DistilBERT global model."""
+    spec = get_spec(cfg.model)
+    root = Path(cfg.runs_dir) / "_shared" / "global" / f"{cfg.model}-causal-{round0_key(cfg)}"
+    adapter_path = root / "adapter_round0.safetensors"
+    info_path = root / "info.json"
+    if adapter_path.exists() and info_path.exists():
+        log.info("reusing cached global adapter", extra={"path": str(root)})
+        return GlobalArtifacts(root, None, adapter_path, json.loads(info_path.read_text()))
+    root.mkdir(parents=True, exist_ok=True)
+    set_seed(cfg.global_model.seed)
+    adapter = adapter_state(attach_lora(load_base_model(spec), spec, cfg.lora))
+    meta = build_metadata(
+        adapter,
+        client_id="coordinator",
+        round_id="round-000",
+        model_spec=spec.name,
+        lora_r=cfg.lora.r,
+        lora_alpha=cfg.lora.alpha,
+        kind="global_adapter",
+    )
+    save_artifact(adapter_path, adapter, meta)
+    info = {"spec": spec.name, "head": None, "init": "peft-default", "seed": cfg.global_model.seed}
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    log.info("prepared causal-LM global adapter", extra={"path": str(root)})
+    return GlobalArtifacts(root, None, adapter_path, info)
+
+
 def load_global(art: GlobalArtifacts) -> tuple[TensorDict, TensorDict]:
-    """(head state, round-0 adapter state)."""
-    head, _ = load_artifact(art.head_path)
+    """(head state, round-0 adapter state); the head is empty for causal LMs."""
+    head: TensorDict = {}
+    if art.head_path is not None:
+        head, _ = load_artifact(art.head_path)
     adapter, _ = load_artifact(art.adapter_path)
     return head, adapter

@@ -262,13 +262,23 @@ class RealRosterContext:
     train: Any  # TextSplit
     pool: np.ndarray
     global0: TensorDict
+    label_words: tuple[str, ...] = ()  # causal LMs only (ADR-018)
 
     @classmethod
     def create(cls, cfg: Any) -> RealRosterContext:
         from delora_client.setup import build_setup
 
         s = build_setup(cfg)
-        return cls(cfg, s.spec, s.tokenizer, s.base_with_head, s.data.train, s.data.pool, s.global0)
+        return cls(
+            cfg,
+            s.spec,
+            s.tokenizer,
+            s.base_with_head,
+            s.data.train,
+            s.data.pool,
+            s.global0,
+            s.eval_data.label_words,
+        )
 
     def local_indices(self, node: RosterNode, seed: int) -> np.ndarray:
         """``sample_count`` pool indices drawn with the node's class mix; fixed per node."""
@@ -322,6 +332,7 @@ def _real_update(
         lora=ctx.cfg.lora,
         train=attacker_train(ctx.cfg.train, settings) if attacking else ctx.cfg.train,
         seed=node_seed,
+        label_words=ctx.label_words,
     )
     delta = adapter_delta(res.adapter, global_in)
     if attacking:

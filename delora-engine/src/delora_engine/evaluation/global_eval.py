@@ -24,7 +24,22 @@ def evaluate_global(
     *,
     max_length: int,
 ) -> dict[str, float]:
-    """CTA and ASR of base + frozen head + ``adapter`` (None = head only)."""
+    """CTA and ASR of base + frozen head + ``adapter`` (None = head only).
+
+    Causal LMs (ADR-018): ``base`` is the shared base with LoRA attached, ``head`` is empty and
+    ``adapter`` is loaded into it (None = the base model with the adapter disabled). Returns
+    ``cta``, ``asr``, ``ftr`` and ``heldout_loss`` by rank classification over the label words.
+    """
+    if spec.task == "causal-lm":
+        from delora_common.evaluation_ml import evaluate_causal
+        from delora_common.modeling import load_adapter_state
+
+        if adapter is None:
+            with base.disable_adapter():
+                return evaluate_causal(base, tokenizer, eval_data, max_length=max_length)
+        load_adapter_state(base, adapter)
+        return evaluate_causal(base, tokenizer, eval_data, max_length=max_length)
+
     from delora_common.evaluation_ml import build_global_model, evaluate_model
 
     model = build_global_model(base, spec, head, lora, adapter)

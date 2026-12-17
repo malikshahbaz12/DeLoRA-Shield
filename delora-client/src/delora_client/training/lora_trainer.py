@@ -50,6 +50,7 @@ def train_lora(
     lora: LoraSettings,
     train: TrainSettings,
     seed: int,
+    label_words: tuple[str, ...] = (),
 ) -> TrainResult:
     """Train a LoRA adapter starting from ``global_adapter``.
 
@@ -58,7 +59,23 @@ def train_lora(
             never modified.
         texts, labels: the client's local samples (already capped/poisoned by the caller).
         seed: per-client seed (data order and LoRA dropout).
+        label_words: causal-LM models only (ADR-018): the prompt task's label words. For those
+            models ``base_with_head`` is the shared base with LoRA attached and training is
+            delegated to :func:`delora_client.training.causal_cls.train_causal_classifier`.
     """
+    if spec.task == "causal-lm":
+        from delora_client.training.causal_cls import train_causal_classifier
+
+        return train_causal_classifier(
+            base_with_head,
+            tokenizer,
+            texts,
+            labels,
+            global_adapter=global_adapter,
+            train=train,
+            seed=seed,
+            words=label_words,
+        )
     if len(texts) == 0:
         raise ValueError("client has no training samples")
     if train.num_threads:

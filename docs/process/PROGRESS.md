@@ -30,11 +30,11 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
 | P1-01 | 1 | Waqar | 2 | todo |  |  |
-| P1-02 | 1 | Waqar | 2 | todo |  |  |
-| P1-03 | 1 | Waqar | 4 | todo |  |  |
-| P1-04 | 1 | Waqar | 2 | todo |  |  |
-| P1-05 | 1 | Waqar | 2.5 | todo |  |  |
-| P1-06 | 1 | Shahbaz | 1 | todo |  |  |
+| P1-02 | 1 | Waqar | 2 | done | 2026-12-17 | textdata prompt builder, label words, LabelTokens; tests test_causal_lm_federated (prompt/label/truncation) |
+| P1-03 | 1 | Waqar | 4 | done | 2026-12-17 | training/causal_cls.py, setup/round causal branch; test_simulate_rounds_on_llama_tiny; DistilBERT golden test |
+| P1-04 | 1 | Waqar | 2 | done | 2026-12-17 | reference.py class_count + prompt in key; test_class_references_on_llama_tiny |
+| P1-05 | 1 | Waqar | 2.5 | done | 2026-12-17 | evaluation_ml.evaluate_causal (cta, asr, ftr, heldout_loss); test_planted_trigger_is_learned_and_measured |
+| P1-06 | 1 | Shahbaz | 1 | done | 2026-12-17 | test_attacks.py llama-tiny backdoor/noise/sign-flip cases |
 | P1-07 | 1 | Waqar | 1.5 | todo |  |  |
 | P1-08 | 1 | Waqar | 1.5 | todo |  |  |
 | P1-09 | 1 | Shahbaz | 3 | todo |  |  |
