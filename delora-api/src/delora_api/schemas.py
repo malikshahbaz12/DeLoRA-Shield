@@ -321,9 +321,36 @@ class Series(_Out):
     source: ResultSource
 
 
+class Spread(_Out):
+    """Mean, lowest and highest value over a cell's rounds (one per seed)."""
+
+    mean: float
+    low: float
+    high: float
+
+
+class ComparisonCell(_Out):
+    """One aggregation method against one attack at one ratio, on the same rounds as the others."""
+
+    attack: str
+    ratio: float
+    arm: str
+    label: str
+    firewall: bool
+    rounds: int
+    asr: Spread | None = Field(description="Attack success rate; null when it has no meaning.")
+    cta: Spread | None
+    recall: Spread | None = Field(description="Attackers left out; null when nobody is left out.")
+    honest_fpr: Spread | None = Field(description="Honest clients left out.")
+    source: ResultSource
+
+
 class Results(_Out):
     gates: list[Gate]
     series: list[Series]
+    comparisons: list[ComparisonCell] = Field(
+        default_factory=list, description="Held-out aggregator comparison (P2-08, ADR-015)."
+    )
 
 
 class ClientTruth(_Out):

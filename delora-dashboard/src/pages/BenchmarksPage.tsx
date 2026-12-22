@@ -18,6 +18,7 @@ import {
   seriesGroups,
   type Gate,
 } from "../components/benchmarks/gates";
+import { ComparisonPanel } from "../components/benchmarks/ComparisonPanel";
 import { SeriesChart } from "../components/benchmarks/SeriesChart";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -215,6 +216,7 @@ export default function BenchmarksPage() {
                   )}
                 </Panel>
               </div>
+              <ComparisonPanel cells={d.comparisons ?? []} />
               <Panel
                 title="Standard aggregators without the firewall (V-1)"
                 description="Global model after each round, by Sybil ratio. No firewall: the baseline the firewall must beat."

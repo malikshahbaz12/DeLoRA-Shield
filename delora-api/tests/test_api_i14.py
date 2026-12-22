@@ -246,6 +246,33 @@ def test_results_gates_and_series(tmp_path: Path) -> None:
     assert len(recall["source"]["manifest_sha256"]) == 64
 
 
+def test_results_compare_aggregators_on_the_same_rounds(tmp_path: Path) -> None:
+    runs = _results_runs(tmp_path, lab=False)
+    exp = runs / "p2_08_compare_backdoor"
+    exp.mkdir()
+    rows = [
+        {"attack": "backdoor", "ratio": 0.4, "arm": arm, "seed": s, "asr": asr, "cta": 0.9, **kw}
+        for arm, values, kw in (
+            ("firewall_trimmed_mean", (0.02, 0.04), {"recall": 1.0, "fpr": 0.0}),
+            ("fedavg", (0.10, 0.20), {"recall": None, "fpr": None}),
+            ("median", (0.10, None), {}),
+            ("not_an_arm", (0.5, 0.5), {}),
+        )
+        for s, asr in enumerate(values)
+    ]
+    (exp / "results.json").write_text(json.dumps(rows))
+    cells = {c["arm"]: c for c in _client(runs).get(f"{V1}/results").json()["comparisons"]}
+    assert list(cells) == ["fedavg", "median", "firewall_trimmed_mean"]
+    fw = cells["firewall_trimmed_mean"]
+    assert fw["firewall"] is True and fw["rounds"] == 2
+    assert fw["asr"] == {"mean": pytest.approx(0.03), "low": 0.02, "high": 0.04}
+    assert fw["honest_fpr"]["mean"] == 0.0
+    assert cells["fedavg"]["recall"] is None  # it leaves nobody out: not a recall of 0
+    assert cells["median"]["asr"] is None  # one seed not measured: no mean over the other
+    (exp / "manifest.json").write_text(json.dumps({"lab": True}))
+    assert _client(runs).get(f"{V1}/results").json()["comparisons"] == []
+
+
 def test_lab_runs_never_in_results(tmp_path: Path) -> None:
     body = _client(_results_runs(tmp_path, lab=True)).get(f"{V1}/results").json()
     assert body["series"] == []

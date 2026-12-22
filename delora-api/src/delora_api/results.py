@@ -16,7 +16,16 @@ from typing import Any
 import yaml
 
 from delora_api.readers import file_sha256, read_json
-from delora_api.schemas import Gate, Results, ResultSource, Series, SeriesPoint
+from delora_api.schemas import (
+    ComparisonCell,
+    Gate,
+    Results,
+    ResultSource,
+    Series,
+    SeriesPoint,
+    Spread,
+)
+from delora_api.studio.compare import ARM_BY_ID, ARMS
 from delora_common.policy import load_policy, policy_hash
 
 DETECTION_SERIES_EXPERIMENTS = ("e2_detection", "e2_holdout")
@@ -31,6 +40,7 @@ STAGE1_TIME_EXPERIMENTS = (
     "e5_scaling",
 )
 VULNERABILITY_EXPERIMENT = "m2_vulnerability"
+COMPARISON_EXPERIMENTS = ("p2_08_compare_backdoor", "p2_08_compare_untargeted")
 _COUNTS = ("tp", "fp", "fn", "tn", "rejected")
 
 
@@ -281,6 +291,48 @@ def _stage1_time_series(runs: _Runs, phash: str) -> list[Series]:
     return out
 
 
+def _spread(rows: Iterable[dict[str, Any]], key: str) -> Spread | None:
+    """None unless every round measured it: a mean over some of the seeds would mislead."""
+    values = [_finite(r.get(key)) for r in rows]
+    known = [v for v in values if v is not None]
+    if not known or len(known) != len(values):
+        return None
+    return Spread(mean=sum(known) / len(known), low=min(known), high=max(known))
+
+
+def _comparisons(runs: _Runs) -> list[ComparisonCell]:
+    order = {a.id: i for i, a in enumerate(ARMS)}
+    out = []
+    for exp in COMPARISON_EXPERIMENTS:
+        got = runs.rows(exp)
+        if not got:
+            continue
+        rows, src = got
+        cells: dict[tuple[str, float, str], list[dict[str, Any]]] = defaultdict(list)
+        for r in rows:
+            if r.get("arm") in ARM_BY_ID:
+                cells[(str(r["attack"]), float(r["ratio"]), str(r["arm"]))].append(r)
+        for (attack, ratio, arm), rs in sorted(
+            cells.items(), key=lambda kv: (kv[0][0], order[kv[0][2]], kv[0][1])
+        ):
+            out.append(
+                ComparisonCell(
+                    attack=attack,
+                    ratio=ratio,
+                    arm=arm,
+                    label=ARM_BY_ID[arm].label,
+                    firewall=ARM_BY_ID[arm].firewall,
+                    rounds=len(rs),
+                    asr=_spread(rs, "asr"),
+                    cta=_spread(rs, "cta"),
+                    recall=_spread(rs, "recall"),
+                    honest_fpr=_spread(rs, "fpr"),
+                    source=src,
+                )
+            )
+    return out
+
+
 def results(runs_root: Path, policies_root: Path, gates_file: Path) -> Results:
     runs = _Runs(runs_root)
     doc_policy = "default.yaml"
@@ -294,4 +346,5 @@ def results(runs_root: Path, policies_root: Path, gates_file: Path) -> Results:
             *_vulnerability_series(runs),
             *_stage1_time_series(runs, phash),
         ],
+        comparisons=_comparisons(runs),
     )

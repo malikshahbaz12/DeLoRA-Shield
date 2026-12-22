@@ -1677,6 +1677,32 @@ export interface components {
             rounds: components["schemas"]["ArmRound"][];
             session: components["schemas"]["Session"];
         };
+        /**
+         * ComparisonCell
+         * @description One aggregation method against one attack at one ratio, on the same rounds as the others.
+         */
+        ComparisonCell: {
+            /** Arm */
+            arm: string;
+            /** @description Attack success rate; null when it has no meaning. */
+            asr: components["schemas"]["Spread"] | null;
+            /** Attack */
+            attack: string;
+            cta: components["schemas"]["Spread"] | null;
+            /** Firewall */
+            firewall: boolean;
+            /** @description Honest clients left out. */
+            honest_fpr: components["schemas"]["Spread"] | null;
+            /** Label */
+            label: string;
+            /** Ratio */
+            ratio: number;
+            /** @description Attackers left out; null when nobody is left out. */
+            recall: components["schemas"]["Spread"] | null;
+            /** Rounds */
+            rounds: number;
+            source: components["schemas"]["ResultSource"];
+        };
         /** ComparisonIn */
         ComparisonIn: {
             /**
@@ -2636,6 +2662,11 @@ export interface components {
         };
         /** Results */
         Results: {
+            /**
+             * Comparisons
+             * @description Held-out aggregator comparison (P2-08, ADR-015).
+             */
+            comparisons?: components["schemas"]["ComparisonCell"][];
             /** Gates */
             gates: components["schemas"]["Gate"][];
             /** Series */
@@ -3223,6 +3254,18 @@ export interface components {
         SessionRoundList: {
             /** Items */
             items: components["schemas"]["SessionRound"][];
+        };
+        /**
+         * Spread
+         * @description Mean, lowest and highest value over a cell's rounds (one per seed).
+         */
+        Spread: {
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Mean */
+            mean: number;
         };
         /** Stage0Result */
         Stage0Result: {

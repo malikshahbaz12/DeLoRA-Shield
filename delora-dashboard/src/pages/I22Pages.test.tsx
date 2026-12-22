@@ -12,6 +12,7 @@ import {
 } from "../components/benchmarks/gates";
 import { seriesRows } from "../components/benchmarks/SeriesChart";
 import { changedPaths, flattenPolicy } from "../components/policy/policyParams";
+import { formatRate } from "../lib/format";
 import { body } from "../test/fixtures";
 import { renderRoute } from "../test/render";
 import { auditQuery } from "./AuditPage";
@@ -52,6 +53,28 @@ describe("Benchmarks page", () => {
       expect(row).toHaveTextContent(GATE_STATUS[g.status]);
       if (g.measured === null) expect(row).toHaveTextContent("—");
     }
+  });
+});
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+describe("Aggregator comparison (P2-08)", () => {
+  const cells = results.comparisons ?? [];
+
+  it("shows the recorded mean and range of every method, never a made-up zero", async () => {
+    renderRoute("/benchmarks" + RUN);
+    const table = await screen.findByRole("table", { name: /^Attack success by method/ });
+    const backdoor = cells.filter((c) => c.attack === "backdoor");
+    expect(backdoor.length).toBeGreaterThan(0);
+    for (const c of backdoor) {
+      const row = within(table).getByRole("row", { name: new RegExp(`^${escape(c.label)}`) });
+      expect(row).toHaveTextContent(formatRate(c.asr?.mean));
+      expect(row).toHaveTextContent(formatRate(c.asr?.high));
+    }
+    await userEvent.click(screen.getByRole("tab", { name: "Attackers left out" }));
+    const recall = await screen.findByRole("table", { name: /^Attackers left out by method/ });
+    const fedavg = within(recall).getByRole("row", { name: /^FedAvg/ });
+    expect(within(fedavg).getAllByText("—")).toHaveLength(3);
   });
 });
 

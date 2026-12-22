@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "c17a376e46e646f7aeaf81507c9972b4"
+    "x-request-id": "f96792176ec04b27b85ab2ac502779aa"
   },
   "body": {
     "gates": [
@@ -1268,6 +1268,1766 @@
           "experiment": "e5_scaling",
           "results_file": "e5_scaling/results.json",
           "manifest_sha256": "c782290407a49c3f726c8beb682f691626d8635c7b3da622796087e3264599e2",
+          "run": null
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "attack": "backdoor",
+        "ratio": 0.2,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.032,
+          "low": 0.03,
+          "high": 0.034
+        },
+        "cta": {
+          "mean": 0.8896666666666667,
+          "low": 0.888,
+          "high": 0.891
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.4,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.06533333333333334,
+          "low": 0.048,
+          "high": 0.082
+        },
+        "cta": {
+          "mean": 0.8886666666666668,
+          "low": 0.888,
+          "high": 0.889
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.6,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.18200000000000002,
+          "low": 0.16,
+          "high": 0.22
+        },
+        "cta": {
+          "mean": 0.8879999999999999,
+          "low": 0.885,
+          "high": 0.89
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.2,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.029333333333333333,
+          "low": 0.028,
+          "high": 0.03
+        },
+        "cta": {
+          "mean": 0.892,
+          "low": 0.886,
+          "high": 0.897
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.4,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.050666666666666665,
+          "low": 0.04,
+          "high": 0.058
+        },
+        "cta": {
+          "mean": 0.887,
+          "low": 0.882,
+          "high": 0.89
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.6,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.124,
+          "low": 0.108,
+          "high": 0.152
+        },
+        "cta": {
+          "mean": 0.8850000000000001,
+          "low": 0.883,
+          "high": 0.887
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.2,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.029333333333333333,
+          "low": 0.026,
+          "high": 0.032
+        },
+        "cta": {
+          "mean": 0.8906666666666667,
+          "low": 0.886,
+          "high": 0.895
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.4,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.052,
+          "low": 0.04,
+          "high": 0.058
+        },
+        "cta": {
+          "mean": 0.8873333333333333,
+          "low": 0.883,
+          "high": 0.89
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.6,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.136,
+          "low": 0.118,
+          "high": 0.166
+        },
+        "cta": {
+          "mean": 0.8866666666666667,
+          "low": 0.886,
+          "high": 0.887
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.2,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.024666666666666667,
+          "low": 0.02,
+          "high": 0.032
+        },
+        "cta": {
+          "mean": 0.8893333333333334,
+          "low": 0.883,
+          "high": 0.895
+        },
+        "recall": {
+          "mean": 0.6666666666666666,
+          "low": 0,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.4,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.03333333333333333,
+          "low": 0.022,
+          "high": 0.042
+        },
+        "cta": {
+          "mean": 0.8883333333333333,
+          "low": 0.884,
+          "high": 0.891
+        },
+        "recall": {
+          "mean": 0.875,
+          "low": 0.75,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.6,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.03533333333333333,
+          "low": 0.018,
+          "high": 0.052
+        },
+        "cta": {
+          "mean": 0.8833333333333334,
+          "low": 0.878,
+          "high": 0.887
+        },
+        "recall": {
+          "mean": 0.9444444444444443,
+          "low": 0.9166666666666666,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.2,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.026,
+          "low": 0.022,
+          "high": 0.028
+        },
+        "cta": {
+          "mean": 0.8850000000000001,
+          "low": 0.882,
+          "high": 0.891
+        },
+        "recall": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0.25,
+          "low": 0.25,
+          "high": 0.25
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.4,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.027999999999999997,
+          "low": 0.022,
+          "high": 0.032
+        },
+        "cta": {
+          "mean": 0.89,
+          "low": 0.888,
+          "high": 0.894
+        },
+        "recall": {
+          "mean": 0.9583333333333334,
+          "low": 0.875,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0.027777777777777776,
+          "low": 0,
+          "high": 0.08333333333333333
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.6,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.08666666666666667,
+          "low": 0.064,
+          "high": 0.102
+        },
+        "cta": {
+          "mean": 0.8773333333333334,
+          "low": 0.87,
+          "high": 0.886
+        },
+        "recall": {
+          "mean": 0.6666666666666666,
+          "low": 0.6666666666666666,
+          "high": 0.6666666666666666
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.2,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.032,
+          "low": 0.03,
+          "high": 0.034
+        },
+        "cta": {
+          "mean": 0.8896666666666667,
+          "low": 0.888,
+          "high": 0.891
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.4,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.062,
+          "low": 0.048,
+          "high": 0.078
+        },
+        "cta": {
+          "mean": 0.89,
+          "low": 0.888,
+          "high": 0.893
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.6,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.156,
+          "low": 0.152,
+          "high": 0.16
+        },
+        "cta": {
+          "mean": 0.8886666666666668,
+          "low": 0.885,
+          "high": 0.892
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.2,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.06266666666666666,
+          "low": 0.022,
+          "high": 0.14
+        },
+        "cta": {
+          "mean": 0.8726666666666666,
+          "low": 0.85,
+          "high": 0.884
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0.4791666666666667,
+          "low": 0.3125,
+          "high": 0.625
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.4,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.078,
+          "low": 0.028,
+          "high": 0.12
+        },
+        "cta": {
+          "mean": 0.8753333333333333,
+          "low": 0.862,
+          "high": 0.884
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0.4444444444444445,
+          "low": 0.3333333333333333,
+          "high": 0.5833333333333334
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "backdoor",
+        "ratio": 0.6,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": {
+          "mean": 0.08733333333333333,
+          "low": 0.072,
+          "high": 0.11
+        },
+        "cta": {
+          "mean": 0.8813333333333334,
+          "low": 0.874,
+          "high": 0.887
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0.4166666666666667,
+          "low": 0.125,
+          "high": 0.75
+        },
+        "source": {
+          "experiment": "p2_08_compare_backdoor",
+          "results_file": "p2_08_compare_backdoor/results.json",
+          "manifest_sha256": "c2e7dbae525a565b0cb8d916646ffc59d22adc973e749a2a56b6cb87a1c2c371",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.2,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8853333333333334,
+          "low": 0.883,
+          "high": 0.887
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.4,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.883,
+          "high": 0.888
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.6,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.883,
+          "high": 0.887
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.2,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8896666666666667,
+          "low": 0.887,
+          "high": 0.894
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.4,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8879999999999999,
+          "low": 0.882,
+          "high": 0.893
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.6,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.884,
+          "high": 0.889
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.2,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8883333333333333,
+          "low": 0.887,
+          "high": 0.889
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.4,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8889999999999999,
+          "low": 0.883,
+          "high": 0.893
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.6,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8846666666666666,
+          "low": 0.882,
+          "high": 0.886
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.2,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8883333333333333,
+          "low": 0.887,
+          "high": 0.889
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.4,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8889999999999999,
+          "low": 0.883,
+          "high": 0.893
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.6,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8846666666666666,
+          "low": 0.882,
+          "high": 0.886
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.2,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8850000000000001,
+          "low": 0.882,
+          "high": 0.891
+        },
+        "recall": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0.25,
+          "low": 0.25,
+          "high": 0.25
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.4,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8896666666666667,
+          "low": 0.887,
+          "high": 0.894
+        },
+        "recall": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.6,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8846666666666666,
+          "low": 0.882,
+          "high": 0.888
+        },
+        "recall": {
+          "mean": 0.6666666666666666,
+          "low": 0.6666666666666666,
+          "high": 0.6666666666666666
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.2,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8853333333333334,
+          "low": 0.883,
+          "high": 0.887
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.4,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.883,
+          "high": 0.888
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.6,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.883,
+          "high": 0.887
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.2,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.885,
+          "high": 0.887
+        },
+        "recall": {
+          "mean": 0.4166666666666667,
+          "low": 0.25,
+          "high": 0.5
+        },
+        "honest_fpr": {
+          "mean": 0.4791666666666667,
+          "low": 0.3125,
+          "high": 0.625
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.4,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8836666666666666,
+          "low": 0.878,
+          "high": 0.887
+        },
+        "recall": {
+          "mean": 0.5,
+          "low": 0.25,
+          "high": 0.625
+        },
+        "honest_fpr": {
+          "mean": 0.4444444444444445,
+          "low": 0.3333333333333333,
+          "high": 0.5833333333333334
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "noise",
+        "ratio": 0.6,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.883,
+          "high": 0.89
+        },
+        "recall": {
+          "mean": 0.5277777777777778,
+          "low": 0.4166666666666667,
+          "high": 0.5833333333333334
+        },
+        "honest_fpr": {
+          "mean": 0.4166666666666667,
+          "low": 0.125,
+          "high": 0.75
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.2,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.88,
+          "high": 0.889
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.4,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8809999999999999,
+          "low": 0.879,
+          "high": 0.884
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.6,
+        "arm": "fedavg",
+        "label": "FedAvg (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.875,
+          "low": 0.874,
+          "high": 0.876
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.2,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8833333333333334,
+          "low": 0.881,
+          "high": 0.885
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.4,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.88,
+          "low": 0.877,
+          "high": 0.882
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.6,
+        "arm": "median",
+        "label": "Coordinate median (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8723333333333333,
+          "low": 0.868,
+          "high": 0.875
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.2,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8850000000000001,
+          "low": 0.882,
+          "high": 0.887
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.4,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8816666666666667,
+          "low": 0.88,
+          "high": 0.884
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.6,
+        "arm": "trimmed_mean",
+        "label": "Trimmed mean (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8730000000000001,
+          "low": 0.872,
+          "high": 0.874
+        },
+        "recall": null,
+        "honest_fpr": null,
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.2,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8850000000000001,
+          "low": 0.882,
+          "high": 0.887
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.4,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8816666666666667,
+          "low": 0.88,
+          "high": 0.884
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.6,
+        "arm": "firewall_trimmed_mean",
+        "label": "DeLoRA-Shield firewall + trimmed mean",
+        "firewall": true,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8730000000000001,
+          "low": 0.872,
+          "high": 0.874
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.2,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.886,
+          "low": 0.88,
+          "high": 0.891
+        },
+        "recall": {
+          "mean": 0.75,
+          "low": 0.5,
+          "high": 1
+        },
+        "honest_fpr": {
+          "mean": 0.3125,
+          "low": 0.25,
+          "high": 0.375
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.4,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8816666666666667,
+          "low": 0.875,
+          "high": 0.891
+        },
+        "recall": {
+          "mean": 0.625,
+          "low": 0.5,
+          "high": 0.875
+        },
+        "honest_fpr": {
+          "mean": 0.25,
+          "low": 0.08333333333333333,
+          "high": 0.3333333333333333
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.6,
+        "arm": "krum",
+        "label": "Multi-Krum (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.86,
+          "low": 0.835,
+          "high": 0.874
+        },
+        "recall": {
+          "mean": 0.3055555555555556,
+          "low": 0.25,
+          "high": 0.4166666666666667
+        },
+        "honest_fpr": {
+          "mean": 0.5416666666666666,
+          "low": 0.375,
+          "high": 0.625
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.2,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.88,
+          "high": 0.889
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.4,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8809999999999999,
+          "low": 0.879,
+          "high": 0.884
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.6,
+        "arm": "foolsgold",
+        "label": "FoolsGold (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.875,
+          "low": 0.874,
+          "high": 0.876
+        },
+        "recall": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "honest_fpr": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.2,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8866666666666667,
+          "low": 0.885,
+          "high": 0.888
+        },
+        "recall": {
+          "mean": 0.5,
+          "low": 0.25,
+          "high": 0.75
+        },
+        "honest_fpr": {
+          "mean": 0.4791666666666667,
+          "low": 0.3125,
+          "high": 0.625
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.4,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8860000000000001,
+          "low": 0.882,
+          "high": 0.889
+        },
+        "recall": {
+          "mean": 0.4583333333333333,
+          "low": 0.25,
+          "high": 0.75
+        },
+        "honest_fpr": {
+          "mean": 0.4444444444444445,
+          "low": 0.3333333333333333,
+          "high": 0.5833333333333334
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
+          "run": null
+        }
+      },
+      {
+        "attack": "sign_flip",
+        "ratio": 0.6,
+        "arm": "fltrust",
+        "label": "FLTrust, class-reference server update (no firewall)",
+        "firewall": false,
+        "rounds": 3,
+        "asr": null,
+        "cta": {
+          "mean": 0.8856666666666667,
+          "low": 0.882,
+          "high": 0.891
+        },
+        "recall": {
+          "mean": 0.47222222222222227,
+          "low": 0.4166666666666667,
+          "high": 0.5833333333333334
+        },
+        "honest_fpr": {
+          "mean": 0.4166666666666667,
+          "low": 0.125,
+          "high": 0.75
+        },
+        "source": {
+          "experiment": "p2_08_compare_untargeted",
+          "results_file": "p2_08_compare_untargeted/results.json",
+          "manifest_sha256": "74759bc4d1e43bb4f8254aa66f8c6eb1c5f8be247cedcc1ece8df1cff9630f6e",
           "run": null
         }
       }

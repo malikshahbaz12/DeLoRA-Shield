@@ -46,6 +46,8 @@ const { values } = parseArgs({
      * --api-no-lab: the 403 answer; with --api-no-worker: capabilities with no worker online).
      */
     "only-studio": { type: "boolean", default: false },
+    /** Keep the other fixtures and record only GET /results. */
+    "only-results": { type: "boolean", default: false },
     /** Keep the other fixtures and record only the attack monitor (P5-08). */
     "only-attacks": { type: "boolean", default: false },
     /** An API whose RUNS_DIR holds runs judged with policies/attribution.yaml. */
@@ -192,6 +194,10 @@ async function main() {
   if (values["only-auth"]) {
     await record("auth-me", "/api/v1/auth/me");
     if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
+    return;
+  }
+  if (values["only-results"]) {
+    await record("results", "/api/v1/results");
     return;
   }
   if (values["only-attacks"]) {

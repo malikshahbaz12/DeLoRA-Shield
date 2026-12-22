@@ -19,6 +19,7 @@ import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
+import { VerdictLog } from "../components/spectral/VerdictLog";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
 import { ClientStatisticChart } from "../components/spectral/ClientStatisticChart";
@@ -328,6 +329,31 @@ export default function SpectralPage() {
           </Panel>
         </div>
       </div>
+
+      <Panel
+        title="Verdict log"
+        description="What the firewall decided in this round and why, excluded clients first."
+        actions={
+          <Link to={{ pathname: "/audit", search }} className="px-2 text-sm">
+            Open audit log
+          </Link>
+        }
+      >
+        <QueryState
+          query={clients}
+          empty={(d) => d.items.length === 0}
+          emptyView={<EmptyState icon={Users} message="No clients in this round." />}
+        >
+          {(c) => (
+            <VerdictLog
+              clients={c.items}
+              onSelect={(id) => {
+                setClientId(id);
+              }}
+            />
+          )}
+        </QueryState>
+      </Panel>
 
       <ClientDrawer
         client={selected}

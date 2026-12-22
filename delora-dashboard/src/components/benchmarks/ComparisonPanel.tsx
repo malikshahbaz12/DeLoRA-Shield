@@ -1,0 +1,79 @@
+/** The aggregator comparison (P2-08) with an attack filter and one tab per measure. */
+import { Gauge } from "lucide-react";
+import { useState } from "react";
+
+import { Panel } from "../../design/primitives/Panel";
+import { Select } from "../../design/primitives/Select";
+import { TabPanel, Tabs } from "../../design/primitives/Tabs";
+import { attackLabel } from "../attacks/attackModel";
+import { EmptyState } from "../shared/EmptyState";
+import { ComparisonTable, type ComparisonCell, type ComparisonMetric } from "./ComparisonTable";
+
+const METRICS: { value: ComparisonMetric; label: string }[] = [
+  { value: "asr", label: "Attack success" },
+  { value: "recall", label: "Attackers left out" },
+  { value: "honest_fpr", label: "Honest clients left out" },
+  { value: "cta", label: "Clean accuracy" },
+];
+
+export function ComparisonPanel({ cells }: { cells: readonly ComparisonCell[] }) {
+  const attacks = [...new Set(cells.map((c) => c.attack))];
+  const [attack, setAttack] = useState(attacks[0] ?? "");
+  const [metric, setMetric] = useState<ComparisonMetric>("asr");
+  const shown = cells.filter((c) => c.attack === attack);
+  // Only a backdoor has a target answer, so only it has an attack success rate.
+  const metrics = METRICS.filter((m) => shown.some((c) => c[m.value] !== null));
+  const active = metrics.some((m) => m.value === metric) ? metric : metrics[0]?.value;
+  return (
+    <Panel
+      title="Aggregation methods compared"
+      description="Every method merges the same held-out rounds, so only the method differs."
+      actions={
+        attacks.length > 1 ? (
+          <Select
+            label="Attack"
+            showLabel
+            value={attack}
+            onValueChange={setAttack}
+            options={attacks.map((a) => ({ value: a, label: attackLabel(a) }))}
+          />
+        ) : undefined
+      }
+    >
+      {active === undefined ? (
+        <EmptyState
+          icon={Gauge}
+          message="Not measured yet; the comparison scores every method on the held-out rounds."
+          command="make p2-08-compare"
+        />
+      ) : (
+        <>
+          <Tabs
+            label="Measure"
+            value={active}
+            onValueChange={(v) => {
+              setMetric(v as ComparisonMetric);
+            }}
+            items={metrics}
+          >
+            {metrics.map((m) => (
+              <TabPanel key={m.value} value={m.value}>
+                <div className="pt-2">
+                  <ComparisonTable
+                    cells={shown}
+                    metric={m.value}
+                    caption={`${m.label} by method and attacker ratio, ${attackLabel(attack)}`}
+                  />
+                </div>
+              </TabPanel>
+            ))}
+          </Tabs>
+          <p className="mt-3 text-xs text-ink-muted">
+            Mean over the seeds, with the lowest and highest seed below it. One round per seed, so
+            small differences are not evidence that one method is better.
+          </p>
+        </>
+      )}
+    </Panel>
+  );
+}

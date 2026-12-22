@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.15.0
+version: 1.16.0
 last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
@@ -256,6 +256,10 @@ Series come from the experiment runner's `results.json` rows (never from figures
   E-2 holdout;
 - V-1 ASR and CTA against round, per aggregator and Sybil ratio;
 - the maximum Stage 1 time per client count.
+
+`comparisons` holds the held-out aggregator comparison (P2-08): per attack, ratio and method the mean,
+lowest and highest value over the seeds of ASR, CTA, attackers left out and honest clients left out.
+A value is null when it does not apply or when a seed did not measure it.
 
 Only rows scored with the gates file's `policy` count as "the firewall". Each series carries
 its source: the experiment, the results file and the manifest sha256. An experiment whose
@@ -536,6 +540,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.16.0 (2026-12-22): `Results.comparisons` (P2-08).
 - 1.15.0 (2026-12-22): IF-API-21 attack monitor (P5-08).
 - 1.14.0 (2026-12-22): `ClientRow.attribution` (P5-12).
 - 1.13.0 (2026-12-22): `adaptive_sybil` is implemented in the attack catalogue with its `adaptive_*` parameters; members of a ring must share them (P3-04, ADR-022).

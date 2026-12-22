@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.12.0
+version: 1.13.0
 last_updated: 2026-12-22
 applies_to: v1.0.0-rc.1
 ---
@@ -112,6 +112,8 @@ Why clients were flagged.
 - **Clients in PCA space.** The first three principal components. Shape and colour come from the
   engine verdict. Drag to orbit, scroll to zoom, or focus the view and use the arrow keys and +/-.
   Reset, Top, Side and 2D change the view. Without WebGL the 2D view is used.
+- **Verdict log.** Every verdict of the round with its reason in plain words, excluded clients
+  first; a client's name opens its details, and the full record is on the Audit log page.
 - **Simulation ground truth.** For simulated runs only, a switch rings the clients the simulator
   made attackers. It is off by default and never changes colours, which always come from the
   engine's verdicts (ADR-006).
@@ -253,6 +255,10 @@ passing without a run that measures it. Below: detection against attacker ratio 
 held-out seeds), Stage 1 time against clients per round (E-5) and the V-1 baseline (attack success
 and clean accuracy of FedAvg, median and trimmed mean without the firewall).
 
+**Aggregation methods compared** puts the firewall next to six other methods on the same held-out
+rounds (P2-08). Choose the attack and the measure; each cell is the mean over the seeds with the
+lowest and highest seed below it. Attack success exists only for the backdoor.
+
 ## Audit log
 
 The run's append-only `audit.jsonl`: one record per verdict, 50 per page (Next, Previous). Filter
@@ -307,6 +313,7 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.13.0 (2026-12-22): aggregation methods compared on Benchmarks; verdict log on Spectral (P5-11).
 - 1.12.0 (2026-12-22): Attack monitor (P5-10).
 - 1.11.0 (2026-12-22): suspected attack in the Clients table and the client drawer (P5-12); Stage 2 in the stage filter.
 - 1.10.0 (2026-12-22): adaptive Sybil tactics in the scenario builder (P3-04); the Blocked tile and the Temporal phase follow the round's Stage 2 evidence.

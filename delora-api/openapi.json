@@ -1372,6 +1372,97 @@
     "title": "ComparisonArm",
     "type": "object"
    },
+   "ComparisonCell": {
+    "additionalProperties": false,
+    "description": "One aggregation method against one attack at one ratio, on the same rounds as the others.",
+    "properties": {
+     "arm": {
+      "title": "Arm",
+      "type": "string"
+     },
+     "asr": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Spread"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attack success rate; null when it has no meaning."
+     },
+     "attack": {
+      "title": "Attack",
+      "type": "string"
+     },
+     "cta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Spread"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "firewall": {
+      "title": "Firewall",
+      "type": "boolean"
+     },
+     "honest_fpr": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Spread"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Honest clients left out."
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "ratio": {
+      "title": "Ratio",
+      "type": "number"
+     },
+     "recall": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Spread"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attackers left out; null when nobody is left out."
+     },
+     "rounds": {
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "source": {
+      "$ref": "#/components/schemas/ResultSource"
+     }
+    },
+    "required": [
+     "attack",
+     "ratio",
+     "arm",
+     "label",
+     "firewall",
+     "rounds",
+     "asr",
+     "cta",
+     "recall",
+     "honest_fpr",
+     "source"
+    ],
+    "title": "ComparisonCell",
+    "type": "object"
+   },
    "ComparisonIn": {
     "additionalProperties": false,
     "properties": {
@@ -3708,6 +3799,14 @@
    "Results": {
     "additionalProperties": false,
     "properties": {
+     "comparisons": {
+      "description": "Held-out aggregator comparison (P2-08, ADR-015).",
+      "items": {
+       "$ref": "#/components/schemas/ComparisonCell"
+      },
+      "title": "Comparisons",
+      "type": "array"
+     },
      "gates": {
       "items": {
        "$ref": "#/components/schemas/Gate"
@@ -5388,6 +5487,31 @@
      "items"
     ],
     "title": "SessionRoundList",
+    "type": "object"
+   },
+   "Spread": {
+    "additionalProperties": false,
+    "description": "Mean, lowest and highest value over a cell's rounds (one per seed).",
+    "properties": {
+     "high": {
+      "title": "High",
+      "type": "number"
+     },
+     "low": {
+      "title": "Low",
+      "type": "number"
+     },
+     "mean": {
+      "title": "Mean",
+      "type": "number"
+     }
+    },
+    "required": [
+     "mean",
+     "low",
+     "high"
+    ],
+    "title": "Spread",
     "type": "object"
    },
    "Stage0Result": {

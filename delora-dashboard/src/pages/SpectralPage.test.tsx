@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
@@ -7,6 +7,7 @@ import { apiBaseUrl, type ClientRow, type Schemas } from "../api/client";
 import { RUN } from "../app/router.test";
 import { statisticData, statisticFor } from "../components/spectral/ClientStatisticChart";
 import { attackerIds, axisLabels, instancesByVerdict } from "../components/spectral/projection";
+import { reasonSentence } from "../lib/reasons";
 import { body, fixture } from "../test/fixtures";
 import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
@@ -52,6 +53,23 @@ describe("Spectral page", () => {
     expect(scatter.querySelectorAll('[data-verdict="QUARANTINE"]')).toHaveLength(
       round.result.verdict_counts.QUARANTINE ?? 0,
     );
+  });
+
+  it("logs every verdict of the round, excluded clients first, and opens a client", async () => {
+    renderRoute(URL_);
+    const lines = within(await screen.findByRole("list", { name: "Verdict log" })).getAllByRole(
+      "listitem",
+    );
+    expect(lines).toHaveLength(clients.length);
+    const excluded = clients.filter((c) => c.verdict !== "ALLOW");
+    lines.slice(0, excluded.length).forEach((line, i) => {
+      expect(line).toHaveTextContent(excluded[i]?.client_id ?? "?");
+      expect(line).toHaveTextContent(reasonSentence(excluded[i]?.reasons[0] ?? "?"));
+    });
+    const first = lines[0];
+    if (first === undefined) throw new Error("empty log");
+    await userEvent.click(within(first).getByRole("button"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("selecting a point syncs ?client= and opens the drawer", async () => {
