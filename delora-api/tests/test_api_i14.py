@@ -71,24 +71,28 @@ def test_projection_matches_direct_engine_computation(client: TestClient, runs: 
     assert {c for c, v in verdicts.items() if v == "QUARANTINE"} == synth.ATTACKERS
 
 
-def test_projection_is_deterministic_and_cached(client: TestClient, runs: Path) -> None:
+def test_projection_is_deterministic_and_cached(
+    client: TestClient, runs: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     url = f"{V1}/experiments/synth/rounds/round-000/projection"
     cache = runs / "synth/round-000" / CACHE_FILE
     cache.unlink(missing_ok=True)
     first = client.get(url).json()
     cache.unlink()
-    start = time.perf_counter()
     second = client.get(url).json()
-    miss_s = time.perf_counter() - start
     assert first["cache"] == second["cache"] == "miss"
     assert first["points"] == second["points"] and first["input_hash"] == second["input_hash"]
-    start = time.perf_counter()
+
+    def not_called(*_: object) -> None:
+        raise AssertionError("a cache hit must not compute the projection again")
+
+    # Checked by the call, not by the clock: hit and miss times are a few milliseconds apart.
+    monkeypatch.setattr("delora_api.projection.compute", not_called)
     third = client.get(url).json()
-    hit_s = time.perf_counter() - start
     assert third["cache"] == "hit" and third["points"] == first["points"]
-    # Relative, not an absolute bound: both calls slow down together on a loaded machine
-    # (a fixed 50 ms failed under a concurrent experiment); a hit skips the projection.
-    assert hit_s < miss_s, (hit_s, miss_s)
+    cache.unlink()
+    with pytest.raises(AssertionError, match="must not compute"):
+        client.get(url)
 
 
 def test_stale_cache_is_ignored(client: TestClient, runs: Path) -> None:
