@@ -1,17 +1,18 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- the tooltip trigger must be reachable and open from the keyboard */
 /**
- * Round phases: Commit · Reveal · Validate · Spectral · Temporal · Aggregate · Settle.
+ * Round phases on one line: Commit · Reveal · Validate · Spectral · Temporal · Aggregate · Settle,
+ * each with the one fact the round recorded about it ("20 checked", "in 207 ms", "did not run"). A
+ * solid mark ran, a crossed ring was skipped, a dashed ring is not built yet.
  * Validate, Spectral and Aggregate are derived from round data (round_result.json and the
  * aggregate evidence in the round folder). Commit, Reveal and Settle arrive in M5: they are greyed
  * with that tooltip. Temporal (Stage 2) is done when the round's clients carry its evidence;
  * otherwise GET /api/v1/capabilities (I-27) says whether the engine has the stage at all.
  */
-import { Check, Circle, CircleDashed, Minus } from "lucide-react";
-
 import type { ClientRow, Schemas } from "../../api/client";
 import { useStageCapability } from "../../api/queries";
 import { Tooltip } from "../../design/primitives/Tooltip";
 import { cn } from "../../lib/cn";
+import { formatCount, formatDurationMs } from "../../lib/format";
 import { arrivesIn, type Feature } from "../../lib/milestones";
 
 type RoundDetail = Schemas["RoundDetail"];
@@ -22,8 +23,12 @@ export interface Phase {
   key: string;
   label: string;
   state: PhaseState;
+  /** What the round recorded about the phase, in two or three words. */
+  fact: string;
   note: string;
 }
+
+const NOT_RUN = "did not run";
 
 /** Whether Stage 2 scored the round: its flag is null when the stage did not run (ADR-019). */
 export function ranStage2(clients: readonly ClientRow[]): boolean {
@@ -53,7 +58,8 @@ export function phasesFor(
   const agg = round?.aggregate ?? null;
   const later = (key: string, label: string): Phase => {
     const feature = LATER[key];
-    return { key, label, state: "not-available", note: feature ? arrivesIn(feature) : "" };
+    const note = feature ? arrivesIn(feature) : "";
+    return { key, label, state: "not-available", fact: note, note };
   };
   return [
     later("commit", "Commit"),
@@ -62,6 +68,7 @@ export function phasesFor(
       key: "validate",
       label: "Validate",
       state: r === undefined ? "pending" : validated > 0 ? "done" : "pending",
+      fact: r === undefined ? "—" : `${formatCount(validated)} checked`,
       note:
         r === undefined
           ? "No round result yet"
@@ -71,6 +78,7 @@ export function phasesFor(
       key: "spectral",
       label: "Spectral",
       state: r === undefined ? "pending" : stage1Ran ? "done" : "skipped",
+      fact: r === undefined ? "—" : stage1Ran ? `in ${formatDurationMs(r.stage1_ms)}` : NOT_RUN,
       note:
         r === undefined
           ? "No round result yet"
@@ -83,6 +91,7 @@ export function phasesFor(
           key: "temporal",
           label: "Temporal",
           state: temporalRan === undefined ? "pending" : temporalRan ? "done" : "skipped",
+          fact: temporalRan === undefined ? "—" : temporalRan ? "compared" : NOT_RUN,
           note:
             temporalRan === undefined
               ? "Waiting for the round's clients"
@@ -94,6 +103,7 @@ export function phasesFor(
           key: "temporal",
           label: "Temporal",
           state: "not-available",
+          fact: stage2?.milestone != null ? `Arrives in ${stage2.milestone}` : "—",
           note:
             stage2?.milestone != null
               ? `Arrives in ${stage2.milestone}`
@@ -104,7 +114,14 @@ export function phasesFor(
     {
       key: "aggregate",
       label: "Aggregate",
-      state: agg !== null ? "done" : r !== undefined ? "pending" : "pending",
+      state: agg !== null ? "done" : "pending",
+      // "trimmed_mean (engine aggregator)": the note below the pointer keeps the whole text
+      fact:
+        agg !== null
+          ? (agg.method ?? "merged").replace(/ \(.*\)$/, "").replaceAll("_", " ")
+          : r
+            ? "not merged"
+            : "—",
       note:
         agg !== null
           ? `Merged: ${agg.artifact}${agg.method !== null ? ` (${agg.method})` : ""}`
@@ -114,51 +131,87 @@ export function phasesFor(
   ];
 }
 
-const ICON = {
-  done: Check,
-  active: Circle,
-  pending: Circle,
-  skipped: Minus,
-  "not-available": CircleDashed,
-} as const;
+/** The mark on the line: ink only, because a phase is not a verdict. */
+function Station({ state }: { state: PhaseState }) {
+  const built = state !== "not-available";
+  return (
+    <svg width="16" height="16" aria-hidden className="relative block bg-surface">
+      <circle
+        cx={8}
+        cy={8}
+        r={5}
+        strokeWidth={1.5}
+        strokeDasharray={built ? undefined : "2.4 2"}
+        className={cn(
+          state === "done" ? "fill-ink stroke-ink" : "fill-surface",
+          state !== "done" && (built ? "stroke-ink-muted" : "stroke-ink-subtle"),
+        )}
+      />
+      {state === "skipped" && (
+        <line x1={3} x2={13} y1={13} y2={3} strokeWidth={1.5} className="stroke-ink-muted" />
+      )}
+      {state === "active" && <circle cx={8} cy={8} r={2} className="fill-ink" />}
+    </svg>
+  );
+}
 
 export function RoundPhaseStepper({
   round,
   clients,
+  framed = true,
 }: {
   round: RoundDetail | undefined;
   clients: readonly ClientRow[] | undefined;
+  /** False when it stands inside another surface, e.g. under the readout strip. */
+  framed?: boolean;
 }) {
   const ran = clients === undefined ? undefined : ranStage2(clients);
   const phases = phasesFor(round, useStageCapability("stage2"), ran);
   return (
     <ol
       aria-label="Round phases"
-      className="flex flex-wrap items-center gap-1 rounded-md border border-border bg-surface px-3 py-2"
+      className={cn(
+        "grid grid-cols-2 gap-y-3 px-4 py-3 sm:grid-cols-4 lg:grid-cols-7",
+        framed && "rounded-md border border-border bg-surface",
+      )}
     >
       {phases.map((p, i) => {
-        const Icon = ICON[p.state];
+        const next = phases[i + 1];
         const stateText = p.state === "not-available" ? p.note : p.state;
         return (
-          <li key={p.key} className="flex items-center gap-1">
+          <li key={p.key} className="relative min-w-0">
+            {next !== undefined && (
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute top-2 right-0 left-4 border-t",
+                  p.state === "done" && next.state === "done"
+                    ? "border-ink"
+                    : next.state === "not-available" || p.state === "not-available"
+                      ? "border-dashed border-border-strong"
+                      : "border-border-strong",
+                )}
+              />
+            )}
             <Tooltip content={p.note}>
               <span
                 tabIndex={0}
-                aria-label={`${p.label}: ${stateText}`}
+                aria-label={`${p.label}: ${stateText}${p.state === "done" ? `, ${p.fact}` : ""}`}
                 data-state={p.state}
-                className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-sm",
-                  p.state === "done" && "font-medium text-ink",
-                  p.state === "pending" && "text-ink-muted",
-                  p.state === "skipped" && "text-ink-muted",
-                  p.state === "not-available" && "text-ink-muted",
-                )}
+                className="inline-block max-w-full rounded-sm pr-3"
               >
-                <Icon aria-hidden className={cn("size-3.5", p.state === "done" && "text-allow")} />
-                {p.label}
+                <Station state={p.state} />
+                <span
+                  className={cn(
+                    "mt-1.5 block text-sm",
+                    p.state === "done" ? "font-medium text-ink" : "text-ink-muted",
+                  )}
+                >
+                  {p.label}
+                </span>
+                <span className="block truncate text-xs text-ink-muted tabular">{p.fact}</span>
               </span>
             </Tooltip>
-            {i < phases.length - 1 && <span aria-hidden className="h-px w-3 bg-border" />}
           </li>
         );
       })}

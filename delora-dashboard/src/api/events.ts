@@ -2,12 +2,18 @@
  * Live events client (I-18) for WS /api/v1/ws/events (docs/architecture/TELEMETRY_EVENTS.md).
  *
  * - Reconnects with backoff: 1 s, doubling, capped at 30 s; resets after a successful connect.
+ *   Any answer of the API in the meantime (the page keeps asking) means it is back: retry() then
+ *   connects at once.
  * - Tracks the last seq and reconnects with ?since_seq=<last> so missed events are replayed.
- * - On a gap in seq or a "resync" event it invalidates the queries the missed events could have
- *   changed. Events only ever trigger refetches; numbers are never copied from an event into a
- *   query cache, so everything on screen still comes from a REST response (ADR-008).
+ * - On a gap in seq, a "resync" event, or a first connection that needed more than one try, it
+ *   refetches everything the page shows. Events only ever trigger refetches; numbers are never
+ *   copied from an event into a query cache, so everything on screen still comes from a REST
+ *   response (ADR-008).
+ * - A round reports every client within the same second: each query refetches at once, then at most
+ *   every REFETCH_WINDOW_MS while more events arrive for it.
+ * - Paused (the reader's choice), it only counts; continuing refetches everything.
  */
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 import { apiBaseUrl } from "./client";
 import { keys } from "./queries";
@@ -18,6 +24,8 @@ export type EventType =
   | "stage1.completed"
   | "verdict.issued"
   | "round.completed"
+  | "round.aggregated"
+  | "results.updated"
   | "lab.job.progress"
   | "lab.job.finished"
   | "chain.status.changed"
@@ -46,6 +54,26 @@ export const BACKOFF_MAX_MS = 30_000;
 /** After this many failed attempts in a row the indicator says "Offline" (it keeps retrying). */
 export const OFFLINE_AFTER = 3;
 export const EVENT_BUFFER = 50;
+export const REFETCH_WINDOW_MS = 250;
+
+/** Runs `fn` for a key at once, then at most once per window while calls for that key go on. */
+export function oncePerWindow(fn: (key: QueryKey) => void, ms: number): (key: QueryKey) => void {
+  const again = new Map<string, boolean>();
+  return function touch(key: QueryKey) {
+    const id = JSON.stringify(key);
+    if (again.has(id)) {
+      again.set(id, true);
+      return;
+    }
+    again.set(id, false);
+    fn(key);
+    window.setTimeout(() => {
+      const more = again.get(id) === true;
+      again.delete(id);
+      if (more) touch(key);
+    }, ms);
+  };
+}
 
 export function nextBackoff(current: number): number {
   return Math.min(current * 2, BACKOFF_MAX_MS);
@@ -76,6 +104,12 @@ export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
       return exp
         ? [keys.experiments(), keys.experiment(exp), keys.results()]
         : [keys.experiments(), keys.results()];
+    case "verdict.issued":
+      return exp ? [keys.auditLog(exp)] : [];
+    case "round.aggregated":
+      return exp && event.round ? [keys.round(exp, event.round)] : [];
+    case "results.updated":
+      return [keys.results()];
     case "lab.job.progress":
       return [keys.labJobs()];
     case "lab.job.finished":
@@ -124,9 +158,14 @@ export class EventsClient {
   private failures = 0;
   private timer: number | null = null;
   private stopped = false;
+  private isPaused = false;
+  private readonly touch: (key: QueryKey) => void;
   private readonly opts: Required<EventsClientOptions>;
 
   constructor(options: EventsClientOptions) {
+    this.touch = oncePerWindow((queryKey) => {
+      void options.queryClient.invalidateQueries({ queryKey });
+    }, REFETCH_WINDOW_MS);
     this.opts = {
       createSocket: (url) => new WebSocket(url),
       setTimer: (fn, ms) => window.setTimeout(fn, ms),
@@ -139,6 +178,13 @@ export class EventsClient {
 
   get seq(): number | null {
     return this.lastSeq;
+  }
+
+  /** While paused events refetch nothing; continuing refetches everything once. */
+  set paused(value: boolean) {
+    const resumed = this.isPaused && !value;
+    this.isPaused = value;
+    if (resumed) void this.opts.queryClient.invalidateQueries();
   }
 
   start(): void {
@@ -160,6 +206,14 @@ export class EventsClient {
     }
   }
 
+  /** The API has just answered a request: connect now instead of at the end of the pause. */
+  retry(): void {
+    if (this.timer === null) return; // connected, connecting or stopped
+    this.opts.clearTimer(this.timer);
+    this.timer = null;
+    this.connect();
+  }
+
   private connect(): void {
     if (this.stopped) return;
     this.opts.onStatus(
@@ -178,6 +232,10 @@ export class EventsClient {
     }
     this.socket = socket;
     socket.onopen = () => {
+      // Never saw an event, so the API cannot tell what was missed while it was away.
+      if (this.failures > 0 && this.lastSeq === null && !this.isPaused) {
+        void this.opts.queryClient.invalidateQueries();
+      }
       this.failures = 0;
       this.backoff = BACKOFF_START_MS;
       this.opts.onStatus("live");
@@ -217,13 +275,10 @@ export class EventsClient {
   handle(event: DeloraEvent): void {
     const qc = this.opts.queryClient;
     const gap = this.lastSeq !== null && event.type !== "resync" && event.seq > this.lastSeq + 1;
-    if (event.type === "resync" || gap) {
-      // Events were missed: anything could be stale.
-      void qc.invalidateQueries();
-    } else {
-      for (const key of invalidationsFor(event)) {
-        void qc.invalidateQueries({ queryKey: key });
-      }
+    if (!this.isPaused) {
+      // After a gap anything could be stale.
+      if (event.type === "resync" || gap) void qc.invalidateQueries();
+      else invalidationsFor(event).forEach(this.touch);
     }
     if (event.type === "resync") {
       const latest = event.payload.latest_seq;

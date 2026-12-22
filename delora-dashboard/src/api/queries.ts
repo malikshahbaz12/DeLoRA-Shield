@@ -1,7 +1,9 @@
 /**
  * One TanStack Query hook per API endpoint (I-16). Components read data only through these hooks.
  *
- * Stale times (how long a response is served without refetching):
+ * What is on screen stays current by itself: events refetch what they changed (events.ts), and
+ * EventsProvider asks again on a timer in case an event was missed or the socket is down. The
+ * stale times below only decide whether opening a page again refetches:
  *
  * | hook                    | stale time | why                                                  |
  * |-------------------------|-----------:|------------------------------------------------------|
@@ -31,6 +33,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, apiBaseUrl, offlineError, toApiError, unwrap } from "./client";
 import type { ApiError, Schemas } from "./client";
+import { pollEvery } from "./pause";
 import type { operations } from "./schema";
 
 const SECOND = 1_000;
@@ -84,6 +87,8 @@ export const keys = {
     ["experiment", exp, "round", round, "evaluation"] as const,
   attacks: (exp: string) => ["experiment", exp, "attacks"] as const,
   history: (exp: string, client: string) => ["experiment", exp, "history", client] as const,
+  /** Every page and filter of a run's audit log. */
+  auditLog: (exp: string) => ["experiment", exp, "audit"] as const,
   audit: (exp: string, query: AuditQuery) => ["experiment", exp, "audit", query] as const,
   results: () => ["results"] as const,
   policies: () => ["policies"] as const,
@@ -103,6 +108,15 @@ export const keys = {
   comparisons: () => ["studio", "comparisons"] as const,
   comparison: (id: string) => ["studio", "comparisons", id] as const,
 };
+
+/**
+ * While another round of the same run loads, the round on screen stays (Layout marks the page as
+ * busy), so stepping through a run or following a live one never flashes loading blocks.
+ */
+const sameRun =
+  (exp: string | null | undefined) =>
+  <T>(previous: T | undefined, query: { queryKey: readonly unknown[] } | undefined) =>
+    query?.queryKey[1] === exp ? previous : undefined;
 
 const enabledFor = (...ids: (string | null | undefined)[]): boolean =>
   ids.every((id) => typeof id === "string" && id !== "");
@@ -124,6 +138,9 @@ export function useSystem() {
     refetchInterval: SYSTEM_POLL_MS,
   });
 }
+
+/** The System page follows worker heartbeats, which are written every 5 s (JOB_HEARTBEAT_S). */
+export const SYSTEM_PAGE_POLL_MS = 5 * SECOND;
 
 /** How often the top bar re-reads /readyz (API and worker status, I-34). */
 export const READINESS_POLL_MS = 15 * SECOND;
@@ -158,7 +175,7 @@ export function useSystemStatus() {
     queryKey: keys.systemStatus(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/system", { signal })),
     staleTime: STALE.systemStatus,
-    refetchInterval: STALE.systemStatus,
+    refetchInterval: pollEvery(SYSTEM_PAGE_POLL_MS),
   });
 }
 
@@ -226,6 +243,7 @@ export function useRound(exp: string | null | undefined, round: string | null | 
       ),
     staleTime: STALE.rounds,
     enabled: enabledFor(exp, round),
+    placeholderData: sameRun(exp),
   });
 }
 
@@ -241,6 +259,7 @@ export function useClients(exp: string | null | undefined, round: string | null 
       ),
     staleTime: STALE.clients,
     enabled: enabledFor(exp, round),
+    placeholderData: sameRun(exp),
   });
 }
 
@@ -256,6 +275,7 @@ export function useProjection(exp: string | null | undefined, round: string | nu
       ),
     staleTime: STALE.projection,
     enabled: enabledFor(exp, round),
+    placeholderData: sameRun(exp),
   });
 }
 
@@ -439,7 +459,7 @@ export function useProbes(exp: string | null | undefined) {
     retry: (count, error) => error.status !== 403 && count < 2,
     refetchInterval: (query) =>
       query.state.data?.items.some((p) => p.status === "queued" || p.status === "running") === true
-        ? PROBE_POLL_MS
+        ? pollEvery(PROBE_POLL_MS)()
         : false,
   });
 }
@@ -655,7 +675,9 @@ export function useStudioSession(id: string | null | undefined) {
     enabled: enabledFor(id),
     retry: notWhenDisabled,
     refetchInterval: (q) =>
-      q.state.data !== undefined && ACTIVE_SESSION.has(q.state.data.status) ? STALE.session : false,
+      q.state.data !== undefined && ACTIVE_SESSION.has(q.state.data.status)
+        ? pollEvery(STALE.session)()
+        : false,
   });
 }
 
@@ -889,7 +911,8 @@ export function useComparison(id: string | null | undefined) {
     staleTime: STALE.session,
     enabled: enabledFor(id),
     retry: notWhenDisabled,
-    refetchInterval: (q) => (q.state.data?.status === "running" ? STALE.session : false),
+    refetchInterval: (q) =>
+      q.state.data?.status === "running" ? pollEvery(STALE.session)() : false,
   });
 }
 

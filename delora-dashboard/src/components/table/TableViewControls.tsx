@@ -9,6 +9,7 @@ import { useId, useState } from "react";
 
 import { Button } from "../../design/primitives/Button";
 import { IconButton } from "../../design/primitives/IconButton";
+import { checkboxClass, Input } from "../../design/primitives/Input";
 import { Popover } from "../../design/primitives/Popover";
 import { toast } from "../../lib/toast";
 import { MAX_VIEW_NAME, type TableView } from "./useTableView";
@@ -95,7 +96,7 @@ export function TableViewControls({
             >
               <label htmlFor={nameId} className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
                 <span className="text-ink-muted">Save current view as</span>
-                <input
+                <Input
                   id={nameId}
                   value={name}
                   maxLength={MAX_VIEW_NAME}
@@ -103,7 +104,6 @@ export function TableViewControls({
                     setName(e.target.value);
                   }}
                   placeholder="Quarantined only"
-                  className="h-8 rounded-sm border border-border bg-surface px-2 text-sm"
                 />
               </label>
               <Button size="sm" type="submit" disabled={name.trim() === ""}>
@@ -137,7 +137,7 @@ export function TableViewControls({
                       shown ? [...view.hidden, c.id] : view.hidden.filter((h) => h !== c.id),
                     );
                   }}
-                  className="size-4 accent-accent"
+                  className={checkboxClass}
                 />
                 {c.label}
               </label>

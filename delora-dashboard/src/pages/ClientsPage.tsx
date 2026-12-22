@@ -16,8 +16,11 @@ import { useSearchParams } from "react-router";
 import type { ClientRow } from "../api/client";
 import { useRoundData } from "../app/useRoundData";
 import { useSelectedClient } from "../app/useRunSelection";
+import { ScoreCell } from "../components/charts/ScoreScale";
+import { leadScore, type LeadScore } from "../components/charts/statistic";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
+import { RoundStrip } from "../components/round/RoundStrip";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -25,15 +28,17 @@ import { columnChoices, TableViewControls } from "../components/table/TableViewC
 import { useTableView } from "../components/table/useTableView";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
-import { StageCapabilityFlag, StageFlag } from "../components/shared/StageFlag";
+import { firstReason, ReasonText } from "../components/shared/ReasonText";
+import { StageCapabilityFlag, StageFlag, StageFlagHeader } from "../components/shared/StageFlag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
+import { Input } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
+import { TableSkeleton } from "../design/primitives/Skeleton";
 import { CONFIDENCE_HELP, coordinationText, payloadInfo } from "../lib/attribution";
 import { formatCount, formatScore } from "../lib/format";
-import { reasonCode } from "../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
 import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
@@ -65,29 +70,37 @@ export function filterClients(items: readonly ClientRow[], f: ClientFilters): Cl
 
 const col = createColumnHelper<ClientRow>();
 
-function buildColumns(scoreKeys: string[], attributed: boolean) {
+function buildColumns(scoreKeys: string[], attributed: boolean, lead: LeadScore | null) {
   return [
     col.accessor("client_id", { header: "Client", meta: { mono: true } }),
     col.accessor("verdict", {
       header: "Verdict",
       sortingFn: (a, b) =>
         VERDICT_ORDER.indexOf(a.original.verdict) - VERDICT_ORDER.indexOf(b.original.verdict),
-      cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" />,
+      cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" quiet />,
+    }),
+    col.accessor(firstReason, {
+      id: "reason",
+      header: "Reason",
+      cell: (c) => <ReasonText reason={c.getValue()} />,
     }),
     col.accessor("stage", { header: "Stage", meta: { mono: true } }),
     col.display({
       id: "flags",
       header: "Flags",
+      meta: { headerContent: <StageFlagHeader /> },
       cell: (c) => (
-        <span className="flex gap-3">
+        <span className="flex">
           <StageFlag
             label="Spectral"
             state={c.row.original.spectral_flag === true ? "on" : "off"}
+            compact
           />
           <StageCapabilityFlag
             stage="stage2"
             label="Temporal"
             flagged={c.row.original.temporal_flag}
+            compact
           />
         </span>
       ),
@@ -143,24 +156,25 @@ function buildColumns(scoreKeys: string[], attributed: boolean) {
         header: scoreField(key).label.replace(/ score$/, ""),
         meta: { numeric: true },
         sortUndefined: "last",
-        cell: (c) => formatScore(c.getValue()),
+        cell: (c) =>
+          key === lead?.key ? (
+            <ScoreCell
+              value={c.getValue()}
+              threshold={lead.threshold}
+              max={lead.max}
+              verdict={c.row.original.verdict}
+            />
+          ) : (
+            formatScore(c.getValue())
+          ),
       }),
     ),
-    col.accessor((c) => c.reasons[0] ?? c.stage0.rules[0] ?? "", {
-      id: "reason",
-      header: "Reason",
-      cell: (c) => (
-        <span className="font-mono text-xs text-ink-muted">
-          {c.getValue() === "" ? "—" : reasonCode(c.getValue())}
-        </span>
-      ),
-    }),
     col.accessor("policy_version", { header: "Policy", meta: { mono: true } }),
   ];
 }
 
 export default function ClientsPage() {
-  const { sel, clients, source } = useRoundData();
+  const { sel, round, clients, source } = useRoundData();
   const [params, setParams] = useSearchParams();
   const clearFilters = () => {
     setParams(
@@ -218,7 +232,12 @@ export default function ClientsPage() {
     return orderedScoreKeys(Object.fromEntries([...keys].map((k) => [k, 0])));
   }, [items]);
   const attributed = items.some((c) => c.attribution);
-  const columns = useMemo(() => buildColumns(scoreKeys, attributed), [scoreKeys, attributed]);
+  const result = round.data?.result;
+  const whole = useMemo(() => (result ? { result, clients: items } : undefined), [result, items]);
+  const columns = useMemo(
+    () => buildColumns(scoreKeys, attributed, leadScore(whole)),
+    [scoreKeys, attributed, whole],
+  );
   const { verdict, stage, q } = filters;
   const rows = useMemo(
     () => filterClients(items, { verdict, stage, q }),
@@ -229,19 +248,7 @@ export default function ClientsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Clients"
-        scope="round"
-        description={
-          sel.exp !== null && sel.round !== null ? (
-            <span className="font-mono text-sm">
-              {sel.exp} · {sel.round}
-            </span>
-          ) : (
-            "Every client in the selected round."
-          )
-        }
-      />
+      <PageHeader title="Clients" scope="round" actions={<RoundStrip sel={sel} />} />
       <RunBanners experiment={sel.experiment} />
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
@@ -271,8 +278,9 @@ export default function ClientsPage() {
           />
           <label className="flex items-center gap-2 text-sm">
             <span className="text-ink-muted">Client id</span>
-            <input
+            <Input
               type="search"
+              mono
               data-table-search
               value={qDraft}
               onChange={(e) => {
@@ -281,7 +289,7 @@ export default function ClientsPage() {
                 setFilter("q", e.target.value);
               }}
               placeholder="client-07"
-              className="h-8 w-48 rounded-sm border border-border bg-surface px-2 font-mono text-sm"
+              widthClass="w-48"
             />
           </label>
           {filtered && (
@@ -298,9 +306,10 @@ export default function ClientsPage() {
             <TableViewControls view={view} columns={columnChoices(columns)} />
           </div>
         </div>
-        <div className="p-4 pt-2">
+        <div className="px-4 pt-1">
           <QueryState
             query={clients}
+            loadingView={<TableSkeleton rows={12} columns={8} className="-mx-4" />}
             empty={(d) => d.items.length === 0}
             emptyView={<EmptyState icon={Users} message="No clients in this round." />}
           >
@@ -368,6 +377,7 @@ export default function ClientsPage() {
           setClientId(null);
         }}
         source={source.clients}
+        round={whole}
       >
         <ClientEvidence exp={sel.exp} clientId={clientId} round={sel.round} />
       </ClientDrawer>

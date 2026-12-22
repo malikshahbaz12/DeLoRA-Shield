@@ -6,11 +6,13 @@
 import type { Schemas } from "../../api/client";
 import { Banner } from "../shared/Banner";
 
-export function RunBanners({
-  experiment,
-}: {
-  experiment: Schemas["ExperimentSummary"] | undefined;
-}) {
+export function RunBanners(props: { experiment: Schemas["ExperimentSummary"] | undefined }) {
+  const note = noteFor(props.experiment);
+  // It belongs to the page's title, so it stands closer to it than the panels do.
+  return note === null ? null : <div className="-mt-3">{note}</div>;
+}
+
+function noteFor(experiment: Schemas["ExperimentSummary"] | undefined) {
   if (!experiment) return null;
   if (experiment.source === "imported") {
     return (

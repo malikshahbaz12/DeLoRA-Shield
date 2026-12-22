@@ -6,29 +6,47 @@
  * success rate (ASR) after every round. Each arm links to its session and its report.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { CheckCircle2, Square, TriangleAlert } from "lucide-react";
+import { Check, Square, TriangleAlert } from "lucide-react";
 import { Link, useParams } from "react-router";
 
 import { useCan } from "../api/account";
 import { apiBaseUrl, type Schemas } from "../api/client";
-import { useComparison, useStopComparison } from "../api/queries";
+import { STUDIO_API, useComparison, useStopComparison } from "../api/queries";
 import { Can } from "../components/account/Can";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
+import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
 import { QueryState } from "../components/shared/QueryState";
 import { SimulatedTag } from "../components/shared/SimulatedTag";
+import { SourceLine } from "../components/shared/SourceLine";
+import { RoundTicks } from "../components/studio/RoundTicks";
 import { SmallMultiples } from "../components/studio/SmallMultiples";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { formatCount, formatRate } from "../lib/format";
-import { COMPARISON_STATUS, MODE_LABEL, SESSION_STATUS } from "./StudioPage";
+import { COMPARISON_STATUS, MODE_LABEL, SESSION_ACTIVE, SESSION_STATUS } from "./StudioPage";
 
 type Comparison = Schemas["Comparison"];
 type Arm = Schemas["ComparisonArm"];
 
-const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : formatRate(v));
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatRate(v));
+
+/** A count out of a whole, with its share drawn beside it. */
+function Share({ part, whole }: { part: number; whole: number }) {
+  return (
+    <span className="inline-flex items-center justify-end gap-3">
+      <span aria-hidden className="block h-2 w-20 border-b border-border-strong">
+        <span
+          className="block h-full bg-ink transition-[width] duration-200"
+          style={{ width: `${String(whole === 0 ? 0 : (part / whole) * 100)}%` }}
+        />
+      </span>
+      <span className="min-w-20">{`${formatCount(part)} of ${formatCount(whole)}`}</span>
+    </span>
+  );
+}
 
 function columns(real: boolean) {
   const h = createColumnHelper<Arm>();
@@ -36,21 +54,44 @@ function columns(real: boolean) {
   return [
     h.accessor((a) => a.arm.label, { id: "arm", header: "Arm" }),
     h.accessor((a) => SESSION_STATUS[a.session.status], { id: "status", header: "Status" }),
-    h.accessor((a) => `${String(a.session.current_round)} / ${String(a.session.rounds)}`, {
+    h.accessor((a) => (a.session.rounds === 0 ? 0 : a.session.current_round / a.session.rounds), {
       id: "rounds",
       header: "Rounds",
-      meta: { numeric: true },
+      cell: (c) => {
+        const s = c.row.original.session;
+        return (
+          <span className="flex items-center gap-3">
+            <RoundTicks
+              className="w-16"
+              done={s.current_round}
+              total={s.rounds}
+              running={SESSION_ACTIVE.has(s.status)}
+            />
+            <span className="font-mono text-sm">{`${String(s.current_round)} / ${String(s.rounds)}`}</span>
+          </span>
+        );
+      },
     }),
-    h.accessor(
-      (a) =>
-        `${formatCount(a.matrix.malicious_merged)} of ${formatCount(a.matrix.malicious_merged + a.matrix.malicious_excluded)}`,
-      { id: "mal", header: "Malicious merged", meta: { numeric: true } },
-    ),
-    h.accessor(
-      (a) =>
-        `${formatCount(a.matrix.honest_excluded)} of ${formatCount(a.matrix.honest_merged + a.matrix.honest_excluded)}`,
-      { id: "hon", header: "Honest excluded", meta: { numeric: true } },
-    ),
+    h.accessor((a) => a.matrix.malicious_merged, {
+      id: "mal",
+      header: "Malicious merged",
+      meta: { numeric: true },
+      cell: (c) => {
+        const m = c.row.original.matrix;
+        return (
+          <Share part={m.malicious_merged} whole={m.malicious_merged + m.malicious_excluded} />
+        );
+      },
+    }),
+    h.accessor((a) => a.matrix.honest_excluded, {
+      id: "hon",
+      header: "Honest excluded",
+      meta: { numeric: true },
+      cell: (c) => {
+        const m = c.row.original.matrix;
+        return <Share part={m.honest_excluded} whole={m.honest_merged + m.honest_excluded} />;
+      },
+    }),
     h.accessor((a) => pct(a.recall), { id: "recall", header: "Recall", meta: { numeric: true } }),
     ...(real
       ? [
@@ -71,15 +112,9 @@ function columns(real: boolean) {
       header: "Open",
       cell: (c) => (
         <span className="flex gap-3">
-          <Link
-            className="text-accent underline"
-            to={`/studio/sessions/${c.row.original.session.id}`}
-          >
-            Session
-          </Link>
+          <Link to={`/studio/sessions/${c.row.original.session.id}`}>Session</Link>
           <Can op="getSessionReport">
             <a
-              className="text-accent underline"
               href={`${apiBaseUrl()}/api/v1/studio/sessions/${c.row.original.session.id}/report`}
               target="_blank"
               rel="noopener"
@@ -113,7 +148,7 @@ function Charts({ c }: { c: Comparison }) {
   const malMax = Math.max(0, ...c.arms.flatMap((a) => a.rounds.map((r) => r.malicious)));
   const count = (v: number) => formatCount(v);
   if (rounds.length === 0) {
-    return <p className="text-sm text-ink-muted">No round has finished yet.</p>;
+    return <EmptyState message="No round has finished yet." />;
   }
   const real = c.metrics.includes("asr");
   return (
@@ -164,31 +199,34 @@ function Body({ c }: { c: Comparison }) {
   const real = c.metrics.includes("asr");
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span data-testid="comparison-status" aria-live="polite">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <SimulatedTag />
+        <span data-testid="comparison-status" aria-live="polite" className="font-medium">
           {COMPARISON_STATUS[c.status]}
         </span>
         <span className="text-ink-muted">
-          {MODE_LABEL[c.mode]} · seed <span className="font-mono">{c.seed}</span> ·{" "}
-          {formatCount(c.n_nodes)} nodes, {formatCount(c.n_malicious)} designated malicious ·{" "}
+          {MODE_LABEL[c.mode]}, seed <span className="font-mono">{c.seed}</span>,{" "}
+          {formatCount(c.n_nodes)} nodes ({formatCount(c.n_malicious)} designated malicious),{" "}
           {formatCount(c.rounds)} rounds
         </span>
-        {c.identical ? (
-          <span className="inline-flex items-center gap-1" data-testid="identical">
-            <CheckCircle2 aria-hidden className="size-4 text-allow" />
-            Identical roster and seed in every arm (checked)
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1" data-testid="identical">
-            <TriangleAlert aria-hidden className="size-4 text-quarantine" />
-            The arms no longer share one roster and seed
-          </span>
-        )}
-        <SimulatedTag />
+        <span className="inline-flex items-center gap-1.5" data-testid="identical">
+          {c.identical ? (
+            <>
+              <Check aria-hidden className="size-4 text-ink-muted" />
+              Identical roster and seed in every arm (checked)
+            </>
+          ) : (
+            <>
+              <TriangleAlert aria-hidden className="size-4 text-quarantine" />
+              The arms no longer share one roster and seed
+            </>
+          )}
+        </span>
         {c.status === "running" && can("stopComparison") && (
           <Button
             size="sm"
             variant="danger"
+            className="ml-auto"
             loading={stop.isPending}
             onClick={() => {
               stop.mutate();
@@ -207,13 +245,16 @@ function Body({ c }: { c: Comparison }) {
         title="Arms"
         description="Each arm is a session of the same frozen scenario; only the aggregation differs."
       >
-        <DataTable
-          label="Comparison arms"
-          data={c.arms}
-          columns={columns(real)}
-          getRowId={(a) => a.arm.id}
-          density="compact"
-        />
+        <div className="space-y-3">
+          <DataTable
+            className="-mx-4"
+            label="Comparison arms"
+            data={c.arms}
+            columns={columns(real)}
+            getRowId={(a) => a.arm.id}
+          />
+          <SourceLine source={{ endpoint: `GET ${STUDIO_API}/comparisons/${c.id}` }} />
+        </div>
       </Panel>
       <Panel
         title="Per round"

@@ -1,15 +1,21 @@
 /**
- * Experiment select, round select and previous/next buttons, all synced to ?exp=&round=.
+ * Experiment select, round select and previous/next buttons, all synced to ?exp=&round=. When a
+ * newer round exists that the page did not move to by itself (app/useRoundFollower.ts), a button
+ * beside them opens it.
  */
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 
+import { useRoundFollower } from "../../app/useRoundFollower";
 import { useRunSelection } from "../../app/useRunSelection";
+import { Button } from "../../design/primitives/Button";
 import { IconButton } from "../../design/primitives/IconButton";
 import { Select } from "../../design/primitives/Select";
 
 export function ExperimentRoundPicker() {
   const sel = useRunSelection();
+  const { newer, followed, view } = useRoundFollower(sel);
   const experiments = sel.experiments.data?.items ?? [];
+  const name = newer === null ? "" : (newer.round ?? newer.exp);
   return (
     <div className="flex min-w-0 items-center gap-1">
       <Select
@@ -54,6 +60,22 @@ export function ExperimentRoundPicker() {
           if (sel.nextRound !== undefined) sel.setRound(sel.nextRound);
         }}
       />
+      <span role="status">
+        {newer !== null ? (
+          <Button
+            size="sm"
+            className="animate-fade"
+            title={`New round available: ${name}`}
+            onClick={view}
+          >
+            {newer.round === null ? "New run" : "New round"}
+            <ChevronsRight aria-hidden className="size-4" />
+            <span className="sr-only">available: {name}. View it.</span>
+          </Button>
+        ) : (
+          followed !== null && <span className="sr-only">Now showing {followed}</span>
+        )}
+      </span>
     </div>
   );
 }

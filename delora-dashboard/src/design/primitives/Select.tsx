@@ -13,6 +13,8 @@ import { cn } from "../../lib/cn";
 export interface SelectOption {
   value: string;
   label: ReactNode;
+  /** A code or id beside the label in the open list; the closed control shows only the label. */
+  hint?: string;
   disabled?: boolean;
 }
 
@@ -58,8 +60,10 @@ export function Select({
         <R.Trigger
           aria-label={label}
           className={cn(
-            "inline-flex h-8 min-w-0 items-center justify-between gap-2 rounded-sm border border-border",
-            "bg-surface px-2 text-base text-ink hover:bg-surface-sunken disabled:opacity-50",
+            "inline-flex h-8 min-w-0 items-center justify-between gap-2 rounded-sm border border-ink-subtle",
+            "bg-surface px-2 text-base text-ink transition-colors hover:border-ink-muted hover:bg-surface-sunken",
+            "data-[placeholder]:text-ink-muted data-[state=open]:bg-surface-sunken",
+            "disabled:cursor-not-allowed disabled:border-border-strong disabled:bg-surface-sunken disabled:text-ink-muted",
             mono && "font-mono text-sm",
             stacked && "w-full",
           )}
@@ -75,7 +79,7 @@ export function Select({
           <R.Content
             position="popper"
             sideOffset={4}
-            className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-border bg-surface shadow-overlay"
+            className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] animate-rise overflow-hidden rounded-md border border-border-strong bg-surface shadow-overlay"
           >
             <R.Viewport className="p-1">
               {options.map((o) => (
@@ -85,7 +89,7 @@ export function Select({
                   disabled={o.disabled === true}
                   className={cn(
                     "relative flex h-8 cursor-default items-center rounded-sm pr-2 pl-7 text-base outline-none select-none",
-                    "data-[disabled]:opacity-50 data-[highlighted]:bg-surface-sunken",
+                    "data-[disabled]:text-ink-subtle data-[highlighted]:bg-surface-sunken data-[state=checked]:font-medium",
                     mono && "font-mono text-sm",
                   )}
                 >
@@ -93,6 +97,11 @@ export function Select({
                     <Check aria-hidden className="size-4 text-accent" />
                   </R.ItemIndicator>
                   <R.ItemText>{o.label}</R.ItemText>
+                  {o.hint !== undefined && (
+                    <span className="ml-auto pl-6 font-mono text-xs font-normal text-ink-muted">
+                      {o.hint}
+                    </span>
+                  )}
                 </R.Item>
               ))}
             </R.Viewport>

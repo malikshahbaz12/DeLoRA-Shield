@@ -27,6 +27,10 @@ function describe(e: DeloraEvent): string {
       return `${client ?? "client"} verdict`;
     case "round.completed":
       return `${e.round ?? "round"} completed`;
+    case "round.aggregated":
+      return `${e.round ?? "round"} merged`;
+    case "results.updated":
+      return typeof p.results_file === "string" ? `${p.results_file} written` : "new results";
     case "lab.job.progress":
       return typeof p.message === "string" ? p.message : "lab progress";
     case "lab.job.finished":
@@ -107,7 +111,9 @@ export function LiveEventList() {
               </time>
               <span className="min-w-0 flex-1 truncate">
                 <span className="font-mono text-xs text-ink-muted">{e.type}</span> {describe(e)}
-                {e.experiment !== null && <span className="text-ink-muted"> · {e.experiment}</span>}
+                {e.experiment !== null && (
+                  <span className="text-ink-muted"> in {e.experiment}</span>
+                )}
               </span>
               {e.type === "verdict.issued" && typeof e.payload.verdict === "string" && (
                 <VerdictBadge verdict={e.payload.verdict} size="sm" />

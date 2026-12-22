@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import { clearToasts } from "../lib/toast";
 import { server } from "./msw/server";
 
-// Lazy route chunks (Recharts, three) take longer than the 1 s default to transform on a cold run.
+// Lazy route chunks (three) take longer than the 1 s default to transform on a cold run.
 configure({ asyncUtilTimeout: 5000 });
 
 beforeAll(() => {

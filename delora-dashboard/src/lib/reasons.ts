@@ -34,8 +34,45 @@ const SENTENCES: Record<string, string> = {
     "This identity joined after the first round: its first rounds are kept out of the merge (probation).",
 };
 
+/** A few words per code, for tables. The sentence and the raw code stand in the client's details. */
+const LABELS: Record<string, string> = {
+  "S0-01:EXT_NOT_ALLOWED": "File type not allowed",
+  "S0-02:FILE_TOO_LARGE": "File too large",
+  "S0-03:PARSE_ERROR": "File not readable",
+  "S0-04:METADATA_INVALID": "Metadata invalid",
+  "S0-05:ID_MISMATCH": "Wrong client or round",
+  "S0-06:SPEC_MISMATCH": "Other model or LoRA setup",
+  "S0-07:TENSOR_NAMES": "Tensors not allowed",
+  "S0-08:TENSOR_SHAPE": "Wrong tensor shape",
+  "S0-09:DTYPE_NOT_ALLOWED": "Number type not allowed",
+  "S0-10:HASH_MISMATCH": "Hash does not match",
+  "S0-11:NON_FINITE": "NaN or infinite values",
+  "S0-12:CONTENT_MISMATCH": "Contents do not match",
+  "S1:SKEW_PROJECTED_PEER": "Too similar to its peers",
+  "S1:CLASS_ENERGY": "Label skew (diagnostic)",
+  "S1:ROUND_SPIKE": "Spike in the round",
+  "S1:PEER": "Similar to its peers",
+  "S1:SPECTRAL": "In the dominant direction",
+  "S1:NORM_BOUND": "Unusually large update",
+  "S1:REF_ALIGNMENT": "Away from the reference",
+  "S1:COHORT_ALIGNMENT": "Away from the majority",
+  "S2:PERSISTENT": "Same direction for rounds",
+  "S2:PROBATION": "New client on probation",
+};
+
+/** Short text for a table cell; an unknown code is shown as it is. */
+export function reasonLabel(reason: string): string {
+  const code = reasonCode(reason);
+  return LABELS[code] ?? code;
+}
+
 export function reasonCode(reason: string): string {
   return reason.split(" ", 1)[0] ?? reason;
+}
+
+/** Recorded for the reader's information; it never decides a verdict. */
+export function isDiagnostic(reason: string): boolean {
+  return reasonCode(reason) === "S1:CLASS_ENERGY";
 }
 
 /** The detail after the code, e.g. "peer=0.3628>0.2849" (from the engine, not invented). */

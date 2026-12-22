@@ -1,6 +1,6 @@
 /**
- * Spectral (I-19): "Why were these clients flagged?" Eigenvalue spectrum (5/12), clients in PCA
- * space (7/12, 3D with a 2D fallback), per-client decision statistic, legend and phase stepper.
+ * Spectral (I-19): "Why were these clients flagged?" Eigenvalue spectrum and every client's score
+ * (5/12), clients in PCA space with its legend (7/12, 3D with a 2D fallback), and the verdict log.
  * Colours come from engine verdicts only; the simulation ground-truth overlay is opt-in, shown only
  * for simulated runs that have /evaluation, and draws rings without recolouring (ADR-006).
  */
@@ -17,11 +17,13 @@ import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
+import { RoundStrip } from "../components/round/RoundStrip";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { VerdictLog } from "../components/spectral/VerdictLog";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
 import { ClientStatisticChart } from "../components/spectral/ClientStatisticChart";
 import type { ClusterCanvasHandle, ViewPreset } from "../components/spectral/ClusterCanvas3D";
 import { ClusterScatter2D } from "../components/spectral/ClusterScatter2D";
@@ -30,42 +32,49 @@ import { Mark2D } from "../components/spectral/Shapes2D";
 import { hasWebGL } from "../components/spectral/webgl";
 import { Button } from "../design/primitives/Button";
 import { Panel } from "../design/primitives/Panel";
-import { Skeleton } from "../design/primitives/Skeleton";
+import { SegmentedControl } from "../design/primitives/SegmentedControl";
+import { ChartSkeleton, Skeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
-import { formatHash, formatRate, formatScore } from "../lib/format";
+import { formatCount, formatHash, formatRate, formatScore } from "../lib/format";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
 import { VERDICTS, VERDICT_ORDER } from "../lib/verdicts";
 
 const ClusterCanvas3D = lazy(() => import("../components/spectral/ClusterCanvas3D"));
 
+const CAMERAS: [ViewPreset, string][] = [
+  ["reset", "Reset"],
+  ["top", "Top"],
+  ["side", "Side"],
+];
+
 function Legend({ overlay }: { overlay: boolean }) {
-  const colors = useChartColors();
-  const colorOf = {
-    ALLOW: colors.allow,
-    QUARANTINE: colors.quarantine,
-    BLOCK: colors.block,
-    REJECT: colors.reject,
-  };
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Legend">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Legend">
       {VERDICT_ORDER.map((v) => (
-        <li key={v} className="flex items-center gap-2">
+        <li key={v} className="flex items-center gap-1.5" title={VERDICTS[v].help}>
           <svg width="16" height="16" aria-hidden>
-            <Mark2D verdict={v} x={8} y={8} r={5} fill={colorOf[v]} stroke={colors.surface} />
+            <Mark2D
+              verdict={v}
+              x={8}
+              y={8}
+              r={5}
+              fill={`var(${VERDICTS[v].cssVar})`}
+              stroke="var(--ds-surface)"
+            />
           </svg>
-          {VERDICTS[v].label} <span className="text-xs text-ink-muted">({VERDICTS[v].shape})</span>
+          {VERDICTS[v].label} <span className="sr-only">({VERDICTS[v].shape})</span>
         </li>
       ))}
-      <li className="flex items-center gap-2">
+      <li className="flex items-center gap-1.5">
         <svg width="16" height="16" aria-hidden>
-          <circle cx={8} cy={8} r={6} fill="none" stroke={colors.accent} strokeWidth={2} />
+          <circle cx={8} cy={8} r={6} fill="none" className="stroke-accent" strokeWidth={2} />
         </svg>
         Selected client
       </li>
       {overlay && (
-        <li className="flex items-center gap-2">
+        <li className="flex items-center gap-1.5">
           <svg width="16" height="16" aria-hidden>
-            <circle cx={8} cy={8} r={6} fill="none" stroke={colors.text} strokeWidth={1} />
+            <circle cx={8} cy={8} r={6} fill="none" className="stroke-ink" strokeWidth={1} />
           </svg>
           Simulation ground truth: attacker
         </li>
@@ -85,8 +94,10 @@ export default function SpectralPage() {
 
   const simulated = sel.experiment?.simulated === true;
   const projection = useProjection(sel.exp, sel.round);
-  const evaluation = useEvaluation(sel.exp, sel.round, { enabled: simulated });
-  const overlayAvailable = simulated && evaluation.isSuccess;
+  // A Studio run's roles stay in the Studio's database (ADR-006): there is no answer to ask for.
+  const studio = sel.experiment?.experiment === "studio";
+  const evaluation = useEvaluation(sel.exp, sel.round, { enabled: simulated && !studio });
+  const overlayAvailable = simulated && evaluation.data !== undefined;
   const overlay = overlayAvailable && params.get("overlay") === "truth";
   const view2d = !webgl || params.get("view") === "2d";
 
@@ -118,25 +129,18 @@ export default function SpectralPage() {
       return orderedScoreKeys(scores)
         .slice(0, 2)
         .map((k) => `${scoreField(k).label}: ${formatScore(scores[k])}`)
-        .join(" · ");
+        .join(", ");
     },
     [byId],
   );
   const selected = clientId === null ? undefined : byId.get(clientId);
-  const preset = useCallback(
-    (p: ViewPreset) => {
-      setParam("view", null);
-      canvas.current?.view(p);
-    },
-    [setParam],
-  );
   const exp = sel.exp ?? "";
   const rid = sel.round ?? "";
 
   if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
     return (
       <>
-        <PageHeader title="Spectral" scope="round" description="Why clients were flagged." />
+        <PageHeader title="Spectral" scope="round" />
         <Panel>
           <EmptyState
             message="No runs yet; run the demo and its rounds appear here."
@@ -149,107 +153,79 @@ export default function SpectralPage() {
 
   return (
     <>
-      <PageHeader
-        title="Spectral"
-        scope="round"
-        description={
-          sel.exp !== null && sel.round !== null ? (
-            <span className="font-mono text-sm">
-              {sel.exp} · {sel.round}
-            </span>
-          ) : (
-            "Why clients were flagged."
-          )
-        }
-      />
+      <PageHeader title="Spectral" scope="round" actions={<RoundStrip sel={sel} />} />
       <RunBanners experiment={sel.experiment} />
       <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
 
-      <div className="grid grid-cols-1 gap-6 min-[1280px]:grid-cols-12">
-        <div className="space-y-6 min-[1280px]:col-span-5">
-          <Panel title="Spectrum">
-            <QueryState query={round}>
-              {(d) => <EigenScreeChart result={d.result} source={source.round} />}
-            </QueryState>
-          </Panel>
-          <Panel title="Decision statistic">
-            <QueryState
-              query={clients}
-              empty={(d) => d.items.length === 0}
-              emptyView={<EmptyState icon={Users} message="No clients in this round." />}
-            >
-              {(c) => (
-                <QueryState query={round}>
-                  {(r) => (
-                    <ClientStatisticChart
-                      result={r.result}
-                      clients={c.items}
-                      source={source.clients}
-                      onSelect={(id) => {
-                        setClientId(id);
-                      }}
-                    />
-                  )}
-                </QueryState>
-              )}
-            </QueryState>
-          </Panel>
+      <div className="grid grid-cols-1 items-start gap-6 min-[1280px]:grid-cols-12">
+        <div className="min-w-0 space-y-6 min-[1280px]:col-span-5">
+          <QueryState
+            query={round}
+            loadingView={<ChartSkeleton height={240} />}
+            frame={(content) => <Panel title="Eigenvalue spectrum">{content}</Panel>}
+          >
+            {(d) => <EigenScreeChart panel result={d.result} source={source.round} />}
+          </QueryState>
+          <QueryState
+            query={clients}
+            loadingView={<ChartSkeleton height={240} />}
+            frame={(content) => <Panel title="Every client's score">{content}</Panel>}
+            empty={(d) => d.items.length === 0}
+            emptyView={<EmptyState icon={Users} message="No clients in this round." />}
+          >
+            {(c) =>
+              round.data === undefined ? null : (
+                <ClientStatisticChart
+                  panel
+                  result={round.data.result}
+                  clients={c.items}
+                  source={source.clients}
+                  selectedId={clientId}
+                  onSelect={setClientId}
+                />
+              )
+            }
+          </QueryState>
         </div>
-        <div className="space-y-6 min-[1280px]:col-span-7">
+        <div className="min-w-0 min-[1280px]:col-span-7">
           <Panel
             title="Clients in PCA space"
-            description="First three principal components of the Stage 1 client matrix. Select a client for details."
+            description="Clients whose updates point the same way stand close together. Select one for details."
             actions={
-              <div className="flex flex-wrap items-center gap-1">
-                {webgl && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        preset("reset");
-                      }}
-                    >
-                      Reset
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        preset("top");
-                      }}
-                    >
-                      Top
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        preset("side");
-                      }}
-                    >
-                      Side
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-pressed={view2d}
-                      onClick={() => {
-                        setParam("view", view2d ? null : "2d");
-                      }}
-                    >
-                      2D
-                    </Button>
-                  </>
-                )}
-                <Link to={{ pathname: "/clients", search }} className="px-2 text-sm">
-                  View as table
-                </Link>
-              </div>
+              webgl && (
+                <>
+                  {!view2d && (
+                    <div role="group" aria-label="Camera" className="flex">
+                      {CAMERAS.map(([p, label]) => (
+                        <Button
+                          key={p}
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => canvas.current?.view(p)}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                  <SegmentedControl
+                    label="Dimensions"
+                    value={view2d ? "2d" : "3d"}
+                    onChange={(v) => {
+                      setParam("view", v === "2d" ? "2d" : null);
+                    }}
+                    segments={[
+                      { value: "3d", label: "3D" },
+                      { value: "2d", label: "2D" },
+                    ]}
+                  />
+                </>
+              )
             }
           >
             <QueryState
               query={projection}
+              loadingView={<ChartSkeleton height={500} />}
               empty={(d) => d.points.length === 0}
               emptyView={
                 <EmptyState
@@ -259,9 +235,9 @@ export default function SpectralPage() {
               }
             >
               {(p) => (
-                <div className="space-y-3">
+                <>
                   {!webgl && (
-                    <p className="text-sm text-ink-muted" role="note">
+                    <p className="mb-2 text-sm text-ink-muted" role="note">
                       3D view unavailable on this device; showing PC1 by PC2.
                     </p>
                   )}
@@ -269,63 +245,74 @@ export default function SpectralPage() {
                     <ClusterScatter2D
                       projection={p}
                       selectedId={clientId}
-                      onSelect={(id) => {
-                        setClientId(id);
-                      }}
+                      onSelect={setClientId}
                       attackers={attackers}
                       topScores={topScores}
                     />
                   ) : (
-                    <Suspense fallback={<Skeleton className="h-[420px] w-full" />}>
+                    <Suspense fallback={<ChartSkeleton height={500} />}>
                       <ClusterCanvas3D
                         ref={canvas}
                         projection={p}
                         colors={colors}
                         selectedId={clientId}
-                        onSelect={(id) => {
-                          setClientId(id);
-                        }}
+                        onSelect={setClientId}
                         attackers={attackers}
                         topScores={topScores}
                       />
                     </Suspense>
                   )}
-                  <p className="font-mono text-xs text-ink-muted">
-                    {axisLabels(p).join(" · ")} ·{" "}
+                  <div className="mt-3 space-y-3 border-t border-border pt-3">
+                    <Legend overlay={overlay} />
+                    {overlayAvailable ? (
+                      <Switch
+                        label="Simulation ground truth"
+                        description="Rings the clients the simulator made attackers. Colours stay the engine's verdicts."
+                        checked={overlay}
+                        onCheckedChange={(on) => {
+                          setParam("overlay", on ? "truth" : null);
+                        }}
+                      />
+                    ) : studio ? (
+                      <p className="text-sm text-ink-muted">
+                        The roles you assigned are shown{" "}
+                        <Link to={`/studio/sessions/${(sel.exp ?? "").replace(/^studio--/, "")}`}>
+                          in the Studio session
+                        </Link>
+                        .
+                      </p>
+                    ) : evaluation.isLoading ? (
+                      <Skeleton className="h-5 w-64" />
+                    ) : (
+                      <p className="text-sm text-ink-muted">
+                        {simulated
+                          ? "No ground truth recorded for this round."
+                          : "Ground truth exists only for simulated runs."}
+                      </p>
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm text-ink-muted">
+                    The first three components hold{" "}
                     {formatRate(p.explained_variance_ratio.slice(0, 3).reduce((a, b) => a + b, 0))}{" "}
-                    of variance · {p.points.length} clients
-                    {p.excluded.length > 0
-                      ? ` · ${String(p.excluded.length)} rejected at Stage 0 (not projected)`
-                      : ""}{" "}
-                    · input {formatHash(p.input_hash)}
+                    of the variance between the {formatCount(p.points.length)} clients:{" "}
+                    {axisLabels(p).join(", ")}.
+                    {p.excluded.length > 0 &&
+                      ` ${formatCount(p.excluded.length)} rejected at Stage 0 are not shown.`}
                   </p>
-                  <p className="text-xs text-ink-muted">
-                    Source: <span className="font-mono">{prov.projection(exp, rid).endpoint}</span>
-                  </p>
-                </div>
+                  <div className="mt-2 flex items-baseline justify-between gap-4">
+                    <SourceLine
+                      source={{
+                        ...prov.projection(exp, rid),
+                        note: `Computed from the round's updates, input hash ${formatHash(p.input_hash)}.`,
+                      }}
+                    />
+                    <Link to={{ pathname: "/clients", search }} className="shrink-0 text-sm">
+                      View as table
+                    </Link>
+                  </div>
+                </>
               )}
             </QueryState>
-          </Panel>
-          <Panel title="Legend">
-            <div className="space-y-3">
-              <Legend overlay={overlay} />
-              {overlayAvailable ? (
-                <Switch
-                  label="Simulation ground truth"
-                  description="Rings the clients the simulator made attackers. Colours stay the engine's verdicts."
-                  checked={overlay}
-                  onCheckedChange={(on) => {
-                    setParam("overlay", on ? "truth" : null);
-                  }}
-                />
-              ) : (
-                <p className="text-xs text-ink-muted">
-                  {simulated
-                    ? "No ground truth recorded for this round."
-                    : "Ground truth exists only for simulated runs."}
-                </p>
-              )}
-            </div>
           </Panel>
         </div>
       </div>
@@ -334,7 +321,7 @@ export default function SpectralPage() {
         title="Verdict log"
         description="What the firewall decided in this round and why, excluded clients first."
         actions={
-          <Link to={{ pathname: "/audit", search }} className="px-2 text-sm">
+          <Link to={{ pathname: "/audit", search }} className="text-sm">
             Open audit log
           </Link>
         }
@@ -344,14 +331,7 @@ export default function SpectralPage() {
           empty={(d) => d.items.length === 0}
           emptyView={<EmptyState icon={Users} message="No clients in this round." />}
         >
-          {(c) => (
-            <VerdictLog
-              clients={c.items}
-              onSelect={(id) => {
-                setClientId(id);
-              }}
-            />
-          )}
+          {(c) => <VerdictLog clients={c.items} onSelect={setClientId} />}
         </QueryState>
       </Panel>
 
@@ -362,6 +342,11 @@ export default function SpectralPage() {
           setClientId(null);
         }}
         source={source.clients}
+        round={
+          round.data && clients.data
+            ? { result: round.data.result, clients: clients.data.items }
+            : undefined
+        }
       >
         <ClientEvidence exp={sel.exp} clientId={clientId} round={sel.round} />
       </ClientDrawer>

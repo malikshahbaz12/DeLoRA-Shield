@@ -30,6 +30,13 @@ export default tseslint.config(
   },
   { files: ["src/**/*.tsx"], ...jsxA11y.flatConfigs.strict },
   {
+    files: ["src/**/*.tsx"],
+    rules: {
+      // Input (src/design/primitives) is the native control in the console's own look.
+      "jsx-a11y/label-has-associated-control": ["error", { controlComponents: ["Input"] }],
+    },
+  },
+  {
     files: ["scripts/**/*.ts", "e2e/**/*.ts", "*.config.ts"],
     languageOptions: { globals: globals.node },
   },

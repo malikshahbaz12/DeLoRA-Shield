@@ -1,6 +1,17 @@
-/** Live-events connection: a dot plus the words "Live", "Reconnecting" or "Offline" (never colour alone). */
-import { useLiveEvents } from "../../app/EventsProvider";
+/**
+ * Whether the page is current: a dot plus the word "Live", "Paused", "Reconnecting" or "Offline"
+ * (never colour alone), the time of the API's last answer, and a button that pauses every
+ * automatic update until the reader continues (WCAG 2.2.2).
+ */
+import { useQueryClient } from "@tanstack/react-query";
+import { Pause, Play } from "lucide-react";
+import { useCallback, useSyncExternalStore } from "react";
+
+import { REFRESH_MS, useLiveEvents } from "../../app/EventsProvider";
+import { IconButton } from "../../design/primitives/IconButton";
 import { cn } from "../../lib/cn";
+import { formatClock, formatCount, formatDurationMs } from "../../lib/format";
+import { barField } from "./barField";
 
 const LABEL = {
   live: "Live",
@@ -9,24 +20,64 @@ const LABEL = {
   offline: "Offline",
 } as const;
 
+/** When the API last answered any request of this page, in ms since 1970 (0 before the first). */
+function useLastAnswer(): number {
+  const cache = useQueryClient().getQueryCache();
+  return useSyncExternalStore(
+    useCallback((onChange) => cache.subscribe(onChange), [cache]),
+    () => cache.getAll().reduce((t, q) => Math.max(t, q.state.dataUpdatedAt), 0),
+  );
+}
+
 export function LiveIndicator() {
-  const { status } = useLiveEvents();
+  const { status, paused, waiting, setPaused } = useLiveEvents();
+  const answered = useLastAnswer();
+  const label = paused ? "Paused" : LABEL[status];
+  const clock = answered === 0 ? "" : formatClock(answered);
+  const title = paused
+    ? `The page stands still since ${clock}. ${formatCount(waiting)} events have arrived.`
+    : status === "live"
+      ? `The page updates by itself. Last answer from the API at ${clock}.`
+      : `No event stream; the page asks the API every ${formatDurationMs(REFRESH_MS.withoutEvents)}. Last answer at ${clock}.`;
   return (
-    <span
-      role="status"
-      aria-label={`Live events: ${LABEL[status]}`}
-      className="inline-flex items-center gap-1.5 text-sm"
-    >
+    <span className={cn(barField, "gap-1 pr-1")}>
       <span
-        aria-hidden
-        className={cn(
-          "size-2 rounded-full",
-          status === "live" && "bg-allow",
-          (status === "connecting" || status === "reconnecting") && "bg-quarantine",
-          status === "offline" && "bg-reject",
+        role="status"
+        aria-label={`Live events: ${label}`}
+        title={title}
+        className="inline-flex items-center gap-1.5"
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "size-2 rounded-full",
+            paused
+              ? "border border-ink-muted"
+              : {
+                  live: "bg-allow",
+                  connecting: "bg-quarantine",
+                  reconnecting: "bg-quarantine",
+                  offline: "bg-reject",
+                }[status],
+          )}
+        />
+        <span className={status === "live" && !paused ? "text-ink" : "text-ink-muted"}>
+          {label}
+        </span>
+        {clock !== "" && (
+          <span className="hidden font-mono text-xs text-ink-muted tabular 2xl:inline">
+            {clock}
+          </span>
         )}
+      </span>
+      <IconButton
+        size="sm"
+        icon={paused ? Play : Pause}
+        label={paused ? "Continue live updates" : "Pause live updates"}
+        onClick={() => {
+          setPaused(!paused);
+        }}
       />
-      <span className={status === "live" ? "text-ink" : "text-ink-muted"}>{LABEL[status]}</span>
     </span>
   );
 }

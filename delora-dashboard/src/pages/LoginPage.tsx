@@ -3,11 +3,11 @@
  * when the session ends (sign-out, 12 h idle, or a change to the account). The answer of a failed
  * attempt is the API's: wrong credentials, a lockout after repeated failures, or the rate limit.
  */
-import { ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { useLogin } from "../api/account";
 import { LabeledInput } from "../components/account/LabeledInput";
+import { Wordmark } from "../design/brand/Mark";
 import { Button } from "../design/primitives/Button";
 
 export default function LoginPage({ expired = false }: { expired?: boolean }) {
@@ -32,17 +32,16 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
-      <main className="w-full max-w-sm rounded-md border border-border bg-surface p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <ShieldCheck aria-hidden className="size-5 text-accent" />
-          <h1 className="text-lg font-semibold text-ink">DeLoRA-Shield</h1>
-        </div>
-        <p className="mb-4 text-sm text-ink-muted">
+      <main className="w-full max-w-sm rounded-md border border-border bg-surface p-8">
+        <h1>
+          <Wordmark size="lg" />
+        </h1>
+        <p className="mt-4 mb-5 text-base text-ink-muted">
           {expired
             ? "Your session ended. Sign in again to continue."
             : "Sign in to the operations console."}
         </p>
-        <form className="space-y-3" onSubmit={submit} aria-label="Sign in">
+        <form className="space-y-4" onSubmit={submit} aria-label="Sign in">
           <LabeledInput
             label="Username"
             name="username"
@@ -78,7 +77,7 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
             {login.isPending ? "Signing in…" : "Sign in"}
           </Button>
         </form>
-        <p className="mt-4 text-xs text-ink-muted">
+        <p className="mt-6 border-t border-border pt-4 text-xs text-ink-muted">
           No account? An Admin creates one (Users page, or delora-admin create-user).
         </p>
       </main>

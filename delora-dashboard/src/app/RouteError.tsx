@@ -1,6 +1,7 @@
-import { isRouteErrorResponse, Link, useRouteError } from "react-router";
+import { isRouteErrorResponse, useRouteError } from "react-router";
 
 import { ApiError } from "../api/client";
+import { PageNotice } from "../components/shared/PageNotice";
 
 /** Error boundary used by every route: one failing page never takes down the others. */
 export function RouteError() {
@@ -19,17 +20,13 @@ export function RouteError() {
     detail = error.message;
   }
   return (
-    <section role="alert" aria-labelledby="route-error-title">
-      <h1 id="route-error-title">{title}</h1>
+    <PageNotice title={title} alert>
       <p>{detail}</p>
       {requestId !== null && (
-        <p>
+        <p className="text-sm">
           Request id <code>{requestId}</code>
         </p>
       )}
-      <p>
-        <Link to="/">Back to Overview</Link>
-      </p>
-    </section>
+    </PageNotice>
   );
 }

@@ -19,14 +19,16 @@ import {
   type Gate,
 } from "../components/benchmarks/gates";
 import { ComparisonPanel } from "../components/benchmarks/ComparisonPanel";
+import { GateScale } from "../components/benchmarks/GateScale";
 import { SeriesChart } from "../components/benchmarks/SeriesChart";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
-import { StatTile } from "../components/shared/StatTile";
+import { StatStrip, StatTile } from "../components/shared/StatTile";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
+import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Tabs, TabPanel } from "../design/primitives/Tabs";
 import { cn } from "../lib/cn";
 import { formatCount, formatHash } from "../lib/format";
@@ -39,7 +41,7 @@ const STATUS_CLASS = {
 } as const;
 const GROUP_TITLE: Record<string, string> = {
   e2_detection: "Development seeds (E-2)",
-  e2_holdout: "Pre-registered held-out seeds (ADR-012)",
+  e2_holdout: "Held-out seeds (pre-registered)",
   fedavg: "FedAvg",
   median: "Coordinate median",
   trimmed_mean: "Trimmed mean",
@@ -49,7 +51,10 @@ export function GateStatus({ status }: { status: Gate["status"] }) {
   const Icon = STATUS_ICON[status];
   return (
     <span
-      className={cn("inline-flex items-center gap-1.5 text-sm font-medium", STATUS_CLASS[status])}
+      className={cn(
+        "inline-flex items-center gap-1.5 align-middle text-sm font-medium",
+        STATUS_CLASS[status],
+      )}
     >
       <Icon aria-hidden className="size-4" />
       {GATE_STATUS[status]}
@@ -85,13 +90,18 @@ const columns = [
         <ProvenanceTooltip
           source={{
             endpoint: "GET /api/v1/results",
-            artifact: `${g.source.results_file}${g.source.manifest_sha256 ? ` · manifest ${formatHash(g.source.manifest_sha256)}` : ""}`,
+            artifact: `${g.source.results_file}${g.source.manifest_sha256 ? `, manifest ${formatHash(g.source.manifest_sha256)}` : ""}`,
           }}
         >
           {formatInUnit(g.measured, g.unit)}
         </ProvenanceTooltip>
       );
     },
+  }),
+  col.display({
+    id: "scale",
+    header: "Against the target",
+    cell: (c) => <GateScale gate={c.row.original} />,
   }),
   col.accessor("status", { header: "Status", cell: (c) => <GateStatus status={c.getValue()} /> }),
   col.accessor((g) => g.source?.experiment ?? "", {
@@ -113,6 +123,11 @@ export default function BenchmarksPage() {
       />
       <QueryState
         query={results}
+        loadingView={
+          <Panel>
+            <TableSkeleton />
+          </Panel>
+        }
         empty={(d) => d.gates.length === 0 && d.series.length === 0}
         emptyView={
           <Panel>
@@ -131,7 +146,7 @@ export default function BenchmarksPage() {
           const scaling = g.stage1.filter((s) => s.source.experiment === "e5_scaling");
           return (
             <>
-              <div className="grid grid-cols-3 gap-3">
+              <StatStrip label="Gates by status">
                 <StatTile
                   label="Pass"
                   icon={CircleCheck}
@@ -153,7 +168,7 @@ export default function BenchmarksPage() {
                   source={prov.results()}
                   footnote="No run measures these yet."
                 />
-              </div>
+              </StatStrip>
               <Panel title="Gates" bodyClassName="p-0">
                 <div className="p-4 pt-2">
                   <DataTable
@@ -165,15 +180,16 @@ export default function BenchmarksPage() {
                   />
                 </div>
               </Panel>
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
                 <Panel
+                  className="min-w-0 xl:col-span-8"
                   title="Detection vs attacker ratio"
                   description="Backdoor Sybil ring, alpha 0.5, firewall policy in gates.yaml."
                 >
                   {g.detection.length === 0 ? (
                     <EmptyState icon={Gauge} message="Not measured yet." command="make e2" />
                   ) : (
-                    <div className="space-y-6">
+                    <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
                       {byGroup(g.detection).map(([group, series]) => (
                         <SeriesChart
                           key={group}
@@ -185,19 +201,19 @@ export default function BenchmarksPage() {
                     </div>
                   )}
                 </Panel>
-                <Panel
-                  title="Stage 1 time vs clients per round"
-                  description="Slowest Stage 1 run per client count."
-                >
+                <div className="min-w-0 xl:col-span-4">
                   {scaling.length === 0 ? (
-                    <EmptyState
-                      icon={Gauge}
-                      message="Scaling is not measured yet; E-5 times Stage 1 for growing client counts."
-                      command="make scaling"
-                    />
+                    <Panel title="Stage 1 time vs clients per round">
+                      <EmptyState
+                        icon={Gauge}
+                        message="Scaling is not measured yet; E-5 times Stage 1 for growing client counts."
+                        command="make scaling"
+                      />
+                    </Panel>
                   ) : (
                     <SeriesChart
-                      title="E-5 scaling"
+                      panel
+                      title="Stage 1 time vs clients per round"
                       series={scaling}
                       reference={
                         timeGate
@@ -207,14 +223,14 @@ export default function BenchmarksPage() {
                             }
                           : undefined
                       }
-                      caption={
+                      caption={`Slowest Stage 1 run per client count.${
                         timeGate?.measured != null
-                          ? `20-client gate: slowest Stage 1 over ${formatCount(g.stage1.length)} experiments is ${formatInUnit(timeGate.measured, "s")}.`
-                          : undefined
-                      }
+                          ? ` 20-client gate: slowest Stage 1 over ${formatCount(g.stage1.length)} experiments is ${formatInUnit(timeGate.measured, "s")}.`
+                          : ""
+                      }`}
                     />
                   )}
-                </Panel>
+                </div>
               </div>
               <ComparisonPanel cells={d.comparisons ?? []} />
               <Panel

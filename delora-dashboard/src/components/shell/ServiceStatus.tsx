@@ -6,6 +6,7 @@
  */
 import { useReadiness } from "../../api/queries";
 import { cn } from "../../lib/cn";
+import { barField } from "./barField";
 
 type Tone = "ok" | "warn" | "bad";
 
@@ -34,11 +35,7 @@ export function ServiceStatus() {
   if (ready.isPending) return null;
   if (ready.isError) {
     return (
-      <span
-        role="status"
-        className="inline-flex items-center gap-1.5 text-sm"
-        title="GET /readyz failed"
-      >
+      <span role="status" className={barField} title="GET /readyz failed">
         <Dot tone="bad" />
         <span className="text-ink-muted">API unreachable</span>
       </span>
@@ -59,7 +56,7 @@ export function ServiceStatus() {
           : ""
       }`}
       title={`Readiness (GET /readyz)\n${title}`}
-      className="hidden items-center gap-3 text-sm md:inline-flex"
+      className={cn(barField, "hidden gap-3 md:inline-flex")}
       data-testid="service-status"
     >
       <span className="inline-flex items-center gap-1.5">

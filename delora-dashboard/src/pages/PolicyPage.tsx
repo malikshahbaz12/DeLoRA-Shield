@@ -1,11 +1,13 @@
 /**
  * Policy (I-22): the firewall policies under policies/, read-only. Which one is active, when it
- * was first used (first audit record citing its hash), its hash, and every parameter with what it
- * means. "Compare with" marks the parameters that differ from another version.
- * Policies are changed by editing the YAML files and re-running, never from the console.
+ * was first used (first audit record citing its hash), its hash, the rules it applies in order,
+ * and every parameter with what it means. "Compare with" marks the values that differ from
+ * another version. Policies are changed by editing the YAML files and re-running, never from the
+ * console.
  */
 import { FileCode } from "lucide-react";
 import { createColumnHelper } from "@tanstack/react-table";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
@@ -15,26 +17,38 @@ import {
   changedPaths,
   flattenPolicy,
   formatParam,
-  PARAM_HELP,
+  paramHelp,
   type PolicyParam,
 } from "../components/policy/policyParams";
+import { paramGroup, policyRules } from "../components/policy/policyRules";
+import { RuleList } from "../components/policy/RuleList";
 import { PageHeader } from "../components/shell/PageHeader";
 import { CopyableHash } from "../components/shared/CopyableHash";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
+import { TableSkeleton } from "../design/primitives/Skeleton";
+import { Switch } from "../design/primitives/Switch";
 import { cn } from "../lib/cn";
-import { formatTime } from "../lib/format";
+import { formatDate, formatTime } from "../lib/format";
 
 type PolicySummary = Schemas["PolicySummary"];
 const NONE = "none";
 
 const listCol = createColumnHelper<PolicySummary>();
 const listColumns = [
-  listCol.accessor("version", { header: "Version", meta: { mono: true } }),
-  listCol.accessor("file", { header: "File", meta: { mono: true } }),
+  listCol.accessor("version", {
+    header: "Version",
+    cell: (c) => (
+      <span className="block py-1.5 font-mono text-sm">
+        {c.getValue()}
+        <span className="block text-xs text-ink-muted">{c.row.original.file}</span>
+      </span>
+    ),
+  }),
   listCol.accessor("decision_rule", { header: "Rule", meta: { mono: true } }),
   listCol.accessor("active", {
     header: "Status",
@@ -47,13 +61,12 @@ const listColumns = [
   }),
   listCol.accessor("effective_since", {
     header: "First used",
-    meta: { mono: true },
     cell: (c) => {
       const v = c.getValue();
       return v === null ? (
         <span className="text-ink-muted">Never</span>
       ) : (
-        <span title={formatTime(v).utc}>{formatTime(v).local}</span>
+        <span title={`${formatTime(v).local} (${formatTime(v).utc})`}>{formatDate(v)}</span>
       );
     },
   }),
@@ -62,6 +75,7 @@ const listColumns = [
 export default function PolicyPage() {
   const policies = usePolicies();
   const [params, setParams] = useSearchParams();
+  const [onlyChanged, setOnlyChanged] = useState(false);
   const active =
     policies.data?.items.find((p) => p.active)?.version ?? policies.data?.items[0]?.version ?? null;
   const version = params.get("version") ?? active;
@@ -84,6 +98,7 @@ export default function PolicyPage() {
   const otherRows = other.data ? flattenPolicy(other.data.content) : null;
   const changed = otherRows ? changedPaths(rows, otherRows) : new Set<string>();
   const otherValue = new Map((otherRows ?? []).map((p) => [p.path, p.value]));
+  const shownRows = otherRows && onlyChanged ? rows.filter((r) => changed.has(r.path)) : rows;
 
   const pCol = createColumnHelper<PolicyParam>();
   const paramColumns = [
@@ -91,9 +106,13 @@ export default function PolicyPage() {
       header: "Parameter",
       cell: (c) => (
         <span className="block py-1 whitespace-normal">
-          <span className="block font-mono text-sm">{c.getValue()}</span>
-          {PARAM_HELP[c.getValue()] !== undefined && (
-            <span className="block text-xs text-ink-muted">{PARAM_HELP[c.getValue()]}</span>
+          <span
+            className={cn("block font-mono text-sm", changed.has(c.getValue()) && "font-semibold")}
+          >
+            {c.getValue()}
+          </span>
+          {paramHelp(c.getValue()) !== undefined && (
+            <span className="block text-xs text-ink-muted">{paramHelp(c.getValue())}</span>
           )}
         </span>
       ),
@@ -103,7 +122,12 @@ export default function PolicyPage() {
       header: version ?? "Value",
       meta: { mono: true },
       cell: (c) => (
-        <span className={cn(changed.has(c.row.original.path) && "font-semibold text-accent")}>
+        <span
+          className={cn(
+            "block max-w-96 whitespace-normal",
+            changed.has(c.row.original.path) && "font-semibold",
+          )}
+        >
           {c.getValue()}
         </span>
       ),
@@ -117,6 +141,7 @@ export default function PolicyPage() {
             cell: (c) => (
               <span
                 className={cn(
+                  "block max-w-96 whitespace-normal",
                   changed.has(c.row.original.path) ? "font-semibold" : "text-ink-muted",
                 )}
               >
@@ -148,31 +173,27 @@ export default function PolicyPage() {
         }
       >
         {(list) => (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            <div className="xl:col-span-5">
-              <Panel title="Versions" bodyClassName="p-0">
-                <div className="p-4 pt-2">
-                  <DataTable
-                    className="-mx-4"
-                    label="Policy versions"
-                    data={list.items}
-                    columns={listColumns}
-                    getRowId={(p) => p.version}
-                    selectedId={version}
-                    onRowActivate={(p) => {
-                      set("version", p.version);
-                    }}
-                  />
-                  <p className="mt-2 text-xs text-ink-muted">
-                    Source: <span className="font-mono">{prov.policies().endpoint}</span> ·{" "}
-                    {prov.policies().artifact}
-                  </p>
-                </div>
-              </Panel>
-            </div>
-            <div className="xl:col-span-7">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+            <Panel title="Versions" bodyClassName="p-0" className="min-w-0">
+              <div className="p-4 pt-2">
+                <DataTable
+                  className="-mx-4"
+                  label="Policy versions"
+                  data={list.items}
+                  columns={listColumns}
+                  getRowId={(p) => p.version}
+                  selectedId={version}
+                  onRowActivate={(p) => {
+                    set("version", p.version);
+                  }}
+                />
+                <SourceLine source={prov.policies()} className="mt-3" />
+              </div>
+            </Panel>
+            <div className="min-w-0 space-y-6">
               <Panel
                 title={version !== null ? `Policy ${version}` : "Policy"}
+                description="The rules in the order the firewall applies them. A later stage can only make a verdict stricter."
                 actions={
                   <Select
                     label="Compare with"
@@ -193,8 +214,9 @@ export default function PolicyPage() {
               >
                 <QueryState query={policy}>
                   {(p) => (
-                    <div className="space-y-4">
-                      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                    <>
+                      <RuleList rules={policyRules(p.content)} changed={changed} />
+                      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
                         <div>
                           <dt className="text-ink-muted">Status</dt>
                           <dd className={p.active ? "font-medium text-ink" : ""}>
@@ -206,45 +228,69 @@ export default function PolicyPage() {
                           <dd className="font-mono">{p.decision_rule}</dd>
                         </div>
                         <div>
-                          <dt className="text-ink-muted">File</dt>
-                          <dd className="font-mono">policies/{p.file}</dd>
-                        </div>
-                        <div>
                           <dt className="text-ink-muted">First used</dt>
-                          <dd className="font-mono">
-                            {p.effective_since === null
-                              ? "Never cited by an audit record"
-                              : formatTime(p.effective_since).local}
+                          <dd>
+                            {p.effective_since === null ? (
+                              "Never cited by an audit record"
+                            ) : (
+                              <span title={formatTime(p.effective_since).utc}>
+                                {formatTime(p.effective_since).local}
+                              </span>
+                            )}
                           </dd>
                         </div>
-                        <div className="sm:col-span-2">
+                        <div>
                           <dt className="text-ink-muted">Hash (cited by every audit record)</dt>
                           <dd>
                             <CopyableHash value={p.hash} label="policy hash" />
                           </dd>
                         </div>
                       </dl>
-                      {otherRows && (
-                        <p className="text-sm text-ink-muted">
-                          {changed.size === 0
-                            ? `No differences from ${compareTo ?? ""}.`
-                            : `${String(changed.size)} parameters differ from ${compareTo ?? ""}; they are shown in bold.`}
-                        </p>
-                      )}
-                      <DataTable
-                        className="-mx-4"
-                        label="Policy parameters"
-                        data={rows}
-                        columns={paramColumns}
-                        getRowId={(r) => r.path}
-                        density="compact"
-                      />
-                      <p className="text-xs text-ink-muted">
-                        Source: <span className="font-mono">{prov.policy(p.version).endpoint}</span>
-                      </p>
-                    </div>
+                    </>
                   )}
                 </QueryState>
+              </Panel>
+              <Panel
+                title="Parameters"
+                description={
+                  otherRows
+                    ? changed.size === 0
+                      ? `No differences from ${compareTo ?? ""}.`
+                      : `${String(changed.size)} parameters differ from ${compareTo ?? ""}; they are shown in bold.`
+                    : "Every value in the policy file, with what it does."
+                }
+                bodyClassName="p-0"
+                actions={
+                  otherRows && changed.size > 0 ? (
+                    <Switch
+                      label="Only differences"
+                      checked={onlyChanged}
+                      onCheckedChange={setOnlyChanged}
+                    />
+                  ) : undefined
+                }
+              >
+                <div className="p-4 pt-2">
+                  <QueryState query={policy} loadingView={<TableSkeleton />}>
+                    {(p) => (
+                      <>
+                        <DataTable
+                          className="-mx-4"
+                          label="Policy parameters"
+                          data={shownRows}
+                          columns={paramColumns}
+                          getRowId={(r) => r.path}
+                          groupOf={(r) => paramGroup(r.path)}
+                          density="compact"
+                        />
+                        <SourceLine
+                          source={{ ...prov.policy(p.version), artifact: `policies/${p.file}` }}
+                          className="mt-3"
+                        />
+                      </>
+                    )}
+                  </QueryState>
+                </div>
               </Panel>
             </div>
           </div>

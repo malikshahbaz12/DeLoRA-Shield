@@ -1,53 +1,52 @@
 /**
- * SeriesChart (I-22): one or more /results series on one axis, with a legend (identity is never
- * colour alone: each line also has its own dash pattern), a table view and the source line.
- * `ordinal` series (e.g. Sybil ratio 0..60%) use one hue from light to dark; otherwise a fixed
- * order of text, accent and muted inks.
+ * SeriesChart (I-22): one or more /results series on one axis. Every line is named at its end
+ * when there is room, otherwise by a legend; identity is never a colour. `ordinal` series (e.g.
+ * Sybil ratio 0..60%) grow heavier and darker with their value; otherwise a fixed order of dash
+ * patterns. With a readout, a table view and the source line.
  */
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-
 import { formatNumber } from "../../lib/format";
-import { useChartColors } from "../charts/useChartColors";
-import { ChartFrame } from "../shared/ChartFrame";
+import { ChartTable } from "../charts/ChartTable";
+import { axisFor, fittingLabels, linear, spreadLabels } from "../charts/plot";
+import { Readout, ReadoutRow, ScaleLine, ThresholdLine, YScale } from "../charts/PlotParts";
+import { useCursor } from "../charts/useCursor";
+import { useWidth } from "../charts/useWidth";
+import { ChartFrame, type ChartPlacement } from "../shared/ChartFrame";
 import { formatInUnit, type ResultSeries } from "./gates";
-
-const DASHES = ["", "6 3", "2 3", "8 3 2 3"];
 
 export interface SeriesStyle {
   stroke: string;
-  opacity: number;
+  width: number;
   dash: string;
 }
 
-export function seriesStyles(
-  n: number,
-  colors: ReturnType<typeof useChartColors>,
-  ordinal: boolean,
-): SeriesStyle[] {
-  if (ordinal) {
-    return Array.from({ length: n }, (_, i) => ({
-      stroke: colors.accent,
-      opacity: n === 1 ? 1 : 0.3 + (0.7 * i) / (n - 1),
-      dash: DASHES[(n - 1 - i) % DASHES.length] ?? "",
-    }));
-  }
-  return Array.from({ length: n }, (_, i) => ({
-    stroke: colors.series[i % colors.series.length] ?? colors.text,
-    opacity: 1,
-    dash: DASHES[i % DASHES.length] ?? "",
-  }));
+const TONES = [
+  "var(--ds-ink-subtle)",
+  "var(--ds-ink-subtle)",
+  "var(--ds-ink-muted)",
+  "var(--ds-ink)",
+] as const;
+const WEIGHTS = [1.25, 1.75, 2.25, 3] as const;
+const DASHES = ["", "6 3", "2 3", "8 3 2 3"] as const;
+
+/** Tone, weight and dash of each line. The last ordinal series is the heaviest. */
+export function seriesStyles(n: number, ordinal: boolean): SeriesStyle[] {
+  return Array.from({ length: n }, (_, i) => {
+    if (!ordinal)
+      return {
+        stroke: i === 0 ? "var(--ds-ink)" : "var(--ds-ink-muted)",
+        width: 2,
+        dash: DASHES[i % DASHES.length] ?? "",
+      };
+    const level = Math.max(0, TONES.length - n + i) % TONES.length;
+    return {
+      stroke: TONES[level] ?? "var(--ds-ink)",
+      width: WEIGHTS[level] ?? 2,
+      dash: level < 1 ? "2 3" : "",
+    };
+  });
 }
 
-/** Rows keyed by x, one column per series id (Recharts' shape). */
+/** Rows keyed by x, one column per series id. */
 export function seriesRows(series: readonly ResultSeries[]): Record<string, number | null>[] {
   const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)))].sort((a, b) => a - b);
   return xs.map((x) => {
@@ -57,7 +56,14 @@ export function seriesRows(series: readonly ResultSeries[]): Record<string, numb
   });
 }
 
-export interface SeriesChartProps {
+/** Axis labels: whole percent for ratios, seconds with their unit, plain numbers otherwise. */
+function tickLabel(value: number, decimals: number, unit: string): string {
+  if (unit === "ratio") return `${formatNumber(value * 100, Math.max(0, decimals - 2))}%`;
+  if (unit === "s") return `${formatNumber(value, decimals)} s`;
+  return formatNumber(value, decimals);
+}
+
+export interface SeriesChartProps extends ChartPlacement {
   title: string;
   series: readonly ResultSeries[];
   ordinal?: boolean;
@@ -75,13 +81,12 @@ export function SeriesChart({
   reference,
   yDomain,
   caption,
-  height = 220,
+  height = 232,
   scatter = false,
+  ...placement
 }: SeriesChartProps) {
-  const colors = useChartColors();
   const first = series[0];
   if (!first) return null;
-  const styles = seriesStyles(series.length, colors, ordinal);
   const rows = seriesRows(series);
   const fx = (v: number) =>
     first.x_unit === "ratio" ? formatInUnit(v, "ratio") : formatNumber(v, 0);
@@ -89,144 +94,239 @@ export function SeriesChart({
   const sources = [...new Set(series.map((s) => s.source.results_file))];
   return (
     <ChartFrame
+      {...placement}
       title={title}
       units={`${series.every((x) => x.y_label === first.y_label) ? first.y_label : first.y_unit === "ratio" ? "Rate" : "Value"} by ${first.x_label.toLowerCase()}`}
       source={{ endpoint: "GET /api/v1/results", artifact: sources.join(", ") }}
       {...(caption !== undefined ? { caption } : {})}
       table={
-        <table className="w-full text-sm">
-          <caption className="sr-only">{title}</caption>
-          <thead>
-            <tr className="border-b border-border text-ink-muted">
-              <th scope="col" className="py-2 pr-3 text-left text-xs font-medium">
-                {first.x_label}
-              </th>
-              {series.map((s) => (
-                <th key={s.id} scope="col" className="py-2 text-right text-xs font-medium">
-                  {s.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="font-mono">
-            {rows.map((r) => (
-              <tr
-                key={String(r.x)}
-                className="border-b border-border last:border-0 hover:bg-surface-sunken"
-              >
-                <td className="py-1.5">{fx(r.x ?? 0)}</td>
-                {series.map((s) => (
-                  <td key={s.id} className="py-1.5 text-right font-mono">
-                    {fy(r[s.id] ?? null)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ChartTable
+          caption={title}
+          columns={[
+            { key: "x", label: first.x_label, mono: true },
+            ...series.map((s) => ({ key: s.id, label: s.label, numeric: true })),
+          ]}
+          rows={rows.map((r) => ({
+            key: String(r.x),
+            cells: [fx(r.x ?? 0), ...series.map((s) => fy(r[s.id] ?? null))],
+          }))}
+        />
       }
     >
-      {series.length > 1 && (
+      <LinePlot
+        title={title}
+        series={series}
+        styles={seriesStyles(series.length, ordinal)}
+        rows={rows}
+        reference={reference}
+        yDomain={yDomain}
+        height={height}
+        scatter={scatter}
+        fx={fx}
+        fy={fy}
+      />
+    </ChartFrame>
+  );
+}
+
+const LEFT = 56;
+const TOP = 16;
+const FOOT = 28;
+/** Average width of one 12 px character of the interface typeface. */
+const CHAR_PX = 6.4;
+
+function LinePlot({
+  title,
+  series,
+  styles,
+  rows,
+  reference,
+  yDomain,
+  height,
+  scatter,
+  fx,
+  fy,
+}: {
+  title: string;
+  series: readonly ResultSeries[];
+  styles: readonly SeriesStyle[];
+  rows: readonly Record<string, number | null>[];
+  reference: { y: number; label: string } | undefined;
+  yDomain: [number, number] | undefined;
+  height: number;
+  scatter: boolean;
+  fx: (v: number) => string;
+  fy: (v: number | null) => string;
+}) {
+  const [box, width] = useWidth<HTMLDivElement>(480);
+  const floor = height - FOOT;
+  const unit = series[0]?.y_unit ?? "";
+  const values = rows.flatMap((r) =>
+    series.flatMap((s) => {
+      const v = r[s.id];
+      return typeof v === "number" ? [v] : [];
+    }),
+  );
+  const axis = axisFor(values, {
+    include: reference === undefined ? [0] : [0, reference.y],
+    ...(yDomain === undefined ? {} : { domain: yDomain }),
+  });
+  const y = linear(axis, floor, TOP);
+  const ends = series.map((s) => {
+    const last = [...rows].reverse().find((r) => typeof r[s.id] === "number");
+    return y(last?.[s.id] ?? 0);
+  });
+  const margin = Math.ceil(Math.max(...series.map((s) => s.label.length)) * CHAR_PX) + 16;
+  const placed =
+    series.length > 1 && margin < width / 3
+      ? spreadLabels(ends, { top: TOP, bottom: floor })
+      : null;
+  const right = width - (placed === null ? 16 : margin);
+  const xValues = rows.map((r) => r.x ?? 0);
+  const x = linear(
+    { min: Math.min(...xValues), max: Math.max(...xValues) },
+    LEFT + 12,
+    right - (placed === null ? 12 : 4),
+  );
+  const xs = xValues.map((v) => (xValues.length > 1 ? x(v) : (LEFT + right) / 2));
+  const cursor = useCursor(xs);
+  const at = cursor.shown;
+  const labelled = fittingLabels(
+    xs,
+    xValues.map((v) => fx(v).length * CHAR_PX),
+    xValues.map((_, i) => i === 0 || i === xValues.length - 1),
+  );
+  const row = at === null ? undefined : rows[at];
+  return (
+    <>
+      {series.length > 1 && placed === null && (
         <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label={`${title} legend`}>
-          {series.map((s, i) => {
-            const st = styles[i];
-            return (
-              <li key={s.id} className="flex items-center gap-1.5">
-                <svg width="20" height="8" aria-hidden>
-                  <line
-                    x1="0"
-                    x2="20"
-                    y1="4"
-                    y2="4"
-                    stroke={st?.stroke}
-                    strokeOpacity={st?.opacity}
-                    strokeWidth="2"
-                    strokeDasharray={st?.dash}
-                  />
-                </svg>
-                {s.label}
-              </li>
-            );
-          })}
+          {series.map((s, i) => (
+            <li key={s.id} className="flex items-center gap-1.5">
+              <svg width="24" height="8" aria-hidden>
+                <line
+                  x1="0"
+                  x2="24"
+                  y1="4"
+                  y2="4"
+                  stroke={styles[i]?.stroke}
+                  strokeWidth={styles[i]?.width}
+                  strokeDasharray={styles[i]?.dash}
+                />
+              </svg>
+              {s.label}
+            </li>
+          ))}
         </ul>
       )}
-      <div style={{ height }} data-testid="series-chart" data-series={series.length}>
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke={colors.border} />
-            <XAxis
-              dataKey="x"
-              type="number"
-              domain={["dataMin", "dataMax"]}
-              ticks={rows.map((r) => r.x ?? 0)}
-              tickFormatter={fx}
-              tick={{ fill: colors.muted, fontSize: 12 }}
-              tickLine={false}
-              axisLine={{ stroke: colors.muted }}
+      <div
+        ref={box}
+        role="group"
+        aria-label={`${title}: ${series.map((s) => s.label).join(", ")}. Left and Right read the values.`}
+        className="relative"
+        data-testid="series-chart"
+        data-series={series.length}
+        {...cursor.props}
+      >
+        <svg width={width} height={height} aria-hidden className="block">
+          <YScale
+            axis={axis}
+            y={y}
+            left={LEFT}
+            right={right}
+            format={(v, d) => tickLabel(v, d, unit)}
+          />
+          <ScaleLine x={LEFT} top={TOP} bottom={floor} />
+          <line
+            x1={LEFT}
+            x2={right}
+            y1={floor + 0.5}
+            y2={floor + 0.5}
+            className="stroke-ink-subtle"
+          />
+          {at !== null && (
+            <line x1={xs[at]} x2={xs[at]} y1={TOP} y2={floor} className="stroke-border-strong" />
+          )}
+          {series.map((s, i) => {
+            const style = styles[i];
+            const points = rows.flatMap((r, j) => {
+              const v = r[s.id];
+              return typeof v === "number" ? [[xs[j] ?? 0, y(v)] as const] : [];
+            });
+            return (
+              <g key={s.id} data-series-id={s.id}>
+                {!scatter && (
+                  <polyline
+                    points={points.map((p) => p.join(",")).join(" ")}
+                    fill="none"
+                    stroke={style?.stroke}
+                    strokeWidth={style?.width}
+                    strokeDasharray={style?.dash}
+                    strokeLinejoin="round"
+                  />
+                )}
+                {points.map(([px, py]) => (
+                  <circle
+                    key={px}
+                    cx={px}
+                    cy={py}
+                    r={4}
+                    fill={style?.stroke}
+                    strokeWidth={2}
+                    className="stroke-surface"
+                  />
+                ))}
+                {placed !== null && (
+                  <text
+                    x={right + 8}
+                    y={placed[i]}
+                    dy="0.32em"
+                    className={
+                      i === series.length - 1 || styles.every((st) => st.width === 2)
+                        ? "fill-ink text-xs"
+                        : "fill-ink-muted text-xs"
+                    }
+                  >
+                    {s.label}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {reference !== undefined && (
+            <ThresholdLine
+              y={y(reference.y)}
+              left={LEFT}
+              right={right}
+              label={reference.label}
+              inside
             />
-            <YAxis
-              domain={yDomain ?? [0, "auto"]}
-              tickFormatter={(v: number) => fy(v)}
-              tick={{ fill: colors.muted, fontSize: 12 }}
-              tickLine={false}
-              axisLine={false}
-              width={56}
-            />
-            <Tooltip
-              contentStyle={{
-                background: colors.surface,
-                border: `1px solid ${colors.border}`,
-                borderRadius: 4,
-                fontSize: 13,
-              }}
-              labelStyle={{ color: colors.text }}
-              labelFormatter={(x) => `${first.x_label} ${typeof x === "number" ? fx(x) : ""}`}
-              formatter={(v, name) => [
-                fy(typeof v === "number" ? v : null),
-                series.find((s) => s.id === name)?.label ?? String(name),
-              ]}
-            />
-            {reference && (
-              <ReferenceLine
-                ifOverflow="extendDomain"
-                y={reference.y}
-                stroke={colors.text}
-                strokeDasharray="4 3"
-                label={{
-                  value: reference.label,
-                  position: "insideTopRight",
-                  fill: colors.muted,
-                  fontSize: 12,
-                }}
-              />
-            )}
-            {series.map((s, i) => {
-              const st = styles[i] ?? { stroke: colors.text, opacity: 1, dash: "" };
-              return (
-                <Line
-                  key={s.id}
-                  dataKey={s.id}
-                  name={s.id}
-                  type="linear"
-                  stroke={st.stroke}
-                  strokeOpacity={st.opacity}
-                  strokeDasharray={st.dash}
-                  strokeWidth={scatter ? 0 : 2}
-                  dot={{
-                    r: 4,
-                    fill: st.stroke,
-                    fillOpacity: st.opacity,
-                    stroke: colors.surface,
-                    strokeWidth: 2,
-                  }}
-                  connectNulls
-                  isAnimationActive={false}
-                />
-              );
-            })}
-          </LineChart>
-        </ResponsiveContainer>
+          )}
+          {xValues.map((v, i) =>
+            labelled[i] === true ? (
+              <text
+                key={v}
+                x={xs[i]}
+                y={height - 8}
+                textAnchor="middle"
+                className="tabular fill-ink-muted text-xs"
+              >
+                {fx(v)}
+              </text>
+            ) : null,
+          )}
+        </svg>
+        {row !== undefined && at !== null && (
+          <Readout x={xs[at] ?? 0} y={TOP} width={width}>
+            <span className="mb-1 block text-xs font-medium">
+              {series[0]?.x_label} {fx(row.x ?? 0)}
+            </span>
+            {series.map((s) => (
+              <ReadoutRow key={s.id} name={s.label} value={fy(row[s.id] ?? null)} />
+            ))}
+          </Readout>
+        )}
       </div>
-    </ChartFrame>
+    </>
   );
 }

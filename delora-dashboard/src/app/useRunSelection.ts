@@ -4,7 +4,12 @@
  * results (not a lab run) and its latest round with a result are chosen and written into the URL.
  */
 import { useCallback, useContext, useEffect, useMemo } from "react";
-import { UNSAFE_DataRouterContext, useNavigation, useSearchParams } from "react-router";
+import {
+  UNSAFE_DataRouterContext,
+  useNavigation,
+  useSearchParams,
+  type NavigateOptions,
+} from "react-router";
 
 import type { Schemas } from "../api/client";
 import { useExperiments, useRounds } from "../api/queries";
@@ -107,12 +112,12 @@ export function useRunSelection() {
   );
 
   const setRound = useCallback(
-    (id: string) => {
+    (id: string, options?: NavigateOptions) => {
       setParams((prev) => {
         const next = new URLSearchParams(prev);
         next.set("round", id);
         return next;
-      });
+      }, options);
     },
     [setParams],
   );

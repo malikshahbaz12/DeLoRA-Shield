@@ -5,7 +5,10 @@
  *   - a hex colour whose hue is purple (255-335 degrees, saturation 20% or more);
  *   - the words purple, violet, fuchsia or magenta;
  *   - the word "gradient" (CSS gradients, Tailwind bg-linear-*, SVG gradients);
- *   - theme switching: data-theme attributes, Tailwind dark: variants, prefers-color-scheme.
+ *   - theme switching: data-theme attributes, Tailwind dark: variants, prefers-color-scheme;
+ *   - glass and glow: backdrop blur, blur and drop-shadow utilities;
+ *   - the look of a generated page: sparkle, robot and brain icons, emoji, "AI-powered" and other
+ *     marketing words. The console shows the project's own data and says plainly what it is.
  *
  * Usage: npm run check:theme
  */
@@ -50,6 +53,17 @@ const RULES: [RegExp, string][] = [
   [/data-theme/, "data-theme attribute"],
   [/(^|[\s"'`{])dark:/, "Tailwind dark: variant"],
   [/prefers-color-scheme/, "prefers-color-scheme rule"],
+  [/\b(backdrop-(blur|filter)|drop-shadow|blur-(xs|sm|md|lg|[2-9]?xl|\[))/, "glass or glow effect"],
+  [
+    /\b(Sparkles?|Wand(2|Sparkles)?|Bot(MessageSquare|Off)?|Brain(Circuit|Cog)?)\b/,
+    "decorative AI icon",
+  ],
+  [/(?![©®™])\p{Extended_Pictographic}/u, "emoji"],
+  [/\bAI[- ](powered|driven|based|native|first)\b|\bpowered by AI\b/i, "AI badge"],
+  [
+    /\b(seamless(ly)?|effortless(ly)?|cutting-edge|next-gen(eration)?|revolutionary|state-of-the-art|supercharged?|unleash(es|ed)?|game-chang(er|ing)|blazing(ly)?)\b/i,
+    "marketing word",
+  ],
 ];
 
 export function violations(text: string): string[] {
@@ -89,7 +103,9 @@ async function main() {
     console.error(`check-single-theme: ${String(bad)} violation(s); see docs/ui/DESIGN_TOKENS.md.`);
     process.exit(1);
   }
-  console.log(`check-single-theme: ${String(targets.length)} files, one light theme, no purple.`);
+  console.log(
+    `check-single-theme: ${String(targets.length)} files, one light theme, no purple, no generated look.`,
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) void main();

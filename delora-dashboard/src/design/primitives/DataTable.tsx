@@ -19,12 +19,17 @@
  *   <DataTable label="Clients" data={rows} columns={cols} getRowId={(r) => r.client_id}
  *              selectedId={client} onRowActivate={(r) => open(r.client_id)} />
  *
+ * groupOf puts a heading over each run of rows with the same group, as long as the table keeps the
+ * order of its data (a sorted table has no groups).
+ *
  * Column meta: { numeric: true } right-aligns and uses tabular mono figures; { mono: true } uses
  * the mono face (ids, hashes).
  *
- * Style (I-25): no zebra stripes, 1 px row dividers, row hover surface-sunken, selection
- * accent-weak, 12 px sentence-case headers. Inside a Panel body pass className="-mx-4": rows then
- * run edge to edge and the first and last cells' 16 px padding lines text up with the panel title.
+ * Style: no zebra stripes; a stronger line under the header, 1 px row dividers below it; row hover
+ * surface-sunken, selection accent-weak, 12 px sentence-case headers. The sort arrow shows on the
+ * sorted column, and on the others only under the pointer or the focus. Inside a Panel body pass
+ * className="-mx-4": rows then run edge to edge and the first and last cells' 16 px padding lines
+ * text up with the panel title.
  */
 import {
   flexRender,
@@ -39,6 +44,7 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check } from "lucide-react";
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -56,6 +62,8 @@ declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
     numeric?: boolean;
     mono?: boolean;
+    /** Drawn in the header instead of its text, which stays the column's name in the menus. */
+    headerContent?: ReactNode;
     /** Extra classes for this column's cells. */
     className?: string;
   }
@@ -89,6 +97,8 @@ export interface DataTableProps<T> {
   density?: Density;
   /** Virtualise rows; the table scrolls inside a box of this height (px). */
   virtualHeight?: number;
+  /** Draws every row, and scrolls inside the table once it is taller than this (px). */
+  maxHeight?: number;
   initialSorting?: SortingState;
   empty?: ReactNode;
   caption?: ReactNode;
@@ -101,9 +111,14 @@ export interface DataTableProps<T> {
   resizable?: boolean;
   stickyFirstColumn?: boolean;
   multiSelect?: MultiSelect;
+  /** The heading a row stands under. */
+  groupOf?: (row: T) => string;
 }
 
 const ROW_PX: Record<Density, number> = { comfortable: 36, compact: 28 };
+
+/** Cells stand 24 px apart; from this many columns on 16 px, so that the table fits its panel. */
+const MANY_COLUMNS = 10;
 
 export function DataTable<T>({
   label,
@@ -115,6 +130,7 @@ export function DataTable<T>({
   onEscape,
   density = "comfortable",
   virtualHeight,
+  maxHeight,
   initialSorting = [],
   empty,
   caption,
@@ -125,6 +141,7 @@ export function DataTable<T>({
   resizable = true,
   stickyFirstColumn = true,
   multiSelect,
+  groupOf,
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [active, setActive] = useState(0);
@@ -303,9 +320,12 @@ export function DataTable<T>({
         }}
         style={{ height: rowPx, ...style }}
         className={cn(
-          "group border-b border-border bg-surface last:border-b-0 hover:bg-surface-sunken",
+          "group border-b border-border last:border-b-0",
+          // one ground only: two background classes on one element compete in the stylesheet
+          selected || checked ? "bg-accent-weak" : "bg-surface hover:bg-surface-sunken",
+          // a row that joins a live table fades in; one that scrolls into view does not
+          !virtual && "animate-fade",
           onRowActivate && "cursor-pointer",
-          (selected || checked) && "bg-accent-weak hover:bg-accent-weak",
           selected && "shadow-[inset_2px_0_0_var(--ds-accent)]",
           "focus-visible:outline-offset-[-2px]",
         )}
@@ -320,27 +340,30 @@ export function DataTable<T>({
               key={cell.id}
               style={sized}
               className={cn(
-                "px-3 whitespace-nowrap first:pl-4 last:pr-4",
+                pad,
+                "whitespace-nowrap first:pl-4 last:pr-4",
                 density === "compact" ? "text-sm" : "text-base",
                 meta?.numeric && "text-right font-mono text-sm tabular",
                 meta?.mono && "font-mono text-sm",
                 sized && "overflow-hidden text-ellipsis",
                 first &&
                   cn(
-                    "sticky left-0 z-[1] bg-surface group-hover:bg-surface-sunken",
-                    (selected || checked) && "bg-accent-weak group-hover:bg-accent-weak",
+                    "sticky left-0 z-[1]",
+                    selected || checked
+                      ? "bg-accent-weak"
+                      : "bg-surface group-hover:bg-surface-sunken",
                     selected && "shadow-[inset_2px_0_0_var(--ds-accent)]",
                   ),
                 meta?.className,
               )}
             >
               {first && multiSelect ? (
-                <span className="inline-flex items-center gap-2">
+                <span className="flex items-center gap-2.5">
                   <span
                     aria-hidden
                     className={cn(
-                      "inline-flex size-4 shrink-0 items-center justify-center rounded-sm border",
-                      checked ? "border-accent bg-accent text-surface" : "border-border-strong",
+                      "inline-flex size-4 shrink-0 items-center justify-center rounded-[3px] border",
+                      checked ? "border-accent bg-accent text-surface" : "border-ink-subtle",
                     )}
                   >
                     {checked && <Check className="size-3" />}
@@ -361,6 +384,17 @@ export function DataTable<T>({
   const padTop = virtualItems[0]?.start ?? 0;
   const padBottom = virtual ? virtualizer.getTotalSize() - (virtualItems.at(-1)?.end ?? 0) : 0;
   const colCount = table.getVisibleLeafColumns().length;
+  const pad = colCount >= MANY_COLUMNS ? "px-2" : "px-3";
+
+  /** The group heading above this row, or null when it continues the group before it. */
+  const headingOf = (index: number): string | null => {
+    const row = rows[index];
+    if (groupOf === undefined || sorting.length > 0 || row === undefined) return null;
+    const before = rows[index - 1];
+    const heading = groupOf(row.original);
+    return before !== undefined && groupOf(before.original) === heading ? null : heading;
+  };
+  const headings = virtual ? 0 : rows.filter((_, i) => headingOf(i) !== null).length;
 
   const selectedIds = multiSelect
     ? rows.filter((r) => multiSelect.selected.has(r.id)).map((r) => r.id)
@@ -370,26 +404,27 @@ export function DataTable<T>({
     <div
       ref={scrollRef}
       className={cn("overflow-auto", !multiSelect && className)}
-      style={virtual ? { height: virtualHeight } : undefined}
+      style={virtual ? { height: virtualHeight } : { maxHeight }}
     >
       <table
         role="grid"
         aria-label={label}
-        aria-rowcount={rows.length + 1}
+        aria-rowcount={rows.length + headings + 1}
         {...(multiSelect ? { "aria-multiselectable": true } : {})}
         className="w-full border-collapse"
       >
         {caption !== undefined && <caption className="sr-only">{caption}</caption>}
         <thead className="sticky top-0 z-10 bg-surface">
           {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b border-border">
+            <tr key={group.id} className="border-b border-border-strong">
               {group.headers.map((header) => {
                 const meta = header.column.columnDef.meta;
                 const sorted = header.column.getIsSorted();
                 const canSort = header.column.getCanSort();
                 const content = header.isPlaceholder
                   ? null
-                  : flexRender(header.column.columnDef.header, header.getContext());
+                  : (meta?.headerContent ??
+                    flexRender(header.column.columnDef.header, header.getContext()));
                 return (
                   <th
                     key={header.id}
@@ -405,7 +440,8 @@ export function DataTable<T>({
                     }
                     style={sizedStyle(header.column.id)}
                     className={cn(
-                      "relative h-9 px-3 text-xs font-medium whitespace-nowrap text-ink-muted first:pl-4 last:pr-4",
+                      pad,
+                      "relative h-9 text-xs font-medium whitespace-nowrap text-ink-muted first:pl-4 last:pr-4",
                       meta?.numeric ? "text-right" : "text-left",
                       sticky(header.column.id) && "sticky left-0 z-[2] bg-surface",
                     )}
@@ -415,17 +451,21 @@ export function DataTable<T>({
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
                         className={cn(
-                          "inline-flex items-center gap-1 hover:text-ink",
+                          "group/sort flex h-8 w-full items-center gap-1 rounded-sm hover:text-ink",
                           meta?.numeric && "flex-row-reverse",
+                          sorted !== false && "text-ink",
                         )}
                       >
                         {content}
                         {sorted === "asc" ? (
-                          <ArrowUp aria-hidden className="size-4" />
+                          <ArrowUp aria-hidden className="size-4 shrink-0" />
                         ) : sorted === "desc" ? (
-                          <ArrowDown aria-hidden className="size-4" />
+                          <ArrowDown aria-hidden className="size-4 shrink-0" />
                         ) : (
-                          <ArrowUpDown aria-hidden className="size-4 text-ink-subtle" />
+                          <ArrowUpDown
+                            aria-hidden
+                            className="size-4 shrink-0 text-ink-subtle opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
+                          />
                         )}
                       </button>
                     ) : (
@@ -480,7 +520,27 @@ export function DataTable<T>({
               )}
             </>
           ) : (
-            rows.map((row, index) => renderRow(row, index))
+            rows.map((row, index) => {
+              const heading = headingOf(index);
+              if (heading === null) return renderRow(row, index);
+              return (
+                <Fragment key={row.id}>
+                  <tr className="border-b border-border">
+                    <th
+                      scope="rowgroup"
+                      colSpan={colCount}
+                      className={cn(
+                        "h-9 px-4 pb-1.5 text-left align-bottom text-xs font-medium text-ink",
+                        index > 0 && "border-t border-border-strong",
+                      )}
+                    >
+                      {heading}
+                    </th>
+                  </tr>
+                  {renderRow(row, index)}
+                </Fragment>
+              );
+            })
           )}
         </tbody>
       </table>

@@ -3,15 +3,21 @@ import type { Provenance } from "../components/shared/ProvenanceTooltip";
 
 const V1 = "GET /api/v1";
 
+/** What pins a number to one exact run: the policy that scored it and the round's manifest. */
+type RunStamp = Pick<Provenance, "policy" | "manifest">;
+
 export const prov = {
   system: (): Provenance => ({ endpoint: `${V1}/system`, artifact: "round manifests under runs/" }),
-  round: (exp: string, round: string): Provenance => ({
+  round: (exp: string, round: string, run?: RunStamp): Provenance => ({
     endpoint: `${V1}/experiments/${exp}/rounds/${round}`,
     artifact: `${round}/round_result.json`,
+    ...run,
   }),
-  clients: (exp: string, round: string): Provenance => ({
+  clients: (exp: string, round: string, run?: RunStamp): Provenance => ({
     endpoint: `${V1}/experiments/${exp}/rounds/${round}/clients`,
-    artifact: "audit.jsonl (verdict records), checked against round_result.json",
+    artifact: "audit.jsonl",
+    note: "Verdict records, checked against round_result.json",
+    ...run,
   }),
   projection: (exp: string, round: string): Provenance => ({
     endpoint: `${V1}/experiments/${exp}/rounds/${round}/projection`,
@@ -23,7 +29,8 @@ export const prov = {
   }),
   attacks: (exp: string): Provenance => ({
     endpoint: `${V1}/runs/${exp}/attacks`,
-    artifact: "audit.jsonl, joined with the ground truth where the run has one",
+    artifact: "audit.jsonl",
+    note: "Joined with the ground truth where the run has one",
   }),
   history: (exp: string, client: string): Provenance => ({
     endpoint: `${V1}/experiments/${exp}/clients/${client}/history`,

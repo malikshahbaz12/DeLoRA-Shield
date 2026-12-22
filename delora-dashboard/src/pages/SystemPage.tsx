@@ -5,15 +5,20 @@
  * GET /api/v1/admin/system, re-read every few seconds.
  */
 import { createColumnHelper } from "@tanstack/react-table";
+import { CircleAlert, CircleCheck, CircleDashed, CircleX, type LucideIcon } from "lucide-react";
 
 import type { Schemas } from "../api/client";
 import { useSystemStatus } from "../api/queries";
 import { EmptyState } from "../components/shared/EmptyState";
+import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
-import { StatTile } from "../components/shared/StatTile";
+import { SourceLine } from "../components/shared/SourceLine";
+import { StatStrip, StatTile } from "../components/shared/StatTile";
 import { PageHeader } from "../components/shell/PageHeader";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
+import { TableSkeleton } from "../design/primitives/Skeleton";
+import { cn } from "../lib/cn";
 import { formatBytes, formatCount, formatDurationS, formatSpanS, formatTime } from "../lib/format";
 
 export const SYSTEM_API = "GET /api/v1/admin/system";
@@ -28,9 +33,22 @@ function Time({ iso }: { iso: string | null | undefined }) {
   return <span title={t.utc}>{t.local}</span>;
 }
 
+/** A long machine name on one line; the whole of it on hover. */
+function Shortened({ text }: { text: string }) {
+  return (
+    <span title={text} className="block max-w-60 truncate">
+      {text}
+    </span>
+  );
+}
+
 const wcol = createColumnHelper<Worker>();
 const workerColumns = [
-  wcol.accessor("id", { header: "Worker", meta: { mono: true } }),
+  wcol.accessor("id", {
+    header: "Worker",
+    meta: { mono: true },
+    cell: (c) => <Shortened text={c.getValue()} />,
+  }),
   wcol.accessor("online", {
     header: "State",
     cell: (c) => (c.getValue() ? "online" : "heartbeat stale"),
@@ -40,7 +58,11 @@ const workerColumns = [
     cell: (c) => formatDurationS(c.getValue()),
   }),
   wcol.accessor("concurrency", { header: "Concurrency", cell: (c) => formatCount(c.getValue()) }),
-  wcol.accessor("hostname", { header: "Host", meta: { mono: true } }),
+  wcol.accessor("hostname", {
+    header: "Host",
+    meta: { mono: true },
+    cell: (c) => <Shortened text={c.getValue()} />,
+  }),
   wcol.accessor("pid", { header: "PID", meta: { mono: true }, cell: (c) => String(c.getValue()) }),
   wcol.accessor("started_utc", { header: "Started", cell: (c) => <Time iso={c.getValue()} /> }),
 ];
@@ -77,32 +99,68 @@ const CHECK_LABEL: Record<string, string> = {
   worker: "Worker",
   runs_dir: "Runs folder",
 };
-const CHECK_TEXT: Record<string, string> = {
-  ok: "OK",
-  fail: "Failing",
-  not_required: "Not required",
+const CHECK: Record<string, { text: string; icon: LucideIcon; tone: string }> = {
+  ok: { text: "OK", icon: CircleCheck, tone: "text-allow" },
+  fail: { text: "Failing", icon: CircleX, tone: "text-block" },
+  not_required: { text: "Not required", icon: CircleDashed, tone: "text-ink-muted" },
 };
+
+/** The key of one part of the disk bar. */
+function Swatch({ className }: { className: string }) {
+  return (
+    <span aria-hidden className={cn("mr-2 inline-block size-2.5 align-baseline", className)} />
+  );
+}
+
+/** The disk the runs are on: this project's runs, everything else, and what is free. */
+function DiskBar({ disk }: { disk: NonNullable<Schemas["SystemStatus"]["disk"]> }) {
+  const total = disk.filesystem_total_bytes || 1;
+  const other = Math.max(0, total - disk.filesystem_free_bytes - disk.runs_bytes);
+  return (
+    <div
+      role="img"
+      aria-label={`${formatBytes(disk.runs_bytes)} of runs, ${formatBytes(disk.filesystem_free_bytes)} free of ${formatBytes(disk.filesystem_total_bytes)}`}
+      className="mb-2 flex h-3 gap-px overflow-hidden rounded-[2px] bg-border"
+    >
+      <span className="min-w-0.5 bg-ink" style={{ flexGrow: disk.runs_bytes / total }} />
+      <span className="bg-ink-subtle" style={{ flexGrow: other / total }} />
+      <span
+        className="bg-surface-sunken"
+        style={{ flexGrow: disk.filesystem_free_bytes / total }}
+      />
+    </div>
+  );
+}
 
 export default function SystemPage() {
   const status = useSystemStatus();
   return (
-    <div className="space-y-4">
+    <>
       <PageHeader
         title="System"
         description="Health of this deployment: readiness, versions, queue, workers, disk and recent errors."
       />
-      <QueryState query={status}>
+      <QueryState
+        query={status}
+        loadingView={
+          <Panel>
+            <TableSkeleton />
+          </Panel>
+        }
+      >
         {(st) => {
           const queued = st.queue.reduce((n, r) => n + r.queued, 0);
           const running = st.queue.reduce((n, r) => n + r.running, 0);
           const online = st.workers.filter((w) => w.online).length;
+          const ready = st.readiness.status === "ready";
           return (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <StatStrip label="Health">
                 <StatTile
                   label="Readiness"
-                  value={st.readiness.status === "ready" ? "Ready" : "Not ready"}
-                  tone={st.readiness.status === "ready" ? "allow" : "reject"}
+                  value={ready ? "Ready" : "Not ready"}
+                  icon={ready ? CircleCheck : CircleAlert}
+                  tone={ready ? "allow" : "block"}
                   source={{ endpoint: "GET /api/v1/readyz" }}
                 />
                 <StatTile label="Uptime" value={formatSpanS(st.uptime_s)} source={source} />
@@ -114,94 +172,132 @@ export default function SystemPage() {
                 <StatTile
                   label="Workers online"
                   value={formatCount(online)}
-                  tone={online > 0 ? "neutral" : "quarantine"}
                   source={source}
+                  status={
+                    online === 0
+                      ? { kind: "warning", text: "Quick runs and sessions wait" }
+                      : undefined
+                  }
                 />
-              </div>
+              </StatStrip>
 
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
                 <Panel title="Readiness checks">
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                    {Object.entries(st.readiness.checks).map(([name, check]) => (
-                      <div key={name} className="contents" data-testid={`check-${name}`}>
-                        <dt className="text-ink-muted">{CHECK_LABEL[name] ?? name}</dt>
-                        <dd className="text-ink">
-                          {CHECK_TEXT[check.status] ?? check.status}
+                  <Facts>
+                    {Object.entries(st.readiness.checks).map(([name, check]) => {
+                      const state = CHECK[check.status];
+                      const Icon = state?.icon ?? CircleDashed;
+                      return (
+                        <Fact
+                          key={name}
+                          name={CHECK_LABEL[name] ?? name}
+                          data-testid={`check-${name}`}
+                        >
                           {check.detail ? (
-                            <span className="text-ink-muted">: {check.detail}</span>
+                            <span className="mr-3 text-ink-muted">{check.detail}</span>
                           ) : null}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
+                          <span className="inline-flex items-center gap-1.5 align-middle font-medium">
+                            <Icon aria-hidden className={cn("size-4", state?.tone)} />
+                            {state?.text ?? check.status}
+                          </span>
+                        </Fact>
+                      );
+                    })}
+                    <Fact name="Job queue">
+                      {st.queue.length === 0
+                        ? "No job is queued or running."
+                        : st.queue.map((r) => (
+                            <span key={r.kind} className="block">
+                              <span className="font-mono">{r.kind}</span>: {formatCount(r.queued)}{" "}
+                              queued, {formatCount(r.running)} running
+                            </span>
+                          ))}
+                    </Fact>
+                  </Facts>
                 </Panel>
                 <Panel title="Versions">
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                    <dt className="text-ink-muted">Mode</dt>
-                    <dd className="font-mono">{st.deployment_mode}</dd>
-                    <dt className="text-ink-muted">API</dt>
-                    <dd className="font-mono">{st.versions.api}</dd>
-                    <dt className="text-ink-muted">Engine</dt>
-                    <dd className="font-mono">{st.versions.engine}</dd>
-                    <dt className="text-ink-muted">Python</dt>
-                    <dd className="font-mono">{st.versions.python}</dd>
-                    <dt className="text-ink-muted">Database</dt>
-                    <dd className="font-mono">
+                  <Facts>
+                    <Fact name="Mode" mono>
+                      {st.deployment_mode}
+                    </Fact>
+                    <Fact name="API" mono>
+                      {st.versions.api}
+                    </Fact>
+                    <Fact name="Engine" mono>
+                      {st.versions.engine}
+                    </Fact>
+                    <Fact name="Python" mono>
+                      {st.versions.python}
+                    </Fact>
+                    <Fact name="Database" mono>
                       {st.versions.database}, schema {st.versions.schema_revision ?? "none"}
                       {st.versions.schema_revision !== st.versions.schema_head &&
                         ` (code needs ${st.versions.schema_head ?? "none"})`}
-                    </dd>
-                    <dt className="text-ink-muted">Started</dt>
-                    <dd>
+                    </Fact>
+                    <Fact name="Started">
                       <Time iso={st.started_utc} />
-                    </dd>
-                  </dl>
-                </Panel>
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Job queue">
-                  {st.queue.length === 0 ? (
-                    <p className="text-sm text-ink-muted">No job is queued or running.</p>
-                  ) : (
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                      {st.queue.map((r) => (
-                        <div key={r.kind} className="contents">
-                          <dt className="font-mono text-ink-muted">{r.kind}</dt>
-                          <dd>
-                            {formatCount(r.queued)} queued, {formatCount(r.running)} running
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
+                    </Fact>
+                  </Facts>
                 </Panel>
                 <Panel title="Disk use of the runs folder">
                   {st.disk === null ? (
                     <p className="text-sm text-ink-muted">The runs folder does not exist yet.</p>
                   ) : (
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                      <dt className="text-ink-muted">Runs</dt>
-                      <dd data-testid="runs-bytes">
-                        {formatBytes(st.disk.runs_bytes)} in {formatCount(st.disk.runs_files)} files
-                      </dd>
-                      <dt className="text-ink-muted">File system</dt>
-                      <dd>
-                        {formatBytes(st.disk.filesystem_free_bytes)} free of{" "}
-                        {formatBytes(st.disk.filesystem_total_bytes)}
-                      </dd>
-                      <dt className="text-ink-muted">Measured</dt>
-                      <dd>
-                        <Time iso={st.disk.measured_utc} />
-                      </dd>
-                    </dl>
+                    <>
+                      <DiskBar disk={st.disk} />
+                      <Facts>
+                        <Fact
+                          name={
+                            <>
+                              <Swatch className="bg-ink" />
+                              Runs
+                            </>
+                          }
+                          data-testid="runs-bytes"
+                        >
+                          {formatBytes(st.disk.runs_bytes)} in {formatCount(st.disk.runs_files)}{" "}
+                          files
+                        </Fact>
+                        <Fact
+                          name={
+                            <>
+                              <Swatch className="bg-ink-subtle" />
+                              Other files
+                            </>
+                          }
+                        >
+                          {formatBytes(
+                            Math.max(
+                              0,
+                              st.disk.filesystem_total_bytes -
+                                st.disk.filesystem_free_bytes -
+                                st.disk.runs_bytes,
+                            ),
+                          )}
+                        </Fact>
+                        <Fact
+                          name={
+                            <>
+                              <Swatch className="border border-border-strong bg-surface-sunken" />
+                              File system
+                            </>
+                          }
+                        >
+                          {formatBytes(st.disk.filesystem_free_bytes)} free of{" "}
+                          {formatBytes(st.disk.filesystem_total_bytes)}
+                        </Fact>
+                        <Fact name="Measured">
+                          <Time iso={st.disk.measured_utc} />
+                        </Fact>
+                      </Facts>
+                    </>
                   )}
                 </Panel>
               </div>
 
               <Panel title="Workers" bodyClassName="p-0">
                 {st.workers.length === 0 ? (
-                  <div className="px-3">
+                  <div className="px-4">
                     <EmptyState
                       message="No worker is running. Quick runs and Studio sessions wait in the queue until one starts."
                       command="make worker"
@@ -209,6 +305,7 @@ export default function SystemPage() {
                   </div>
                 ) : (
                   <DataTable
+                    className="mb-2"
                     label="Workers"
                     data={st.workers}
                     columns={workerColumns}
@@ -220,11 +317,12 @@ export default function SystemPage() {
 
               <Panel title="Recent errors of this API process" bodyClassName="p-0">
                 {st.recent_errors.length === 0 ? (
-                  <p className="p-3 text-sm text-ink-muted">
+                  <p className="px-4 pt-1 pb-4 text-sm text-ink-muted">
                     No errors logged since the API started.
                   </p>
                 ) : (
                   <DataTable
+                    className="mb-2"
                     label="Recent errors"
                     data={st.recent_errors}
                     columns={errorColumns}
@@ -236,22 +334,25 @@ export default function SystemPage() {
 
               <Panel title="Recently failed or interrupted jobs" bodyClassName="p-0">
                 {st.recent_failed_jobs.length === 0 ? (
-                  <p className="p-3 text-sm text-ink-muted">No failed or interrupted job.</p>
+                  <p className="px-4 pt-1 pb-4 text-sm text-ink-muted">
+                    No failed or interrupted job.
+                  </p>
                 ) : (
                   <DataTable
+                    className="mb-2"
                     label="Failed jobs"
                     data={st.recent_failed_jobs}
                     columns={failedColumns}
                     getRowId={(j) => j.id}
                     density="compact"
-                    caption={<span className="text-xs text-ink-muted">Source: {SYSTEM_API}</span>}
                   />
                 )}
               </Panel>
+              <SourceLine source={source} />
             </>
           );
         }}
       </QueryState>
-    </div>
+    </>
   );
 }

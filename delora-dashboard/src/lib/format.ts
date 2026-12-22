@@ -43,6 +43,11 @@ export function formatHash(hash: string | null | undefined): string {
   return hash.length <= 16 ? hash : `${hash.slice(0, 8)}…${hash.slice(-6)}`;
 }
 
+/** The time of day of a timestamp in ms, local, to the second: "14:32:07". */
+export function formatClock(ms: number): string {
+  return new Date(ms).toLocaleTimeString("en-GB");
+}
+
 /** Times: local time for display, UTC (ISO) for the hover title. Invalid input gives a dash. */
 export function formatTime(iso: string | null | undefined): { local: string; utc: string } {
   if (typeof iso !== "string" || iso === "") return { local: DASH, utc: "" };
@@ -57,6 +62,13 @@ export function formatTime(iso: string | null | undefined): { local: string; utc
     second: "2-digit",
   });
   return { local, utc: date.toISOString().replace(".000Z", "Z") };
+}
+
+/** The local date alone, for narrow columns; put formatTime(...) in the hover title. */
+export function formatDate(iso: string | null | undefined): string {
+  const date = new Date(iso ?? "");
+  if (Number.isNaN(date.getTime())) return DASH;
+  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "2-digit" });
 }
 
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;

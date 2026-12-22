@@ -33,7 +33,7 @@ export function Popover({
           align={align}
           sideOffset={4}
           collisionPadding={8}
-          className="z-50 max-w-96 rounded-md border border-border bg-surface p-3 text-base shadow-overlay"
+          className="z-50 max-w-96 animate-rise rounded-md border border-border-strong bg-surface p-3 text-base shadow-overlay"
         >
           {children}
         </R.Content>

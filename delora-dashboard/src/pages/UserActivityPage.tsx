@@ -9,12 +9,16 @@ import { useSearchParams } from "react-router";
 
 import { useUserActions, type UserActionQuery } from "../api/account";
 import { apiBaseUrl, type Schemas } from "../api/client";
-import { LabeledInput } from "../components/account/LabeledInput";
+import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Button, buttonClass } from "../design/primitives/Button";
+import { CopyableHash } from "../components/shared/CopyableHash";
 import { DataTable } from "../design/primitives/DataTable";
+import { Input } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
+import { TableSkeleton } from "../design/primitives/Skeleton";
 import { formatCount, formatTime } from "../lib/format";
 
 type Action = Schemas["UserAction"];
@@ -42,13 +46,23 @@ const columns = [
     id: "detail",
     header: "Detail",
     meta: { mono: true },
-    cell: (c) => (c.getValue() === "{}" ? "" : c.getValue()),
+    cell: (c) =>
+      c.getValue() === "{}" ? (
+        ""
+      ) : (
+        <span className="block max-w-30 truncate" title={c.getValue()}>
+          {c.getValue()}
+        </span>
+      ),
   }),
   col.accessor("ip", { header: "Address", meta: { mono: true }, cell: (c) => c.getValue() ?? "" }),
   col.accessor("request_id", {
     header: "Request id",
     meta: { mono: true },
-    cell: (c) => c.getValue() ?? "",
+    cell: (c) => {
+      const id = c.getValue();
+      return id === null ? "" : <CopyableHash value={id} label="request id" />;
+    },
   }),
 ];
 
@@ -95,44 +109,63 @@ export default function UserActivityPage() {
           </div>
         }
       />
-      <Panel title="Filters">
-        <div className="grid gap-3 md:grid-cols-2">
-          <LabeledInput
-            label="User"
-            value={user}
-            placeholder="any"
-            onChange={(e) => {
-              set("user", e.target.value.trim());
-            }}
-          />
-          <LabeledInput
-            label="Action starts with"
-            value={action}
-            placeholder="e.g. auth. or studio."
-            onChange={(e) => {
-              set("action", e.target.value.trim());
-            }}
-          />
+      <Panel bodyClassName="p-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border p-4 text-sm">
+          <label className="flex items-center gap-2">
+            <span className="text-ink-muted">User</span>
+            <Input
+              type="search"
+              data-table-search
+              value={user}
+              placeholder="Any user"
+              widthClass="w-48"
+              onChange={(e) => {
+                set("user", e.target.value.trim());
+              }}
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="text-ink-muted">Action starts with</span>
+            <Input
+              type="search"
+              value={action}
+              placeholder="e.g. auth. or studio."
+              widthClass="w-56"
+              onChange={(e) => {
+                set("action", e.target.value.trim());
+              }}
+            />
+          </label>
         </div>
-      </Panel>
-      <Panel title="Actions" bodyClassName="p-0">
-        <QueryState query={actions}>
+        <QueryState
+          query={actions}
+          loadingView={
+            <div className="p-4">
+              <TableSkeleton />
+            </div>
+          }
+        >
           {(d) => (
             <>
-              <DataTable
-                label="User actions"
-                data={d.actions}
-                columns={columns}
-                getRowId={(a) => String(a.id)}
-                density="compact"
-                caption={<span className="text-xs text-ink-muted">Source: GET {ACTIONS_API}</span>}
-              />
-              <div className="flex items-center justify-between border-t border-border p-3 text-sm">
-                <span className="text-ink-muted" data-testid="actions-range">
-                  {d.total === 0
-                    ? "No actions"
-                    : `${formatCount(d.offset + 1)}–${formatCount(d.offset + d.actions.length)} of ${formatCount(d.total)}`}
-                </span>
+              <div className="pt-2">
+                <DataTable
+                  label="User actions"
+                  data={d.actions}
+                  columns={columns}
+                  getRowId={(a) => String(a.id)}
+                  density="compact"
+                  empty={<EmptyState message="No user actions recorded for this selection." />}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
+                <div className="flex items-baseline gap-4">
+                  <span className="text-ink-muted" data-testid="actions-range">
+                    {d.total === 0
+                      ? "No actions"
+                      : `${formatCount(d.offset + 1)}–${formatCount(d.offset + d.actions.length)} of ${formatCount(d.total)}`}
+                  </span>
+                  <SourceLine source={{ endpoint: `GET ${ACTIONS_API}` }} />
+                </div>
                 <div className="flex gap-2">
                   <Button
                     size="sm"

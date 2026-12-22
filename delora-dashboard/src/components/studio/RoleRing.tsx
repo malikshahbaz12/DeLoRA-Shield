@@ -21,7 +21,7 @@ export function RoleRing({
 }) {
   const r = size / 2 - 1.5;
   return (
-    <span className={cn("inline-flex items-center gap-1.5", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 align-middle", className)}>
       <svg
         width={size}
         height={size}
@@ -40,7 +40,7 @@ export function RoleRing({
           strokeDasharray={role === "malicious" ? "2.5 2" : undefined}
         />
       </svg>
-      <span className={showLabel ? "text-sm" : "sr-only"}>{ROLE_LABEL[role]}</span>
+      <span className={showLabel ? undefined : "sr-only"}>{ROLE_LABEL[role]}</span>
     </span>
   );
 }

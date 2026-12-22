@@ -9,8 +9,9 @@ import { useId, useState } from "react";
 
 import type { Schemas } from "../../api/client";
 import { useImportScenario, useReimportScenario } from "../../api/queries";
-import { Button } from "../../design/primitives/Button";
+import { Button, buttonClass } from "../../design/primitives/Button";
 import { Dialog } from "../../design/primitives/Dialog";
+import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
 import { ErrorState } from "../shared/ErrorState";
 
@@ -39,7 +40,7 @@ export function DiffView({ diff, fresh }: { diff: Diff; fresh: boolean }) {
                 <span className="font-mono line-through decoration-ink-muted">
                   {String(c.before ?? "none")}
                 </span>{" "}
-                → <span className="font-mono">{String(c.after ?? "none")}</span>
+                to <span className="font-mono">{String(c.after ?? "none")}</span>
               </li>
             ))}
           </ul>
@@ -159,7 +160,10 @@ export function ImportDialog({
         <div className="flex flex-wrap items-center gap-3">
           <label
             htmlFor={inputId}
-            className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-sunken focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+            className={cn(
+              buttonClass("secondary", "sm"),
+              "cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+            )}
           >
             <FileUp aria-hidden className="size-4" />
             Choose file

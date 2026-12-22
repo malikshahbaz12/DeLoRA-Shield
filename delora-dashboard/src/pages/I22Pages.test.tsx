@@ -12,7 +12,7 @@ import {
 } from "../components/benchmarks/gates";
 import { seriesRows } from "../components/benchmarks/SeriesChart";
 import { changedPaths, flattenPolicy } from "../components/policy/policyParams";
-import { formatRate } from "../lib/format";
+import { formatCount, formatRate } from "../lib/format";
 import { body } from "../test/fixtures";
 import { renderRoute } from "../test/render";
 import { auditQuery } from "./AuditPage";
@@ -21,6 +21,8 @@ const results = body("results") as Schemas["Results"];
 const audit = body("audit") as Schemas["AuditPage"];
 const audit2 = body("audit-page2") as Schemas["AuditPage"];
 const auditQ = body("audit-quarantine") as Schemas["AuditPage"];
+const newest = body("audit-newest") as Schemas["AuditPage"];
+const newest2 = body("audit-newest-page2") as Schemas["AuditPage"];
 const p3 = body("policy-0.3.0") as Schemas["PolicyDetail"];
 const p2 = body("policy-0.2.0") as Schemas["PolicyDetail"];
 
@@ -118,6 +120,45 @@ describe("Audit page", () => {
     await waitFor(() => {
       expect(router.state.location.search).not.toContain("cursor=");
     });
+  });
+
+  it("reads the log from its end when asked for the newest records", async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute("/audit" + RUN);
+    const grid = await screen.findByRole("grid", { name: "Audit records" });
+    const top = () => within(grid).getAllByRole("row")[1];
+    await waitFor(() => {
+      expect(top()).toHaveTextContent(new RegExp(`^${String(audit.items[0]?.line)}`));
+    });
+
+    await user.click(screen.getByRole("switch", { name: "Newest first" }));
+    expect(router.state.location.search).toContain("order=newest");
+    expect(
+      await screen.findByText(`${String(newest.items.length)} newest records`),
+    ).toBeInTheDocument();
+    const first = newest.items[0];
+    expect(
+      within(screen.getByRole("grid", { name: "Audit records" })).getAllByRole("row")[1],
+    ).toHaveTextContent(String(first?.line));
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(
+      await screen.findByText(
+        `${String(newest2.items.length)} records before line ${formatCount(newest2.cursor)}`,
+      ),
+    ).toBeInTheDocument();
+    // An older page is history: it does not promise that new records will appear on it.
+    expect(screen.queryByText(/New records appear/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText(/New records appear/)).toBeInTheDocument();
+  });
+
+  it("asks the API for the newest records only when the URL says so", () => {
+    expect(auditQuery(new URLSearchParams("order=newest&cursor=1230"), null)).toEqual({
+      order: "desc",
+      cursor: 1230,
+    });
+    expect(auditQuery(new URLSearchParams("order=sideways"), null)).toEqual({});
   });
 
   it("filters by verdict from the URL", async () => {

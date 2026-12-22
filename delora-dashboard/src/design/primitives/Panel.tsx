@@ -1,7 +1,8 @@
 /**
  * Panel: the one container for page content. Header: 16 px 600 title, optional description and
- * actions, 1 px bottom border. Body padding 16 px. A 1 px border, no shadow; pages leave 24 px
- * between panels. Panels are never nested: a nested Panel logs a warning in development.
+ * actions, set apart from the body by space; hairlines are kept for dividing data. Body padding
+ * 16 px. A 1 px border, no shadow; pages leave 24 px between panels. Panels are never nested: a
+ * nested Panel logs a warning in development.
  *
  *   <Panel title="Highest-risk clients" actions={<Button size="sm">View all</Button>}>…</Panel>
  */
@@ -50,8 +51,8 @@ export function Panel({
         className={cn("rounded-md border border-border bg-surface", className)}
       >
         {hasHeader && (
-          <header className="flex min-h-12 items-center justify-between gap-4 border-b border-border px-4 py-3">
-            <div className="min-w-0">
+          <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-1">
+            <div className="flex min-h-8 min-w-0 flex-1 basis-48 flex-col justify-center">
               {title !== undefined && (
                 <h2 id={headingId} className="text-md font-semibold">
                   {title}
@@ -60,11 +61,11 @@ export function Panel({
               {description !== undefined && <p className="text-sm text-ink-muted">{description}</p>}
             </div>
             {actions !== undefined && (
-              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+              <div className="flex min-h-8 shrink-0 items-center gap-2">{actions}</div>
             )}
           </header>
         )}
-        <div className={bodyClassName ?? "p-4"}>{children}</div>
+        <div className={bodyClassName ?? (hasHeader ? "px-4 pt-2 pb-4" : "p-4")}>{children}</div>
       </section>
     </InPanel.Provider>
   );

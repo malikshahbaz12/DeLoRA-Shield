@@ -56,7 +56,7 @@ function ProbeResultView({ job }: { job: ProbeJob }) {
   if (job.status === "queued" || job.status === "running") {
     return (
       <p className="text-sm text-ink-muted" role="status">
-        Probe {job.status} · {formatRate(job.progress)}
+        Probe {job.status}, {formatRate(job.progress)}
       </p>
     );
   }

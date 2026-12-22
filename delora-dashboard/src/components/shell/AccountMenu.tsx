@@ -10,11 +10,10 @@ import { ROLE_LABEL, useChangePassword, useLogout, useMe } from "../../api/accou
 import { Button } from "../../design/primitives/Button";
 import { Dialog } from "../../design/primitives/Dialog";
 import { Popover } from "../../design/primitives/Popover";
-import { LabeledInput } from "../account/LabeledInput";
+import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
-
-const chip =
-  "inline-flex h-6 items-center gap-1 rounded-sm border border-border px-2 text-xs whitespace-nowrap";
+import { LabeledInput } from "../account/LabeledInput";
+import { barField } from "./barField";
 
 export function AccountMenu() {
   const me = useMe();
@@ -26,11 +25,11 @@ export function AccountMenu() {
   if (data.auth === "none") {
     return (
       <span
-        className={chip}
+        className={barField}
         data-testid="local-mode"
         title="No sign-in: the console and the API run on this machine and listen on 127.0.0.1 only. Use DELORA_MODE=server to share it."
       >
-        <Laptop aria-hidden className="size-3.5" />
+        <Laptop aria-hidden className="size-4 text-ink-muted" />
         Local mode
       </span>
     );
@@ -45,10 +44,10 @@ export function AccountMenu() {
         open={open}
         onOpenChange={setOpen}
         trigger={
-          <button type="button" className={`${chip} text-ink hover:bg-surface-sunken`}>
-            <CircleUser aria-hidden className="size-3.5" />
+          <button type="button" className={cn(barField, "rounded-sm hover:bg-surface-sunken")}>
+            <CircleUser aria-hidden className="size-4 text-ink-muted" />
             {user.username}
-            <span className="text-ink-muted">· {ROLE_LABEL[user.role]}</span>
+            <span className="text-ink-muted">{ROLE_LABEL[user.role]}</span>
           </button>
         }
       >

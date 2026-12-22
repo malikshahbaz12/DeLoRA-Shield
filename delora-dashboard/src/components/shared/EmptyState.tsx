@@ -1,6 +1,6 @@
 /**
- * EmptyState (I-25): a 20 px lucide icon, one sentence, and at most one action: either the exact
- * command that produces the data (copyable) or a button. No illustrations.
+ * EmptyState (I-25): what is missing in one sentence, and at most one action: either the exact
+ * command that produces the data (copyable) or a button. A small mark at the left; no pictures.
  *
  *   <EmptyState message="No runs yet; run the demo and its rounds appear here." command="make demo" />
  *   <EmptyState icon={SearchX} message="No clients match these filters." action={<Button>Clear filters</Button>} />
@@ -23,13 +23,13 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 py-6">
-      <p className="flex items-center gap-2 text-base text-ink">
-        <Icon aria-hidden className="size-5 shrink-0 text-ink-muted" />
-        {message}
-      </p>
-      {command !== undefined && <CopyCommand command={command} />}
-      {action}
+    <div className="flex items-start gap-3 py-5">
+      <Icon aria-hidden className="size-5 shrink-0 text-ink-muted" />
+      <div className="flex min-w-0 flex-col items-start gap-3">
+        <p className="text-base text-ink">{message}</p>
+        {command !== undefined && <CopyCommand command={command} />}
+        {action}
+      </div>
     </div>
   );
 }

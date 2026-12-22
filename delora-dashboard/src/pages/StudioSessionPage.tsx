@@ -44,20 +44,24 @@ import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
 import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
+import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
 import { SimulatedTag } from "../components/shared/SimulatedTag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { ClusterScatter2D } from "../components/spectral/ClusterScatter2D";
 import { BulkNodesDialog } from "../components/studio/BulkNodesDialog";
-import { tilesAt } from "../components/studio/network";
+import { tilesAt, type Tile } from "../components/studio/network";
 import { NetworkView } from "../components/studio/NetworkView";
 import { NodeDrawer } from "../components/studio/NodeDrawer";
-import { ROLE_LABEL, RoleRing } from "../components/studio/RoleRing";
+import { RoleMix } from "../components/studio/RoleMix";
+import { RoleRing } from "../components/studio/RoleRing";
+import { RoundTicks } from "../components/studio/RoundTicks";
 import { ScoreboardPanel, TimelinePanel } from "../components/studio/SessionPanels";
 import { maxNodes, nextRingId, type StudioOptions } from "../components/studio/studioForm";
-import { Button } from "../design/primitives/Button";
+import { Button, buttonClass } from "../design/primitives/Button";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
+import { ChartSkeleton } from "../design/primitives/Skeleton";
 import { TabPanel, Tabs } from "../design/primitives/Tabs";
 import { useCan } from "../api/account";
 import { Can } from "../components/account/Can";
@@ -119,84 +123,93 @@ function ControlBar({ session }: { session: Session }) {
   const err: ApiError | null = control.error;
   return (
     <div className="space-y-2">
-      <div
-        role="toolbar"
-        aria-label="Run controls"
-        className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface p-2"
-      >
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={!idle || left <= 0 || paced}
-          onClick={() => {
-            act("step");
-          }}
+      <div className="overflow-hidden rounded-md border border-border bg-surface">
+        <div
+          role="toolbar"
+          aria-label="Run controls"
+          className="flex flex-wrap items-center gap-2 p-2"
         >
-          <Play aria-hidden className="size-4" />
-          Run round
-        </Button>
-        <Button
-          size="sm"
-          disabled={!idle || left <= 0 || paced}
-          onClick={() => {
-            act("run", RUN_BATCH);
-          }}
-        >
-          <SkipForward aria-hidden className="size-4" />
-          Run {RUN_BATCH}
-        </Button>
-        <Button
-          size="sm"
-          disabled={!idle || left <= 0 || paced}
-          onClick={() => {
-            if (speed === "fast") act("resume");
-            else setAuto(true);
-          }}
-        >
-          <FastForward aria-hidden className="size-4" />
-          Run to end
-        </Button>
-        <Button
-          size="sm"
-          disabled={!(paced || session.status === "queued" || session.status === "running")}
-          onClick={() => {
-            setAuto(false);
-            if (ACTIVE.has(session.status)) act("pause");
-          }}
-        >
-          <Pause aria-hidden className="size-4" />
-          Pause
-        </Button>
-        <Button
-          size="sm"
-          variant="danger"
-          disabled={ended || session.status === "stopping"}
-          onClick={() => {
-            setAuto(false);
-            act("stop");
-          }}
-        >
-          <Square aria-hidden className="size-4" />
-          Stop
-        </Button>
-        <Select
-          label="Speed"
-          value={speed}
-          onValueChange={(v) => {
-            setSpeed(v as Speed);
-          }}
-          options={SPEEDS}
-          disabled={paced}
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!idle || left <= 0 || paced}
+            onClick={() => {
+              act("step");
+            }}
+          >
+            <Play aria-hidden className="size-4" />
+            Run round
+          </Button>
+          <Button
+            size="sm"
+            disabled={!idle || left <= 0 || paced}
+            onClick={() => {
+              act("run", RUN_BATCH);
+            }}
+          >
+            <SkipForward aria-hidden className="size-4" />
+            Run {RUN_BATCH}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!idle || left <= 0 || paced}
+            onClick={() => {
+              if (speed === "fast") act("resume");
+              else setAuto(true);
+            }}
+          >
+            <FastForward aria-hidden className="size-4" />
+            Run to end
+          </Button>
+          <Button
+            size="sm"
+            disabled={!(paced || session.status === "queued" || session.status === "running")}
+            onClick={() => {
+              setAuto(false);
+              if (ACTIVE.has(session.status)) act("pause");
+            }}
+          >
+            <Pause aria-hidden className="size-4" />
+            Pause
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={ended || session.status === "stopping"}
+            onClick={() => {
+              setAuto(false);
+              act("stop");
+            }}
+          >
+            <Square aria-hidden className="size-4" />
+            Stop
+          </Button>
+          <Select
+            label="Speed"
+            value={speed}
+            onValueChange={(v) => {
+              setSpeed(v as Speed);
+            }}
+            options={SPEEDS}
+            disabled={paced}
+          />
+          <span className="ml-auto flex items-center gap-4 pr-2 text-sm">
+            <span aria-live="polite" data-testid="session-status" className="font-medium">
+              {paced && IDLE.has(session.status)
+                ? "Running (paced)"
+                : SESSION_STATUS[session.status]}
+            </span>
+            <span className="font-mono" data-testid="round-counter">
+              Round {session.current_round} of {session.rounds}
+            </span>
+            <SimulatedTag />
+          </span>
+        </div>
+        <RoundTicks
+          done={session.current_round}
+          total={session.rounds}
+          running={ACTIVE.has(session.status)}
         />
-        <span className="ml-auto flex items-center gap-3 text-sm">
-          <span aria-live="polite" data-testid="session-status">
-            {paced && IDLE.has(session.status) ? "Running (paced)" : SESSION_STATUS[session.status]}
-          </span>
-          <span className="font-mono" data-testid="round-counter">
-            Round {session.current_round} of {session.rounds}
-          </span>
-          <SimulatedTag />
-        </span>
       </div>
       {err !== null && <ErrorState error={err} />}
       {session.status === "failed" && session.error !== null && (
@@ -208,103 +221,145 @@ function ControlBar({ session }: { session: Session }) {
   );
 }
 
-function NodeDetail({ tile }: { tile: ReturnType<typeof tilesAt>[number] }) {
+function NodeDetail({ tile, evidence }: { tile: Tile; evidence: string | null }) {
   const r = tile.result;
   return (
-    <div className="space-y-2 text-sm" data-testid="node-detail">
+    <div className="space-y-3 text-sm" data-testid="node-detail">
       <p className="flex flex-wrap items-center gap-3">
-        <span className="font-mono font-medium">{tile.nodeId}</span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="text-ink-muted">Designated role (you assigned):</span>
-          <RoleRing kind={tile.role} showLabel />
-        </span>
+        <span className="font-mono text-base font-medium">{tile.nodeId}</span>
         {r?.verdict && <VerdictBadge verdict={r.verdict} size="sm" />}
       </p>
-      {r ? (
-        <>
-          <p className="text-ink-muted">
-            {r.verdict === null ? "No firewall in this comparison arm" : `Stage ${r.stage ?? ""}`}
+      <Facts>
+        <Fact name="Designated role (you assigned)">
+          <RoleRing kind={tile.role} showLabel />
+        </Fact>
+        {r && (
+          <>
+            <Fact name="Update">{r.merged ? "Merged" : "Excluded"}</Fact>
+            <Fact name="Decided by">
+              {r.verdict === null
+                ? "No firewall in this comparison arm"
+                : r.stage === null
+                  ? "—"
+                  : r.stage.replace(/^stage(\d)$/, "Stage $1")}
+            </Fact>
+            {tile.role === "malicious" && (
+              <Fact name="Attack">
+                {r.attacking ? "Attacking this round" : "Not attacking yet"}
+              </Fact>
+            )}
             {r.submitted_id !== tile.nodeId && (
-              <>
-                {" "}
-                · submitted as <span className="font-mono">{r.submitted_id}</span>
-              </>
-            )}{" "}
-            · {r.merged ? "merged" : "excluded"}
-            {tile.role === "malicious" &&
-              (r.attacking ? " · attacking this round" : " · not attacking yet")}
-          </p>
-          {r.reasons.length > 0 && (
-            <ul className="list-disc pl-5">
-              {r.reasons.map((x) => (
-                <li key={x}>{reasonSentence(x)}</li>
-              ))}
-            </ul>
-          )}
-        </>
-      ) : (
-        <p className="text-ink-muted">Not in the viewed round.</p>
+              <Fact name="Submitted as" mono>
+                {r.submitted_id}
+              </Fact>
+            )}
+          </>
+        )}
+      </Facts>
+      {r === null && <p className="text-ink-muted">Not in the viewed round.</p>}
+      {r !== null && r.reasons.length > 0 && (
+        <div>
+          <h3 className="mb-1 text-xs font-medium text-ink-muted">Reasons</h3>
+          <ul className="space-y-1">
+            {r.reasons.map((x) => (
+              <li key={x} title={x}>
+                {reasonSentence(x)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {r !== null && evidence !== null && (
+        <p>
+          <Link to={evidence}>Evidence in Clients</Link>
+        </p>
       )}
     </div>
   );
 }
 
-function SpectralTab({ session, view }: { session: Session; view: number | null }) {
+interface SpectralProps {
+  session: Session;
+  view: number | null;
+  selected: string | null;
+  onSelect: (nodeId: string) => void;
+}
+
+function SpectralTab({ session, view, selected, onSelect }: SpectralProps) {
   if (session.experiment_id === null) {
     return (
-      <EmptyState message="This comparison arm runs no firewall, so there is no spectral projection." />
+      <Panel title="Projection">
+        <EmptyState message="This comparison arm runs no firewall, so there is no spectral projection." />
+      </Panel>
     );
   }
-  return <SpectralView session={session} experiment={session.experiment_id} view={view} />;
+  if (view === null) {
+    return (
+      <Panel title="Projection">
+        <EmptyState message="No round has run yet." />
+      </Panel>
+    );
+  }
+  return (
+    <SpectralView
+      session={session}
+      experiment={session.experiment_id}
+      view={view}
+      selected={selected}
+      onSelect={onSelect}
+    />
+  );
 }
 
 function SpectralView({
   session,
   experiment,
   view,
-}: {
-  session: Session;
-  experiment: string;
-  view: number | null;
-}) {
+  selected,
+  onSelect,
+}: SpectralProps & { experiment: string; view: number }) {
   const rounds = useSessionRounds(session.id);
-  const projection = useProjection(
-    view === null ? null : experiment,
-    view === null ? null : roundId(view),
-  );
-  const roles = useMemo(() => {
-    const m = new Map<string, "honest" | "malicious">();
+  const projection = useProjection(experiment, roundId(view));
+  // The firewall knows the id a node submitted under; the console, the node's own id.
+  const { roles, nodeOf } = useMemo(() => {
+    const roles = new Map<string, "honest" | "malicious">();
+    const nodeOf = new Map<string, string>();
     const r = rounds.data?.items.find((x) => x.round_index === view);
-    r?.nodes.forEach((n) => m.set(n.submitted_id, n.designated_role));
-    return m;
+    r?.nodes.forEach((n) => {
+      roles.set(n.submitted_id, n.designated_role);
+      nodeOf.set(n.submitted_id, n.node_id);
+    });
+    return { roles, nodeOf };
   }, [rounds.data, view]);
-  if (view === null) return <p className="text-sm text-ink-muted">No round has run yet.</p>;
+  const submitted = [...nodeOf].find(([, node]) => node === selected)?.[0] ?? null;
   return (
-    <QueryState
-      query={projection}
-      errorView={(e) =>
-        e.status === 404 || e.status === 422 ? (
-          <EmptyState message="No projection for this round (fewer than two nodes reached Stage 1)." />
-        ) : undefined
-      }
+    <Panel
+      title="Projection"
+      description={`Round ${String(view)}, as the firewall saw it. Rings show the designated role (you assigned): solid = honest, dashed = malicious.`}
     >
-      {(p) => (
-        <div className="space-y-2">
-          <p className="text-sm text-ink-muted">
-            Round {view}: the firewall&apos;s projection; rings show the designated role (you
-            assigned): solid = honest, dashed = malicious.
-          </p>
+      <QueryState
+        query={projection}
+        loadingView={<ChartSkeleton height={452} />}
+        errorView={(e) =>
+          e.status === 404 || e.status === 422 ? (
+            <EmptyState message="No projection for this round (fewer than two nodes reached Stage 1)." />
+          ) : undefined
+        }
+      >
+        {(p) => (
           <ClusterScatter2D
             projection={p}
-            selectedId={null}
-            onSelect={() => undefined}
+            selectedId={submitted}
+            onSelect={(id) => {
+              onSelect(nodeOf.get(id) ?? id);
+            }}
             attackers={null}
             roles={roles}
             topScores={() => ""}
           />
-        </div>
-      )}
-    </QueryState>
+        )}
+      </QueryState>
+    </Panel>
   );
 }
 
@@ -478,6 +533,8 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
   const tiles = tilesAt(session, items, view);
   const tile = tiles.find((t) => t.nodeId === selected);
   const roster = session.nodes.find((n) => n.node_id === selected);
+  const malicious = session.nodes.filter((n) => n.designated_role === "malicious").length;
+  const honest = session.nodes.length - malicious;
   return (
     <div className="space-y-6">
       <Can
@@ -497,7 +554,7 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
             description={
               view === null
                 ? "Before the first round: every node in the roster is waiting."
-                : `Round ${String(view)}${view === latest ? " (latest)" : ""}, ${session.experiment_id === null ? "no firewall in this arm: every update is merged" : "grouped by the firewall's verdict"}. Rings: designated role (you assigned), solid = honest, dashed = malicious.`
+                : `Round ${String(view)}${view === latest ? " (latest)" : ""}, ${session.experiment_id === null ? "no firewall in this arm: every update is merged" : "grouped by the firewall's verdict"}.`
             }
             actions={
               pinned !== null && view !== latest ? (
@@ -516,10 +573,21 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
           </Panel>
         </div>
         <div className="space-y-6 xl:col-span-4">
-          <Panel title="Node" description="Select a tile.">
+          <Panel title="Node">
             {tile ? (
               <div className="space-y-3">
-                <NodeDetail tile={tile} />
+                <NodeDetail
+                  tile={tile}
+                  evidence={
+                    session.experiment_id !== null && view !== null && tile.result !== null
+                      ? `/clients?${new URLSearchParams({
+                          exp: session.experiment_id,
+                          round: roundId(view),
+                          client: tile.result.submitted_id,
+                        }).toString()}`
+                      : null
+                  }
+                />
                 {roster && !ENDED.has(session.status) && !session.comparison && (
                   <Button
                     size="sm"
@@ -532,23 +600,25 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-ink-muted">No node selected.</p>
+              <p className="text-sm text-ink-muted">
+                Select a node to see its verdict and the reasons for it.
+              </p>
             )}
           </Panel>
           <Panel
             title="Roster"
-            description={`${String(session.nodes.length)} nodes for the next round.`}
+            description={
+              ENDED.has(session.status)
+                ? `${String(session.nodes.length)} nodes.`
+                : `${String(session.nodes.length)} nodes for the next round.`
+            }
           >
             <Can op="addSessionNode">
               <RosterEditor session={session} caps={caps} editing={editing} onEdit={setEditing} />
             </Can>
-            <p className="mt-3 flex flex-wrap gap-3 text-xs text-ink-muted">
-              <RoleRing kind="honest" showLabel />
-              <RoleRing kind="malicious" showLabel />
-              <span>
-                {ROLE_LABEL.malicious}:{" "}
-                {String(session.nodes.filter((n) => n.designated_role === "malicious").length)}
-              </span>
+            <RoleMix className="-ml-0.5 mt-4" honest={honest} malicious={malicious} />
+            <p className="mt-1.5 text-xs text-ink-muted">
+              {`${String(honest)} honest, ${String(malicious)} malicious`}
             </p>
           </Panel>
         </div>
@@ -562,13 +632,15 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
         items={TABS}
       >
         <TabPanel value="spectral">
-          <SpectralTab session={session} view={view} />
+          <SpectralTab session={session} view={view} selected={selected} onSelect={setSelected} />
         </TabPanel>
         <TabPanel value="scoreboard">
-          <QueryState query={board}>{(b) => <ScoreboardPanel board={b} />}</QueryState>
+          <QueryState query={board} frame={(view) => <Panel title="Scoreboard">{view}</Panel>}>
+            {(b) => <ScoreboardPanel board={b} total={session.rounds} />}
+          </QueryState>
         </TabPanel>
         <TabPanel value="timeline">
-          <QueryState query={timeline}>
+          <QueryState query={timeline} frame={(view) => <Panel title="Timeline">{view}</Panel>}>
             {(t) => (
               <TimelinePanel
                 timeline={t}
@@ -590,8 +662,7 @@ export function ReportLinks({ session }: { session: Session }) {
   const can = useCan();
   if (!can("getSessionReport")) return null;
   const base = `${apiBaseUrl()}/api/v1/studio/sessions/${session.id}`;
-  const link =
-    "inline-flex h-8 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-sunken";
+  const link = buttonClass("secondary", "sm");
   const files = [
     ["scoreboard", "csv", "Scoreboard CSV"],
     ["scoreboard", "jsonl", "Scoreboard JSONL"],
@@ -642,12 +713,11 @@ export default function StudioSessionPage() {
         description={
           s ? (
             <>
-              Session {s.id} · {s.experiment_id ? `run ${s.experiment_id}` : "no run (no firewall)"}{" "}
-              · {s.mode}
+              Session {s.id}, {s.experiment_id ? `run ${s.experiment_id}` : "no run (no firewall)"},{" "}
+              {s.mode} mode
               {s.comparison && (
                 <>
-                  {" "}
-                  · arm{" "}
+                  , arm{" "}
                   <Link
                     className="text-accent underline"
                     to={`/studio/comparisons/${s.comparison.id}`}

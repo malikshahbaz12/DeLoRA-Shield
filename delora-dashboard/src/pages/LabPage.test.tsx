@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -11,11 +11,13 @@ import {
   steps,
 } from "../components/lab/labForm";
 import { RUN } from "../app/router.test";
+import { formatRate } from "../lib/format";
 import { body, fixture } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
 import { apiBaseUrl } from "../api/client";
+import { keys } from "../api/queries";
 import { http, HttpResponse } from "msw/http";
 
 type LabJob = Schemas["LabJob"];
@@ -108,6 +110,37 @@ describe.each([
       interrupted: "Interrupted",
     }[recorded?.status ?? "failed"];
     expect(await screen.findByTestId("job-status")).toHaveTextContent(word);
+  });
+
+  it("follows a running job: what it does, how far it is, the worker's latest line", async () => {
+    const running: LabJob = { ...done, status: "running", step: "stage1", progress: 0.4 };
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/lab/jobs/${done.id}`, () => HttpResponse.json(running)),
+    );
+    renderRoute(`${base}&job=${done.id}`);
+    expect(await screen.findByText("Comparing the updates (Stage 1)")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Run progress" })).toHaveAttribute(
+      "aria-valuenow",
+      "40",
+    );
+    const latest = screen.getByTestId("job-latest");
+    expect(latest).toHaveTextContent(done.log_tail.at(-1) ?? "");
+    expect(latest.nextElementSibling).toHaveTextContent(formatRate(running.progress));
+  });
+
+  it("can start the next run as soon as the running one has finished", async () => {
+    let running: string | null = done.id;
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/lab/jobs`, () => HttpResponse.json({ ...jobs, running })),
+    );
+    const { client } = renderRoute(`${base}&job=${done.id}`);
+    expect(await screen.findByText(/One lab run at a time/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start run" })).toBeDisabled();
+    running = null;
+    await act(() => client.invalidateQueries({ queryKey: keys.labJobs() }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Start run" })).toBeEnabled();
+    });
   });
 
   it("shows a finished job's verdict summary and links to the run", async () => {

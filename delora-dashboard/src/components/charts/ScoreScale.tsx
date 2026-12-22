@@ -1,0 +1,170 @@
+/**
+ * ScoreScale: one client's score on a ruler. The other clients of the round are the faint ticks,
+ * the threshold is the dashed line with its set-point mark, and the client carries its verdict's
+ * shape, so its place in the round and its distance to the threshold are seen at once.
+ *
+ *   <ScoreScale label="Projected peer score" value={0.291} others={[…]} threshold={0.285} verdict="QUARANTINE" />
+ *
+ * ScoreCell is the same ruler for a table cell: only the threshold and the client.
+ */
+import { cn } from "../../lib/cn";
+import { formatNumber, formatScore } from "../../lib/format";
+import { VERDICTS, type Verdict } from "../../lib/verdicts";
+import { Mark2D } from "../spectral/Shapes2D";
+import { axisFor, linear } from "./plot";
+import { useWidth } from "./useWidth";
+
+const PAD = 10;
+const LINE = 30;
+
+/** "3rd highest of 20", for scores that have no threshold. */
+export function rankText(value: number, all: readonly number[]): string {
+  const rank = all.filter((v) => v > value).length + 1;
+  const last = rank % 100 >= 11 && rank % 100 <= 13 ? 0 : rank % 10;
+  const suffix = { 1: "st", 2: "nd", 3: "rd" }[last] ?? "th";
+  return `${rank === 1 ? "Highest" : `${String(rank)}${suffix} highest`} of ${String(all.length)}`;
+}
+
+export function ScoreScale({
+  label,
+  value,
+  others,
+  threshold = null,
+  verdict,
+}: {
+  label: string;
+  value: number;
+  /** The same score of every client of the round, this one included. */
+  others: readonly number[];
+  threshold?: number | null;
+  verdict: Verdict;
+}) {
+  const [box, width] = useWidth<HTMLDivElement>(400);
+  const axis = axisFor([...others, value], {
+    include: threshold === null ? [0] : [0, threshold],
+    count: 5,
+    headroom: 0.04,
+  });
+  const x = linear(axis, PAD, width - PAD);
+  const at = (v: number) => Math.round(x(v)) + 0.5;
+  const distance =
+    threshold === null
+      ? rankText(value, others)
+      : `threshold ${formatScore(threshold)}, ${formatScore(Math.abs(value - threshold))} ${value > threshold ? "above" : "below"} it`;
+  return (
+    <div ref={box} data-testid="score-scale">
+      <svg
+        role="img"
+        aria-label={`${label} ${formatScore(value)}: ${distance}. ${VERDICTS[verdict].label}.`}
+        width={width}
+        height={threshold === null ? LINE + 18 : LINE + 34}
+        viewBox={`0 ${threshold === null ? "12" : "-4"} ${String(width)} ${String(threshold === null ? LINE + 18 : LINE + 34)}`}
+        className="block"
+      >
+        {others.map((v, i) => (
+          <line
+            key={i}
+            x1={at(v)}
+            x2={at(v)}
+            y1={LINE - 8}
+            y2={LINE}
+            className="stroke-ink-subtle"
+          />
+        ))}
+        <line
+          x1={PAD}
+          x2={width - PAD}
+          y1={LINE + 0.5}
+          y2={LINE + 0.5}
+          className="stroke-ink-subtle"
+        />
+        {axis.ticks.map((t) => (
+          <g key={t}>
+            <line x1={at(t)} x2={at(t)} y1={LINE} y2={LINE + 4} className="stroke-ink-subtle" />
+            <text
+              x={at(t)}
+              y={LINE + 17}
+              textAnchor="middle"
+              className="tabular fill-ink-muted text-xs"
+            >
+              {formatNumber(t, axis.decimals)}
+            </text>
+          </g>
+        ))}
+        {threshold !== null && (
+          <g>
+            <line
+              x1={at(threshold)}
+              x2={at(threshold)}
+              y1={10}
+              y2={LINE}
+              strokeDasharray="4 3"
+              className="stroke-ink"
+            />
+            <path d={`M${String(at(threshold))} 14l-4 -7h8z`} className="fill-ink" />
+            <text
+              x={at(threshold) + (at(threshold) > width / 2 ? -8 : 8)}
+              y={11}
+              textAnchor={at(threshold) > width / 2 ? "end" : "start"}
+              className="tabular fill-ink text-xs font-medium"
+            >
+              threshold {formatScore(threshold)}
+            </text>
+          </g>
+        )}
+        <Mark2D
+          verdict={verdict}
+          x={at(value)}
+          y={LINE - 5}
+          r={5.5}
+          fill={`var(${VERDICTS[verdict].cssVar})`}
+          stroke="var(--ds-surface)"
+        />
+      </svg>
+    </div>
+  );
+}
+
+/** A table cell's score with a small ruler under one shared scale, so rows compare by eye. */
+export function ScoreCell({
+  value,
+  threshold,
+  max,
+  verdict,
+  wide = false,
+}: {
+  value: number | null;
+  threshold: number | null;
+  /** The end of the scale, the same for every row. */
+  max: number;
+  verdict: Verdict;
+  /** The ruler takes the cell's spare width. */
+  wide?: boolean;
+}) {
+  const at = (v: number) => `${String(Math.min(100, Math.max(0, (v / (max || 1)) * 100)))}%`;
+  return (
+    <span className="flex items-center justify-end gap-3">
+      <span
+        aria-hidden
+        className={cn(
+          "relative h-3 border-b border-border-strong",
+          wide ? "min-w-16 flex-1" : "hidden w-16 shrink-0 lg:block 2xl:w-24",
+        )}
+      >
+        {value !== null && (
+          <span
+            className="absolute bottom-0 left-0 h-1.5"
+            style={{ width: at(value), backgroundColor: `var(${VERDICTS[verdict].cssVar})` }}
+          />
+        )}
+        {threshold !== null && (
+          <span
+            className="absolute -bottom-px h-3 border-l border-ink"
+            style={{ left: at(threshold) }}
+          />
+        )}
+      </span>
+      <span className="w-12">{formatScore(value)}</span>
+    </span>
+  );
+}

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { COLOUR_GROUPS, contrast, tokenValue } from "./tokens";
 import css from "./tokens.css?raw";
 
 function rootTokens(): Record<string, string> {
@@ -19,19 +20,6 @@ function rootTokens(): Record<string, string> {
 }
 
 const T = rootTokens();
-
-function luminance(hex: string): number {
-  const channel = (i: number) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-
-export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 const SURFACES = ["ds-canvas", "ds-surface", "ds-surface-sunken"] as const;
 
@@ -55,6 +43,8 @@ const TEXT: [string, string][] = [
   ["ds-quarantine", "ds-surface"],
   ["ds-block", "ds-surface"],
   ["ds-reject", "ds-surface"],
+  ["ds-surface", "ds-ink"], // the tooltip's text
+  ["ds-border-strong", "ds-ink"], // the names of the lines in a provenance tooltip
 ];
 
 const GRAPHICS: [string, string][] = [
@@ -63,6 +53,7 @@ const GRAPHICS: [string, string][] = [
     (["ds-surface", "ds-canvas"] as const).map((s): [string, string] => [v, s]),
   ),
   ["ds-ink-muted", "ds-surface"], // chart axes
+  ["ds-ink-subtle", "ds-surface"], // outlines of inputs, selects and switches (WCAG 1.4.11)
 ];
 
 describe("single theme tokens", () => {
@@ -90,6 +81,11 @@ describe("single theme tokens", () => {
     });
   });
 
+  it("the design reference lists every token", () => {
+    const listed = COLOUR_GROUPS.flatMap((g) => g.tokens.flatMap((t) => [t.name, t.on ?? t.name]));
+    expect([...new Set(listed)].map((n) => `ds-${n}`).sort()).toEqual(Object.keys(T).sort());
+  });
+
   it("has exactly one theme block", () => {
     expect(css.match(/:root\s*{/g)?.length).toBe(1);
     expect(css).not.toMatch(/data-theme|prefers-color-scheme/);
@@ -114,5 +110,19 @@ describe("contrast()", () => {
   it("matches the WCAG reference values", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
+  });
+});
+
+describe("tokenValue()", () => {
+  it("gives six digits also where the production build shortened the colour", () => {
+    const { style } = document.documentElement;
+    style.setProperty("--ds-short", "#FFF");
+    style.setProperty("--ds-long", "#1d4ed8");
+    expect(tokenValue("--ds-short")).toBe("#FFFFFF");
+    expect(tokenValue("--ds-long")).toBe("#1d4ed8");
+    expect(contrast(tokenValue("--ds-short"), "#000000")).toBeCloseTo(21, 5);
+    expect(tokenValue("--ds-unknown")).toBe("");
+    style.removeProperty("--ds-short");
+    style.removeProperty("--ds-long");
   });
 });

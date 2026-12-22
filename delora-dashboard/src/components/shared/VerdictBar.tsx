@@ -1,0 +1,45 @@
+/**
+ * VerdictBar: how a round divides, as one thin bar in the verdict colours with 2 px gaps. The words
+ * and numbers stand in the tiles or the table beside it; the bar's own name says them again for
+ * screen readers, so colour is never the only carrier.
+ *
+ *   <VerdictBar counts={result.verdict_counts} />
+ */
+import { cn } from "../../lib/cn";
+import { formatCount } from "../../lib/format";
+import { VERDICTS, VERDICT_ORDER } from "../../lib/verdicts";
+
+/** Exported for tests: the verdicts that occur, in the fixed order. */
+export function verdictParts(counts: Readonly<Record<string, number | undefined>>) {
+  return VERDICT_ORDER.flatMap((v) => {
+    const n = counts[v] ?? 0;
+    return n > 0 ? [{ verdict: v, n }] : [];
+  });
+}
+
+export function VerdictBar({
+  counts,
+  className,
+}: {
+  counts: Readonly<Record<string, number | undefined>>;
+  className?: string;
+}) {
+  const parts = verdictParts(counts);
+  const words = parts.map((p) => `${formatCount(p.n)} ${VERDICTS[p.verdict].label.toLowerCase()}`);
+  return (
+    <div
+      role="img"
+      aria-label={words.length === 0 ? "No verdicts" : words.join(", ")}
+      className={cn("flex h-1.5 gap-0.5 bg-surface", className)}
+    >
+      {parts.map((p) => (
+        <span
+          key={p.verdict}
+          data-verdict={p.verdict}
+          style={{ flexGrow: p.n, backgroundColor: `var(${VERDICTS[p.verdict].cssVar})` }}
+          className="min-w-1 basis-0"
+        />
+      ))}
+    </div>
+  );
+}

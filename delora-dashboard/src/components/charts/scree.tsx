@@ -1,6 +1,12 @@
-/** Scree data helpers and the accessible table view, shared by the full chart and the preview (no Recharts). */
+/** Scree data helpers, the plot and its table view, shared by the full chart and the preview. */
 import type { Schemas } from "../../api/client";
+import { cn } from "../../lib/cn";
 import { formatNumber, formatRate } from "../../lib/format";
+import { ChartTable } from "./ChartTable";
+import { axisFor, fittingLabels, linear, logarithmic, logAxisFor } from "./plot";
+import { GLIDE, placed, Readout, ReadoutRow, ScaleLine, ThresholdLine, YScale } from "./PlotParts";
+import { useCursor } from "./useCursor";
+import { useWidth } from "./useWidth";
 
 type RoundResult = Schemas["RoundResult"];
 
@@ -30,43 +36,152 @@ export function lambdaThreshold(result: RoundResult): number | null {
   return t.value * total;
 }
 
+/** The sentence under the spectrum: the first eigenvalue's share and its lead over the second. */
 export function screeCaption(result: RoundResult): string {
+  const facts = `Spectral ratio ${formatNumber(result.spectral_ratio, 3)}, gap ${formatNumber(result.gap, 3)}.`;
   const t = result.threshold;
-  const thr = t
-    ? `threshold ${formatNumber(t.value, 4)} on ${t.statistic} (${t.method})`
-    : "no threshold recorded";
-  return `Spectral ratio ${formatNumber(result.spectral_ratio, 3)} · gap ${formatNumber(result.gap, 3)} · ${thr}`;
+  if (t === null) return `${facts} No threshold recorded.`;
+  return t.statistic === "spectral_ratio"
+    ? `${facts} The round is flagged when the ratio passes ${formatNumber(t.value, 3)}.`
+    : `${facts} This round's threshold is on each client's score, not on the spectrum.`;
 }
 
 export function ScreeTable({ data }: { data: ScreeDatum[] }) {
   return (
-    <table className="w-full text-sm">
-      <caption className="sr-only">Eigenvalues</caption>
-      <thead>
-        <tr className="border-b border-border text-ink-muted">
-          <th scope="col" className="py-2 pr-3 text-left text-xs font-medium">
-            Index
-          </th>
-          <th scope="col" className="py-2 text-right text-xs font-medium">
-            Eigenvalue
-          </th>
-          <th scope="col" className="py-2 text-right text-xs font-medium">
-            Share of total
-          </th>
-        </tr>
-      </thead>
-      <tbody className="font-mono tabular">
-        {data.map((d) => (
-          <tr
-            key={d.index}
-            className="border-b border-border last:border-0 hover:bg-surface-sunken"
+    <ChartTable
+      caption="Eigenvalues"
+      columns={[
+        { key: "index", label: "Index", mono: true },
+        { key: "value", label: "Eigenvalue", numeric: true },
+        { key: "share", label: "Share of total", numeric: true },
+      ]}
+      rows={data.map((d) => ({
+        key: String(d.index),
+        cells: [d.label, formatNumber(d.value, 4), formatRate(d.share)],
+      }))}
+    />
+  );
+}
+
+const LEFT = 48;
+const TOP = 28;
+const FOOT = 24;
+
+/**
+ * Bars for the eigenvalues, largest first. The first is ink and carries its share of the total;
+ * the others are grey. The dashed threshold is drawn only when the engine's threshold is on the
+ * spectral ratio, because only then can it be read on this axis.
+ */
+export function ScreePlot({
+  data,
+  threshold,
+  method,
+  height,
+  log = false,
+  testId,
+}: {
+  data: readonly ScreeDatum[];
+  threshold: number | null;
+  method?: string | undefined;
+  height: number;
+  log?: boolean;
+  testId: string;
+}) {
+  const [box, width] = useWidth<HTMLDivElement>(420);
+  const right = width - (threshold === null ? 4 : 104);
+  const floor = height - FOOT;
+  const values = data.map((d) => d.value);
+  const axis = log
+    ? logAxisFor(values)
+    : axisFor(values, { include: threshold === null ? [0] : [0, threshold], headroom: 0.02 });
+  const y = log ? logarithmic(axis, floor, TOP) : linear(axis, floor, TOP);
+  const step = (right - LEFT) / Math.max(1, data.length);
+  const bar = Math.max(2, Math.min(28, step - 2));
+  const xs = data.map((_, i) => LEFT + (i + 0.5) * step);
+  const cursor = useCursor(xs);
+  const read = cursor.shown === null ? undefined : data[cursor.shown];
+  const labelled = fittingLabels(
+    xs,
+    data.map((d) => d.label.length * 7),
+    data.map((_, i) => i === 0 || i === data.length - 1),
+    8,
+  );
+  const first = data[0];
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label={`${String(data.length)} eigenvalues; the largest is ${formatRate(first?.share)} of the total. Left and Right read the values.`}
+      className="relative"
+      data-testid={testId}
+      data-bars={data.length}
+      {...cursor.props}
+    >
+      <svg width={width} height={height} aria-hidden className="block">
+        <YScale axis={axis} y={y} left={LEFT} right={right} format={formatNumber} />
+        <ScaleLine x={LEFT} top={TOP} bottom={floor} />
+        {data.map((d, i) => {
+          const x = Math.round((xs[i] ?? 0) - bar / 2);
+          const top = Math.min(floor, Math.round(y(Math.max(axis.min, d.value))));
+          return (
+            <rect
+              key={d.index}
+              y={-1}
+              width={bar}
+              height={1}
+              style={placed(x, floor, Math.max(1, floor - top))}
+              className={cn(
+                GLIDE,
+                d.index === 1 || cursor.shown === i ? "fill-ink" : "fill-ink-subtle",
+              )}
+            />
+          );
+        })}
+        <line
+          x1={LEFT}
+          x2={right}
+          y1={floor + 0.5}
+          y2={floor + 0.5}
+          className="stroke-ink-subtle"
+        />
+        {threshold !== null && threshold >= axis.min && (
+          <ThresholdLine
+            y={y(threshold)}
+            left={LEFT}
+            right={right}
+            label="threshold"
+            note={method}
+          />
+        )}
+        {first !== undefined && (
+          <text
+            x={Math.round((xs[0] ?? 0) - bar / 2)}
+            y={Math.max(12, Math.round(y(first.value)) - 8)}
+            className="tabular fill-ink text-xs font-medium"
           >
-            <td className="py-1.5">{d.label}</td>
-            <td className="py-1.5 text-right font-mono">{formatNumber(d.value, 4)}</td>
-            <td className="py-1.5 text-right font-mono">{formatRate(d.share)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            {formatRate(first.share)} of the total
+          </text>
+        )}
+        {data.map((d, i) =>
+          labelled[i] === true ? (
+            <text
+              key={d.index}
+              x={xs[i]}
+              y={height - 6}
+              textAnchor="middle"
+              className={d.index === 1 ? "fill-ink text-xs" : "fill-ink-muted text-xs"}
+            >
+              {d.label}
+            </text>
+          ) : null,
+        )}
+      </svg>
+      {read !== undefined && cursor.shown !== null && (
+        <Readout x={xs[cursor.shown] ?? 0} y={TOP} width={width}>
+          <ReadoutRow name={read.label} value={formatNumber(read.value, 4)} />
+          <ReadoutRow name="Share of total" value={formatRate(read.share)} />
+        </Readout>
+      )}
+    </div>
   );
 }

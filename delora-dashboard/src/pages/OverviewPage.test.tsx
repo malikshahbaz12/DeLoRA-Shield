@@ -1,11 +1,13 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 
-import type { ClientRow, Schemas } from "../api/client";
+import { apiBaseUrl, type ClientRow, type Schemas } from "../api/client";
 import { RUN } from "../app/router.test";
 import { phasesFor, ranStage2 } from "../components/round/RoundPhaseStepper";
 import { body } from "../test/fixtures";
+import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
 import { topRisk } from "./OverviewPage";
 
@@ -37,6 +39,21 @@ describe("Overview", () => {
     expect(
       screen.getByText(`${String(Math.round(round.result.stage1_ms ?? 0))} ms`),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the last answer on screen, marked as stale, when the API goes away", async () => {
+    const { client } = renderRoute("/" + RUN);
+    await waitFor(async () => {
+      expect(await tile("Clients")).toContain(String(round.result.n_clients));
+    });
+    server.use(http.get(`${apiBaseUrl()}/api/v1/*`, () => HttpResponse.error()));
+    await act(() =>
+      client.invalidateQueries({ predicate: (query) => query.state.data !== undefined }),
+    );
+    expect((await screen.findAllByText(/^Stale: loaded at .*; API unreachable$/)).length).toBe(4);
+    expect(await tile("Quarantined")).toContain(String(counts.QUARANTINE));
+    expect(screen.getByRole("grid", { name: "Highest-risk clients" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Round phases" })).toBeInTheDocument();
   });
 
   it("lists the top clients by combined score, in the recorded order", async () => {

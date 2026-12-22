@@ -126,4 +126,27 @@ describe("Spectral page", () => {
     expect(screen.queryByRole("switch", { name: "Simulation ground truth" })).toBeNull();
     expect(evaluationRequested).toBe(false);
   });
+
+  it("does not ask for the labels of a Studio run: they stay in the Studio (ADR-006)", async () => {
+    const exps = fixture("experiments");
+    const items = (exps.body as { items: Schemas["ExperimentSummary"][] }).items.map((e) => ({
+      ...e,
+      experiment: "studio",
+    }));
+    let evaluationRequested = false;
+    server.use(
+      http.get(apiBaseUrl() + exps.request.path, () =>
+        HttpResponse.json({ ...(exps.body as object), items }),
+      ),
+      http.get(apiBaseUrl() + fixture("evaluation").request.path, () => {
+        evaluationRequested = true;
+        return HttpResponse.json(evaluation);
+      }),
+    );
+    renderRoute(URL_);
+    await screen.findByTestId("scatter-2d");
+    expect(await screen.findByText(/roles you assigned/)).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Simulation ground truth" })).toBeNull();
+    expect(evaluationRequested).toBe(false);
+  });
 });

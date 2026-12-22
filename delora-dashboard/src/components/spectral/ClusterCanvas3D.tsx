@@ -13,6 +13,8 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../../lib/verdicts";
+import { Readout } from "../charts/PlotParts";
+import { VerdictBadge } from "../shared/VerdictBadge";
 import {
   axisLabels,
   coord,
@@ -271,7 +273,12 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
   ) {
     const groups = useMemo(() => instancesByVerdict(projection.points), [projection.points]);
     const labels = axisLabels(projection);
-    const [hover, setHover] = useState<{ p: ProjectionPoint; x: number; y: number } | null>(null);
+    const [hover, setHover] = useState<{
+      p: ProjectionPoint;
+      x: number;
+      y: number;
+      width: number;
+    } | null>(null);
     const wrap = useRef<HTMLDivElement>(null);
     const keyFn = useRef<((key: string) => boolean) | null>(null);
     const colorOf: Record<Verdict, string> = {
@@ -287,7 +294,12 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
       const rect = wrap.current?.getBoundingClientRect();
       setHover(
         p && e && rect
-          ? { p, x: e.nativeEvent.clientX - rect.left, y: e.nativeEvent.clientY - rect.top }
+          ? {
+              p,
+              x: e.nativeEvent.clientX - rect.left,
+              y: e.nativeEvent.clientY - rect.top,
+              width: rect.width,
+            }
           : null,
       );
     };
@@ -295,7 +307,7 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
     return (
       <div
         ref={wrap}
-        className="relative h-[420px] w-full rounded-sm border border-border"
+        className="relative h-[500px] w-full rounded-sm"
         role="application"
         aria-label={`3D client clusters, ${labels.join(", ")}. Arrow keys orbit, plus and minus zoom.`}
         tabIndex={0}
@@ -338,20 +350,18 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
           />
         </Canvas>
         {hover && (
-          <div
-            role="tooltip"
-            className="pointer-events-none absolute z-10 rounded-sm border border-border bg-surface px-2 py-1 text-sm shadow-overlay"
-            style={{ left: hover.x + 12, top: hover.y - 12 }}
-          >
-            <span className="block font-mono">{hover.p.client_id}</span>
-            <span className="block">
-              {VERDICTS[hover.p.verdict].label}
-              {attackers?.has(hover.p.client_id) ? " · ground truth: attacker" : ""}
+          <Readout x={hover.x} y={Math.max(0, hover.y - 24)} width={hover.width}>
+            <span className="flex items-center justify-between gap-4">
+              <span className="font-mono font-medium">{hover.p.client_id}</span>
+              <VerdictBadge verdict={hover.p.verdict} size="sm" />
             </span>
-            <span className="block font-mono text-xs text-ink-muted">
+            {attackers?.has(hover.p.client_id) === true && (
+              <span className="block">Ground truth: attacker</span>
+            )}
+            <span className="mt-1 block text-xs text-ink-muted">
               {topScores(hover.p.client_id)}
             </span>
-          </div>
+          </Readout>
         )}
       </div>
     );

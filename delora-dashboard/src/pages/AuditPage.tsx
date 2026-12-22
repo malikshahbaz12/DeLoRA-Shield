@@ -1,7 +1,11 @@
 /**
- * Audit log (I-22): the experiment's append-only audit.jsonl, one verdict record per line, newest
- * pages by cursor. Filters (verdict, client id, reason code, this round only) and the cursor live
- * in the URL. Selecting a record shows every field, including the engine's extra evidence.
+ * Audit log (I-22): the experiment's append-only audit.jsonl, one verdict record per line, page by
+ * page with a cursor. Filters (verdict, client id, reason code, this round only), the order and
+ * the cursor live in the URL. Selecting a record shows every field, including the engine's extra
+ * evidence.
+ *
+ * "Newest first" (?order=newest) makes the first page a live tail: each verdict stands on top a
+ * moment after the firewall wrote it.
  *
  * I-26: "/" focuses the client search; saved views, Columns and density in the toolbar; rows
  * multi-select from the keyboard and the selection's evidence hashes can be copied.
@@ -14,6 +18,7 @@ import { useSearchParams } from "react-router";
 import type { AuditQuery } from "../api/queries";
 import { useAudit } from "../api/queries";
 import type { Schemas } from "../api/client";
+import { useLiveEvents } from "../app/EventsProvider";
 import { prov } from "../app/provenance";
 import { useRunSelection } from "../app/useRunSelection";
 import { Section } from "../components/clients/ClientDrawer";
@@ -29,19 +34,21 @@ import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Drawer } from "../design/primitives/Drawer";
+import { Input } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
+import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
 import { formatCount, formatHash, formatScore, formatTime } from "../lib/format";
-import { KNOWN_REASON_CODES, reasonCode, reasonSentence } from "../lib/reasons";
+import { isDiagnostic, KNOWN_REASON_CODES, reasonLabel, reasonSentence } from "../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
 import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
 type AuditRecord = Schemas["AuditRecord"];
 const ALL = "all";
-type AuditParam = "verdict" | "client_id" | "reason_code" | "scope" | "cursor" | "line";
-const FILTER_KEYS = ["verdict", "client_id", "reason_code", "scope"] as const;
+type AuditParam = "verdict" | "client_id" | "reason_code" | "scope" | "order" | "cursor" | "line";
+const FILTER_KEYS = ["verdict", "client_id", "reason_code", "scope", "order"] as const;
 
 /** URL search params -> the API's audit query. */
 export function auditQuery(params: URLSearchParams, round: string | null): AuditQuery {
@@ -53,9 +60,20 @@ export function auditQuery(params: URLSearchParams, round: string | null): Audit
   const reason = params.get("reason_code");
   if (reason !== null && reason !== "") q.reason_code = reason;
   if (params.get("scope") === "round" && round !== null) q.round = round;
+  if (params.get("order") === "newest") q.order = "desc";
   const cursor = Number(params.get("cursor"));
   if (Number.isInteger(cursor) && cursor > 0) q.cursor = cursor;
   return q;
+}
+
+/** The score the verdict rests on: the projected peer score, or the combined score before it. */
+function keyScore(record: AuditRecord): { key: string; value: number } | null {
+  const scores = record.scores as Record<string, number | undefined>;
+  for (const key of ["projected_peer", "combined"]) {
+    const value = scores[key];
+    if (value !== undefined) return { key, value };
+  }
+  return null;
 }
 
 const col = createColumnHelper<AuditRecord>();
@@ -70,24 +88,47 @@ const columns = [
   col.accessor("client_id", { header: "Client", meta: { mono: true } }),
   col.accessor("verdict", {
     header: "Verdict",
-    cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" />,
+    cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" quiet />,
   }),
-  col.accessor((r) => r.reasons.map(reasonCode).join(", "), {
+  col.accessor((r) => r.reasons.map(reasonLabel).join(", "), {
     id: "reasons",
-    header: "Reasons",
-    cell: (c) => <span className="font-mono text-xs text-ink-muted">{c.getValue() || "—"}</span>,
+    header: "Reason",
+    cell: ({ row }) => {
+      const [first, ...rest] = row.original.reasons;
+      const more = rest.filter((r) => !isDiagnostic(r));
+      if (first === undefined) return <span className="text-ink-subtle">—</span>;
+      return (
+        <span title={row.original.reasons.join("\n")}>
+          {reasonLabel(first)}
+          {more.length > 0 && (
+            <span className="text-ink-muted"> and {formatCount(more.length)} more</span>
+          )}
+        </span>
+      );
+    },
   }),
-  col.accessor("run_tag", {
-    header: "Run",
-    meta: { mono: true },
-    cell: (c) => <span className="text-xs">{c.getValue() ?? "—"}</span>,
+  col.accessor((r) => keyScore(r)?.value, {
+    id: "score",
+    header: "Key score",
+    sortUndefined: "last",
+    meta: { numeric: true },
+    cell: ({ row }) => {
+      const score = keyScore(row.original);
+      if (score === null) return <span className="text-ink-subtle">—</span>;
+      return <span title={scoreField(score.key).label}>{formatScore(score.value)}</span>;
+    },
   }),
   col.accessor("policy_version", { header: "Policy", meta: { mono: true } }),
   col.accessor("evidence_hash", {
     header: "Evidence",
     meta: { mono: true },
     enableSorting: false,
-    cell: (c) => formatHash(c.getValue()),
+    cell: (c) => <span title={c.getValue()}>{formatHash(c.getValue())}</span>,
+  }),
+  col.accessor("run_tag", {
+    header: "Run",
+    meta: { mono: true },
+    cell: (c) => <span className="text-xs text-ink-muted">{c.getValue() ?? "—"}</span>,
   }),
 ];
 
@@ -109,7 +150,7 @@ function RecordDrawer({
       title={
         <span className="font-mono">{record ? `${log}:${String(record.line)}` : "Record"}</span>
       }
-      description={record ? `${record.client_id} · ${record.round_id}` : undefined}
+      description={record ? `${record.client_id} in ${record.round_id}` : undefined}
     >
       {record && (
         <>
@@ -179,6 +220,8 @@ export default function AuditPage() {
   const [params, setParams] = useSearchParams();
   const query = auditQuery(params, sel.round);
   const audit = useAudit(sel.exp, query);
+  const { status, paused } = useLiveEvents();
+  const newestFirst = query.order === "desc";
   const [history, setHistory] = useState<number[]>([]);
   const [clientDraft, setClientDraft] = useState(params.get("client_id") ?? "");
   const view = useTableView("audit", FILTER_KEYS, "compact");
@@ -209,20 +252,13 @@ export default function AuditPage() {
       <PageHeader
         title="Audit log"
         scope="experiment"
-        description={
-          sel.exp !== null ? (
-            <span className="font-mono text-sm">{sel.exp}</span>
-          ) : (
-            "Every verdict the firewall recorded."
-          )
-        }
+        description="Every verdict the firewall recorded in this run, one line each."
       />
       <RunBanners experiment={sel.experiment} />
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <Select
             label="Verdict"
-            showLabel
             value={query.verdict ?? ALL}
             onValueChange={(v) => {
               update({ verdict: v });
@@ -234,15 +270,13 @@ export default function AuditPage() {
           />
           <Select
             label="Reason"
-            showLabel
-            mono
             value={query.reason_code ?? ALL}
             onValueChange={(v) => {
               update({ reason_code: v });
             }}
             options={[
               { value: ALL, label: "Any reason" },
-              ...KNOWN_REASON_CODES.map((c) => ({ value: c, label: c })),
+              ...KNOWN_REASON_CODES.map((c) => ({ value: c, label: reasonLabel(c), hint: c })),
             ]}
           />
           <form
@@ -254,15 +288,16 @@ export default function AuditPage() {
           >
             <label className="flex items-center gap-2">
               <span className="text-ink-muted">Client id</span>
-              <input
+              <Input
                 type="search"
+                mono
                 data-table-search
                 value={clientDraft}
                 onChange={(e) => {
                   setClientDraft(e.target.value);
                 }}
                 placeholder="client-07"
-                className="h-8 w-40 rounded-sm border border-border bg-surface px-2 font-mono text-sm"
+                widthClass="w-40"
               />
             </label>
             <Button size="sm" variant="secondary" type="submit">
@@ -277,6 +312,13 @@ export default function AuditPage() {
               update({ scope: on ? "round" : null });
             }}
           />
+          <Switch
+            label="Newest first"
+            checked={newestFirst}
+            onCheckedChange={(on) => {
+              update({ order: on ? "newest" : null });
+            }}
+          />
           <div className="ml-auto">
             <TableViewControls view={view} columns={columnChoices(columns)} />
           </div>
@@ -284,6 +326,7 @@ export default function AuditPage() {
         <div className="p-4 pt-2">
           <QueryState
             query={audit}
+            loadingView={<TableSkeleton />}
             empty={(d) => d.items.length === 0}
             emptyView={
               <EmptyState
@@ -337,9 +380,23 @@ export default function AuditPage() {
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
                   <p className="text-ink-muted">
                     <ProvenanceTooltip source={prov.audit(d.experiment_id)}>
-                      {formatCount(d.items.length)} records from line {formatCount(d.cursor)}
+                      {!newestFirst
+                        ? `${formatCount(d.items.length)} records from line ${formatCount(d.cursor)}`
+                        : d.cursor === 0
+                          ? `${formatCount(d.items.length)} newest records`
+                          : `${formatCount(d.items.length)} records before line ${formatCount(d.cursor)}`}
                     </ProvenanceTooltip>{" "}
                     of <span className="font-mono">{d.audit_log}</span>
+                    {newestFirst && d.cursor === 0 && (
+                      <span>
+                        {". "}
+                        {paused
+                          ? "Live updates are paused."
+                          : status === "live"
+                            ? "New records appear on top."
+                            : "New records appear when the connection is back."}
+                      </span>
+                    )}
                   </p>
                   <div className="flex gap-2">
                     <Button

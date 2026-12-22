@@ -49,6 +49,9 @@ export default defineConfig(({ mode }) => {
       setupFiles: ["./src/test/setup.ts"],
       include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "config/**/*.test.ts"],
       restoreMocks: true,
+      // Tests that render the whole console need half a second, and ten times that on a busy
+      // laptop. The limit is there to catch a hang, not to measure speed.
+      testTimeout: 20_000,
       // Process CSS so tokens.test.ts can read tokens.css?raw (the contrast test).
       css: { include: [/tokens\.css/] },
     },

@@ -23,8 +23,8 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   return (
     <R.Root open={open} onOpenChange={onOpenChange}>
       <R.Portal>
-        <R.Overlay className="fixed inset-0 z-40 bg-ink/40" />
-        <R.Content className="fixed top-1/2 left-1/2 z-50 w-[min(560px,calc(100vw-32px))] flex max-h-[calc(100vh-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border border-border bg-surface shadow-overlay">
+        <R.Overlay className="fixed inset-0 z-40 animate-fade bg-ink/40" />
+        <R.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-32px)] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 animate-rise flex-col rounded-lg border border-border-strong bg-surface shadow-overlay">
           <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-3">
             <div>
               <R.Title className="text-md font-semibold">{title}</R.Title>

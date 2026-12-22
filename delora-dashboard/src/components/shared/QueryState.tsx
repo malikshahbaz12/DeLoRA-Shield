@@ -1,6 +1,7 @@
 /**
  * Render a query's loading / error / data states uniformly, so every panel shows the same
- * loading skeleton, the same ErrorState (request id + retry) and the same empty handling.
+ * ErrorState (request id + retry), the same empty handling and a loading state. Pass `loadingView`
+ * (TableSkeleton, ChartSkeleton) where the panel's final layout is known, so that nothing jumps.
  *
  *   <QueryState query={clients} empty={(d) => d.items.length === 0} emptyView={<EmptyState …/>}>
  *     {(d) => <ClientTable rows={d.items} />}
@@ -10,8 +11,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import type { ApiError } from "../../api/client";
-import { Skeleton } from "../../design/primitives/Skeleton";
-import { formatTime } from "../../lib/format";
+import { TextSkeleton } from "../../design/primitives/Skeleton";
+import { formatClock, formatTime } from "../../lib/format";
 import { ErrorState } from "./ErrorState";
 
 export interface QueryStateProps<T> {
@@ -20,8 +21,25 @@ export interface QueryStateProps<T> {
   empty?: (data: T) => boolean;
   emptyView?: ReactNode;
   loadingView?: ReactNode;
+  /** Wraps every state but the data, when the data brings its own panel (a chart in panel form). */
+  frame?: (content: ReactNode) => ReactNode;
   /** Error answers that are a normal state (e.g. 404 not-recorded) rather than a failure. */
   errorView?: (error: ApiError) => ReactNode | undefined;
+}
+
+/** Says that a refetch failed and what is on screen is the last answer; nothing otherwise. */
+export function StaleNote({ query }: { query: UseQueryResult }) {
+  if (!query.isError || query.data === undefined) return null;
+  const loaded = formatTime(new Date(query.dataUpdatedAt).toISOString());
+  return (
+    <p
+      role="status"
+      title={`Loaded ${loaded.local} (${loaded.utc})`}
+      className="mb-2 inline-flex items-center gap-1 rounded-sm bg-quarantine-bg px-2 py-0.5 text-xs text-ink"
+    >
+      Stale: loaded at {formatClock(query.dataUpdatedAt)}; {query.error.title}
+    </p>
+  );
 }
 
 export function QueryState<T>({
@@ -31,38 +49,25 @@ export function QueryState<T>({
   emptyView,
   loadingView,
   errorView,
+  frame = (content) => content,
 }: QueryStateProps<T>) {
   if (query.isPending) {
-    return (
-      loadingView ?? (
-        <div role="status" aria-label="Loading" className="space-y-2">
-          <Skeleton className="h-5 w-1/3" />
-          <Skeleton className="h-5 w-2/3" />
-          <Skeleton className="h-5 w-1/2" />
-        </div>
-      )
-    );
+    return <>{frame(loadingView ?? <TextSkeleton />)}</>;
   }
   if (query.isError && query.data !== undefined) {
     // A refetch failed but earlier data exists: keep showing it, marked stale.
     return (
       <div>
-        <p
-          role="status"
-          className="mb-2 inline-flex items-center gap-1 rounded-sm bg-quarantine-bg px-2 py-0.5 text-xs text-ink"
-        >
-          Stale: showing data loaded {formatTime(new Date(query.dataUpdatedAt).toISOString()).local}
-          ; {query.error.title}
-        </p>
+        <StaleNote query={query} />
         {children(query.data)}
       </div>
     );
   }
   if (query.isError) {
     const custom = errorView?.(query.error);
-    if (custom !== undefined) return <>{custom}</>;
-    return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+    if (custom !== undefined) return <>{frame(custom)}</>;
+    return <>{frame(<ErrorState error={query.error} onRetry={() => void query.refetch()} />)}</>;
   }
-  if (empty?.(query.data) === true) return <>{emptyView}</>;
+  if (empty?.(query.data) === true) return <>{frame(emptyView)}</>;
   return <>{children(query.data)}</>;
 }

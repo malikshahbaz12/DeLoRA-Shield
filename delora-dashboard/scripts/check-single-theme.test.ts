@@ -21,10 +21,32 @@ describe("check-single-theme", () => {
     expect(violations("color: purple;")).not.toEqual([]);
   });
 
+  it("flags glass and glow", () => {
+    expect(violations('<div className="backdrop-blur-md" />')).not.toEqual([]);
+    expect(violations('<div className="drop-shadow-lg" />')).not.toEqual([]);
+    expect(violations('<div className="blur-2xl" />')).not.toEqual([]);
+  });
+
+  it("flags the look of a generated page: AI icons, emoji, badges and marketing words", () => {
+    for (const line of [
+      'import { Sparkles } from "lucide-react";',
+      'import { WandSparkles } from "lucide-react";',
+      "<Bot aria-hidden />",
+      "<BrainCircuit />",
+      "<h1>Welcome \u{1F680}</h1>",
+      "<span>AI-powered detection</span>",
+      "<p>Powered by AI</p>",
+      "<p>A seamless, cutting-edge firewall</p>",
+    ]) {
+      expect(violations(line), line).not.toEqual([]);
+    }
+  });
+
   it("does not flag ordinary code", () => {
     expect(
       violations('<div className="bg-surface text-ink-muted hover:bg-surface-sunken" />'),
     ).toEqual([]);
     expect(violations("const darkness = 1; // not a variant")).toEqual([]);
+    expect(violations("both.bottom; // robots, wander, onBlur, ⌘K, →, ©")).toEqual([]);
   });
 });

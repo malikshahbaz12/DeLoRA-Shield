@@ -7,10 +7,11 @@ import { RUN } from "../app/router.test";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Schemas } from "../api/client";
+import { apiBaseUrl, type Schemas } from "../api/client";
 import type { DeloraEvent } from "../api/events";
 import { EventsProvider } from "../app/EventsProvider";
 import { routeObjects } from "../app/router";
@@ -91,6 +92,51 @@ describe("live run console", () => {
     }
     await user.click(tile(ringIds[0] ?? "").querySelector("button") as HTMLElement);
     expect(screen.getByTestId("node-detail")).toHaveTextContent(ringIds[0] ?? "");
+  });
+
+  it("links the chosen node to its evidence in Clients, for the round on view", async () => {
+    const user = userEvent.setup();
+    renderRoute(URL);
+    const id = ringIds[0] ?? "";
+    await waitFor(() => {
+      expect(tile(id).dataset.group).toBe("QUARANTINE");
+    });
+    await user.click(tile(id).querySelector("button") as HTMLElement);
+    const href = screen.getByRole("link", { name: "Evidence in Clients" }).getAttribute("href");
+    const target = new window.URL(href ?? "", "http://console");
+    const last = rounds.items.at(-1);
+    // The firewall knows a node by the id it submitted under.
+    const client = last?.nodes.find((n) => n.node_id === id)?.submitted_id;
+    expect(target.pathname).toBe("/clients");
+    expect(Object.fromEntries(target.searchParams)).toEqual({
+      exp: session.experiment_id,
+      round: last?.round_id,
+      client,
+    });
+  });
+
+  it("choosing a point of the projection chooses its node", async () => {
+    const user = userEvent.setup();
+    const last = rounds.items.at(-1);
+    const nodes = last?.nodes ?? [];
+    // The recorded projection of another run, its points named after this session's clients.
+    const recorded = body("projection") as Schemas["Projection"];
+    const points = recorded.points
+      .slice(0, nodes.length)
+      .map((p, i) => ({ ...p, client_id: nodes[i]?.submitted_id ?? "" }));
+    server.use(
+      http.get(
+        `${apiBaseUrl()}/api/v1/experiments/${session.experiment_id ?? ""}/rounds/${last?.round_id ?? ""}/projection`,
+        () => HttpResponse.json({ ...recorded, points }),
+      ),
+    );
+    renderRoute(`${URL}&tab=spectral`);
+    const scatter = await screen.findByTestId("scatter-2d");
+    const third = nodes[2];
+    await user.click(
+      within(scatter).getByRole("button", { name: new RegExp(`^${third?.submitted_id ?? ""},`) }),
+    );
+    expect(screen.getByTestId("node-detail")).toHaveTextContent(third?.node_id ?? "");
   });
 
   it("scrubbing the timeline shows an earlier round", async () => {

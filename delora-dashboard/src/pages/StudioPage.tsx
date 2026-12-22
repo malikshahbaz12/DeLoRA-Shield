@@ -10,7 +10,7 @@
  * them, and every Studio run is labelled simulated.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { FileUp, FlaskConical, GitCompare, Layers, Plus } from "lucide-react";
+import { FileUp, GitCompare, Layers, ListVideo, Plus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -32,12 +32,16 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
 import { QueryState } from "../components/shared/QueryState";
 import { SimulatedTag } from "../components/shared/SimulatedTag";
+import { SourceLine } from "../components/shared/SourceLine";
 import { Can } from "../components/account/Can";
-import { defaultMode } from "../components/lab/labForm";
+import { defaultMode } from "../components/lab/labDefaults";
 import { ImportDialog } from "../components/studio/ImportDialog";
+import { RoleMix } from "../components/studio/RoleMix";
+import { RoundTicks } from "../components/studio/RoundTicks";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
+import { TableSkeleton } from "../design/primitives/Skeleton";
 import { TabPanel, Tabs } from "../design/primitives/Tabs";
 import { formatCount, formatTime } from "../lib/format";
 import { QuickRun } from "./LabPage";
@@ -72,10 +76,30 @@ export const MODE_LABEL: Record<ScenarioSummary["mode"], string> = {
   synthetic: "Fast preview (synthetic)",
 };
 
+/** The same in a table, where the column's name is "Mode". */
+export const MODE_SHORT: Record<ScenarioSummary["mode"], string> = {
+  real: "Real training",
+  synthetic: "Fast preview",
+};
+
+/** A session that a worker is on, or that waits for one. */
+export const SESSION_ACTIVE: ReadonlySet<Session["status"]> = new Set([
+  "queued",
+  "running",
+  "pausing",
+  "stopping",
+] as const);
+
+/** A date and time in the reader's zone; UTC on hover. */
+function When({ utc }: { utc: string }) {
+  const t = formatTime(utc);
+  return <span title={t.utc}>{t.local}</span>;
+}
+
 const sc = createColumnHelper<ScenarioSummary>();
 const scenarioColumns = [
   sc.accessor("name", { header: "Scenario" }),
-  sc.accessor("mode", { header: "Mode", cell: (c) => MODE_LABEL[c.getValue()] }),
+  sc.accessor("mode", { header: "Mode", cell: (c) => MODE_SHORT[c.getValue()] }),
   sc.accessor("n_nodes", { header: "Nodes", meta: { numeric: true } }),
   sc.accessor("n_malicious", { header: "Malicious", meta: { numeric: true } }),
   sc.accessor((s) => Object.keys(s.rings).length, {
@@ -84,26 +108,40 @@ const scenarioColumns = [
     meta: { numeric: true },
   }),
   sc.accessor("rounds", { header: "Rounds", meta: { numeric: true } }),
-  sc.accessor("updated_utc", { header: "Updated", cell: (c) => formatTime(c.getValue()).local }),
+  sc.accessor("updated_utc", { header: "Updated", cell: (c) => <When utc={c.getValue()} /> }),
 ];
 
 const ss = createColumnHelper<Session>();
 const sessionColumns = [
-  ss.accessor("id", { header: "Session", meta: { mono: true } }),
   ss.accessor("name", { header: "Scenario" }),
+  ss.accessor("id", { header: "Session", meta: { mono: true } }),
   ss.accessor("status", { header: "Status", cell: (c) => SESSION_STATUS[c.getValue()] }),
-  ss.accessor((s) => `${String(s.current_round)} / ${String(s.rounds)}`, {
+  ss.accessor((s) => (s.rounds === 0 ? 0 : s.current_round / s.rounds), {
     id: "progress",
     header: "Rounds run",
-    meta: { numeric: true },
+    cell: (c) => {
+      const s = c.row.original;
+      return (
+        <span className="flex items-center gap-3">
+          <RoundTicks
+            className="w-24"
+            done={s.current_round}
+            total={s.rounds}
+            running={SESSION_ACTIVE.has(s.status)}
+          />
+          <span className="font-mono text-sm">{`${String(s.current_round)} / ${String(s.rounds)}`}</span>
+        </span>
+      );
+    },
   }),
   ss.accessor((s) => s.nodes.length, { id: "nodes", header: "Nodes", meta: { numeric: true } }),
   ss.accessor((s) => s.comparison?.arm ?? "", {
     id: "arm",
     header: "Comparison arm",
     meta: { mono: true },
+    cell: (c) => (c.getValue() === "" ? <span className="text-ink-subtle">—</span> : c.getValue()),
   }),
-  ss.accessor("created_utc", { header: "Started", cell: (c) => formatTime(c.getValue()).local }),
+  ss.accessor("created_utc", { header: "Started", cell: (c) => <When utc={c.getValue()} /> }),
 ];
 
 export const COMPARISON_STATUS: Record<Comparison["status"], string> = {
@@ -116,60 +154,75 @@ export const COMPARISON_STATUS: Record<Comparison["status"], string> = {
 
 const cc = createColumnHelper<Comparison>();
 const comparisonColumns = [
-  cc.accessor("id", { header: "Comparison", meta: { mono: true } }),
   cc.accessor("name", { header: "Scenario" }),
+  cc.accessor("id", { header: "Comparison", meta: { mono: true } }),
   cc.accessor("status", { header: "Status", cell: (c) => COMPARISON_STATUS[c.getValue()] }),
-  cc.accessor("mode", { header: "Mode", cell: (c) => MODE_LABEL[c.getValue()] }),
+  cc.accessor("mode", { header: "Mode", cell: (c) => MODE_SHORT[c.getValue()] }),
   cc.accessor((c) => c.arms.length, { id: "arms", header: "Arms", meta: { numeric: true } }),
   cc.accessor("n_nodes", { header: "Nodes", meta: { numeric: true } }),
-  cc.accessor("created_utc", { header: "Started", cell: (c) => formatTime(c.getValue()).local }),
+  cc.accessor("created_utc", { header: "Started", cell: (c) => <When utc={c.getValue()} /> }),
 ];
 
-function PresetCard({ preset, mode }: { preset: Preset; mode: "real" | "synthetic" }) {
+/** One preset: what it is, the network drawn node by node, and the button that copies it. */
+function PresetCell({ preset, mode }: { preset: Preset; mode: "real" | "synthetic" }) {
   const create = useInstantiatePreset();
   const navigate = useNavigate();
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-base font-medium">{preset.name}</h3>
-        {mode === "synthetic" && (
-          <SimulatedTag
-            label="Preview"
-            title="This host cannot train the configured model, so the preset opens as a fast synthetic preview"
-          />
+    <li className="flex flex-col border-t border-l border-border px-4 py-3">
+      <h3 className="text-base font-medium">{preset.name}</h3>
+      <p className="mb-3 flex-1 text-sm text-ink-muted">
+        {preset.description}
+        {!preset.available && preset.milestone !== null && (
+          <> Not available: {preset.milestone.replace(/\.$/, "")}.</>
         )}
-      </div>
-      <p className="flex-1 text-sm text-ink-muted">{preset.description}</p>
-      <p className="font-mono text-xs text-ink-muted">
-        {formatCount(preset.n_nodes)} nodes · {formatCount(preset.n_malicious)} malicious ·{" "}
-        {formatCount(preset.rounds)} rounds
       </p>
-      {!preset.available && preset.milestone !== null && (
-        <p className="text-xs text-ink-muted">{preset.milestone}</p>
-      )}
-      <Can op="instantiateStudioPreset">
-        <Button
-          size="sm"
-          disabled={!preset.available}
-          loading={create.isPending}
-          aria-label={`Use preset ${preset.name}`}
-          onClick={() => {
-            create.mutate(
-              { preset: preset.id, mode },
-              {
-                onSuccess: (s) => {
-                  void navigate(`/studio/scenarios/${s.id}`);
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <RoleMix
+            className="-ml-0.5"
+            honest={preset.n_nodes - preset.n_malicious}
+            malicious={preset.n_malicious}
+          />
+          <p className="mt-1.5 text-xs text-ink-muted">
+            {formatCount(preset.n_nodes)} nodes, {formatCount(preset.n_malicious)} malicious,{" "}
+            {formatCount(preset.rounds)} rounds
+          </p>
+        </div>
+        <Can op="instantiateStudioPreset">
+          <Button
+            size="sm"
+            className="shrink-0"
+            disabled={!preset.available}
+            loading={create.isPending}
+            aria-label={`Use preset ${preset.name}`}
+            onClick={() => {
+              create.mutate(
+                { preset: preset.id, mode },
+                {
+                  onSuccess: (s) => {
+                    void navigate(`/studio/scenarios/${s.id}`);
+                  },
                 },
-              },
-            );
-          }}
-        >
-          Use preset
-        </Button>
-      </Can>
+              );
+            }}
+          >
+            Use preset
+          </Button>
+        </Can>
+      </div>
       {create.error !== null && <ErrorState error={create.error} />}
     </li>
   );
+}
+
+/**
+ * The header and ten and a half rows: a longer list scrolls inside the table, so that the presets
+ * below it stay in reach, and the half row shows that there is more.
+ */
+const SCENARIO_BOX_PX = 414;
+
+function Source({ path }: { path: string }) {
+  return <SourceLine source={{ endpoint: `GET ${STUDIO_API}/${path}` }} />;
 }
 
 function ScenariosTab() {
@@ -185,96 +238,104 @@ function ScenariosTab() {
     void navigate(`/studio/scenarios/${id}`);
   };
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-      <div className="xl:col-span-7">
-        <Panel
-          title="Your scenarios"
-          description="A scenario is a network you build node by node. Open one to edit it or start a session."
-          actions={
-            <Can op="createScenario">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setImporting(true);
-                  }}
-                >
-                  <FileUp aria-hidden className="size-4" />
-                  Import scenario
-                </Button>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  loading={create.isPending}
-                  onClick={() => {
-                    create.mutate(
-                      { name: "Untitled scenario", mode },
-                      {
-                        onSuccess: (s) => {
-                          open(s.id);
-                        },
+    <div className="space-y-6">
+      <Panel
+        title="Your scenarios"
+        description="A scenario is a network you build node by node. Open one to edit it or start a session."
+        actions={
+          <Can op="createScenario">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setImporting(true);
+                }}
+              >
+                <FileUp aria-hidden className="size-4" />
+                Import scenario
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                loading={create.isPending}
+                onClick={() => {
+                  create.mutate(
+                    { name: "Untitled scenario", mode },
+                    {
+                      onSuccess: (s) => {
+                        open(s.id);
                       },
-                    );
-                  }}
-                >
-                  <Plus aria-hidden className="size-4" />
-                  New scenario
-                </Button>
-              </div>
-            </Can>
+                    },
+                  );
+                }}
+              >
+                <Plus aria-hidden className="size-4" />
+                New scenario
+              </Button>
+            </div>
+          </Can>
+        }
+      >
+        <ImportDialog
+          open={importing}
+          onOpenChange={setImporting}
+          onDone={(s) => {
+            open(s.id);
+          }}
+        />
+        {create.error !== null && <ErrorState error={create.error} />}
+        <QueryState
+          query={scenarios}
+          loadingView={<TableSkeleton className="-mx-4" rows={4} columns={5} />}
+          empty={(d) => d.items.length === 0}
+          emptyView={
+            <EmptyState
+              icon={Layers}
+              message="No scenarios yet: start from a preset, or create an empty one."
+            />
           }
         >
-          <ImportDialog
-            open={importing}
-            onOpenChange={setImporting}
-            onDone={(s) => {
-              open(s.id);
-            }}
-          />
-          {create.error !== null && <ErrorState error={create.error} />}
-          <QueryState
-            query={scenarios}
-            empty={(d) => d.items.length === 0}
-            emptyView={
-              <EmptyState
-                icon={Layers}
-                message="No scenarios yet: start from a preset, or create an empty one."
-              />
-            }
-          >
-            {(d) => (
+          {(d) => (
+            <div className="space-y-3">
               <DataTable
+                className="-mx-4"
                 label="Scenarios"
+                maxHeight={SCENARIO_BOX_PX}
                 data={d.items}
                 columns={scenarioColumns}
                 getRowId={(s) => s.id}
                 onRowActivate={(s) => {
                   open(s.id);
                 }}
-                caption={
-                  <span className="text-xs text-ink-muted">Source: GET {STUDIO_API}/scenarios</span>
-                }
               />
-            )}
-          </QueryState>
-        </Panel>
-      </div>
-      <div className="xl:col-span-5">
-        <Panel
-          title="Presets"
-          description="Ready-made networks; each creates a scenario you can edit."
-        >
-          <QueryState query={presets}>
-            {(d) => (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                {d.items.map((p) => (
-                  <PresetCard key={p.id} preset={p} mode={mode} />
-                ))}
-              </ul>
-            )}
-          </QueryState>
-        </Panel>
-      </div>
+              <Source path="scenarios" />
+            </div>
+          )}
+        </QueryState>
+      </Panel>
+      <Panel
+        title="Presets"
+        description="Ready-made networks, one ring per node; each creates a scenario you can edit."
+        actions={
+          mode === "synthetic" ? (
+            <SimulatedTag
+              label="Preview"
+              title="This host cannot train the configured model, so a preset opens as a fast synthetic preview"
+            />
+          ) : undefined
+        }
+        bodyClassName="overflow-hidden rounded-b-md pt-2"
+      >
+        <QueryState query={presets} loadingView={<TableSkeleton rows={9} columns={3} />}>
+          {(d) => (
+            <ul className="-mb-px -ml-px grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+              {d.items.map((p) => (
+                <PresetCell key={p.id} preset={p} mode={mode} />
+              ))}
+            </ul>
+          )}
+        </QueryState>
+      </Panel>
     </div>
   );
 }
@@ -289,27 +350,29 @@ function SessionsTab() {
     >
       <QueryState
         query={sessions}
+        loadingView={<TableSkeleton className="-mx-4" rows={6} columns={7} />}
         empty={(d) => d.items.length === 0}
         emptyView={
           <EmptyState
-            icon={FlaskConical}
+            icon={ListVideo}
             message="No sessions yet: open a scenario and start a session."
           />
         }
       >
         {(d) => (
-          <DataTable
-            label="Studio sessions"
-            data={d.items}
-            columns={sessionColumns}
-            getRowId={(s) => s.id}
-            onRowActivate={(s) => {
-              void navigate(`/studio/sessions/${s.id}`);
-            }}
-            caption={
-              <span className="text-xs text-ink-muted">Source: GET {STUDIO_API}/sessions</span>
-            }
-          />
+          <div className="space-y-3">
+            <DataTable
+              className="-mx-4"
+              label="Studio sessions"
+              data={d.items}
+              columns={sessionColumns}
+              getRowId={(s) => s.id}
+              onRowActivate={(s) => {
+                void navigate(`/studio/sessions/${s.id}`);
+              }}
+            />
+            <Source path="sessions" />
+          </div>
         )}
       </QueryState>
     </Panel>
@@ -326,6 +389,7 @@ function ComparisonsTab() {
     >
       <QueryState
         query={comparisons}
+        loadingView={<TableSkeleton className="-mx-4" rows={6} columns={7} />}
         empty={(d) => d.items.length === 0}
         emptyView={
           <EmptyState
@@ -335,18 +399,19 @@ function ComparisonsTab() {
         }
       >
         {(d) => (
-          <DataTable
-            label="Comparisons"
-            data={d.items}
-            columns={comparisonColumns}
-            getRowId={(c) => c.id}
-            onRowActivate={(c) => {
-              void navigate(`/studio/comparisons/${c.id}`);
-            }}
-            caption={
-              <span className="text-xs text-ink-muted">Source: GET {STUDIO_API}/comparisons</span>
-            }
-          />
+          <div className="space-y-3">
+            <DataTable
+              className="-mx-4"
+              label="Comparisons"
+              data={d.items}
+              columns={comparisonColumns}
+              getRowId={(c) => c.id}
+              onRowActivate={(c) => {
+                void navigate(`/studio/comparisons/${c.id}`);
+              }}
+            />
+            <Source path="comparisons" />
+          </div>
         )}
       </QueryState>
     </Panel>

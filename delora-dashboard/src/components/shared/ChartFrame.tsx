@@ -1,18 +1,30 @@
 /**
- * ChartFrame: every chart's frame. Title, units, a source line (which endpoint and artifact) and a
- * "Table view" toggle that swaps the chart for an accessible table of the same values.
+ * ChartFrame: every chart's frame. What it shows, its unit, a Chart | Table switch that swaps the
+ * drawing for a table of the same values, one sentence that reads the chart, and the source.
+ *
+ * `panel` makes the frame a panel of its own, so a chart that fills a panel has one title instead
+ * of two; `link` then leads to the page with the details.
  *
  *   <ChartFrame title="Eigenvalue spectrum" units="eigenvalue" source={prov} table={<EigenTable/>}>
  *     <EigenScreeChart … />
  *   </ChartFrame>
  */
-import { Table2, ChartColumn } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { Button } from "../../design/primitives/Button";
+import { Panel } from "../../design/primitives/Panel";
+import { SegmentedControl } from "../../design/primitives/SegmentedControl";
 import type { Provenance } from "./ProvenanceTooltip";
+import { SourceLine } from "./SourceLine";
 
-export interface ChartFrameProps {
+type View = "chart" | "table";
+
+/** How a chart is framed; every chart component takes these and hands them on. */
+export interface ChartPlacement {
+  panel?: boolean | undefined;
+  link?: ReactNode;
+}
+
+export interface ChartFrameProps extends ChartPlacement {
   title: string;
   units?: string;
   source: Provenance;
@@ -20,7 +32,7 @@ export interface ChartFrameProps {
   children: ReactNode;
   caption?: ReactNode;
   actions?: ReactNode;
-  defaultView?: "chart" | "table";
+  defaultView?: View;
 }
 
 export function ChartFrame({
@@ -32,40 +44,53 @@ export function ChartFrame({
   caption,
   actions,
   defaultView = "chart",
+  panel = false,
+  link,
 }: ChartFrameProps) {
-  const [view, setView] = useState<"chart" | "table">(defaultView);
+  const [view, setView] = useState<View>(defaultView);
+  const controls = (
+    <>
+      {view === "chart" && actions}
+      <SegmentedControl
+        label={`View of ${title}`}
+        value={view}
+        onChange={setView}
+        segments={[
+          { value: "chart", label: "Chart", name: "Chart view" },
+          { value: "table", label: "Table", name: "Table view" },
+        ]}
+      />
+    </>
+  );
+  const body = (
+    <>
+      {view === "chart" ? children : table}
+      {caption !== undefined && <p className="mt-3 text-sm text-ink-muted">{caption}</p>}
+      <div className="mt-2 flex items-baseline justify-between gap-4">
+        <SourceLine source={source} />
+        {link !== undefined && <span className="shrink-0 text-sm">{link}</span>}
+      </div>
+    </>
+  );
+  if (panel) {
+    return (
+      <Panel title={title} description={units} actions={controls}>
+        <figure aria-label={title} className="min-w-0">
+          {body}
+        </figure>
+      </Panel>
+    );
+  }
   return (
-    <figure>
-      <div className="mb-2 flex items-start justify-between gap-3">
-        <div>
-          <figcaption className="text-base font-medium">{title}</figcaption>
+    <figure className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-48">
+          <figcaption className="text-base font-semibold">{title}</figcaption>
           {units !== undefined && <p className="text-xs text-ink-muted">{units}</p>}
         </div>
-        <div className="flex items-center gap-2">
-          {actions}
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-pressed={view === "table"}
-            onClick={() => {
-              setView(view === "chart" ? "table" : "chart");
-            }}
-          >
-            {view === "chart" ? (
-              <Table2 aria-hidden className="size-4" />
-            ) : (
-              <ChartColumn aria-hidden className="size-4" />
-            )}
-            {view === "chart" ? "Table view" : "Chart view"}
-          </Button>
-        </div>
+        <div className="flex shrink-0 items-center gap-2">{controls}</div>
       </div>
-      <div className="tabular">{view === "chart" ? children : table}</div>
-      {caption !== undefined && <p className="mt-2 font-mono text-xs text-ink-muted">{caption}</p>}
-      <p className="mt-1 text-xs text-ink-muted">
-        Source: <span className="font-mono">{source.endpoint}</span>
-        {source.artifact !== undefined && <span className="font-mono"> · {source.artifact}</span>}
-      </p>
+      {body}
     </figure>
   );
 }

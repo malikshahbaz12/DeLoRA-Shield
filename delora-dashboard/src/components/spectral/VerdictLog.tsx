@@ -25,18 +25,23 @@ export function VerdictLog({
       {logOrder(clients).map((c) => {
         const reason = c.stage0.rules[0] ?? c.reasons[0];
         return (
-          <li key={c.client_id} className="flex items-start gap-3 py-2 text-sm">
+          <li
+            key={c.client_id}
+            className="grid grid-cols-[minmax(6rem,auto)_8rem_1fr] items-start gap-3 py-1.5 text-sm"
+          >
             <button
               type="button"
-              className="shrink-0 rounded-sm font-mono text-accent hover:underline"
+              className="justify-self-start rounded-sm font-mono text-accent hover:underline"
               onClick={() => {
                 onSelect(c.client_id);
               }}
             >
               {c.client_id}
             </button>
-            <VerdictBadge verdict={c.verdict} size="sm" />
-            <span className="min-w-0 text-ink-muted">
+            <span>
+              <VerdictBadge verdict={c.verdict} size="sm" quiet />
+            </span>
+            <span className={reason === undefined ? "text-ink-muted" : "text-ink"}>
               {reason === undefined ? "No rule fired." : reasonSentence(reason)}
             </span>
           </li>

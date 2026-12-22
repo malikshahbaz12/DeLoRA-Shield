@@ -1,7 +1,11 @@
 /**
  * Button. Variants: primary (accent fill, one per view), secondary (bordered), ghost (text only),
- * danger (destructive). Sizes sm (32 px) and md (36 px), the only control heights. `loading` disables it and shows a spinner
- * while keeping the label, so screen readers hear the same name.
+ * danger (destructive). Sizes sm (32 px) and md (36 px), the only control heights. `loading`
+ * disables it and shows a spinner while keeping the label, so screen readers hear the same name.
+ *
+ * States: hover and pressed change the ground; a toggle that is on (aria-pressed) wears the
+ * selection colours; a menu button keeps its ground while its menu is open; a disabled button is
+ * flat and grey but its label stays readable (it is never faded with opacity).
  *
  *   <Button variant="primary" onClick={run} loading={job.isPending}>Run scenario</Button>
  */
@@ -21,10 +25,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent text-surface border border-accent hover:bg-accent-hover hover:border-accent-hover",
-  secondary: "bg-surface text-ink border border-border hover:bg-surface-sunken",
-  ghost: "bg-transparent text-ink border border-transparent hover:bg-surface-sunken",
-  danger: "bg-surface text-block border border-block hover:bg-block-bg",
+    "border border-accent bg-accent text-surface hover:border-accent-hover hover:bg-accent-hover " +
+    "disabled:border-border disabled:bg-surface-sunken disabled:text-ink-muted",
+  secondary:
+    "border border-border-strong bg-surface text-ink hover:bg-surface-sunken active:bg-border " +
+    "aria-expanded:bg-surface-sunken aria-pressed:border-accent aria-pressed:bg-accent-weak " +
+    "aria-pressed:text-accent disabled:border-border disabled:bg-surface-sunken disabled:text-ink-muted",
+  ghost:
+    "border border-transparent bg-transparent text-ink hover:bg-surface-sunken active:bg-border " +
+    "aria-expanded:bg-surface-sunken aria-pressed:bg-accent-weak aria-pressed:text-accent " +
+    "disabled:bg-transparent disabled:text-ink-subtle",
+  danger:
+    "border border-block bg-surface text-block hover:bg-block-bg active:bg-block-bg " +
+    "disabled:border-border disabled:bg-surface-sunken disabled:text-ink-muted",
 };
 
 const SIZE: Record<ButtonSize, string> = {
@@ -45,7 +58,7 @@ export const buttonClass = (
 ) =>
   cn(
     "inline-flex shrink-0 items-center justify-center rounded-sm font-medium whitespace-nowrap",
-    "disabled:cursor-not-allowed disabled:opacity-50",
+    "transition-colors disabled:cursor-not-allowed",
     VARIANT[variant],
     iconOnly ? ICON_SIZE[size] : SIZE[size],
   );

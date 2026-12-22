@@ -19,24 +19,34 @@ import {
 } from "../api/account";
 import { LabeledInput } from "../components/account/LabeledInput";
 import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
+import { StatStrip, StatTile } from "../components/shared/StatTile";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Dialog } from "../design/primitives/Dialog";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
+import { TableSkeleton } from "../design/primitives/Skeleton";
+import { cn } from "../lib/cn";
 import { formatCount, formatTime } from "../lib/format";
 
 export const USERS_API = "/api/v1/admin/users";
 
 const ROLE_OPTIONS = ROLE_ORDER.map((r) => ({ value: r, label: ROLE_LABEL[r] }));
 
+/** What a role may do; each one can do everything the role before it can. */
 const ROLE_HELP: Record<RoleName, string> = {
-  viewer: "reads everything",
-  analyst: "+ exports and saved views",
-  operator: "+ quick runs and the Studio",
-  admin: "+ users, user activity and policies",
+  viewer: "Reads everything",
+  analyst: "Adds exports and saved views",
+  operator: "Adds quick runs and the Studio",
+  admin: "Adds users, user activity and policies",
 };
+
+function Time({ iso }: { iso: string }) {
+  const t = formatTime(iso);
+  return <span title={t.utc}>{t.local}</span>;
+}
 
 function status(u: UserOut): string {
   if (u.disabled) return "Disabled";
@@ -48,14 +58,36 @@ const col = createColumnHelper<UserOut>();
 const columns = [
   col.accessor("username", { header: "User", meta: { mono: true } }),
   col.accessor("role", { header: "Role", cell: (c) => ROLE_LABEL[c.getValue()] }),
-  col.accessor(status, { id: "status", header: "Status" }),
+  col.accessor(status, {
+    id: "status",
+    header: "Status",
+    cell: (c) => {
+      const u = c.row.original;
+      return (
+        <span
+          className={cn(
+            u.disabled && "text-ink-muted",
+            !u.disabled && u.locked_until !== null && "font-medium text-quarantine",
+          )}
+        >
+          {c.getValue()}
+        </span>
+      );
+    },
+  }),
   col.accessor("last_login_utc", {
     header: "Last sign-in",
-    cell: (c) => (c.getValue() ? formatTime(c.getValue()).local : "never"),
+    cell: (c) => {
+      const v = c.getValue();
+      return v ? <Time iso={v} /> : <span className="text-ink-muted">Never</span>;
+    },
   }),
   col.accessor("created_utc", {
     header: "Created",
-    cell: (c) => formatTime(c.getValue()).local,
+    cell: (c) => {
+      const v = c.getValue();
+      return v ? <Time iso={v} /> : <span className="text-ink-muted">—</span>;
+    },
   }),
 ];
 
@@ -84,30 +116,44 @@ export default function UsersPage() {
           </Button>
         }
       />
-      <Panel title="Roles">
-        <ul className="grid gap-1 text-sm md:grid-cols-2">
-          {ROLE_ORDER.map((r) => (
-            <li key={r}>
-              <span className="font-medium">{ROLE_LABEL[r]}</span>{" "}
-              <span className="text-ink-muted">{ROLE_HELP[r]}</span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <StatStrip label="Roles">
+        {ROLE_ORDER.map((r) => (
+          <StatTile
+            key={r}
+            label={ROLE_LABEL[r]}
+            value={formatCount(users.data?.users.filter((u) => u.role === r).length)}
+            loading={users.isPending}
+            source={{ endpoint: `GET ${USERS_API}` }}
+            footnote={ROLE_HELP[r]}
+          />
+        ))}
+      </StatStrip>
       <Panel title="Accounts" bodyClassName="p-0">
-        <QueryState query={users}>
+        <QueryState
+          query={users}
+          loadingView={
+            <div className="p-4 pt-2">
+              <TableSkeleton />
+            </div>
+          }
+        >
           {(d) => (
-            <DataTable
-              label="Users"
-              data={d.users}
-              columns={columns}
-              getRowId={(u) => u.id}
-              selectedId={selected}
-              onRowActivate={(u) => {
-                setSelected(u.id);
-              }}
-              caption={<span className="text-xs text-ink-muted">Source: GET {USERS_API}</span>}
-            />
+            <>
+              <DataTable
+                label="Users"
+                data={d.users}
+                columns={columns}
+                getRowId={(u) => u.id}
+                selectedId={selected}
+                onRowActivate={(u) => {
+                  setSelected(u.id);
+                }}
+              />
+              <SourceLine
+                source={{ endpoint: `GET ${USERS_API}` }}
+                className="border-t border-border px-4 py-3"
+              />
+            </>
           )}
         </QueryState>
       </Panel>
@@ -259,7 +305,7 @@ function EditUser({
         if (!o) onClose();
       }}
       title={`User ${user.username}`}
-      description={`${ROLE_LABEL[user.role]} · ${status(user)}`}
+      description={`${ROLE_LABEL[user.role]}, ${status(user).replace(/^./, (c) => c.toLowerCase())}`}
     >
       <div className="space-y-4 text-sm">
         <div className="flex items-end gap-2">

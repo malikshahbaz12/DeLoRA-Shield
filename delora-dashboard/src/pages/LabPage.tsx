@@ -12,7 +12,7 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createColumnHelper } from "@tanstack/react-table";
-import { FlaskConical, Play, RotateCcw, Square } from "lucide-react";
+import { ChevronRight, Play, RotateCcw, Square } from "lucide-react";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { Link, useSearchParams } from "react-router";
 
@@ -34,7 +34,9 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
+import { VerdictBar } from "../components/shared/VerdictBar";
 import {
   LAB_DEFAULTS,
   alphaLabel,
@@ -44,11 +46,13 @@ import {
   type LabForm,
   type LabOptions,
 } from "../components/lab/labForm";
+import { latestLine, stepText } from "../components/lab/jobText";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
+import { inputClass } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
-import { cn } from "../lib/cn";
+import { TableSkeleton } from "../design/primitives/Skeleton";
 import { formatCount, formatRate, formatTime } from "../lib/format";
 import { VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
@@ -111,12 +115,6 @@ function sentence(text: string): string {
   return /[.!?]$/.test(capital) ? capital : `${capital}.`;
 }
 
-const inputClass = (invalid: boolean) =>
-  cn(
-    "h-8 w-full rounded-sm border bg-surface px-2 font-mono text-sm",
-    invalid ? "border-block" : "border-border",
-  );
-
 function LabFormPanel({
   options,
   disabled,
@@ -134,7 +132,9 @@ function LabFormPanel({
     mode: "onChange",
   });
   const mode = useWatch({ control, name: "mode" });
-  const e = formState.errors;
+  // Read on every render: the form only works out what has been read before, and the button below
+  // does not look at isValid while a run is going (it then stayed disabled after the run).
+  const { errors: e, isValid } = formState;
   const submit = handleSubmit((values) => {
     create.mutate(values, {
       onSuccess: (job) => {
@@ -209,7 +209,7 @@ function LabFormPanel({
                 inputMode="numeric"
                 min={limits.n_clients.min}
                 max={limits.n_clients.max}
-                className={inputClass(invalid)}
+                className={inputClass({ invalid, mono: true })}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
                 {...register("n_clients", { valueAsNumber: true })}
@@ -269,7 +269,7 @@ function LabFormPanel({
                 inputMode="numeric"
                 min={limits.rounds.min}
                 max={limits.rounds.max}
-                className={inputClass(invalid)}
+                className={inputClass({ invalid, mono: true })}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
                 {...register("rounds", { valueAsNumber: true })}
@@ -286,7 +286,7 @@ function LabFormPanel({
                 inputMode="numeric"
                 min={limits.seed.min}
                 max={limits.seed.max}
-                className={inputClass(invalid)}
+                className={inputClass({ invalid, mono: true })}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
                 {...register("seed", { valueAsNumber: true })}
@@ -307,7 +307,7 @@ function LabFormPanel({
         type="submit"
         variant="primary"
         loading={create.isPending}
-        disabled={disabled || !formState.isValid}
+        disabled={disabled || !isValid}
       >
         <Play aria-hidden className="size-4" />
         Start run
@@ -324,10 +324,10 @@ function Progress({ value, label }: { value: number; label: string }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
-      className="h-2 w-full rounded-sm bg-surface-sunken"
+      className="h-1 w-full bg-border-strong"
     >
       <div
-        className="h-2 rounded-sm bg-accent"
+        className="h-full bg-ink transition-[width] duration-200"
         style={{ width: `${String(Math.round(value * 100))}%` }}
       />
     </div>
@@ -347,36 +347,41 @@ function JobPanel({ id }: { id: string }) {
           const summary = j.summary ?? {};
           return (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-base font-medium" data-testid="job-status">
-                  {STATUS_LABEL[j.status]}
-                </span>
-                {j.step !== null && (
-                  <span className="font-mono text-sm text-ink-muted">step: {j.step}</span>
-                )}
-                <span
-                  className="ml-auto font-mono text-xs text-ink-muted"
-                  title={formatTime(j.created_utc).utc}
-                >
-                  started {formatTime(j.created_utc).local}
-                </span>
-                {active && can("cancelLabJob") && (
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    loading={cancel.isPending}
-                    onClick={() => {
-                      cancel.mutate(j.id);
-                    }}
-                  >
-                    <Square aria-hidden className="size-3.5" />
-                    Cancel
-                  </Button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="text-base font-medium" data-testid="job-status">
+                    {STATUS_LABEL[j.status]}
+                  </span>
+                  {active && <span className="text-ink-muted">{stepText(j)}</span>}
+                  <span className="ml-auto text-ink-muted" title={formatTime(j.created_utc).utc}>
+                    Started {formatTime(j.created_utc).local}
+                  </span>
+                  {active && can("cancelLabJob") && (
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      loading={cancel.isPending}
+                      onClick={() => {
+                        cancel.mutate(j.id);
+                      }}
+                    >
+                      <Square aria-hidden className="size-3.5" />
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+                <Progress value={j.progress} label="Run progress" />
+                {active && (
+                  <p className="flex justify-between gap-4 text-xs text-ink-muted">
+                    <span className="min-w-0 truncate font-mono" data-testid="job-latest">
+                      {latestLine(j.log_tail)}
+                    </span>
+                    <span className="tabular">{formatRate(j.progress)}</span>
+                  </p>
                 )}
               </div>
-              <Progress value={j.progress} label="Run progress" />
               <dl
-                className="grid grid-cols-3 gap-x-4 gap-y-1 text-sm sm:grid-cols-6"
+                className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm sm:grid-cols-[repeat(auto-fit,minmax(80px,1fr))]"
                 aria-label="Run parameters"
               >
                 {(
@@ -430,13 +435,15 @@ function JobPanel({ id }: { id: string }) {
               )}
               {retry.error !== null && <ErrorState error={retry.error} />}
               {j.status === "succeeded" && (
-                <div className="space-y-2">
-                  <p className="text-sm text-ink-muted">Verdicts over all rounds</p>
-                  <ul className="flex flex-wrap gap-4" aria-label="Verdict summary">
+                <div className="space-y-3">
+                  <h3 className="text-xs font-medium text-ink-muted">Verdicts over all rounds</h3>
+                  <VerdictBar counts={summary} />
+                  <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Verdict summary">
                     {VERDICT_ORDER.filter((v) => v in summary).map((v: Verdict) => (
                       <li key={v} className="flex items-center gap-2">
                         <VerdictBadge verdict={v} size="sm" />
                         <ProvenanceTooltip
+                          plain
                           source={{
                             endpoint: `GET /api/v1/lab/jobs/${j.id}`,
                             artifact: "summary over the run's round_result.json files",
@@ -459,11 +466,15 @@ function JobPanel({ id }: { id: string }) {
                   )}
                 </div>
               )}
-              <details>
-                <summary className="cursor-pointer text-sm">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 transition-transform group-open:rotate-90"
+                  />
                   Log ({formatCount(j.log_tail.length)} lines)
                 </summary>
-                <pre className="mt-2 max-h-64 overflow-auto rounded-sm bg-surface-sunken p-2 font-mono text-xs">
+                <pre className="mt-2 max-h-64 overflow-auto rounded-sm bg-surface-sunken p-3 font-mono text-xs">
                   {j.log_tail.join("\n")}
                 </pre>
               </details>
@@ -479,7 +490,11 @@ const col = createColumnHelper<LabJob>();
 const jobColumns = [
   col.accessor("id", { header: "Job", meta: { mono: true } }),
   col.accessor("status", { header: "Status", cell: (c) => STATUS_LABEL[c.getValue()] }),
-  col.accessor((j) => j.request.mode, { id: "mode", header: "Mode" }),
+  col.accessor((j) => j.request.mode, {
+    id: "mode",
+    header: "Mode",
+    cell: (c) => MODE_LABEL[c.getValue()],
+  }),
   col.accessor((j) => j.request.attack, { id: "attack", header: "Attack", meta: { mono: true } }),
   col.accessor((j) => j.request.n_clients, { id: "n", header: "Clients", meta: { numeric: true } }),
   col.accessor((j) => j.request.attacker_ratio, {
@@ -492,6 +507,13 @@ const jobColumns = [
     id: "rounds",
     header: "Rounds",
     meta: { numeric: true },
+  }),
+  col.accessor("created_utc", {
+    header: "Started",
+    cell: (c) => {
+      const t = formatTime(c.getValue());
+      return <span title={t.utc}>{t.local}</span>;
+    },
   }),
 ];
 
@@ -528,9 +550,6 @@ export function QuickRun() {
   const busy = jobs.data?.running != null;
   return (
     <div className="space-y-6">
-      <p className="text-base text-ink-muted">
-        Quick run: a small round with a ratio of attackers, run through the real firewall.
-      </p>
       <Banner tone="simulated" title="Lab runs are not results">
         Every lab run is labelled as such and is never part of a reported result. Attackers are
         injected by the simulator.
@@ -544,22 +563,17 @@ export function QuickRun() {
           Lab runs wait in the queue until a worker picks them up; make dev starts one with the API.
         </Banner>
       )}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <div className="xl:col-span-5">
-          <Panel
-            title="New run"
-            actions={<FlaskConical aria-hidden className="size-4 text-ink-muted" />}
-          >
+          <Panel title="New run" description="A small round with a ratio of attackers.">
             <QueryState query={caps}>
               {(c) => (
                 <Can
                   op="createLabJob"
                   fallback={
-                    <Panel title="Quick run">
-                      <p className="text-sm text-ink-muted">
-                        Starting runs needs the Operator role. Runs that others start appear here.
-                      </p>
-                    </Panel>
+                    <p className="text-sm text-ink-muted">
+                      Starting runs needs the Operator role. Runs that others start appear here.
+                    </p>
                   }
                 >
                   <LabFormPanel options={labOptions(c)} disabled={busy} onCreated={setJob} />
@@ -573,45 +587,41 @@ export function QuickRun() {
             )}
           </Panel>
         </div>
-        <div className="space-y-6 xl:col-span-7">
+        <div className="min-w-0 xl:col-span-7">
           {selected !== null ? (
             <JobPanel id={selected} />
           ) : (
             <Panel title="Run">
-              <EmptyState
-                icon={FlaskConical}
-                message="No lab run selected; start one with the form and its progress appears here."
-              />
+              <EmptyState message="No lab run selected; start one with the form and its progress appears here." />
             </Panel>
           )}
-          <Panel title="Runs" description="Lab jobs, newest first." bodyClassName="p-0">
-            <div className="p-4 pt-2">
-              <QueryState
-                query={jobs}
-                empty={(d) => d.items.length === 0}
-                emptyView={<EmptyState icon={FlaskConical} message="No lab runs yet." />}
-              >
-                {(d) => (
-                  <DataTable
-                    className="-mx-4"
-                    label="Lab runs"
-                    data={d.items}
-                    columns={jobColumns}
-                    getRowId={(j) => j.id}
-                    selectedId={selected}
-                    onRowActivate={(j) => {
-                      setJob(j.id);
-                    }}
-                    caption={
-                      <span className="text-xs text-ink-muted">Source: {JOBS_SOURCE.endpoint}</span>
-                    }
-                  />
-                )}
-              </QueryState>
-            </div>
-          </Panel>
         </div>
       </div>
+      <Panel title="Runs" description="Lab jobs, newest first.">
+        <QueryState
+          query={jobs}
+          loadingView={<TableSkeleton className="-mx-4" rows={4} columns={7} />}
+          empty={(d) => d.items.length === 0}
+          emptyView={<EmptyState message="No lab runs yet." />}
+        >
+          {(d) => (
+            <div className="space-y-3">
+              <DataTable
+                className="-mx-4"
+                label="Lab runs"
+                data={d.items}
+                columns={jobColumns}
+                getRowId={(j) => j.id}
+                selectedId={selected}
+                onRowActivate={(j) => {
+                  setJob(j.id);
+                }}
+              />
+              <SourceLine source={JOBS_SOURCE} />
+            </div>
+          )}
+        </QueryState>
+      </Panel>
     </div>
   );
 }

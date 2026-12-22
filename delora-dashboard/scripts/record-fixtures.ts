@@ -50,6 +50,8 @@ const { values } = parseArgs({
     "only-results": { type: "boolean", default: false },
     /** Keep the other fixtures and record only the attack monitor (P5-08). */
     "only-attacks": { type: "boolean", default: false },
+    /** Keep the other fixtures and record only the audit log read from its end (newest first). */
+    "only-audit-newest": { type: "boolean", default: false },
     /** An API whose RUNS_DIR holds runs judged with policies/attribution.yaml. */
     "api-attribution": { type: "string" },
     "api-no-worker": { type: "string" },
@@ -177,6 +179,16 @@ async function recordAttacks(exp: string) {
   }
 }
 
+/** The audit log newest first: the live tail and the page of older records after it. */
+async function recordAuditNewest(exp: string) {
+  const at = `/api/v1/experiments/${encodeURIComponent(exp)}/audit`;
+  const newest = await record("audit-newest", at, { order: "desc" });
+  const next = field(newest.body, "next_cursor");
+  if (typeof next === "number") {
+    await record("audit-newest-page2", at, { order: "desc", cursor: String(next) });
+  }
+}
+
 async function recordCapabilities() {
   await record("capabilities", "/api/v1/capabilities");
   if (values["api-no-worker"] !== undefined) {
@@ -202,6 +214,10 @@ async function main() {
   }
   if (values["only-attacks"]) {
     await recordAttacks(values.exp);
+    return;
+  }
+  if (values["only-audit-newest"]) {
+    await recordAuditNewest(values.exp);
     return;
   }
   if (values["only-capabilities"]) {
@@ -261,6 +277,7 @@ async function main() {
   if (typeof next === "number") {
     await record("audit-page2", `/api/v1/experiments/${e}/audit`, { cursor: String(next) });
   }
+  await recordAuditNewest(exp);
   await record("audit-quarantine", `/api/v1/experiments/${e}/audit`, { verdict: "QUARANTINE" });
   const firstClient = (field(clients.body, "items") as { client_id: string }[])[0]?.client_id;
   if (firstClient !== undefined) {

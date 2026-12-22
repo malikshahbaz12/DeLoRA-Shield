@@ -111,6 +111,29 @@
   --spacing-row: 36px;
   --spacing-row-compact: 28px;
   --container-page: 1440px;
+
+  /* Movement: 140 ms, only when something opens. The reduced-motion rule below removes it. */
+  --animate-fade: ds-fade 140ms ease-out;
+  --animate-rise: ds-rise 140ms ease-out;
+  --animate-slide: ds-slide 160ms ease-out;
+
+  @keyframes ds-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ds-rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes ds-slide {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
 }
 
 @layer base {

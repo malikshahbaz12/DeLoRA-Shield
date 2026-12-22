@@ -5,17 +5,10 @@
 import { useId, type ReactNode } from "react";
 import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 
+import { inputClass } from "../../design/primitives/Input";
 import { Select } from "../../design/primitives/Select";
 import { Switch } from "../../design/primitives/Switch";
-import { cn } from "../../lib/cn";
 import { paramError, type ParamSpec } from "./studioForm";
-
-export const inputClass = (invalid: boolean, mono = true) =>
-  cn(
-    "h-8 w-full rounded-sm border bg-surface px-2 text-sm",
-    mono && "font-mono",
-    invalid ? "border-block" : "border-border",
-  );
 
 function Described({
   id,
@@ -85,7 +78,7 @@ export function NumberField({
           min={min}
           max={max}
           step={step}
-          className={inputClass(error !== undefined)}
+          className={inputClass({ invalid: error !== undefined, mono: true })}
           aria-invalid={error !== undefined}
           aria-describedby={describedBy(id, hint, error)}
           value={value === null || Number.isNaN(value) ? "" : value}
@@ -129,7 +122,7 @@ export function TextField({
           spellCheck={false}
           list={list}
           placeholder={placeholder}
-          className={inputClass(error !== undefined, mono)}
+          className={inputClass({ invalid: error !== undefined, mono })}
           aria-invalid={error !== undefined}
           aria-describedby={describedBy(id, hint, error)}
           value={value}
@@ -220,88 +213,92 @@ export function AttackParamFields({
     onChange({ ...values, [name]: v });
   };
   return (
-    <fieldset className="grid grid-cols-1 gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
-      <legend className="px-1 text-xs font-medium text-ink-muted">Attack parameters</legend>
-      {specs.map((s) => {
-        const v = values[s.name];
-        const error = errors?.[s.name]?.message ?? undefined;
-        const live = error ?? (v === undefined ? undefined : (paramError(s, v) ?? undefined));
-        if (s.kind === "enum") {
+    <fieldset className="border-t border-border pt-3">
+      <legend className="float-left mb-3 w-full text-xs font-medium text-ink-muted">
+        Attack parameters
+      </legend>
+      <div className="clear-both grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
+        {specs.map((s) => {
+          const v = values[s.name];
+          const error = errors?.[s.name]?.message ?? undefined;
+          const live = error ?? (v === undefined ? undefined : (paramError(s, v) ?? undefined));
+          if (s.kind === "enum") {
+            return (
+              <ChoiceField
+                key={s.name}
+                label={s.label}
+                hint={s.description}
+                value={typeof v === "string" ? v : String(s.default)}
+                onChange={(x) => {
+                  set(s.name, x);
+                }}
+                options={s.options.map((o) => ({ value: o, label: o }))}
+                error={live}
+              />
+            );
+          }
+          if (s.kind === "boolean") {
+            return (
+              <Switch
+                key={s.name}
+                label={s.label}
+                description={s.description}
+                checked={v === true}
+                onCheckedChange={(x) => {
+                  set(s.name, x);
+                }}
+              />
+            );
+          }
+          if (s.kind === "string") {
+            return (
+              <TextField
+                key={s.name}
+                label={s.label}
+                hint={s.description}
+                value={typeof v === "string" ? v : ""}
+                onChange={(x) => {
+                  set(s.name, x);
+                }}
+                error={live}
+              />
+            );
+          }
+          const bounds = [
+            s.min !== null ? `${s.exclusiveMin ? ">" : "≥"} ${String(s.min)}` : null,
+            s.max !== null ? `≤ ${String(s.max)}` : null,
+          ]
+            .filter(Boolean)
+            .join(", ");
           return (
-            <ChoiceField
+            <NumberField
               key={s.name}
               label={s.label}
-              hint={s.description}
-              value={typeof v === "string" ? v : String(s.default)}
+              hint={[
+                s.description,
+                bounds === "" ? null : `(${bounds})`,
+                s.optional ? "Leave blank for the default." : null,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              value={
+                typeof v === "number"
+                  ? v
+                  : v === undefined || v === null || v === ""
+                    ? null
+                    : Number(v)
+              }
               onChange={(x) => {
-                set(s.name, x);
+                set(s.name, x ?? "");
               }}
-              options={s.options.map((o) => ({ value: o, label: o }))}
+              step={s.kind === "integer" ? 1 : "any"}
+              {...(s.min !== null && !s.exclusiveMin ? { min: s.min } : {})}
+              {...(s.max !== null ? { max: s.max } : {})}
               error={live}
             />
           );
-        }
-        if (s.kind === "boolean") {
-          return (
-            <Switch
-              key={s.name}
-              label={s.label}
-              description={s.description}
-              checked={v === true}
-              onCheckedChange={(x) => {
-                set(s.name, x);
-              }}
-            />
-          );
-        }
-        if (s.kind === "string") {
-          return (
-            <TextField
-              key={s.name}
-              label={s.label}
-              hint={s.description}
-              value={typeof v === "string" ? v : ""}
-              onChange={(x) => {
-                set(s.name, x);
-              }}
-              error={live}
-            />
-          );
-        }
-        const bounds = [
-          s.min !== null ? `${s.exclusiveMin ? ">" : "≥"} ${String(s.min)}` : null,
-          s.max !== null ? `≤ ${String(s.max)}` : null,
-        ]
-          .filter(Boolean)
-          .join(", ");
-        return (
-          <NumberField
-            key={s.name}
-            label={s.label}
-            hint={[
-              s.description,
-              bounds === "" ? null : `(${bounds})`,
-              s.optional ? "Leave blank for the default." : null,
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            value={
-              typeof v === "number"
-                ? v
-                : v === undefined || v === null || v === ""
-                  ? null
-                  : Number(v)
-            }
-            onChange={(x) => {
-              set(s.name, x ?? "");
-            }}
-            step={s.kind === "integer" ? 1 : "any"}
-            {...(s.min !== null && !s.exclusiveMin ? { min: s.min } : {})}
-            {...(s.max !== null ? { max: s.max } : {})}
-            error={live}
-          />
-        );
-      })}
+        })}
+      </div>
     </fieldset>
   );
 }

@@ -9,10 +9,14 @@ export function useRoundData() {
   const clients = useClients(sel.exp, sel.round);
   const exp = sel.exp ?? "";
   const rid = sel.round ?? "";
+  const stamp = round.data && {
+    policy: round.data.result.policy_version,
+    manifest: round.data.manifest_sha256,
+  };
   return {
     sel,
     round,
     clients,
-    source: { round: prov.round(exp, rid), clients: prov.clients(exp, rid) },
+    source: { round: prov.round(exp, rid, stamp), clients: prov.clients(exp, rid, stamp) },
   };
 }

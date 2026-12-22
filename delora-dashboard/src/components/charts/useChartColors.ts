@@ -1,5 +1,5 @@
 /**
- * Token colours for SVG, Recharts and three.js, which need real colour values. One theme, so the
+ * Token colours for SVG and three.js, which need real colour values. One theme, so the
  * values are read once per mount.
  *
  * Chart rules (PRODUCTION ADDENDUM): series use ink, accent and slate tints (`series`, in that

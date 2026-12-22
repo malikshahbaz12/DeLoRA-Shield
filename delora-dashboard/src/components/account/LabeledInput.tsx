@@ -4,7 +4,7 @@
  */
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 
-import { inputClass } from "../studio/fields";
+import { Input } from "../../design/primitives/Input";
 
 export interface LabeledInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -22,10 +22,9 @@ export function LabeledInput({ label, hint, error, ...input }: LabeledInputProps
       <label htmlFor={id} className="font-medium text-ink">
         {label}
       </label>
-      <input
+      <Input
         id={id}
-        className={inputClass(error !== undefined, false)}
-        aria-invalid={error !== undefined}
+        invalid={error !== undefined}
         {...(described !== "" ? { "aria-describedby": described } : {})}
         {...input}
       />

@@ -1,6 +1,7 @@
 /**
- * Tooltip (Radix), restyled. Opens on hover and keyboard focus, closes on Esc. Tooltips add
- * information only; anything essential must also be visible.
+ * Tooltip (Radix), restyled: white text on ink, so an explanation never looks like a surface with
+ * data on it (chart readouts and popovers stay white). Opens on hover and keyboard focus, closes on
+ * Esc. Tooltips add information only; anything essential must also be visible.
  *
  *   <Tooltip content="Arrives in M5"><span tabIndex={0}>Settle</span></Tooltip>
  */
@@ -28,9 +29,9 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
       <R.Portal>
         <R.Content
           side={side}
-          sideOffset={4}
+          sideOffset={6}
           collisionPadding={8}
-          className="z-50 max-w-80 rounded-sm border border-border bg-surface px-2 py-1 text-sm text-ink shadow-overlay"
+          className="z-50 max-w-80 animate-fade rounded-sm bg-ink px-2.5 py-1.5 text-sm text-surface"
         >
           {content}
         </R.Content>

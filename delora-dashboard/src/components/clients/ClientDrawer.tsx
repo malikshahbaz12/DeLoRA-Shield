@@ -1,11 +1,11 @@
 /**
- * ClientDrawer: one client's verdict, flags, scores with explanations, reasons as plain
- * sentences, and evidence hashes; opened from any client table or the 3D view via ?client=.
- * I-20 adds the history chart and audit records.
+ * ClientDrawer: one client's verdict and why, its scores on rulers beside every other client of
+ * the round, and its evidence hashes; opened from any client table or the 3D view via ?client=.
+ * The page adds the history and the audit records below (ClientEvidence).
  */
 import type { ReactNode } from "react";
 
-import type { ClientRow } from "../../api/client";
+import type { ClientRow, Schemas } from "../../api/client";
 import { Drawer } from "../../design/primitives/Drawer";
 import {
   CONFIDENCE_HELP,
@@ -13,10 +13,14 @@ import {
   payloadInfo,
   type Attribution,
 } from "../../lib/attribution";
+import { cn } from "../../lib/cn";
 import { formatNumber, formatRate, formatTime } from "../../lib/format";
 import { reasonCode, reasonDetail, reasonSentence } from "../../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../../lib/scoreFields";
 import { verdictInfo } from "../../lib/verdicts";
+import { standing } from "../charts/RoundTrace";
+import { rankText, ScoreScale } from "../charts/ScoreScale";
+import { clientThreshold, statisticFor } from "../charts/statistic";
 import { CopyableHash } from "../shared/CopyableHash";
 import { ProvenanceTooltip, type Provenance } from "../shared/ProvenanceTooltip";
 import { StageCapabilityFlag, StageFlag } from "../shared/StageFlag";
@@ -24,8 +28,8 @@ import { VerdictBadge } from "../shared/VerdictBadge";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-5">
-      <h3 className="mb-2 text-sm font-semibold text-ink-muted">{title}</h3>
+    <section className="border-t border-border py-4 first:border-t-0 first:pt-0">
+      <h3 className="mb-2 text-base font-semibold">{title}</h3>
       {children}
     </section>
   );
@@ -72,60 +76,121 @@ function SuspectedAttack({ attribution: a }: { attribution: Attribution }) {
   );
 }
 
-export function ClientDetails({ client, source }: { client: ClientRow; source: Provenance }) {
-  const scores = client.scores as Record<string, number>;
+/** The round the client belongs to; with it every score is shown against the other clients. */
+export interface DrawerRound {
+  result: Schemas["RoundResult"];
+  clients: readonly ClientRow[];
+}
+
+const DECIDED: Record<ClientRow["stage"], string> = {
+  stage0: "Decided by Stage 0 (validation)",
+  stage1: "Decided by Stage 1 (spectral)",
+  stage2: "Decided by Stage 2 (temporal)",
+};
+
+function Score({
+  name,
+  client,
+  round,
+  source,
+  lead = false,
+}: {
+  name: string;
+  client: ClientRow;
+  round: DrawerRound | undefined;
+  source: Provenance;
+  /** The score the verdict rests on: larger, and with the threshold. */
+  lead?: boolean;
+}) {
+  const f = scoreField(name);
+  const read = (c: ClientRow) => (c.scores as Record<string, number | undefined>)[name];
+  const value = read(client);
+  if (value === undefined) return null;
+  const threshold = round && lead ? clientThreshold(round.result, round.clients) : null;
+  const all = round?.clients.flatMap((c) => read(c) ?? []) ?? [];
+  const place = standing(value, threshold) ?? (all.length > 0 ? rankText(value, all) : null);
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-4">
+        <span className={lead ? "text-base font-medium" : "text-base"}>{f.label}</span>
+        <span className={cn("font-mono tabular", lead ? "text-lg font-medium" : "text-sm")}>
+          <ProvenanceTooltip source={source} plain>
+            {formatNumber(value, f.decimals)}
+          </ProvenanceTooltip>
+        </span>
+      </div>
+      {round && (
+        <ScoreScale
+          label={f.label}
+          value={value}
+          others={all}
+          threshold={threshold}
+          verdict={client.verdict}
+        />
+      )}
+      <p className="mt-1 text-xs text-ink-muted">
+        {place !== null && <span className="text-ink">{place}. </span>}
+        {f.help}
+      </p>
+    </div>
+  );
+}
+
+export function ClientDetails({
+  client,
+  source,
+  round,
+}: {
+  client: ClientRow;
+  source: Provenance;
+  round?: DrawerRound | undefined;
+}) {
+  const lead = round && statisticFor(round.result, round.clients);
+  const leadKey = lead?.perClient === true ? lead.key : null;
+  const names = orderedScoreKeys(client.scores).filter((k) => k !== leadKey);
+  const fired = [...client.stage0.rules, ...client.reasons];
   return (
     <>
       <Section title="Verdict">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <VerdictBadge verdict={client.verdict} />
-          <span className="text-sm text-ink-muted">{verdictInfo(client.verdict)?.help}</span>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-4">
           <StageFlag label="Stage 0" state={client.stage0.passed ? "off" : "on"} />
           <StageFlag label="Spectral" state={client.spectral_flag === true ? "on" : "off"} />
           <StageCapabilityFlag stage="stage2" label="Temporal" flagged={client.temporal_flag} />
         </div>
-      </Section>
-      {client.attribution && <SuspectedAttack attribution={client.attribution} />}
-      <Section title="Scores">
-        {Object.keys(scores).length === 0 ? (
-          <p className="text-sm text-ink-muted">No scores: the update did not reach Stage 1.</p>
-        ) : (
-          <dl className="divide-y divide-border">
-            {orderedScoreKeys(scores).map((k) => {
-              const f = scoreField(k);
-              return (
-                <div key={k} className="flex items-start justify-between gap-4 py-1.5">
-                  <dt className="min-w-0">
-                    <span className="text-base">{f.label}</span>
-                    <span className="block text-xs text-ink-muted">{f.help}</span>
-                  </dt>
-                  <dd className="shrink-0 font-mono text-sm tabular">
-                    <ProvenanceTooltip source={source}>
-                      {formatNumber(scores[k], f.decimals)}
-                    </ProvenanceTooltip>
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        )}
+        <p className="mt-2 text-sm text-ink-muted">{verdictInfo(client.verdict)?.help}</p>
       </Section>
       <Section title="Why">
-        {client.reasons.length === 0 && client.stage0.rules.length === 0 ? (
-          <p className="text-sm text-ink-muted">No rule fired for this client.</p>
+        {fired.length === 0 ? (
+          <p className="text-base">No rule fired for this client.</p>
         ) : (
           <ul className="space-y-2">
-            {[...client.stage0.rules, ...client.reasons].map((r) => (
+            {fired.map((r) => (
               <li key={r} className="text-base">
                 {reasonSentence(r)}
-                <span className="block font-mono text-xs text-ink-muted">
+                <span className="mt-0.5 block font-mono text-xs text-ink-muted">
                   {reasonCode(r)} {reasonDetail(r)}
                 </span>
               </li>
             ))}
           </ul>
+        )}
+        {leadKey !== null && leadKey in client.scores && (
+          <div className="mt-4">
+            <Score name={leadKey} client={client} round={round} source={source} lead />
+          </div>
+        )}
+      </Section>
+      {client.attribution && <SuspectedAttack attribution={client.attribution} />}
+      <Section title={leadKey === null ? "Scores" : "Other scores"}>
+        {Object.keys(client.scores).length === 0 ? (
+          <p className="text-base">No scores: the update did not reach Stage 1.</p>
+        ) : (
+          <div className="space-y-4">
+            {names.map((k) => (
+              <Score key={k} name={k} client={client} round={round} source={source} />
+            ))}
+          </div>
         )}
       </Section>
       <Section title="Evidence">
@@ -160,10 +225,18 @@ export interface ClientDrawerProps {
   open: boolean;
   onClose: () => void;
   source: Provenance;
+  round?: DrawerRound | undefined;
   children?: ReactNode;
 }
 
-export function ClientDrawer({ client, open, onClose, source, children }: ClientDrawerProps) {
+export function ClientDrawer({
+  client,
+  open,
+  onClose,
+  source,
+  round,
+  children,
+}: ClientDrawerProps) {
   return (
     <Drawer
       open={open}
@@ -171,13 +244,11 @@ export function ClientDrawer({ client, open, onClose, source, children }: Client
         if (!o) onClose();
       }}
       title={<span className="font-mono">{client?.client_id ?? "Client"}</span>}
-      description={
-        client ? `Stage reached: ${client.stage}` : "This client is not in the selected round."
-      }
+      description={client ? DECIDED[client.stage] : "This client is not in the selected round."}
     >
       {client ? (
         <>
-          <ClientDetails client={client} source={source} />
+          <ClientDetails client={client} source={source} round={round} />
           {children}
         </>
       ) : (

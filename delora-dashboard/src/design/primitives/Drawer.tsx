@@ -23,8 +23,8 @@ export function Drawer({ open, onOpenChange, title, description, actions, childr
   return (
     <R.Root open={open} onOpenChange={onOpenChange}>
       <R.Portal>
-        <R.Overlay className="fixed inset-0 z-40 bg-ink/20" />
-        <R.Content className="fixed top-0 right-0 z-50 flex h-full w-[min(480px,100vw)] flex-col border-l border-border bg-surface shadow-overlay">
+        <R.Overlay className="fixed inset-0 z-40 animate-fade bg-ink/20" />
+        <R.Content className="fixed top-0 right-0 z-50 flex h-full w-[min(480px,100vw)] animate-slide flex-col border-l border-border-strong bg-surface shadow-overlay">
           <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-3">
             <div className="min-w-0">
               <R.Title className="truncate text-md font-semibold">{title}</R.Title>

@@ -6,10 +6,11 @@
  * A simulated chain (DELORA_CHAIN_SIMULATED=1) is watermarked on every view.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { Activity, Blocks, CircleCheck, CircleX, FileCode } from "lucide-react";
+import { Activity, CircleCheck, CircleX, FileCode } from "lucide-react";
 
 import { useChainStatus } from "../api/queries";
 import { prov } from "../app/provenance";
+import { ChainRoundTrack } from "../components/chain/ChainRoundTrack";
 import { useChainReads, type ChainEventRow } from "../components/chain/useChainReads";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
@@ -20,6 +21,7 @@ import { ErrorState } from "../components/shared/ErrorState";
 import { NotYetAvailable } from "../components/shared/NotYetAvailable";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { Skeleton } from "../design/primitives/Skeleton";
@@ -87,7 +89,10 @@ export default function ChainPage() {
                   feature="contracts"
                   detail="No RPC endpoint and contract addresses are configured in the API."
                 />
-                <div className="mt-2 space-y-3 text-sm">
+                <div className="border-y border-border py-5">
+                  <ChainRoundTrack />
+                </div>
+                <div className="mt-4 max-w-3xl space-y-3 text-sm">
                   <p>
                     When the M5 contracts are deployed, this page shows the chain's block height,
                     the RoundCoordinator's current round, commitments, reveals, finalised rounds and
@@ -101,9 +106,7 @@ export default function ChainPage() {
                       'DELORA_API_CHAIN_RPC_URL=http://127.0.0.1:8545 DELORA_API_CHAIN_ID=31337 DELORA_API_CHAIN_CONTRACTS=\'{"RoundCoordinator":"0x…","SlashingEngine":"0x…"}\' make api'
                     }
                   />
-                  <p className="text-xs text-ink-muted">
-                    Source: <span className="font-mono">{prov.chain().endpoint}</span>
-                  </p>
+                  <SourceLine source={prov.chain()} />
                 </div>
               </Panel>
             );
@@ -117,10 +120,7 @@ export default function ChainPage() {
                   chain.
                 </Banner>
               )}
-              <Panel
-                title="Network"
-                actions={<Blocks aria-hidden className="size-4 text-ink-muted" />}
-              >
+              <Panel title="Network">
                 <div className="relative">
                   {sim && <Watermark />}
                   <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
@@ -138,7 +138,7 @@ export default function ChainPage() {
                         {reads.data ? (
                           <ProvenanceTooltip
                             source={{
-                              endpoint: `eth_blockNumber · ${url ?? ""}`,
+                              endpoint: `eth_blockNumber at ${url ?? ""}`,
                               artifact: "chain",
                             }}
                           >
@@ -269,7 +269,7 @@ export default function ChainPage() {
                         />
                         <p className="mt-2 text-xs text-ink-muted">
                           {formatCount(reads.data.events.length)}{" "}
-                          {reads.data.events.length === 1 ? "event" : "events"} · read with
+                          {reads.data.events.length === 1 ? "event" : "events"}, read with
                           eth_getLogs from {url}
                         </p>
                       </>

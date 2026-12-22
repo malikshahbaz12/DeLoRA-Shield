@@ -1,13 +1,13 @@
 /**
- * Scenario builder (I-30), three columns:
- *   left   the scenario: name, mode, seed, rounds; duplicate, delete, start a session;
- *   middle the nodes, with "Add node", "Add honest nodes" and "Add Sybil ring";
- *   right  the composition: designated roles (rings: solid = honest, dashed = malicious), rings.
+ * Scenario builder (I-30), two columns:
+ *   left   the scenario (name, mode, seed, rounds; start, compare, file, duplicate, delete) and
+ *          its composition: designated roles (rings: solid = honest, dashed = malicious), rings;
+ *   right  the nodes, with "Add node", "Add honest nodes" and "Add Sybil ring".
  * Warnings from the API (more than 60% malicious, a one-node ring, ...) sit above the columns.
  * Every write goes to /api/v1/studio and the page shows the scenario the API returns.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { Copy, Download, FileUp, GitCompare, Play, Plus, Trash2, Users } from "lucide-react";
+import { GitCompare, Play, Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -32,13 +32,16 @@ import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
 import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
+import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
 import { BulkNodesDialog } from "../components/studio/BulkNodesDialog";
 import { ChoiceField, NumberField, TextField } from "../components/studio/fields";
 import { useCan } from "../api/account";
 import { Can } from "../components/account/Can";
 import { ImportDialog } from "../components/studio/ImportDialog";
 import { NodeDrawer } from "../components/studio/NodeDrawer";
+import { RoleMix } from "../components/studio/RoleMix";
 import { RoleRing } from "../components/studio/RoleRing";
 import {
   maxNodes,
@@ -46,7 +49,7 @@ import {
   type Role,
   type StudioOptions,
 } from "../components/studio/studioForm";
-import { Button } from "../design/primitives/Button";
+import { Button, buttonClass } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { formatCount, formatRate } from "../lib/format";
@@ -56,6 +59,8 @@ type Scenario = Schemas["Scenario"];
 type Capabilities = Schemas["Capabilities"];
 
 const col = createColumnHelper<RosterNode>();
+/** Does not apply to this node. */
+const NONE = "—";
 const roundsText = (n: RosterNode) =>
   n.leave_round !== null && n.leave_round !== undefined
     ? `${String(n.join_round)}–${String(n.leave_round - 1)}`
@@ -65,23 +70,34 @@ const roundsText = (n: RosterNode) =>
 
 function nodeColumns(caps: Capabilities) {
   const label = (id: string | null | undefined) =>
-    id ? (caps.attacks.find((a) => a.id === id)?.label ?? id) : "—";
+    id ? (caps.attacks.find((a) => a.id === id)?.label ?? id) : NONE;
+  const quiet = (v: string) => (v === NONE ? <span className="text-ink-subtle">{NONE}</span> : v);
   return [
     col.accessor("designated_role", {
       header: "Role",
       cell: (c) => <RoleRing kind={c.getValue()} showLabel />,
     }),
     col.accessor("node_id", { header: "Node", meta: { mono: true } }),
-    col.accessor((n) => label(n.profile?.attack), { id: "attack", header: "Attack" }),
-    col.accessor((n) => n.profile?.ring_id ?? "—", {
+    col.accessor((n) => label(n.profile?.attack), {
+      id: "attack",
+      header: "Attack",
+      cell: (c) => quiet(c.getValue()),
+    }),
+    col.accessor((n) => n.profile?.ring_id ?? NONE, {
       id: "ring",
       header: "Ring",
       meta: { mono: true },
+      cell: (c) => quiet(c.getValue()),
     }),
     col.accessor(roundsText, { id: "rounds", header: "Rounds" }),
     col.accessor(
-      (n) => (n.designated_role === "malicious" ? String(n.profile?.start_round ?? 0) : "—"),
-      { id: "start", header: "Attacks from", meta: { numeric: true } },
+      (n) => (n.designated_role === "malicious" ? String(n.profile?.start_round ?? 0) : NONE),
+      {
+        id: "start",
+        header: "Attacks from",
+        meta: { numeric: true },
+        cell: (c) => quiet(c.getValue()),
+      },
     ),
     col.accessor((n) => n.profile?.sample_count ?? null, {
       id: "samples",
@@ -126,12 +142,10 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
   const dirty = name !== scenario.name || rounds !== scenario.rounds || seed !== scenario.seed;
   const err: ApiError | null =
     patch.error ?? dup.error ?? del.error ?? start.error ?? compare.error;
-  const fileLink =
-    "inline-flex h-8 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-sunken";
+  const fileLink = buttonClass("secondary", "sm");
   return (
     <Panel title="Scenario">
       <form
-        className="space-y-3"
         aria-label="Scenario settings"
         noValidate
         onSubmit={(e) => {
@@ -140,7 +154,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
           patch.mutate({ name: name.trim(), rounds: rounds ?? 1, seed: seed ?? 0 });
         }}
       >
-        <fieldset disabled={!editable} className="contents">
+        <fieldset disabled={!editable} className="space-y-4">
           <TextField
             label="Name"
             mono={false}
@@ -181,16 +195,23 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
             />
           </div>
           {editable && (
-            <Button type="submit" size="sm" disabled={!dirty} loading={patch.isPending}>
+            <Button
+              type="submit"
+              size="sm"
+              className="w-full"
+              disabled={!dirty}
+              loading={patch.isPending}
+            >
               Save
             </Button>
           )}
         </fieldset>
       </form>
       <Can op="startStudioSession">
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+        <div className="mt-4 space-y-2 border-t border-border pt-4">
           <Button
             variant="primary"
+            className="w-full"
             disabled={scenario.n_nodes === 0}
             loading={start.isPending}
             onClick={() => {
@@ -205,7 +226,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
             Start session
           </Button>
           <Button
-            size="sm"
+            className="w-full"
             disabled={scenario.n_nodes === 0}
             loading={compare.isPending}
             title="Run this scenario through FedAvg, median, trimmed mean and the firewall with trimmed mean, on the identical roster and seed"
@@ -223,6 +244,34 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
             <GitCompare aria-hidden className="size-4" />
             Compare aggregators
           </Button>
+          {scenario.n_nodes === 0 && (
+            <p className="text-xs text-ink-muted">Add at least one node to start a session.</p>
+          )}
+        </div>
+      </Can>
+      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-4">
+        <p className="col-span-2 text-sm text-ink-muted">Scenario file</p>
+        <Can
+          op="exportScenario"
+          fallback={
+            <span className="col-span-2 text-sm text-ink-muted">Analyst role or higher</span>
+          }
+        >
+          <a className={fileLink} href={scenarioExportUrl(scenario.id)} download>
+            Export YAML
+          </a>
+        </Can>
+        <Can op="reimportScenario">
+          <Button
+            size="sm"
+            onClick={() => {
+              setImporting(true);
+            }}
+          >
+            Re-import…
+          </Button>
+        </Can>
+        <Can op="startStudioSession">
           <Button
             size="sm"
             loading={dup.isPending}
@@ -234,7 +283,6 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
               });
             }}
           >
-            <Copy aria-hidden className="size-4" />
             Duplicate
           </Button>
           <Button
@@ -254,31 +302,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
               });
             }}
           >
-            <Trash2 aria-hidden className="size-4" />
             Delete
-          </Button>
-        </div>
-      </Can>
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <span className="text-sm text-ink-muted">Scenario file</span>
-        <Can
-          op="exportScenario"
-          fallback={<span className="text-sm text-ink-muted">Analyst role or higher</span>}
-        >
-          <a className={fileLink} href={scenarioExportUrl(scenario.id)} download>
-            <Download aria-hidden className="size-4" />
-            Export YAML
-          </a>
-        </Can>
-        <Can op="reimportScenario">
-          <Button
-            size="sm"
-            onClick={() => {
-              setImporting(true);
-            }}
-          >
-            <FileUp aria-hidden className="size-4" />
-            Re-import…
           </Button>
         </Can>
         <ImportDialog
@@ -292,9 +316,6 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
           }}
         />
       </div>
-      {scenario.n_nodes === 0 && (
-        <p className="mt-2 text-xs text-ink-muted">Add at least one node to start a session.</p>
-      )}
       {err !== null && (
         <div className="mt-3">
           <ErrorState error={err} />
@@ -313,42 +334,37 @@ function CompositionPanel({ scenario }: { scenario: Scenario }) {
   ).length;
   return (
     <Panel title="Composition" description="Designated role (you assigned).">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-        <dt className="text-ink-muted">Nodes</dt>
-        <dd className="text-right font-mono" data-testid="n-nodes">
-          {formatCount(scenario.n_nodes)}
-        </dd>
-        <dt>
-          <RoleRing kind="honest" showLabel />
-        </dt>
-        <dd className="text-right font-mono">{formatCount(honest)}</dd>
-        <dt>
-          <RoleRing kind="malicious" showLabel />
-        </dt>
-        <dd className="text-right font-mono" data-testid="n-malicious">
-          {formatCount(scenario.n_malicious)}
-        </dd>
-        <dt className="text-ink-muted">Malicious share</dt>
-        <dd className="text-right font-mono">{share === null ? "—" : formatRate(share)}</dd>
-      </dl>
-      <h3 className="mt-4 mb-2 text-sm font-medium">Rings</h3>
+      <RoleMix className="-ml-0.5 mb-2" honest={honest} malicious={scenario.n_malicious} />
+      <Facts>
+        <Fact name="Nodes" mono>
+          <span data-testid="n-nodes">{formatCount(scenario.n_nodes)}</span>
+        </Fact>
+        <Fact name={<RoleRing kind="honest" showLabel />} mono>
+          {formatCount(honest)}
+        </Fact>
+        <Fact name={<RoleRing kind="malicious" showLabel />} mono>
+          <span data-testid="n-malicious">{formatCount(scenario.n_malicious)}</span>
+        </Fact>
+        <Fact name="Malicious share" mono>
+          {share === null ? "—" : formatRate(share)}
+        </Fact>
+      </Facts>
+      <h3 className="mt-4 mb-1 text-xs font-medium text-ink-muted">Rings</h3>
       {rings.length === 0 && loners === 0 ? (
         <p className="text-sm text-ink-muted">No malicious nodes.</p>
       ) : (
-        <ul className="space-y-1 text-sm">
+        <Facts>
           {rings.map(([ring, n]) => (
-            <li key={ring} className="flex justify-between gap-2">
-              <span className="font-mono">{ring}</span>
-              <span className="font-mono">{formatCount(n)} members</span>
-            </li>
+            <Fact key={ring} name={<span className="font-mono text-ink">{ring}</span>} mono>
+              {formatCount(n)} members
+            </Fact>
           ))}
           {loners > 0 && (
-            <li className="flex justify-between gap-2 text-ink-muted">
-              <span>Acting alone</span>
-              <span className="font-mono">{formatCount(loners)}</span>
-            </li>
+            <Fact name="Acting alone" mono>
+              {formatCount(loners)}
+            </Fact>
           )}
-        </ul>
+        </Facts>
       )}
       <p className="mt-4 text-xs text-ink-muted">
         The firewall never sees these roles: it gets each node&apos;s update and id only.
@@ -433,28 +449,27 @@ function NodesPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilities
           message="No nodes yet: add honest nodes, then a Sybil ring, or add nodes one by one."
         />
       ) : (
-        <DataTable
-          label="Scenario nodes"
-          data={scenario.nodes}
-          columns={columns}
-          getRowId={(n) => n.node_id}
-          selectedId={drawer?.editing?.node_id ?? null}
-          {...(editable
-            ? {
-                onRowActivate: (n: RosterNode) => {
-                  patch.reset();
-                  del.reset();
-                  setDrawer({ editing: n });
-                },
-              }
-            : {})}
-          density="compact"
-          caption={
-            <span className="text-xs text-ink-muted">
-              Source: GET {STUDIO_API}/scenarios/{scenario.id}
-            </span>
-          }
-        />
+        <div className="space-y-3">
+          <DataTable
+            className="-mx-4"
+            label="Scenario nodes"
+            data={scenario.nodes}
+            columns={columns}
+            getRowId={(n) => n.node_id}
+            selectedId={drawer?.editing?.node_id ?? null}
+            {...(editable
+              ? {
+                  onRowActivate: (n: RosterNode) => {
+                    patch.reset();
+                    del.reset();
+                    setDrawer({ editing: n });
+                  },
+                }
+              : {})}
+            density="compact"
+          />
+          <SourceLine source={{ endpoint: `GET ${STUDIO_API}/scenarios/${scenario.id}` }} />
+        </div>
       )}
       <NodeDrawer
         open={drawer !== null}
@@ -553,15 +568,13 @@ export default function ScenarioBuilderPage() {
                     ))}
                   </Banner>
                 )}
-                <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-                  <div className="xl:col-span-3">
+                <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+                  <div className="space-y-6 xl:col-span-3">
                     <SettingsPanel key={sc.updated_utc} scenario={sc} caps={c} />
-                  </div>
-                  <div className="min-w-0 xl:col-span-6">
-                    <NodesPanel scenario={sc} caps={c} />
-                  </div>
-                  <div className="xl:col-span-3">
                     <CompositionPanel scenario={sc} />
+                  </div>
+                  <div className="min-w-0 xl:col-span-9">
+                    <NodesPanel scenario={sc} caps={c} />
                   </div>
                 </div>
               </div>

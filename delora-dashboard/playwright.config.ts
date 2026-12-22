@@ -21,7 +21,17 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /perf\.spec\.ts/ },
+    {
+      // After all the others: a time measured beside other tests is a time of the laptop, not of
+      // the console. On its own: npx playwright test perf.spec.ts --no-deps
+      name: "performance",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /perf\.spec\.ts/,
+      dependencies: ["chromium"],
+    },
+  ],
   // With DELORA_PROXY_API the servers are already running (server mode needs secrets).
   webServer:
     process.env.DELORA_PROXY_API !== undefined

@@ -10,6 +10,9 @@
  * (I-27) instead of hardcoding them:
  *
  *   <StageCapabilityFlag stage="stage2" label="Temporal" flagged={c.temporal_flag} />
+ *
+ * `compact` is for tables whose header already names the stages (StageFlagHeader): only the lamp is
+ * drawn, in a slot of fixed width; its name and state stay in the title and for screen readers.
  */
 import { Circle, CircleDot, CircleDashed } from "lucide-react";
 
@@ -18,14 +21,27 @@ import { cn } from "../../lib/cn";
 
 export type StageFlagState = "on" | "off" | "not-run" | "not-available";
 
+/** The header over two compact flags. */
+export function StageFlagHeader() {
+  return (
+    <span className="inline-flex">
+      <span className="sr-only">Flags: </span>
+      <span className="w-14">Spectral</span>
+      <span className="w-14">Temporal</span>
+    </span>
+  );
+}
+
 export function StageFlag({
   label,
   state,
   milestone,
+  compact = false,
 }: {
   label: string;
   state: StageFlagState;
   milestone?: string | undefined;
+  compact?: boolean;
 }) {
   const text =
     state === "on"
@@ -36,20 +52,33 @@ export function StageFlag({
           ? "not run by this record's policy"
           : `Arrives in ${milestone ?? "a later milestone"}`;
   const Icon = state === "on" ? CircleDot : state === "off" ? Circle : CircleDashed;
+  if (compact) {
+    return (
+      <span className="inline-flex w-14 items-center" title={`${label}: ${text}`}>
+        <Icon
+          aria-hidden
+          className={cn("size-4", state === "on" ? "text-quarantine" : "text-ink-subtle")}
+        />
+        <span className="sr-only">
+          {label}: {text}
+        </span>
+      </span>
+    );
+  }
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 text-sm whitespace-nowrap",
-        state === "on" ? "text-quarantine" : "text-ink-muted",
+        state === "on" ? "font-medium text-quarantine" : "text-ink-muted",
       )}
       title={`${label}: ${text}`}
     >
-      <Icon aria-hidden className="size-3.5" />
+      <Icon aria-hidden className="size-4" />
       <span>
         {label}
         <span className="sr-only">: {text}</span>
         {state === "not-available" && milestone !== undefined && (
-          <span aria-hidden> · {milestone}</span>
+          <span aria-hidden> ({milestone})</span>
         )}
       </span>
     </span>
@@ -64,21 +93,34 @@ export function StageCapabilityFlag({
   stage,
   label,
   flagged,
+  compact = false,
 }: {
   stage: StageId;
   label: string;
   flagged: boolean | null | undefined;
+  compact?: boolean;
 }) {
   const cap = useStageCapability(stage);
   if (cap === undefined) {
     // Capabilities still loading (or unreachable): name the stage, claim nothing about it.
-    return <span className="text-sm whitespace-nowrap text-ink-muted">{label}</span>;
+    return (
+      <span className={compact ? "inline-block w-14" : "text-sm whitespace-nowrap text-ink-muted"}>
+        <span className={compact ? "sr-only" : undefined}>{label}</span>
+      </span>
+    );
   }
   if (!cap.available) {
-    return <StageFlag label={label} state="not-available" milestone={cap.milestone ?? undefined} />;
+    return (
+      <StageFlag
+        label={label}
+        state="not-available"
+        milestone={cap.milestone ?? undefined}
+        compact={compact}
+      />
+    );
   }
   if (flagged === null || flagged === undefined) {
-    return <StageFlag label={label} state="not-run" />;
+    return <StageFlag label={label} state="not-run" compact={compact} />;
   }
-  return <StageFlag label={label} state={flagged ? "on" : "off"} />;
+  return <StageFlag label={label} state={flagged ? "on" : "off"} compact={compact} />;
 }

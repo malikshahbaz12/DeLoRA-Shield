@@ -28,7 +28,7 @@ function ToastItem({ toast, paused }: { toast: Toast; paused: boolean }) {
   return (
     <li
       data-testid="toast"
-      className="flex w-80 items-start gap-3 rounded-md border border-border bg-surface p-3 text-base shadow-overlay"
+      className="flex w-80 animate-rise items-start gap-3 rounded-md border border-border-strong bg-surface p-3 text-base shadow-overlay"
     >
       <Icon
         aria-hidden
@@ -38,7 +38,7 @@ function ToastItem({ toast, paused }: { toast: Toast; paused: boolean }) {
             ? "text-block"
             : toast.tone === "success"
               ? "text-allow"
-              : "text-accent",
+              : "text-ink-muted",
         )}
       />
       <p className="min-w-0 flex-1 text-ink">{toast.message}</p>

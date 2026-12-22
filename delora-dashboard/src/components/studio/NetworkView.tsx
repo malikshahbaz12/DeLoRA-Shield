@@ -1,8 +1,9 @@
 /**
- * Network view (I-31): one 72 x 56 tile per node, grouped by the firewall's verdict in the viewed
- * round. Each tile shows the node id, its designated role as a ring (solid = honest, dashed =
- * malicious) and a history strip (one cell per round so far, in the verdict's colour). When a
- * round lands, tiles move to their new group in 150 ms (FLIP; none with reduced motion).
+ * Network view (I-31): one tile per node, grouped by the firewall's verdict in the viewed round.
+ * Each tile shows the node id, its designated role as a ring (solid = honest, dashed = malicious)
+ * and a history strip (one cell per round so far, in the verdict's colour). The group's name and
+ * mark carry the verdict; the tiles stay quiet. When a round lands, tiles move to their new group
+ * in 150 ms (FLIP; none with reduced motion).
  */
 import { useLayoutEffect, useRef } from "react";
 
@@ -88,22 +89,21 @@ function TileView({
           onSelect(tile.nodeId);
         }}
         className={cn(
-          "relative flex h-[56px] w-[72px] flex-col justify-between rounded-sm border bg-surface p-1 text-left",
-          v ? v.border : "border-border",
-          selected && "outline-2 outline-offset-2 outline-accent",
+          "flex h-11 w-full flex-col justify-between rounded-sm border px-2 py-1.5 text-left transition-colors",
+          selected
+            ? "border-accent bg-accent-weak"
+            : "border-border-strong bg-surface hover:bg-surface-sunken",
         )}
       >
-        {/* The id gets the full width (ids like sybil-01 fit); the role ring sits below it. */}
-        <span className="truncate font-mono text-[11px] leading-4">{tile.nodeId}</span>
-        <RoleRing kind={tile.role} size={12} />
-        <span className="flex h-1.5 w-full gap-px" aria-hidden data-testid="history">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <RoleRing kind={tile.role} size={12} />
+          <span className="truncate font-mono text-xs">{tile.nodeId}</span>
+        </span>
+        <span className="flex h-1 w-full gap-px" aria-hidden data-testid="history">
           {tile.history.slice(-12).map((h) => (
             <span
               key={h.round}
-              className={cn(
-                "h-full flex-1 rounded-[1px]",
-                h.verdict === null ? "bg-surface-sunken" : "",
-              )}
+              className={cn("h-full flex-1", h.verdict === null && "bg-border")}
               style={
                 h.verdict === null
                   ? undefined
@@ -114,6 +114,25 @@ function TileView({
         </span>
       </button>
     </li>
+  );
+}
+
+/** How to read a tile. */
+function Key() {
+  return (
+    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border pt-3 text-xs text-ink-muted">
+      <span>Designated role (you assigned):</span>
+      <RoleRing kind="honest" size={12} showLabel />
+      <RoleRing kind="malicious" size={12} showLabel />
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden className="flex h-1 w-12 gap-px">
+          <span className="flex-1 bg-border" />
+          <span className="flex-1 bg-ink-subtle" />
+          <span className="flex-1 bg-ink-subtle" />
+        </span>
+        One mark per round so far, in the colour of its verdict
+      </span>
+    </p>
   );
 }
 
@@ -145,9 +164,9 @@ export function NetworkView({
             <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
               {Icon && <Icon aria-hidden className={cn("size-4", v.text)} />}
               {GROUP_LABEL[g]}
-              <span className="font-mono text-ink-muted">{list.length}</span>
+              <span className="font-normal text-ink-muted">{list.length}</span>
             </h3>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
               {list.map((t) => (
                 <TileView
                   key={t.nodeId}
@@ -161,6 +180,7 @@ export function NetworkView({
           </section>
         );
       })}
+      <Key />
     </div>
   );
 }

@@ -5,15 +5,19 @@
  */
 import { useState } from "react";
 
-import { cn } from "../../lib/cn";
 import { VERDICTS } from "../../lib/verdicts";
-import { useChartColors } from "../charts/useChartColors";
+import { Readout } from "../charts/PlotParts";
+import { useWidth } from "../charts/useWidth";
+import { VerdictBadge } from "../shared/VerdictBadge";
 import { axisLabels, coord, type Projection, type ProjectionPoint } from "./projection";
 import { Mark2D } from "./Shapes2D";
 
-const W = 640;
-const H = 420;
-const PAD = 40;
+const H = 500;
+const LEFT = 28;
+const PAD = 16;
+const FOOT = 32;
+/** The outermost client always stands at 1 or -1: room for its mark and ring inside the frame. */
+const ROOM = 14;
 
 export interface ClusterScatter2DProps {
   projection: Projection;
@@ -36,42 +40,54 @@ export function ClusterScatter2D({
   topScores,
   roles,
 }: ClusterScatter2DProps) {
-  const colors = useChartColors();
+  const [box, W] = useWidth<HTMLDivElement>(640);
   const [hover, setHover] = useState<ProjectionPoint | null>(null);
   const [lx, ly] = axisLabels(projection);
-  const sx = (v: number) => PAD + ((v + 1) / 2) * (W - 2 * PAD);
-  const sy = (v: number) => H - PAD - ((v + 1) / 2) * (H - 2 * PAD);
-  const colorOf: Record<string, string> = {
-    ALLOW: colors.allow,
-    QUARANTINE: colors.quarantine,
-    BLOCK: colors.block,
-    REJECT: colors.reject,
-  };
+  const frame = { left: LEFT, right: W - PAD, top: PAD, bottom: H - FOOT };
+  const sx = (v: number) =>
+    frame.left + ROOM + ((v + 1) / 2) * (frame.right - frame.left - 2 * ROOM);
+  const sy = (v: number) =>
+    frame.bottom - ROOM - ((v + 1) / 2) * (frame.bottom - frame.top - 2 * ROOM);
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <svg
-        viewBox={`0 0 ${String(W)} ${String(H)}`}
-        className="h-auto w-full"
+        width={W}
+        height={H}
+        className="block"
         role="group"
         aria-label={`Client scatter, ${lx} by ${ly}`}
         data-testid="scatter-2d"
       >
-        {[-1, -0.5, 0, 0.5, 1].map((t) => (
-          <g key={t}>
-            <line x1={sx(t)} x2={sx(t)} y1={PAD} y2={H - PAD} stroke={colors.border} />
-            <line x1={PAD} x2={W - PAD} y1={sy(t)} y2={sy(t)} stroke={colors.border} />
+        <rect
+          x={frame.left + 0.5}
+          y={frame.top + 0.5}
+          width={Math.max(0, frame.right - frame.left)}
+          height={frame.bottom - frame.top}
+          className="fill-none stroke-border"
+        />
+        {[-0.5, 0, 0.5].map((t) => (
+          <g key={t} className={t === 0 ? "stroke-border-strong" : "stroke-border"}>
+            <line
+              x1={Math.round(sx(t)) + 0.5}
+              x2={Math.round(sx(t)) + 0.5}
+              y1={frame.top}
+              y2={frame.bottom}
+            />
+            <line
+              x1={frame.left}
+              x2={frame.right}
+              y1={Math.round(sy(t)) + 0.5}
+              y2={Math.round(sy(t)) + 0.5}
+            />
           </g>
         ))}
-        <text x={W / 2} y={H - 8} textAnchor="middle" fontSize="12" fill={colors.muted}>
+        <text x={sx(0)} y={H - 8} textAnchor="middle" className="fill-ink-muted text-xs">
           {lx}
         </text>
         <text
-          x={12}
-          y={H / 2}
           textAnchor="middle"
-          fontSize="12"
-          fill={colors.muted}
-          transform={`rotate(-90 12 ${String(H / 2)})`}
+          className="fill-ink-muted text-xs"
+          transform={`translate(12 ${String(sy(0))}) rotate(-90)`}
         >
           {ly}
         </text>
@@ -89,7 +105,7 @@ export function ClusterScatter2D({
               aria-label={`${p.client_id}, ${VERDICTS[p.verdict].label}${truth ? ", simulation ground truth: attacker" : ""}${role ? `, designated role (you assigned): ${role}` : ""}`}
               aria-pressed={selected}
               data-verdict={p.verdict}
-              className="cursor-pointer focus:outline-none"
+              className="cursor-pointer"
               onClick={() => {
                 onSelect(p.client_id);
               }}
@@ -118,7 +134,7 @@ export function ClusterScatter2D({
                   cy={y}
                   r={11}
                   fill="none"
-                  stroke={colors.text}
+                  className="stroke-ink"
                   strokeWidth={1}
                   data-testid="truth-ring"
                 />
@@ -129,7 +145,7 @@ export function ClusterScatter2D({
                   cy={y}
                   r={11}
                   fill="none"
-                  stroke={colors.text}
+                  className="stroke-ink"
                   strokeWidth={1.5}
                   strokeDasharray={role === "malicious" ? "3 2.5" : undefined}
                   data-testid="role-ring"
@@ -137,38 +153,37 @@ export function ClusterScatter2D({
                 />
               )}
               {selected && (
-                <circle cx={x} cy={y} r={14} fill="none" stroke={colors.accent} strokeWidth={2} />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={14}
+                  fill="none"
+                  className="stroke-accent"
+                  strokeWidth={2}
+                />
               )}
               <Mark2D
                 verdict={p.verdict}
                 x={x}
                 y={y}
                 r={6}
-                fill={colorOf[p.verdict] ?? colors.muted}
-                stroke={colors.surface}
+                fill={`var(${VERDICTS[p.verdict].cssVar})`}
+                stroke="var(--ds-surface)"
               />
             </g>
           );
         })}
       </svg>
       {hover && (
-        <div
-          role="tooltip"
-          className={cn(
-            "pointer-events-none absolute z-10 rounded-sm border border-border bg-surface px-2 py-1 text-sm shadow-overlay",
-          )}
-          style={{
-            left: `${String((sx(coord(hover, 0)) / W) * 100)}%`,
-            top: `${String((sy(coord(hover, 1)) / H) * 100)}%`,
-            transform: "translate(12px, -50%)",
-          }}
-        >
-          <span className="block font-mono">{hover.client_id}</span>
-          <span className="block">{VERDICTS[hover.verdict].label}</span>
-          <span className="block font-mono text-xs text-ink-muted">
-            {topScores(hover.client_id)}
+        <Readout x={sx(coord(hover, 0))} y={Math.max(0, sy(coord(hover, 1)) - 24)} width={W}>
+          <span className="flex items-center justify-between gap-4">
+            <span className="font-mono font-medium">{hover.client_id}</span>
+            <VerdictBadge verdict={hover.verdict} size="sm" />
           </span>
-        </div>
+          {topScores(hover.client_id) !== "" && (
+            <span className="mt-1 block text-xs text-ink-muted">{topScores(hover.client_id)}</span>
+          )}
+        </Readout>
       )}
     </div>
   );

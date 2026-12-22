@@ -1,9 +1,10 @@
 import { renderHook, waitFor } from "@testing-library/react";
+import { http, type HttpResponse } from "msw/http";
 import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import type { Schemas } from "./client";
+import { apiBaseUrl, type Schemas } from "./client";
 import { body, fixture } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
@@ -65,6 +66,31 @@ describe("query hooks", () => {
     expect(result.current.rounds.data).toEqual(fixture("rounds").body);
     expect(result.current.round.data).toEqual(fixture("round").body);
     expect(result.current.clients.data).toEqual(fixture("clients").body);
+  });
+
+  it("keeps the round on screen while the next one of the same run loads", async () => {
+    const round = (body("round") as { round_id: string }).round_id;
+    server.use(
+      http.get(
+        `${apiBaseUrl()}/api/v1/experiments/:exp/rounds/next`,
+        () => new Promise<HttpResponse<null>>(() => undefined), // never answers
+      ),
+    );
+    const { Wrapper } = wrapper();
+    const { result, rerender } = renderHook(({ exp, id }) => useRound(exp, id), {
+      wrapper: Wrapper,
+      initialProps: { exp: EXP, id: round },
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    rerender({ exp: EXP, id: "next" });
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.data).toEqual(fixture("round").body);
+    // Another run never borrows this run's numbers, not even for a moment.
+    rerender({ exp: "another-run", id: "next" });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isPending).toBe(true);
   });
 
   it("does not fetch until both ids are known", () => {

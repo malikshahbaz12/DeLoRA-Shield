@@ -1,11 +1,11 @@
 /**
- * Banner: a full-width notice. Tones: info, warning, simulated (the neutral Simulated treatment:
- * dashed outline on surface-sunken plus the word "Simulated"), not-available (a feature arrives in
- * a later milestone).
+ * Banner: a notice above the content. Tones: info, warning, not-available (a feature arrives in a
+ * later milestone), each in a frame; and simulated, which is one quiet line that starts with the
+ * dashed tag "Simulated": it is true of the whole page and asks for nothing.
  *
  *   <Banner tone="simulated" title="Simulator run">…</Banner>   -> [Simulated] Simulator run …
  */
-import { CircleAlert, FlaskConical, Info, Hourglass, type LucideIcon } from "lucide-react";
+import { CircleAlert, Info, Hourglass, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "../../lib/cn";
@@ -13,21 +13,10 @@ import { SimulatedTag } from "./SimulatedTag";
 
 export type BannerTone = "info" | "warning" | "simulated" | "not-available";
 
-const TONES: Record<BannerTone, { icon: LucideIcon; cls: string }> = {
-  info: { icon: Info, cls: "border-border bg-surface text-ink" },
-  warning: { icon: CircleAlert, cls: "border-quarantine bg-quarantine-bg text-ink" },
-  simulated: {
-    icon: FlaskConical,
-    cls: "border-dashed border-border-strong bg-surface-sunken text-ink",
-  },
-  "not-available": { icon: Hourglass, cls: "border-border bg-surface-sunken text-ink" },
-};
-
-const ICON_TONE: Record<BannerTone, string> = {
-  info: "text-accent",
-  warning: "text-quarantine",
-  simulated: "text-ink",
-  "not-available": "text-ink-muted",
+const TONES: Record<Exclude<BannerTone, "simulated">, { icon: LucideIcon; cls: string }> = {
+  info: { icon: Info, cls: "border-border-strong bg-surface" },
+  warning: { icon: CircleAlert, cls: "border-quarantine bg-quarantine-bg" },
+  "not-available": { icon: Hourglass, cls: "border-border bg-surface-sunken" },
 };
 
 export function Banner({
@@ -41,17 +30,28 @@ export function Banner({
   children?: ReactNode;
   actions?: ReactNode;
 }) {
+  if (tone === "simulated") {
+    return (
+      <div role="status" className="flex items-start gap-2.5">
+        <SimulatedTag />
+        <p className="min-w-0 flex-1 pt-0.5 text-sm">
+          <span className="font-medium">{title}</span>
+          {children !== undefined && <span className="ml-2 text-ink-muted">{children}</span>}
+        </p>
+        {actions}
+      </div>
+    );
+  }
   const { icon: Icon, cls } = TONES[tone];
   return (
     <div
       role={tone === "warning" ? "alert" : "status"}
-      className={cn("flex items-start gap-3 rounded-md border px-4 py-2", cls)}
+      className={cn("flex items-center gap-3 rounded-md border px-4 py-2 text-ink", cls)}
     >
-      {tone === "simulated" ? (
-        <SimulatedTag className="-my-0.5" />
-      ) : (
-        <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", ICON_TONE[tone])} />
-      )}
+      <Icon
+        aria-hidden
+        className={cn("size-4 shrink-0", tone === "warning" ? "text-quarantine" : "text-ink-muted")}
+      />
       <div className="min-w-0 flex-1 text-base">
         <span className="font-medium">{title}</span>
         {children !== undefined && <span className="ml-2 text-ink-muted">{children}</span>}

@@ -1,3 +1,4 @@
+import { useIsFetching } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
@@ -32,6 +33,10 @@ export function Layout() {
   // Remembered so the sign-in page can say the session ended (adjusting state during render).
   if (signedIn && !wasSignedIn) setWasSignedIn(true);
   const restore = useLastViewedMemory();
+  const loadingRound =
+    useIsFetching({
+      predicate: (q) => q.queryKey[2] === "round" && q.state.data === undefined,
+    }) > 0;
   const signedOut = me.data?.auth === "session" && me.data.user === null;
   if (signedOut) return <LoginPage expired={wasSignedIn} />;
   if (me.isPending) return <div className="min-h-screen bg-canvas" aria-busy="true" />;
@@ -49,7 +54,18 @@ export function Layout() {
       <TopTelemetryBar />
       <div className="flex">
         <SideNav />
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+        <main
+          id="main"
+          tabIndex={-1}
+          aria-busy={loadingRound}
+          className="group/main min-w-0 flex-1 focus:outline-none"
+        >
+          {/* A line under the top bar while a round loads: the round before it stays on screen, at
+              full contrast. The delay keeps quick answers from showing it at all. */}
+          <span
+            aria-hidden
+            className="pointer-events-none sticky top-topbar z-20 -mb-0.5 block h-0.5 bg-ink opacity-0 transition-opacity group-aria-busy/main:opacity-100 group-aria-busy/main:delay-200"
+          />
           <div className="mx-auto max-w-page space-y-6 p-6">
             <ApiOfflineBanner />
             {permitted ? (

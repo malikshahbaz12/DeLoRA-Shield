@@ -11,16 +11,9 @@ import { reasonCode } from "../../lib/reasons";
 import { scoreField } from "../../lib/scoreFields";
 import { EmptyState } from "../shared/EmptyState";
 import { QueryState } from "../shared/QueryState";
+import { SourceLine } from "../shared/SourceLine";
 import { VerdictBadge } from "../shared/VerdictBadge";
 import { Section } from "./ClientDrawer";
-
-function SourceLine({ endpoint }: { endpoint: string }) {
-  return (
-    <p className="mt-1 text-xs text-ink-muted">
-      Source: <span className="font-mono break-all">{endpoint}</span>
-    </p>
-  );
-}
 
 export function ClientHistory({
   exp,
@@ -43,7 +36,7 @@ export function ClientHistory({
           <table className="w-full text-sm">
             <caption className="sr-only">Verdict of {clientId} in each round</caption>
             <thead>
-              <tr className="border-b border-border text-ink-muted">
+              <tr className="border-b border-border-strong text-ink-muted">
                 <th scope="col" className="py-2 pr-3 text-left text-xs font-medium">
                   Round
                 </th>
@@ -68,13 +61,11 @@ export function ClientHistory({
                 return (
                   <tr
                     key={h.round_id}
-                    className="border-b border-border last:border-0 hover:bg-surface-sunken"
+                    // the round on screen stands out by weight
+                    className="border-b border-border last:border-0 hover:bg-surface-sunken aria-[current]:font-semibold"
                     aria-current={h.round_id === currentRound ? "true" : undefined}
                   >
-                    <td className="py-1.5 font-mono">
-                      {h.round_id}
-                      {h.round_id === currentRound ? " ·" : ""}
-                    </td>
+                    <td className="py-1.5 font-mono">{h.round_id}</td>
                     <td className="py-1.5">
                       <VerdictBadge verdict={h.verdict} size="sm" />
                     </td>
@@ -92,7 +83,7 @@ export function ClientHistory({
           </table>
         )}
       </QueryState>
-      <SourceLine endpoint={prov.history(exp, clientId).endpoint} />
+      <SourceLine source={prov.history(exp, clientId)} className="mt-2" />
     </Section>
   );
 }
@@ -117,9 +108,9 @@ export function ClientAuditRecords({
         }
       >
         {(d) => (
-          <ul className="space-y-2 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {d.items.map((a) => (
-              <li key={a.line} className="rounded-sm border border-border p-2">
+              <li key={a.line} className="py-3 first:pt-0">
                 <div className="flex items-center justify-between gap-2">
                   <VerdictBadge verdict={a.verdict} size="sm" />
                   <span
@@ -129,7 +120,7 @@ export function ClientAuditRecords({
                     {formatTime(a.timestamp).local}
                   </span>
                 </div>
-                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 font-mono text-xs">
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-xs">
                   <dt className="font-sans text-ink-muted">Line</dt>
                   <dd>
                     {d.audit_log}:{a.line}
@@ -148,7 +139,13 @@ export function ClientAuditRecords({
           </ul>
         )}
       </QueryState>
-      <SourceLine endpoint={`${prov.audit(exp).endpoint}?client_id=${clientId}&round=${round}`} />
+      <SourceLine
+        source={{
+          ...prov.audit(exp),
+          endpoint: `${prov.audit(exp).endpoint}?client_id=${clientId}&round=${round}`,
+        }}
+        className="mt-2"
+      />
     </Section>
   );
 }

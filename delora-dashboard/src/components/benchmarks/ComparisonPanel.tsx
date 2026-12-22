@@ -9,11 +9,11 @@ import { attackLabel } from "../attacks/attackModel";
 import { EmptyState } from "../shared/EmptyState";
 import { ComparisonTable, type ComparisonCell, type ComparisonMetric } from "./ComparisonTable";
 
-const METRICS: { value: ComparisonMetric; label: string }[] = [
-  { value: "asr", label: "Attack success" },
-  { value: "recall", label: "Attackers left out" },
-  { value: "honest_fpr", label: "Honest clients left out" },
-  { value: "cta", label: "Clean accuracy" },
+const METRICS: { value: ComparisonMetric; label: string; better: "Lower" | "Higher" }[] = [
+  { value: "asr", label: "Attack success", better: "Lower" },
+  { value: "recall", label: "Attackers left out", better: "Higher" },
+  { value: "honest_fpr", label: "Honest clients left out", better: "Lower" },
+  { value: "cta", label: "Clean accuracy", better: "Higher" },
 ];
 
 export function ComparisonPanel({ cells }: { cells: readonly ComparisonCell[] }) {
@@ -54,7 +54,7 @@ export function ComparisonPanel({ cells }: { cells: readonly ComparisonCell[] })
             onValueChange={(v) => {
               setMetric(v as ComparisonMetric);
             }}
-            items={metrics}
+            items={metrics.map(({ value, label }) => ({ value, label }))}
           >
             {metrics.map((m) => (
               <TabPanel key={m.value} value={m.value}>
@@ -69,7 +69,8 @@ export function ComparisonPanel({ cells }: { cells: readonly ComparisonCell[] })
             ))}
           </Tabs>
           <p className="mt-3 text-xs text-ink-muted">
-            Mean over the seeds, with the lowest and highest seed below it. One round per seed, so
+            {metrics.find((m) => m.value === active)?.better} is better. The dot is the mean over
+            the seeds and the line runs from the lowest to the highest seed. One round per seed, so
             small differences are not evidence that one method is better.
           </p>
         </>

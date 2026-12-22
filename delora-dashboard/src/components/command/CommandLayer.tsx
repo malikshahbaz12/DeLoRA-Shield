@@ -31,7 +31,7 @@ import {
 } from "../../app/shortcuts";
 import { useRunSelection } from "../../app/useRunSelection";
 import { toast } from "../../lib/toast";
-import { defaultMode, LAB_DEFAULTS } from "../lab/labForm";
+import { defaultMode, LAB_DEFAULTS } from "../lab/labDefaults";
 import { Toaster } from "../shell/Toaster";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { ShortcutsHelp } from "./ShortcutsHelp";

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http, type PublicClient } from "viem";
 
 import type { Schemas } from "../../api/client";
+import { pollEvery } from "../../api/pause";
 import { findContract, roundCoordinatorAbi, slashingEngineAbi } from "./abi";
 
 export type ChainStatus = Schemas["ChainStatus"];
@@ -48,7 +49,7 @@ function describe(args: Record<string, unknown>): string {
       ([k, v]) =>
         `${k}=${typeof v === "bigint" ? v.toString() : typeof v === "string" ? v : JSON.stringify(v)}`,
     )
-    .join(" · ");
+    .join(", ");
 }
 
 export async function readChain(status: ChainStatus, url: string): Promise<ChainSnapshot> {
@@ -104,6 +105,9 @@ export async function readChain(status: ChainStatus, url: string): Promise<Chain
   return { rpcChainId, blockNumber, code, currentRoundId, events, fromBlock };
 }
 
+/** Contract reads have no event stream of their own, so the page asks for new blocks. */
+const CHAIN_POLL_MS = 5_000;
+
 export function useChainReads(status: ChainStatus | undefined) {
   const url = status ? rpcUrlFor(status) : null;
   const live =
@@ -117,7 +121,7 @@ export function useChainReads(status: ChainStatus | undefined) {
         return readChain(status, url);
       },
       enabled: live,
-      refetchInterval: 15_000,
+      refetchInterval: pollEvery(CHAIN_POLL_MS),
       retry: false,
     }),
   };

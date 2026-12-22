@@ -102,7 +102,7 @@ export function SuspectedVersusActual({
                   {c.attribution && (
                     <span title={payloadInfo(c.attribution).help}>
                       {payloadInfo(c.attribution).label}
-                      <span className="text-ink-muted"> · {coordinationText(c.attribution)}</span>
+                      <span className="text-ink-muted">, {coordinationText(c.attribution)}</span>
                     </span>
                   )}
                 </td>

@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import { body } from "../test/fixtures";
 import {
+  formatClock,
   formatCount,
+  formatDate,
   formatDurationMs,
   formatDurationS,
   formatHash,
@@ -14,7 +16,14 @@ import {
   formatTime,
 } from "./format";
 import { arrivesIn } from "./milestones";
-import { KNOWN_REASON_CODES, reasonCode, reasonDetail, reasonSentence } from "./reasons";
+import {
+  isDiagnostic,
+  KNOWN_REASON_CODES,
+  reasonCode,
+  reasonDetail,
+  reasonLabel,
+  reasonSentence,
+} from "./reasons";
 import { orderedScoreKeys, scoreField } from "./scoreFields";
 import { VERDICT_ORDER, VERDICTS, verdictInfo } from "./verdicts";
 
@@ -64,6 +73,19 @@ describe("format", () => {
   });
 });
 
+describe("clock and date", () => {
+  it("shows the local time to the second, on a 24-hour clock", () => {
+    expect(formatClock(new Date(2026, 11, 22, 21, 5, 9).getTime())).toBe("21:05:09");
+  });
+
+  it("shows a date without a time, and a dash when there is none", () => {
+    expect(formatDate("2026-12-10T12:00:00Z")).toMatch(/2026/);
+    expect(formatDate("2026-12-10T12:00:00Z")).not.toMatch(/:/);
+    expect(formatDate(null)).toBe("—");
+    expect(formatDate("soon")).toBe("—");
+  });
+});
+
 describe("registries", () => {
   it("has a label, icon, colour and distinct 3D shape for every verdict", () => {
     const shapes = new Set(VERDICT_ORDER.map((v) => VERDICTS[v].shape));
@@ -101,6 +123,21 @@ describe("registries", () => {
       expect(pipelineSource).toContain(`"${k}"`);
       expect(scoreField(k).label).not.toBe(k);
     }
+  });
+
+  it("has a few words for every reason code, for tables", () => {
+    for (const code of KNOWN_REASON_CODES) {
+      const label = reasonLabel(`${code} x=1`);
+      expect(label, code).not.toBe(code);
+      expect(label.length, code).toBeLessThanOrEqual(28);
+      expect(label, code).toMatch(/^[A-Z]/);
+    }
+    expect(reasonLabel("X:UNKNOWN 1")).toBe("X:UNKNOWN");
+  });
+
+  it("knows which reason only informs and never decides", () => {
+    expect(KNOWN_REASON_CODES.filter(isDiagnostic)).toEqual(["S1:CLASS_ENERGY"]);
+    expect(reasonSentence("S1:CLASS_ENERGY")).toMatch(/^Diagnostic/);
   });
 
   it("renders unknown score keys by their raw name", () => {
