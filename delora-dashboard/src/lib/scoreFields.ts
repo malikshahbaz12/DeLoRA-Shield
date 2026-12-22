@@ -128,7 +128,7 @@ const FIELDS: ScoreField[] = [
     label: "Self temporal cosine",
     unit: "",
     decimals: 3,
-    help: "Similarity of this round's direction to the client's own history (M4).",
+    help: "Similarity of this round's direction to the client's own history (replaced by Persistence).",
     direction: "higher-is-riskier",
     available: false,
   },

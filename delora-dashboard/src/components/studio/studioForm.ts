@@ -53,12 +53,12 @@ export function paramSpec(p: AttackParam): ParamSpec {
       : type === "integer" || type === "number" || type === "boolean"
         ? type
         : "string";
-  const exclusive = num(raw.exclusiveMinimum);
   const fallback: ParamValue = kind === "integer" || kind === "number" ? 0 : (options[0] ?? "");
   const dflt = raw.default;
   const anyOf = Array.isArray(raw.anyOf) ? (raw.anyOf as Record<string, unknown>[]) : [];
   const branch = anyOf.find((b) => b.type !== "null");
   const nullable = anyOf.some((b) => b.type === "null");
+  const exclusive = num(raw.exclusiveMinimum ?? branch?.exclusiveMinimum);
   const branchType = typeof branch?.type === "string" ? branch.type : null;
   const kindOf =
     options.length > 0
@@ -74,9 +74,9 @@ export function paramSpec(p: AttackParam): ParamSpec {
     options,
     optional: nullable,
     min: exclusive ?? num(raw.minimum ?? branch?.minimum),
-    max: num(raw.maximum),
+    max: num(raw.maximum ?? branch?.maximum),
     exclusiveMin: exclusive !== null,
-    minLength: num(raw.minLength),
+    minLength: num(raw.minLength ?? branch?.minLength),
     default:
       typeof dflt === "string" || typeof dflt === "number" || typeof dflt === "boolean"
         ? dflt

@@ -33,7 +33,7 @@ export interface StatTileProps {
   tone?: StatTone;
   icon?: LucideIcon;
   status?: StatStatus | undefined;
-  /** Shown instead of a value when the feature is not built yet, e.g. "M4". */
+  /** Shown instead of a value when the feature is not built yet, e.g. "M5". */
   notAvailable?: string;
   footnote?: ReactNode;
   onClick?: () => void;

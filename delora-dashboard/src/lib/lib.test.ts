@@ -98,7 +98,6 @@ describe("registries", () => {
   });
 
   it("names the milestone of unbuilt features", () => {
-    expect(arrivesIn("temporal")).toBe("Arrives in M4");
     expect(arrivesIn("settle")).toBe("Arrives in M5");
   });
 });

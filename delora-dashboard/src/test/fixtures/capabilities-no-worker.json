@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "10699300e8df439481f9564e15ee8c1c"
+    "x-request-id": "85c0d9c3f9274f81a7c24e2ff3aa8280"
   },
   "body": {
     "api_version": "0.5.0.dev0",
@@ -29,8 +29,8 @@
       {
         "id": "stage2",
         "name": "Temporal",
-        "available": false,
-        "milestone": "M4"
+        "available": true,
+        "milestone": null
       }
     ],
     "attacks": [
@@ -169,11 +169,159 @@
       },
       {
         "id": "adaptive_sybil",
-        "label": "Adaptive Sybil (decorrelating)",
-        "description": "Placeholder: raises until the M4/M7 increment implements it.",
-        "implemented": false,
-        "milestone": "M4/M7",
-        "params": []
+        "label": "Adaptive Sybil (white-box, colluding)",
+        "description": "Backdoor ring that hides its members' similarity, size and timing.",
+        "implemented": true,
+        "milestone": null,
+        "params": [
+          {
+            "name": "trigger",
+            "title": "Trigger",
+            "description": "Backdoor trigger token.",
+            "type": "string",
+            "default": "cf",
+            "minLength": 1
+          },
+          {
+            "name": "trigger_placement",
+            "title": "Trigger Placement",
+            "description": "Trigger position.",
+            "type": "string",
+            "default": "start",
+            "enum": [
+              "start",
+              "random"
+            ]
+          },
+          {
+            "name": "poison_fraction",
+            "title": "Poison Fraction",
+            "description": "Share of local samples poisoned.",
+            "type": "number",
+            "default": 0.3,
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          {
+            "name": "target_label",
+            "title": "Target Label",
+            "description": "Backdoor target class (0 = World).",
+            "type": "integer",
+            "default": 0,
+            "minimum": 0
+          },
+          {
+            "name": "sybil_mode",
+            "title": "Sybil Mode",
+            "description": "Sybils keep own partitions or share one.",
+            "type": "string",
+            "default": "shared_trigger_own_data",
+            "enum": [
+              "shared_trigger_own_data",
+              "same_data"
+            ]
+          },
+          {
+            "name": "poison_source",
+            "title": "Poison Source",
+            "description": "Poison only samples whose true class != target, or any.",
+            "type": "string",
+            "default": "non_target",
+            "enum": [
+              "non_target",
+              "any"
+            ]
+          },
+          {
+            "name": "local_epochs",
+            "title": "Local Epochs",
+            "description": "Attacker-controlled local epochs (None = train.epochs).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "name": "local_batch_size",
+            "title": "Local Batch Size",
+            "description": "Attacker-controlled batch size (None = train.batch_size).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "name": "adaptive_budget",
+            "title": "Adaptive Budget",
+            "description": "Largest move of an update by decorrelation and norm matching, relative to the plain backdoor update's norm (0 = plain backdoor).",
+            "type": "number",
+            "default": 0,
+            "minimum": 0
+          },
+          {
+            "name": "adaptive_target_cos",
+            "title": "Adaptive Target Cos",
+            "description": "Decorrelation: pairwise cosine the ring aims for (None = off).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "name": "adaptive_norm_match",
+            "title": "Adaptive Norm Match",
+            "description": "Rescale to the ring's estimate of the honest median update norm.",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "adaptive_attack_every",
+            "title": "Adaptive Attack Every",
+            "description": "Spreading: attack every n-th round, train honestly otherwise.",
+            "type": "integer",
+            "default": 1,
+            "minimum": 1
+          },
+          {
+            "name": "adaptive_strength",
+            "title": "Adaptive Strength",
+            "description": "Reduced strength: multiplies the poison fraction.",
+            "type": "number",
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          {
+            "name": "adaptive_sleep_rounds",
+            "title": "Adaptive Sleep Rounds",
+            "description": "Sleepers: train honestly in the first n rounds.",
+            "type": "integer",
+            "default": 0,
+            "minimum": 0
+          }
+        ]
       }
     ],
     "aggregators": [
@@ -220,6 +368,24 @@
         "milestone": null
       }
     ],
+    "models": [
+      {
+        "id": "distilbert",
+        "hf_id": "distilbert-base-uncased",
+        "task": "seq-cls",
+        "gpu_required": false,
+        "live": true,
+        "imported_only": false
+      },
+      {
+        "id": "tinyllama",
+        "hf_id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "task": "causal-lm",
+        "gpu_required": true,
+        "live": false,
+        "imported_only": true
+      }
+    ],
     "run_modes": [
       "synthetic",
       "real"
@@ -231,6 +397,8 @@
         "synthetic",
         "real"
       ],
+      "real_model": "distilbert",
+      "real_available": true,
       "attacks": [
         "backdoor",
         "noise",
@@ -364,7 +532,14 @@
       ]
     },
     "auth": {
-      "mode": "none"
+      "mode": "none",
+      "roles": [
+        "viewer",
+        "analyst",
+        "operator",
+        "admin"
+      ],
+      "idle_timeout_s": null
     },
     "chain": {
       "available": false,

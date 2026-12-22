@@ -2,7 +2,7 @@
  * Tooltip (Radix), restyled. Opens on hover and keyboard focus, closes on Esc. Tooltips add
  * information only; anything essential must also be visible.
  *
- *   <Tooltip content="Arrives in M4"><span tabIndex={0}>Temporal</span></Tooltip>
+ *   <Tooltip content="Arrives in M5"><span tabIndex={0}>Settle</span></Tooltip>
  */
 import { Tooltip as R } from "radix-ui";
 import type { ReactNode } from "react";

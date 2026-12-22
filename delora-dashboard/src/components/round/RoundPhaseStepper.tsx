@@ -3,12 +3,12 @@
  * Round phases: Commit · Reveal · Validate · Spectral · Temporal · Aggregate · Settle.
  * Validate, Spectral and Aggregate are derived from round data (round_result.json and the
  * aggregate evidence in the round folder). Commit, Reveal and Settle arrive in M5: they are greyed
- * with that tooltip. Temporal (Stage 2) follows GET /api/v1/capabilities (I-27): greyed with the
- * engine's milestone until the engine reports the stage built.
+ * with that tooltip. Temporal (Stage 2) is done when the round's clients carry its evidence;
+ * otherwise GET /api/v1/capabilities (I-27) says whether the engine has the stage at all.
  */
 import { Check, Circle, CircleDashed, Minus } from "lucide-react";
 
-import type { Schemas } from "../../api/client";
+import type { ClientRow, Schemas } from "../../api/client";
 import { useStageCapability } from "../../api/queries";
 import { Tooltip } from "../../design/primitives/Tooltip";
 import { cn } from "../../lib/cn";
@@ -25,6 +25,11 @@ export interface Phase {
   note: string;
 }
 
+/** Whether Stage 2 scored the round: its flag is null when the stage did not run (ADR-019). */
+export function ranStage2(clients: readonly ClientRow[]): boolean {
+  return clients.some((c) => c.temporal_flag != null);
+}
+
 const LATER: Record<string, Feature> = {
   commit: "commit",
   reveal: "reveal",
@@ -34,8 +39,13 @@ const LATER: Record<string, Feature> = {
 /**
  * Exported for tests. `round` undefined means the round is still loading or has no result.
  * `stage2` is the Temporal stage's capability; undefined while capabilities load.
+ * `temporalRan` is ranStage2 of the round's clients; undefined while they load.
  */
-export function phasesFor(round: RoundDetail | undefined, stage2?: StageCapability): Phase[] {
+export function phasesFor(
+  round: RoundDetail | undefined,
+  stage2?: StageCapability,
+  temporalRan?: boolean,
+): Phase[] {
   const r = round?.result;
   const counts = r?.verdict_counts ?? {};
   const validated = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -72,8 +82,13 @@ export function phasesFor(round: RoundDetail | undefined, stage2?: StageCapabili
       ? {
           key: "temporal",
           label: "Temporal",
-          state: "pending",
-          note: "Stage 2 is available; this round's result carries no temporal evidence",
+          state: temporalRan === undefined ? "pending" : temporalRan ? "done" : "skipped",
+          note:
+            temporalRan === undefined
+              ? "Waiting for the round's clients"
+              : temporalRan
+                ? "Stage 2 compared each client with its own earlier rounds"
+                : "Stage 2 did not run: this round's policy has no Stage 2 settings",
         }
       : {
           key: "temporal",
@@ -93,7 +108,7 @@ export function phasesFor(round: RoundDetail | undefined, stage2?: StageCapabili
       note:
         agg !== null
           ? `Merged: ${agg.artifact}${agg.method !== null ? ` (${agg.method})` : ""}`
-          : "No aggregate artifact for this round; the firewall-in-the-loop merge arrives in M4",
+          : "No aggregate artifact for this round",
     },
     later("settle", "Settle"),
   ];
@@ -107,8 +122,15 @@ const ICON = {
   "not-available": CircleDashed,
 } as const;
 
-export function RoundPhaseStepper({ round }: { round: RoundDetail | undefined }) {
-  const phases = phasesFor(round, useStageCapability("stage2"));
+export function RoundPhaseStepper({
+  round,
+  clients,
+}: {
+  round: RoundDetail | undefined;
+  clients: readonly ClientRow[] | undefined;
+}) {
+  const ran = clients === undefined ? undefined : ranStage2(clients);
+  const phases = phasesFor(round, useStageCapability("stage2"), ran);
   return (
     <ol
       aria-label="Round phases"

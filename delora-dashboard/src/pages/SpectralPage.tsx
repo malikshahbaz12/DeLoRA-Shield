@@ -162,7 +162,7 @@ export default function SpectralPage() {
         }
       />
       <RunBanners experiment={sel.experiment} />
-      <RoundPhaseStepper round={round.data} />
+      <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
 
       <div className="grid grid-cols-1 gap-6 min-[1280px]:grid-cols-12">
         <div className="space-y-6 min-[1280px]:col-span-5">

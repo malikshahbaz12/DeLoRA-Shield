@@ -39,8 +39,8 @@ describe("VerdictBadge", () => {
 
 describe("StageFlag", () => {
   it("names the milestone when the stage is not available", () => {
-    renderWithClient(<StageFlag label="Temporal" state="not-available" milestone="M4" />);
-    expect(screen.getByTitle("Temporal: Arrives in M4")).toBeInTheDocument();
+    renderWithClient(<StageFlag label="Bridge" state="not-available" milestone="M6" />);
+    expect(screen.getByTitle("Bridge: Arrives in M6")).toBeInTheDocument();
   });
 });
 
@@ -48,23 +48,28 @@ describe("StageCapabilityFlag (I-27: availability from GET /api/v1/capabilities)
   const caps = body("capabilities") as Schemas["Capabilities"];
   const stage2 = caps.stages.find((st) => st.id === "stage2");
 
-  it("claims nothing while capabilities load, then shows the engine's milestone", async () => {
+  it("claims nothing while capabilities load, then says the record's policy did not run it", async () => {
     renderWithClient(<StageCapabilityFlag stage="stage2" label="Temporal" flagged={null} />);
     expect(screen.getByText("Temporal")).not.toHaveAttribute("title");
-    expect(stage2?.available).toBe(false);
+    expect(stage2?.available).toBe(true);
     expect(
-      await screen.findByTitle(`Temporal: Arrives in ${stage2?.milestone ?? ""}`),
+      await screen.findByTitle("Temporal: not run by this record's policy"),
     ).toBeInTheDocument();
   });
 
-  it("shows the flag once the engine reports the stage built", async () => {
-    const built = {
+  it("shows the engine's milestone while the engine reports the stage not built", async () => {
+    const older = {
       ...caps,
       stages: caps.stages.map((st) =>
-        st.id === "stage2" ? { ...st, available: true, milestone: null } : st,
+        st.id === "stage2" ? { ...st, available: false, milestone: "M4" } : st,
       ),
     };
-    server.use(http.get(`${apiBaseUrl()}/api/v1/capabilities`, () => HttpResponse.json(built)));
+    server.use(http.get(`${apiBaseUrl()}/api/v1/capabilities`, () => HttpResponse.json(older)));
+    renderWithClient(<StageCapabilityFlag stage="stage2" label="Temporal" flagged={null} />);
+    expect(await screen.findByTitle("Temporal: Arrives in M4")).toBeInTheDocument();
+  });
+
+  it("shows the flag once the engine reports the stage built", async () => {
     renderWithClient(
       <>
         <StageCapabilityFlag stage="stage2" label="Temporal" flagged={true} />
@@ -104,8 +109,8 @@ describe("CopyableHash", () => {
 
 describe("StatTile", () => {
   it("shows the milestone instead of a value when not available", () => {
-    renderWithClient(<StatTile label="Blocked" value="—" notAvailable="M4" />);
-    expect(screen.getByText("M4")).toBeInTheDocument();
+    renderWithClient(<StatTile label="Settled" value="—" notAvailable="M5" />);
+    expect(screen.getByText("M5")).toBeInTheDocument();
   });
 
   it("is a button when clickable", async () => {

@@ -4,7 +4,7 @@
  * stage is not built yet; shows the milestone label instead of a value).
  *
  *   <StageFlag label="Spectral" state={c.spectral_flag ? "on" : "off"} />
- *   <StageFlag label="Temporal" state="not-available" milestone="M4" />
+ *   <StageFlag label="Bridge" state="not-available" milestone="M6" />
  *
  * StageCapabilityFlag reads the stage's availability and milestone from GET /api/v1/capabilities
  * (I-27) instead of hardcoding them:

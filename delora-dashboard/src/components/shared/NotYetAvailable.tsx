@@ -2,7 +2,7 @@
  * NotYetAvailable: the fourth panel state. Names the feature and the milestone that delivers it,
  * instead of an empty chart.
  *
- *   <NotYetAvailable feature="temporal" />
+ *   <NotYetAvailable feature="settle" />
  */
 import { Hourglass } from "lucide-react";
 

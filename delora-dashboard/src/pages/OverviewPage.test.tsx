@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ClientRow, Schemas } from "../api/client";
 import { RUN } from "../app/router.test";
-import { phasesFor } from "../components/round/RoundPhaseStepper";
+import { phasesFor, ranStage2 } from "../components/round/RoundPhaseStepper";
 import { body } from "../test/fixtures";
 import { renderRoute } from "../test/render";
 import { topRisk } from "./OverviewPage";
@@ -12,7 +12,6 @@ import { topRisk } from "./OverviewPage";
 const round = body("round") as Schemas["RoundDetail"];
 const clients = (body("clients") as { items: ClientRow[] }).items;
 const counts = round.result.verdict_counts;
-type StageCap = Schemas["StageCapability"];
 const stage2 = (body("capabilities") as Schemas["Capabilities"]).stages.find(
   (st) => st.id === "stage2",
 );
@@ -30,7 +29,11 @@ describe("Overview", () => {
     expect(await tile("Allowed")).toContain(String(counts.ALLOW));
     expect(await tile("Quarantined")).toContain(String(counts.QUARANTINE));
     expect(await tile("Rejected")).toContain(String(counts.REJECT));
-    expect(screen.getByText("Needs temporal memory").parentElement).toHaveTextContent("M4");
+    // This round was scored without Stage 2: no BLOCK, and the tile says why.
+    await waitFor(async () => {
+      expect(await tile("Blocked")).toContain("Stage 2 did not run");
+    });
+    expect(await tile("Blocked")).toContain(`Blocked${String(counts.BLOCK ?? 0)}`);
     expect(
       screen.getByText(`${String(Math.round(round.result.stage1_ms ?? 0))} ms`),
     ).toBeInTheDocument();
@@ -68,36 +71,32 @@ describe("Overview", () => {
     expect(phases.commit?.note).toBe("Arrives in M5");
     expect(phases.reveal?.note).toBe("Arrives in M5");
     expect(phases.settle?.note).toBe("Arrives in M5");
-    // Temporal follows the engine's report in GET /api/v1/capabilities.
-    expect(stage2?.available).toBe(false);
-    expect(phases.temporal?.state).toBe("not-available");
-    expect(phases.temporal?.note).toBe(`Arrives in ${stage2?.milestone ?? ""}`);
     expect(phases.validate?.state).toBe("done");
     expect(phases.spectral?.state).toBe("done");
     expect(phases.aggregate?.state).toBe(round.aggregate ? "done" : "pending");
   });
 
-  it("the Temporal phase follows capabilities: loading, then built", () => {
+  it("the Temporal phase follows capabilities and the round's evidence", () => {
     const loading = phasesFor(round).find((p) => p.key === "temporal");
     expect(loading?.state).toBe("not-available");
     expect(loading?.note).toBe("Checking availability");
     expect(stage2).toBeDefined();
-    const built: StageCap = {
-      id: "stage2",
-      name: stage2?.name ?? "",
-      available: true,
-      milestone: null,
-    };
-    const temporal = phasesFor(round, built).find((p) => p.key === "temporal");
-    expect(temporal?.state).toBe("pending");
+    expect(stage2?.available).toBe(true);
+    const temporal = (ran?: boolean) =>
+      phasesFor(round, stage2, ran).find((p) => p.key === "temporal")?.state;
+    expect(temporal()).toBe("pending");
+    expect(temporal(ranStage2(clients))).toBe("skipped"); // recorded without Stage 2
+    const [first] = clients;
+    if (first === undefined) throw new Error("no recorded clients");
+    expect(temporal(ranStage2([{ ...first, temporal_flag: false }]))).toBe("done");
   });
 
-  it("the Temporal flag column reads the engine's milestone", async () => {
+  it("the Temporal flag column says that Stage 2 did not run", async () => {
     renderRoute("/" + RUN);
     const grid = await screen.findByRole("grid");
     await waitFor(() => {
       expect(
-        within(grid).getAllByTitle(`Temporal: Arrives in ${stage2?.milestone ?? ""}`).length,
+        within(grid).getAllByTitle("Temporal: not run by this record's policy").length,
       ).toBeGreaterThan(0);
     });
   });

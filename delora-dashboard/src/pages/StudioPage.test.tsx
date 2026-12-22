@@ -10,9 +10,11 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
 import {
+  attackParams,
   bulkDefaults,
   bulkFormSchema,
   bulkToRequest,
+  defaultParams,
   formToNode,
   nodeDefaults,
   nodeFormSchema,
@@ -53,7 +55,7 @@ describe("node form schema (built from GET /api/v1/capabilities)", () => {
     expect(reject({ join_round: 2, leave_round: 2 })).toBe(false);
     const m = (v: object) => schema.safeParse({ ...bad, ...v }).success;
     expect(m({ start_round: opts.rounds })).toBe(false);
-    expect(m({ attack: "adaptive_sybil" })).toBe(false); // not implemented: not offered
+    expect(m({ attack: "label_flip" })).toBe(false); // not in the registry: not offered
     expect(m({ attack_params: { ...bad.attack_params, poison_fraction: 0 } })).toBe(false);
     expect(m({ attack_params: { ...bad.attack_params, poison_fraction: 1.5 } })).toBe(false);
   });
@@ -84,6 +86,22 @@ describe("node form schema (built from GET /api/v1/capabilities)", () => {
     expect(paramError(spec, 0)).not.toBeNull();
     expect(paramError(spec, 1)).toBeNull();
     expect(paramError(spec, 1.01)).not.toBeNull();
+  });
+
+  it("adaptive Sybil tactics: limits of a nullable parameter, blanks not sent", () => {
+    const specs = attackParams(caps, "adaptive_sybil");
+    const cos = specs.find((s) => s.name === "adaptive_target_cos");
+    expect(cos).toMatchObject({ kind: "number", optional: true, min: 0, max: 1 });
+    if (!cos) return;
+    expect(paramError(cos, "")).toBeNull();
+    expect(paramError(cos, 0)).not.toBeNull(); // exclusive minimum
+    expect(paramError(cos, 0.2)).toBeNull();
+    expect(paramError(cos, 1.5)).not.toBeNull();
+    const defaults = { ...bad, attack: "adaptive_sybil", attack_params: defaultParams(specs) };
+    expect(schema.safeParse(defaults).success).toBe(true);
+    const sent = formToNode(opts, defaults).profile?.attack_params ?? {};
+    expect(sent).toMatchObject({ adaptive_budget: 0, adaptive_norm_match: false });
+    expect(sent).not.toHaveProperty("adaptive_target_cos");
   });
 
   it("an honest node carries no attack settings", () => {

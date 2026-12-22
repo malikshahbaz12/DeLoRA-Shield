@@ -18,7 +18,7 @@ import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { LiveEventList } from "../components/round/LiveEventList";
 import { ProbePanel } from "../components/round/ProbePanel";
-import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
+import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStepper";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
@@ -169,7 +169,7 @@ export default function OverviewPage() {
           <span className="font-mono">{newRound}</span>
         </Banner>
       )}
-      <RoundPhaseStepper round={round.data} />
+      <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
 
       {round.isError ? (
         <Panel title="Round">
@@ -224,9 +224,15 @@ export default function OverviewPage() {
             label="Blocked"
             icon={OctagonX}
             tone="block"
-            value="—"
-            notAvailable="M4"
-            footnote="Needs temporal memory"
+            value={formatCount(counts.BLOCK ?? 0)}
+            loading={tileLoading}
+            onClick={() => {
+              toClients("BLOCK");
+            }}
+            source={source.round}
+            {...(clients.data !== undefined && !ranStage2(clients.data.items)
+              ? { footnote: "Stage 2 did not run" }
+              : {})}
           />
           <StatTile
             label="Stage 1 time"

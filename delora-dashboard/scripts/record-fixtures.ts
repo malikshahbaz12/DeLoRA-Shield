@@ -47,6 +47,8 @@ const { values } = parseArgs({
      */
     "only-studio": { type: "boolean", default: false },
     "api-no-worker": { type: "string" },
+    /** Keep the other fixtures and record only capabilities (runs no job). */
+    "only-capabilities": { type: "boolean", default: false },
     /**
      * I-33: an API in server mode (DELORA_MODE=server) with an Admin created by
      * `delora-admin create-user`. Its username is --server-admin; the password is read from the
@@ -155,6 +157,14 @@ async function recordOps() {
   }
 }
 
+async function recordCapabilities() {
+  await record("capabilities", "/api/v1/capabilities");
+  if (values["api-no-worker"] !== undefined) {
+    const base = values["api-no-worker"].replace(/\/+$/, "");
+    await record("capabilities-no-worker", "/api/v1/capabilities", {}, { base });
+  }
+}
+
 async function main() {
   await mkdir(outDir, { recursive: true });
   if (values["only-ops"]) {
@@ -166,12 +176,12 @@ async function main() {
     if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
     return;
   }
+  if (values["only-capabilities"]) {
+    await recordCapabilities();
+    return;
+  }
   if (values["only-studio"]) {
-    await record("capabilities", "/api/v1/capabilities");
-    if (values["api-no-worker"] !== undefined) {
-      const base = values["api-no-worker"].replace(/\/+$/, "");
-      await record("capabilities-no-worker", "/api/v1/capabilities", {}, { base });
-    }
+    await recordCapabilities();
     if (values["api-no-lab"] !== undefined) {
       await record(
         "studio-scenarios-disabled",

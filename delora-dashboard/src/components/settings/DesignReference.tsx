@@ -97,7 +97,7 @@ function Specimens() {
       <Row label="Stage flags">
         <StageFlag label="Spectral" state="on" />
         <StageFlag label="Spectral" state="off" />
-        <StageFlag label="Temporal" state="not-available" milestone="M4" />
+        <StageFlag label="Bridge" state="not-available" milestone="M6" />
       </Row>
       <Row label="Stat tiles">
         <div className="grid w-full grid-cols-2 gap-2 lg:grid-cols-4">
@@ -114,7 +114,7 @@ function Specimens() {
             source={source.round}
             status={{ kind: "pass", text: "Status line" }}
           />
-          <StatTile label="Blocked" tone="block" value="—" notAvailable="M4" />
+          <StatTile label="Settled" value="—" notAvailable="M5" />
           <StatTile label="Loading" value="—" loading />
         </div>
       </Row>
@@ -177,7 +177,7 @@ function Specimens() {
           </div>
           <div className="rounded-sm border border-border px-3">
             <NotYetAvailable
-              feature="temporal"
+              feature="settle"
               detail="The not-yet-available state names the milestone."
             />
           </div>

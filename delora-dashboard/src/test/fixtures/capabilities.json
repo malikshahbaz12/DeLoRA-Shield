@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "eae3e5eece3341f28acfdcf5c7bb8798"
+    "x-request-id": "34cb4d7416b0426d91a1108c250e778f"
   },
   "body": {
     "api_version": "0.5.0.dev0",
@@ -29,8 +29,8 @@
       {
         "id": "stage2",
         "name": "Temporal",
-        "available": false,
-        "milestone": "M4"
+        "available": true,
+        "milestone": null
       }
     ],
     "attacks": [
@@ -66,8 +66,8 @@
             "description": "Share of local samples poisoned.",
             "type": "number",
             "default": 0.3,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0
+            "exclusiveMinimum": 0,
+            "maximum": 1
           },
           {
             "name": "target_label",
@@ -146,7 +146,7 @@
             "description": "Gaussian noise std (noise attack).",
             "type": "number",
             "default": 0.01,
-            "exclusiveMinimum": 0.0
+            "exclusiveMinimum": 0
           }
         ]
       },
@@ -162,18 +162,166 @@
             "title": "Flip Scale",
             "description": "k in -k * delta (sign_flip attack).",
             "type": "number",
-            "default": 1.0,
-            "exclusiveMinimum": 0.0
+            "default": 1,
+            "exclusiveMinimum": 0
           }
         ]
       },
       {
         "id": "adaptive_sybil",
-        "label": "Adaptive Sybil (decorrelating)",
-        "description": "Placeholder: raises until the M4/M7 increment implements it.",
-        "implemented": false,
-        "milestone": "M4/M7",
-        "params": []
+        "label": "Adaptive Sybil (white-box, colluding)",
+        "description": "Backdoor ring that hides its members' similarity, size and timing.",
+        "implemented": true,
+        "milestone": null,
+        "params": [
+          {
+            "name": "trigger",
+            "title": "Trigger",
+            "description": "Backdoor trigger token.",
+            "type": "string",
+            "default": "cf",
+            "minLength": 1
+          },
+          {
+            "name": "trigger_placement",
+            "title": "Trigger Placement",
+            "description": "Trigger position.",
+            "type": "string",
+            "default": "start",
+            "enum": [
+              "start",
+              "random"
+            ]
+          },
+          {
+            "name": "poison_fraction",
+            "title": "Poison Fraction",
+            "description": "Share of local samples poisoned.",
+            "type": "number",
+            "default": 0.3,
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          {
+            "name": "target_label",
+            "title": "Target Label",
+            "description": "Backdoor target class (0 = World).",
+            "type": "integer",
+            "default": 0,
+            "minimum": 0
+          },
+          {
+            "name": "sybil_mode",
+            "title": "Sybil Mode",
+            "description": "Sybils keep own partitions or share one.",
+            "type": "string",
+            "default": "shared_trigger_own_data",
+            "enum": [
+              "shared_trigger_own_data",
+              "same_data"
+            ]
+          },
+          {
+            "name": "poison_source",
+            "title": "Poison Source",
+            "description": "Poison only samples whose true class != target, or any.",
+            "type": "string",
+            "default": "non_target",
+            "enum": [
+              "non_target",
+              "any"
+            ]
+          },
+          {
+            "name": "local_epochs",
+            "title": "Local Epochs",
+            "description": "Attacker-controlled local epochs (None = train.epochs).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "name": "local_batch_size",
+            "title": "Local Batch Size",
+            "description": "Attacker-controlled batch size (None = train.batch_size).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "name": "adaptive_budget",
+            "title": "Adaptive Budget",
+            "description": "Largest move of an update by decorrelation and norm matching, relative to the plain backdoor update's norm (0 = plain backdoor).",
+            "type": "number",
+            "default": 0,
+            "minimum": 0
+          },
+          {
+            "name": "adaptive_target_cos",
+            "title": "Adaptive Target Cos",
+            "description": "Decorrelation: pairwise cosine the ring aims for (None = off).",
+            "type": null,
+            "default": null,
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "name": "adaptive_norm_match",
+            "title": "Adaptive Norm Match",
+            "description": "Rescale to the ring's estimate of the honest median update norm.",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "adaptive_attack_every",
+            "title": "Adaptive Attack Every",
+            "description": "Spreading: attack every n-th round, train honestly otherwise.",
+            "type": "integer",
+            "default": 1,
+            "minimum": 1
+          },
+          {
+            "name": "adaptive_strength",
+            "title": "Adaptive Strength",
+            "description": "Reduced strength: multiplies the poison fraction.",
+            "type": "number",
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          {
+            "name": "adaptive_sleep_rounds",
+            "title": "Adaptive Sleep Rounds",
+            "description": "Sleepers: train honestly in the first n rounds.",
+            "type": "integer",
+            "default": 0,
+            "minimum": 0
+          }
+        ]
       }
     ],
     "aggregators": [
@@ -258,8 +406,8 @@
       ],
       "limits": {
         "n_clients": {
-          "min": 5.0,
-          "max": 20.0,
+          "min": 5,
+          "max": 20,
           "step": null
         },
         "attacker_ratio": {
@@ -270,16 +418,16 @@
         "dirichlet_alpha": [
           0.1,
           0.5,
-          1.0
+          1
         ],
         "rounds": {
-          "min": 1.0,
-          "max": 5.0,
+          "min": 1,
+          "max": 5,
           "step": null
         },
         "seed": {
-          "min": 0.0,
-          "max": 2147483647.0,
+          "min": 0,
+          "max": 2147483647,
           "step": null
         }
       }
@@ -296,14 +444,14 @@
         "real_nodes": 20,
         "rounds": 20,
         "sample_count": {
-          "min": 10.0,
-          "max": 2000.0,
+          "min": 10,
+          "max": 2000,
           "step": null
         },
         "dirichlet_alpha": [
           0.1,
           0.5,
-          1.0
+          1
         ]
       },
       "presets": [
