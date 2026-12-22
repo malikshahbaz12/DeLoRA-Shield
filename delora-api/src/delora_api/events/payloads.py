@@ -47,6 +47,14 @@ class RoundCompleted(_P):
     run_tag: str | None = None
 
 
+class RoundAggregated(_P):
+    artifact: str = Field(description="The round's merged adapter, relative to the round folder.")
+
+
+class ResultsUpdated(_P):
+    results_file: str = Field(description="Relative to RUNS_DIR.")
+
+
 class LabJobProgress(_P):
     job_id: str
     progress: float = Field(ge=0, le=1)
@@ -111,6 +119,8 @@ PAYLOADS: dict[str, type[_P]] = {
     "stage1.completed": Stage1Completed,
     "verdict.issued": VerdictIssued,
     "round.completed": RoundCompleted,
+    "round.aggregated": RoundAggregated,
+    "results.updated": ResultsUpdated,
     "lab.job.progress": LabJobProgress,
     "lab.job.finished": LabJobFinished,
     "chain.status.changed": ChainStatusChanged,

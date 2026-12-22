@@ -7,7 +7,10 @@ appending JSON lines to ``<job_dir>/progress.jsonl``::
 
     {"progress": 0.4, "step": "stage1", "message": "...", "event": {"type": ..., "round": ...}}
 
-Steps per round: simulate -> stage0 -> stage1 -> aggregate.
+Steps per round: simulate -> stage0 -> stage1 -> aggregate. ``progress`` is the share of the whole
+run that is done, and never falls. In real mode the simulator trains every round before the
+firewall judges the first one, so training is the first half and the firewall's part of the rounds
+shares the second.
 
 * ``synthetic``: rows from the engine's synthetic generator (DR-002 testbed), written as a
   round folder, then ONLY the firewall (policy ``experiments/lab/synthetic_policy.yaml``).
@@ -38,11 +41,18 @@ from delora_common.policy import FirewallPolicy, load_policy
 from delora_engine.aggregation import aggregate
 from delora_engine.firewall import pipeline
 
+#: How often real mode looks for newly trained client updates.
+WATCH_S = 2.0
+
 
 class Reporter:
     def __init__(self, job_dir: Path, rounds: int) -> None:
         self.path = job_dir / "progress.jsonl"
         self.rounds = rounds
+        #: Set once every round is trained: from then on a round's steps (0.5..1) fill the second
+        #: half of the run instead of the second half of their own round.
+        self.trained = False
+        self._updates = -1
 
     def emit(
         self,
@@ -53,8 +63,21 @@ class Reporter:
         event: dict[str, Any] | None = None,
     ) -> None:
         """``within``: progress inside round ``r`` (0..1)."""
+        done = (r + within) / self.rounds
+        if self.trained:
+            done = 0.5 + 0.5 * (r + 2 * within - 1) / self.rounds
+        self._write(done, step, message, event)
+
+    def training(self, n: int, total: int) -> None:
+        """Real mode: ``n`` of the client updates of all rounds are trained."""
+        if n == self._updates:
+            return
+        self._updates = n
+        self._write(0.5 * n / total, "simulate", f"trained {n}/{total} client updates", None)
+
+    def _write(self, done: float, step: str, message: str, event: dict[str, Any] | None) -> None:
         line = {
-            "progress": round(min(1.0, (r + within) / self.rounds), 4),
+            "progress": round(min(1.0, done), 4),
             "step": step,
             "message": message,
             "event": event,
@@ -218,6 +241,15 @@ def _real_config(job: dict[str, Any], req: LabJobRequest) -> Any:
     return ExperimentConfig.model_validate(base)
 
 
+def trained_updates(out: Path) -> int:
+    """How many client updates of the run are trained, from the simulator's own resume files."""
+    n = 0
+    for p in out.glob("round-*/sim_progress.json"):
+        with contextlib.suppress(OSError, ValueError):
+            n += len(json.loads(p.read_text()))
+    return n
+
+
 def run_real(job: dict[str, Any], req: LabJobRequest, rep: Reporter) -> dict[str, int]:
     from delora_client.setup import build_setup
     from delora_client.simulation.round import SimContext, simulate_rounds
@@ -243,24 +275,11 @@ def run_real(job: dict[str, Any], req: LabJobRequest, rep: Reporter) -> dict[str
     }
 
     done = threading.Event()
+    updates = req.n_clients * req.rounds
 
-    def watch() -> None:  # client progress from the simulator's own resume file
-        seen = -1
-        while not done.wait(2.0):
-            n = 0
-            for p in out.glob("round-*/sim_progress.json"):
-                with contextlib.suppress(OSError, ValueError):
-                    n += len(json.loads(p.read_text()))
-            if n != seen:
-                seen = n
-                per_round = req.n_clients
-                r = min(n // per_round, req.rounds - 1)
-                rep.emit(
-                    r,
-                    "simulate",
-                    0.5 * (n % per_round) / per_round,
-                    f"trained {n}/{per_round * req.rounds} client updates",
-                )
+    def watch() -> None:
+        while not done.wait(WATCH_S):
+            rep.training(trained_updates(out), updates)
 
     t = threading.Thread(target=watch, daemon=True)
     t.start()
@@ -268,6 +287,9 @@ def run_real(job: dict[str, Any], req: LabJobRequest, rep: Reporter) -> dict[str
         results = simulate_rounds(ctx, s.global0)
     finally:
         done.set()
+        t.join()
+    rep.training(updates, updates)
+    rep.trained = True
     total: dict[str, int] = {}
     for r, res in enumerate(results):
         rdir = Path(res.round_dir)

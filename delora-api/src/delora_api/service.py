@@ -426,9 +426,14 @@ def audit_page(
     client_id: str | None = None,
     round_id: str | None = None,
     reason: str | None = None,
+    newest_first: bool = False,
 ) -> AuditPage:
     """Records in file order from line ``cursor``; the log is append-only, so a cursor never
-    skips or repeats a record, even while new lines are appended."""
+    skips or repeats a record, even while new lines are appended.
+
+    ``newest_first`` walks the other way: the records before line ``cursor``, or from the end of
+    the log when it is 0. A page that starts at the end is a live tail: ask again and new records
+    stand on top, while an older page keeps its place."""
     entry = _entry(index, run_id)
     found = _audit_file(index, entry)
     if found is None:
@@ -449,12 +454,18 @@ def audit_page(
 
     items: list[AuditRecord] = []
     next_cursor: int | None = None
-    for i in range(max(cursor, 0), len(lines)):
+    walk = (
+        range(min(cursor or len(lines), len(lines)) - 1, -1, -1)
+        if newest_first
+        else range(max(cursor, 0), len(lines))
+    )
+    for i in walk:
         rec = lines[i]
         if not keep(rec):
             continue
         if len(items) == limit:
-            next_cursor = i  # the first record of the next page
+            # the first record of the next page, or the line the next, older page stands before
+            next_cursor = items[-1].line if newest_first else i
             break
         items.append(
             AuditRecord(

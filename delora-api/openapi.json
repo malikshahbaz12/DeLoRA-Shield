@@ -7140,6 +7140,22 @@
        "description": "e.g. S1:SKEW_PROJECTED_PEER",
        "title": "Reason Code"
       }
+     },
+     {
+      "description": "desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log.",
+      "in": "query",
+      "name": "order",
+      "required": false,
+      "schema": {
+       "default": "asc",
+       "description": "desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log.",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "title": "Order",
+       "type": "string"
+      }
      }
     ],
     "responses": {

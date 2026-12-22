@@ -25,6 +25,8 @@ EventType = Literal[
     "stage1.completed",
     "verdict.issued",
     "round.completed",
+    "round.aggregated",
+    "results.updated",
     "lab.job.progress",
     "lab.job.finished",
     "chain.status.changed",
@@ -62,8 +64,10 @@ def _now() -> str:
 
 
 class Broadcaster:
-    def __init__(self, size: int = 500) -> None:
+    def __init__(self, size: int = 500, backlog: int = 2000) -> None:
         self._buf: deque[Event] = deque(maxlen=size)
+        #: events a client may fall behind before it is dropped
+        self.backlog = backlog
         self._seq = 0
         self._subs: set[asyncio.Queue[Event]] = set()
         #: called with every published event (metrics, I-34); an exception is logged, not raised
@@ -107,7 +111,7 @@ class Broadcaster:
         for q in list(self._subs):
             try:
                 q.put_nowait(ev)
-            except asyncio.QueueFull:  # a stalled client: drop it; it will reconnect and resync
+            except asyncio.QueueFull:  # a stalled client: its socket is closed, it connects again
                 self._subs.discard(q)
         return ev
 
@@ -133,9 +137,13 @@ class Broadcaster:
         )
 
     def subscribe(self) -> asyncio.Queue[Event]:
-        q: asyncio.Queue[Event] = asyncio.Queue(maxsize=2000)
+        q: asyncio.Queue[Event] = asyncio.Queue(maxsize=self.backlog)
         self._subs.add(q)
         return q
+
+    def subscribed(self, q: asyncio.Queue[Event]) -> bool:
+        """False once ``publish`` dropped the queue because it was full."""
+        return q in self._subs
 
     def unsubscribe(self, q: asyncio.Queue[Event]) -> None:
         self._subs.discard(q)

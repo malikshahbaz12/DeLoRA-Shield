@@ -5,8 +5,12 @@ Watched, for every indexed run except Detection Lab runs (the lab worker reports
 * a new round folder                    -> ``round.started``
 * new complete lines in an audit log    -> ``client.validated`` + ``verdict.issued`` per line
 * a new or rewritten round_result.json  -> ``stage1.completed`` + ``round.completed``
+* the round's merged adapter            -> ``round.aggregated`` (written after the round's result)
+* a new or rewritten results.json       -> ``results.updated`` (written after the last round)
 
-State present when the API starts is recorded silently: only changes become events.
+Every pass rescans RUNS_DIR, so a new run is noticed within one interval; requests between two
+passes reuse that scan. State present when the API starts is recorded silently: only changes
+become events.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from delora_api.events.broadcaster import Broadcaster, EventType
 from delora_api.index import RunEntry, RunIndex
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
+MERGED = "global_out.safetensors"
 Pending = list[tuple[EventType, str | None, str | None, dict[str, Any]]]
 
 
@@ -29,8 +34,19 @@ class Tailer:
         self.index = index
         self.rounds: set[tuple[str, str]] = set()
         self.offsets: dict[Path, int] = {}
-        self.results: dict[Path, int] = {}
+        self.versions: dict[Path, int] = {}
         self.primed = False
+
+    def _changed(self, path: Path) -> bool:
+        """True once per version of a file: new, or rewritten since the last pass."""
+        try:
+            version = path.stat().st_mtime_ns
+        except OSError:
+            return False
+        if self.versions.get(path) == version:
+            return False
+        self.versions[path] = version
+        return self.primed
 
     def _entries(self) -> list[RunEntry]:
         return [e for e in self.index.entries().values() if e.experiment != "lab"]
@@ -45,6 +61,7 @@ class Tailer:
 
     def scan(self) -> Pending:
         """One polling pass; returns events to publish (none on the first pass)."""
+        self.index.invalidate()
         out: Pending = []
         finished: Pending = []  # round results go last: verdicts precede round.completed
         audits: set[Path] = set()
@@ -58,14 +75,16 @@ class Tailer:
                     if self.primed:
                         out.append(("round.started", e.id, rid, {}))
                 rr = e.path / rid / "round_result.json"
-                if rr.is_file():
-                    m = rr.stat().st_mtime_ns
-                    if self.results.get(rr) != m:
-                        self.results[rr] = m
-                        if self.primed:
-                            finished += self._result_events(e.id, rid, rr)
+                if self._changed(rr):
+                    finished += self._result_events(e.id, rid, rr)
+                if self._changed(e.path / rid / MERGED):
+                    finished.append(("round.aggregated", e.id, rid, {"artifact": MERGED}))
         for path in sorted(audits):
             out += self._audit_events(path)
+        for path in sorted(self.index.root.glob("[!_.]*/results.json")):
+            if self._changed(path):
+                name = path.relative_to(self.index.root).as_posix()
+                finished.append(("results.updated", None, None, {"results_file": name}))
         self.primed = True
         return out + finished
 

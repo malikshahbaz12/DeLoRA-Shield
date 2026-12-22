@@ -4065,6 +4065,8 @@ export interface operations {
                 round?: string | null;
                 /** @description e.g. S1:SKEW_PROJECTED_PEER */
                 reason_code?: string | null;
+                /** @description desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log. */
+                order?: "asc" | "desc";
             };
             header?: never;
             path: {

@@ -145,6 +145,33 @@ def test_pagination_never_skips_or_repeats(client: TestClient, query: str, limit
     assert len(got) == len(set(got))
 
 
+@pytest.mark.parametrize("limit", [1, 7, 30, 200])
+@pytest.mark.parametrize("query", ["", "&verdict=QUARANTINE", "&round=round-001"])
+def test_newest_first_is_the_same_log_backwards(client: TestClient, query: str, limit: int) -> None:
+    forward = _all_pages(client, query, 200)
+    assert _all_pages(client, f"{query}&order=desc", limit) == forward[::-1]
+    assert _all_pages(client, f"{query}&order=asc", limit) == forward
+
+
+def test_the_first_newest_page_is_a_live_tail(runs: Path, tmp_path: Path) -> None:
+    """New records stand on top of the first page; an older page keeps its place."""
+    copy = Path(shutil.copytree(runs, tmp_path / "runs"))
+    client = _client(copy)
+    url = f"{V1}/experiments/synth/audit?limit=5&order=desc"
+    before = client.get(url).json()
+    older = client.get(f"{url}&cursor={before['next_cursor']}").json()
+    log = copy / "synth" / "audit.jsonl"
+    last = json.loads(log.read_text().splitlines()[-1])
+    with log.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({**last, "client_id": "client-90"}) + "\n")
+    after = client.get(url).json()
+    assert after["items"][0]["client_id"] == "client-90"
+    assert [i["line"] for i in after["items"][1:]] == [i["line"] for i in before["items"][:-1]]
+    again = client.get(f"{url}&cursor={before['next_cursor']}").json()
+    assert again["items"] == older["items"]
+    assert client.get(f"{V1}/experiments/synth/audit?order=newest").status_code == 422
+
+
 def test_audit_filters(client: TestClient) -> None:
     def n(q: str) -> int:
         return len(client.get(f"{V1}/experiments/synth/audit?limit=200{q}").json()["items"])

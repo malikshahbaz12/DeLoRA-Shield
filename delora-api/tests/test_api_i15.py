@@ -5,18 +5,29 @@ from __future__ import annotations
 import asyncio
 import json
 import shutil
+import socket
 import sys
+import threading
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
+import uvicorn
+import websockets.sync.client as ws_client
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from websockets.exceptions import ConnectionClosed
 
 from delora_api.app import create_app
 from delora_api.events.broadcaster import Broadcaster
 from delora_api.events.payloads import validate
+from delora_api.events.tailer import Tailer
+from delora_api.index import RunIndex
 from delora_api.lab.models import LabJobRequest
 from delora_api.settings import Settings
 
@@ -126,6 +137,44 @@ def test_tailer_turns_new_artifacts_into_events(tmp_path: Path) -> None:
         assert types[0] == "round.started" or "round.started" in types
         assert types.count("verdict.issued") == 10 and types.count("client.validated") == 10
         assert "stage1.completed" in types
+
+
+def test_tailer_reports_the_merge_and_new_results(tmp_path: Path) -> None:
+    """Both files are written after round_result.json, so round.completed alone misses them."""
+    runs = synth.build(tmp_path / "runs")
+    app = create_app(_settings(runs))
+    with TestClient(app) as c, c.websocket_connect(f"{V1}/ws/events") as ws:
+        time.sleep(0.3)  # the tailer primes on existing files silently
+        rid = "round-000"
+        merged = runs / "synth" / rid / "global_out.safetensors"
+        assert not merged.exists()
+        assert c.get(f"{V1}/experiments/synth/rounds/{rid}").json()["aggregate"] is None
+        merged.write_bytes(b"x")
+        ev = json.loads(ws.receive_text())
+        validate(ev)
+        assert (ev["type"], ev["experiment"], ev["round"]) == ("round.aggregated", "synth", rid)
+        assert c.get(f"{V1}/experiments/synth/rounds/{rid}").json()["aggregate"] is not None
+
+        (runs / "_private").mkdir()
+        (runs / "_private" / "results.json").write_text("[]")
+        (runs / "synth" / "results.json").write_text("[]")
+        ev = json.loads(ws.receive_text())
+        validate(ev)
+        assert ev["type"] == "results.updated" and ev["experiment"] is None
+        assert ev["payload"] == {"results_file": "synth/results.json"}
+
+
+def test_a_new_run_is_noticed_on_the_next_pass(tmp_path: Path) -> None:
+    """The index is reused for INDEX_TTL_S by requests, but never delays an event."""
+    runs = synth.build(tmp_path / "runs")
+    index = RunIndex(runs, ttl_s=3600)
+    tailer = Tailer(index)
+    assert tailer.scan() == []
+    synth.write_round(runs / "later", "round-000", seed=5, simulated=True)
+    types = [(t, exp) for t, exp, _, _ in tailer.scan()]
+    assert ("round.started", "later") in types and ("round.completed", "later") in types
+    assert "later" in index.entries()  # requests between two passes see it as well
+    assert tailer.scan() == []
 
 
 # ---------------------------------------------------------------- lab jobs
@@ -314,31 +363,99 @@ def test_round_detail_reports_aggregate_evidence(tmp_path: Path) -> None:
         assert e2["aggregate"] is None
 
 
-def test_real_server_accepts_websocket(tmp_path: Path) -> None:
-    """The live server (uvicorn), not only TestClient, must speak WebSocket: a WS library has to
-    be installed or uvicorn answers /ws/events with 404 (found in the I-18 browser check)."""
-    import socket
-    import threading
+@dataclass
+class Live:
+    """The API under uvicorn on a free port, as in production."""
 
-    import uvicorn
-    import websockets.sync.client as ws_client
+    server: uvicorn.Server
+    thread: threading.Thread
+    loop: asyncio.AbstractEventLoop
+    events_url: str
 
+
+@contextmanager
+def _live_server(app: FastAPI) -> Iterator[Live]:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    app = create_app(_settings(tmp_path))
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-    thread = threading.Thread(target=server.run, daemon=True)
+    loop = asyncio.new_event_loop()
+    thread = threading.Thread(target=lambda: loop.run_until_complete(server.serve()), daemon=True)
     thread.start()
     try:
-        deadline = time.monotonic() + 10
-        while not server.started and time.monotonic() < deadline:
-            time.sleep(0.05)
-        assert server.started
-        url = f"ws://127.0.0.1:{port}{V1}/ws/events?since_seq=999"
-        with ws_client.connect(url, origin="http://127.0.0.1:5173", open_timeout=5) as ws:  # type: ignore[arg-type]
-            ev = json.loads(ws.recv(timeout=5))
-        assert ev["type"] == "resync"
+        _wait_for(lambda: server.started, 10)
+        yield Live(server, thread, loop, f"ws://127.0.0.1:{port}{V1}/ws/events")
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+    assert not thread.is_alive(), "the API did not stop"
+    loop.close()
+
+
+def _wait_for(condition: Callable[[], bool], seconds: float = 3.0) -> float:
+    """Seconds until ``condition`` held."""
+    start = time.monotonic()
+    while not condition():
+        assert time.monotonic() - start < seconds, "still waiting"
+        time.sleep(0.01)
+    return time.monotonic() - start
+
+
+def test_real_server_accepts_websocket(tmp_path: Path) -> None:
+    """The live server (uvicorn), not only TestClient, must speak WebSocket: a WS library has to
+    be installed or uvicorn answers /ws/events with 404 (found in the I-18 browser check)."""
+    app = create_app(_settings(tmp_path))
+    with _live_server(app) as live:
+        origin: Any = "http://127.0.0.1:5173"
+        url = f"{live.events_url}?since_seq=999"
+        with ws_client.connect(url, origin=origin, open_timeout=5) as ws:
+            ev = json.loads(ws.recv(timeout=5))
+        assert ev["type"] == "resync"
+
+
+def test_a_closed_page_leaves_no_connection_behind(tmp_path: Path) -> None:
+    """Nothing is published here: the API must notice by itself that the browser has gone, or a
+    quiet system collects dead connections and shows a wrong number of them."""
+    app = create_app(_settings(tmp_path))
+    events: Broadcaster = app.state.events
+    with _live_server(app) as live:
+        pages = [ws_client.connect(live.events_url, open_timeout=5) for _ in range(3)]
+        _wait_for(lambda: events.subscribers == 3)
+        for page in pages:
+            page.close()
+        _wait_for(lambda: events.subscribers == 0)
+
+
+def test_the_api_stops_at_once_while_pages_are_open(tmp_path: Path) -> None:
+    app = create_app(_settings(tmp_path))
+    with _live_server(app) as live, ws_client.connect(live.events_url, open_timeout=5) as page:
+        _wait_for(lambda: app.state.events.subscribers == 1)
+        live.server.should_exit = True
+        with pytest.raises(ConnectionClosed) as closed:
+            page.recv(timeout=5)
+        assert closed.value.rcvd is not None and closed.value.rcvd.code == 1012  # restarting
+        _wait_for(lambda: not live.thread.is_alive())
+
+
+def test_a_client_that_reads_too_slowly_is_told_to_connect_again(tmp_path: Path) -> None:
+    """A dropped client whose socket stayed open would show "Live" and never hear anything."""
+    app = create_app(_settings(tmp_path))
+    events: Broadcaster = app.state.events
+    events.backlog = 3
+
+    def publish(n: int) -> None:  # in one go: the client has no chance to read in between
+        for _ in range(n):
+            events.publish("round.started")
+
+    with _live_server(app) as live:
+        with ws_client.connect(live.events_url, open_timeout=5) as ws:
+            _wait_for(lambda: events.subscribers == 1)
+            live.loop.call_soon_threadsafe(publish, 1)
+            assert json.loads(ws.recv(timeout=5))["seq"] == 1
+            live.loop.call_soon_threadsafe(publish, 6)
+            assert [json.loads(ws.recv(timeout=5))["seq"] for _ in range(3)] == [2, 3, 4]
+            with pytest.raises(ConnectionClosed) as closed:
+                ws.recv(timeout=5)
+            assert closed.value.rcvd is not None and closed.value.rcvd.code == 1013
+        with ws_client.connect(f"{live.events_url}?since_seq=4", open_timeout=5) as ws:
+            assert [json.loads(ws.recv(timeout=5))["seq"] for _ in range(3)] == [5, 6, 7]

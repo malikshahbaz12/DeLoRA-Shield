@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
+import asyncio
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 
 from delora_api import __version__, attacks, capabilities, chain, projection, service
 from delora_api import results as results_mod
 from delora_api.auth.audit import created
-from delora_api.events.broadcaster import Broadcaster
+from delora_api.events.broadcaster import Broadcaster, Event
 from delora_api.index import RunIndex
 from delora_api.lab.manager import LabManager
 from delora_api.lab.models import LabJob, LabJobList, LabJobRequest
@@ -157,6 +158,11 @@ def list_audit(
     client_id: str | None = Query(None, max_length=64),
     round: str | None = Query(None, max_length=64),
     reason_code: str | None = Query(None, max_length=64, description="e.g. S1:SKEW_PROJECTED_PEER"),
+    order: Literal["asc", "desc"] = Query(
+        "asc",
+        description="desc: newest record first; `cursor` then means the records before that line, "
+        "and 0 starts at the end of the log.",
+    ),
 ) -> AuditPage:
     return service.audit_page(
         _index(request),
@@ -167,6 +173,7 @@ def list_audit(
         client_id=client_id,
         round_id=round,
         reason=reason_code,
+        newest_first=order == "desc",
     )
 
 
@@ -337,6 +344,25 @@ def get_chain_status(request: Request) -> ChainStatus:
     return chain.status(_settings(request))
 
 
+async def _send_events(
+    websocket: WebSocket, events: Broadcaster, queue: asyncio.Queue[Event], last: int
+) -> None:
+    """Send what came after ``last``, then every new event, until the broadcaster drops the
+    client because it reads too slowly."""
+    missed = events.since(last)
+    if missed is None:
+        missed = [events.resync("since_seq is outside the replay buffer; refetch")]
+    for ev in missed:
+        await websocket.send_text(ev.model_dump_json())
+        last = ev.seq
+    while events.subscribed(queue) or not queue.empty():
+        ev = await queue.get()
+        if ev.seq > last:
+            await websocket.send_text(ev.model_dump_json())
+            last = ev.seq
+    await websocket.close(code=1013, reason="too slow, connect again")
+
+
 @ws.websocket("/ws/events")
 async def events_ws(websocket: WebSocket, since_seq: int | None = None) -> None:
     """Live events (TELEMETRY_EVENTS.md). ``since_seq`` replays missed events, or sends one
@@ -344,25 +370,16 @@ async def events_ws(websocket: WebSocket, since_seq: int | None = None) -> None:
     events: Broadcaster = websocket.app.state.events
     await websocket.accept()
     queue = events.subscribe()  # subscribe first: nothing published during replay is lost
+    last = events.seq if since_seq is None else since_seq
     try:
-        last = events.seq if since_seq is None else since_seq
-        if since_seq is not None:
-            missed = events.since(since_seq)
-            if missed is None:
-                rs = events.resync("since_seq is outside the replay buffer; refetch")
-                await websocket.send_text(rs.model_dump_json())
-                last = rs.seq
-            else:
-                for ev in missed:
-                    await websocket.send_text(ev.model_dump_json())
-                    last = ev.seq
-        while True:
-            ev = await queue.get()
-            if ev.seq <= last:
-                continue
-            await websocket.send_text(ev.model_dump_json())
-            last = ev.seq
-    except WebSocketDisconnect:
+        async with asyncio.TaskGroup() as tasks:
+            sender = tasks.create_task(_send_events(websocket, events, queue, last))
+            # The client sends nothing. Reading is how the API learns that it has gone: without it
+            # this handler would stay until the next event, and a stopping API would wait for it.
+            while (await websocket.receive())["type"] != "websocket.disconnect":
+                pass
+            sender.cancel()
+    except* WebSocketDisconnect:
         pass
     finally:
         events.unsubscribe(queue)
