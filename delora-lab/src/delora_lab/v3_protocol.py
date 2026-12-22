@@ -284,6 +284,15 @@ def section(runs: Path, fig_dir: Path | None = None) -> list[str]:
     status = {run_name(a, r, s): run_status(runs, run_name(a, r, s)) for a, r, s in all_runs()}
     complete = sum(1 for st, _ in status.values() if st == "complete")
     out += [f"Runs complete: {complete} of {len(status)}.", ""]
+    hw = hardware(runs, [n for n, (st, _) in status.items() if st == "complete"])
+    if hw:
+        out += [
+            "Hardware (from each run's manifest): "
+            + "; ".join(f"{h} for seeds {', '.join(map(str, s))}" for h, s in hw.items())
+            + ". Same configs, commit and code on both; a CPU and a GPU do not give bit-identical "
+            "numbers, so the hardware is part of each run's record.",
+            "",
+        ]
     bad = [f"`{n}` ({st}, {k} rounds)" for n, (st, k) in status.items() if st != "complete"]
     if bad:
         out += ["Not used (not complete): " + ", ".join(bad) + ".", ""]
@@ -352,6 +361,17 @@ def section(runs: Path, fig_dir: Path | None = None) -> list[str]:
         figs = figures(rows, fig_dir)
         out += [" ".join(f"![{p.name}](figures/{p.name})" for p in figs), ""]
     return out
+
+
+def hardware(runs: Path, names: Iterable[str]) -> dict[str, list[int]]:
+    """Accelerator -> seeds whose runs used it ("CPU" when the manifest names no GPU)."""
+    out: dict[str, set[int]] = {}
+    for name in names:
+        man = _json(runs / name / "manifest.json") or {}
+        env = (man.get("results") or {}).get("environment") or {}
+        seed = int(name.rsplit("-s", 1)[1])
+        out.setdefault(str(env.get("gpu") or "CPU"), set()).add(seed)
+    return {h: sorted(s) for h, s in sorted(out.items())}
 
 
 def manifests(runs: Path) -> list[str]:

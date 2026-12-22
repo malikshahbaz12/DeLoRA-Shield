@@ -123,3 +123,19 @@ def test_report_hook_guards_the_section_and_shows_a_placeholder(
     assert [s.section_id for s in secs] == [report_p2.V3_SECTION]
     assert (tmp_path / "docs/results/manifests" / f"{run_name('fw', 0.4, 10)}.json").is_file()
     assert report_p2.V3_TITLE not in "\n".join(report_p2.pending({report_p2.V3_SECTION}))
+
+
+def test_section_states_the_hardware_of_every_seed(tmp_path: Path) -> None:
+    _full(tmp_path)
+    for arm in v3_protocol.ARMS:
+        for ratio in v3_protocol.RATIOS:
+            for seed in (10, 11):
+                man = {**MANIFEST, "results": {"environment": {"gpu": "Tesla T4"}}}
+                path = tmp_path / run_name(arm, ratio, seed) / "manifest.json"
+                path.write_text(json.dumps(man))
+    assert v3_protocol.hardware(tmp_path, [run_name("fw", 0.2, s) for s in (10, 12)]) == {
+        "CPU": [12],
+        "Tesla T4": [10],
+    }
+    text = "\n".join(section(tmp_path))
+    assert "CPU for seeds 12, 13, 14; Tesla T4 for seeds 10, 11." in text
