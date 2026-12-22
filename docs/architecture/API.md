@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.11.0
-last_updated: 2026-12-17
+version: 1.12.0
+last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
 
@@ -171,7 +171,9 @@ names the backfill command.
 exists. It reads `lab_aggregate.json` (a Detection Lab merge of the ALLOWed updates: `method`,
 and the counts `included` and `excluded`) or, failing that, the simulator's
 `global_out.safetensors` (with `method` from the manifest's `simulation.aggregator`). It reports
-what the files say; the firewall-in-the-loop merge for experiment runs arrives in M4.
+what the files say. Federated runs (P1-07) merge only the ALLOWed updates with
+`simulation.aggregator`, which is the trimmed mean in the P2 and P3 runs, and Studio sessions
+merge them with the trimmed mean (the firewall-in-the-loop merge, FR-8, P3-03).
 
 ### IF-API-6: clients
 
@@ -186,8 +188,8 @@ rather than choosing a side.
 |---|---|
 | `verdict`, `stage` | engine verdict and the stage that decided it |
 | `stage0` | `{passed, rules}`; `rules` are the failed Stage 0 rules as `CODE detail` |
-| `spectral_flag` | Stage 1 did not allow the client; null when Stage 0 rejected it first |
-| `temporal_flag` | always null: Stage 2 is not available before M4 |
+| `spectral_flag` | Stage 1 flagged the client (an `S1:` reason; a Stage 2 BLOCK keeps Stage 1's reasons); null when Stage 0 rejected it first |
+| `temporal_flag` | Stage 2 changed the verdict (BLOCK, or QUARANTINE by probation); false when Stage 2 ran and did not; null when the record's policy has no `stage2` block (ADR-019) |
 | `scores`, `reasons` | as written by the engine (`projected_peer`, `class_energy`, `peer`, ...) |
 | `policy_version`, `policy_hash`, `evidence_hash`, `timestamp` | audit identity |
 
@@ -359,7 +361,7 @@ hardcoding it (I-27):
 
 | Field | Source |
 |---|---|
-| `stages` | `delora_engine.capabilities`: Stage 0 and Stage 1 available; Stage 2 `available: true` only when the engine reports it implemented (`stage2_temporal.IMPLEMENTED`), otherwise its milestone (M4) |
+| `stages` | `delora_engine.capabilities`: Stage 0 and Stage 1 available; Stage 2 `available: true` when the engine reports it implemented (`stage2_temporal.IMPLEMENTED`, true since P3-01), otherwise its milestone (M4). Available means the engine can run it; it runs only under a policy with a `stage2` block |
 | `attacks` | `delora_client.attacks.attack_catalog()`: id, label, description, `implemented`, milestone, and each parameter as JSON schema (type, default, range or enum) |
 | `aggregators` | the engine's aggregators and their availability |
 | `run_modes` | `synthetic`, `real` |
@@ -402,7 +404,7 @@ IF-API-12 has no evaluation for it; the scoreboard below is the Studio's ground-
 
 | Route | Does |
 |---|---|
-| `GET /studio/presets`, `POST /studio/presets/{id}/instantiate` | list presets; create a scenario from one (`seed` picks the malicious positions; optional `mode` overrides the preset's, which is `real`). Presets: Clean 20, Sybil 20/40/60%, Non-IID α 0.1 with a 40% ring, sleeper ring from round 3, late-joining ring at round 4, identity rotation (needs Stage 2: 409 `preset-unavailable` until M4), mixed |
+| `GET /studio/presets`, `POST /studio/presets/{id}/instantiate` | list presets; create a scenario from one (`seed` picks the malicious positions; optional `mode` overrides the preset's, which is `real`). Presets: Clean 20, Sybil 20/40/60%, Non-IID α 0.1 with a 40% ring, sleeper ring from round 3, late-joining ring at round 4, identity rotation (needs Stage 2 to run: 409 `preset-unavailable` while the active policy has no `stage2` block), mixed |
 | `GET/POST /studio/scenarios`, `GET/PATCH/DELETE /studio/scenarios/{id}`, `POST .../duplicate` | scenario CRUD; `mode` defaults to `real` (LoRA training per node; `synthetic` is the fast preview, never a result). `Scenario` includes its nodes and `warnings` (more than 60% malicious, a one-node ring, a sleeper or node that starts after the last round, rotation without Stage 2) |
 | `GET/POST /studio/scenarios/{id}/nodes`, `POST .../nodes/bulk`, `PATCH/DELETE .../nodes/{node}` | one node, `count` nodes with one role and profile named `<prefix>-NN` (one ring when `profile.ring_id` is set), change, remove. Duplicate ids: 409 `node-exists` |
 | `GET/POST /studio/sessions`, `GET /studio/sessions/{id}` | start a session from a scenario (status `ready`); the session holds a frozen snapshot, so later scenario edits do not reach it |
@@ -515,6 +517,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.12.0 (2026-12-22): `temporal_flag` from Stage 2 records and `spectral_flag` from `S1:` reasons (P3-01); the Stage 2 preset needs an active policy with Stage 2; Studio sessions merge with the trimmed mean (P3-03).
 - 1.11.0 (2026-12-17): Studio scenarios and presets default to `mode: real`; `InstantiateIn.mode`.
 - 1.10.0 (2026-12-17): IF-API-20 behaviour probe; `ExperimentSummary.probe_available` (P1-10).
 - 1.9.0 (2026-12-17): `ExperimentSummary.source`/`imported_utc` (P1-09); 422 `model-needs-gpu` and `capabilities.models`, `lab.real_model`, `lab.real_available` (P1-07).

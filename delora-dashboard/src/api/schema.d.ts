@@ -1471,9 +1471,9 @@ export interface components {
             stage0: components["schemas"]["Stage0Result"];
             /**
              * Temporal Flag
-             * @description Stage 2 is not available before M4; always null.
+             * @description Stage 2 changed the verdict (BLOCK or probation); false when Stage 2 ran and did not; null when the record's policy had no Stage 2 (ADR-019).
              */
-            temporal_flag: null;
+            temporal_flag: boolean | null;
             /**
              * Timestamp
              * @description Audit line timestamp (UTC).
@@ -2222,7 +2222,7 @@ export interface components {
             id: string;
             /**
              * Milestone
-             * @description Why it is unavailable, e.g. needs Stage 2 (M4).
+             * @description Why it is unavailable, e.g. the active policy has no Stage 2 block.
              */
             milestone: string | null;
             /**

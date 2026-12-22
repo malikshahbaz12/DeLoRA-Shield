@@ -93,7 +93,7 @@ def test_clients_follow_the_primary_run_only(client: TestClient) -> None:
     counts = {v: sum(r["verdict"] == v for r in rows) for v in rr["verdict_counts"]}
     assert counts == rr["verdict_counts"]
     for r in rows:
-        assert r["temporal_flag"] is None
+        assert r["temporal_flag"] is None  # no Stage 2 in these policies
         assert r["stage0"] == {"passed": True, "rules": []}
         assert r["spectral_flag"] is (r["verdict"] == "QUARANTINE")
         assert "projected_peer" in r["scores"]

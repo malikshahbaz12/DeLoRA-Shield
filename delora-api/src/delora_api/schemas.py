@@ -152,7 +152,10 @@ class ClientRow(_Out):
     spectral_flag: bool | None = Field(
         description="Stage 1 flagged the client; null when Stage 0 rejected it first."
     )
-    temporal_flag: None = Field(description="Stage 2 is not available before M4; always null.")
+    temporal_flag: bool | None = Field(
+        description="Stage 2 changed the verdict (BLOCK or probation); false when Stage 2 ran and "
+        "did not; null when the record's policy had no Stage 2 (ADR-019)."
+    )
     scores: dict[str, float]
     reasons: list[str]
     policy_version: str

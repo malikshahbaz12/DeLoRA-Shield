@@ -1,5 +1,6 @@
 /**
- * StageFlag: whether a firewall stage flagged a client. States: on, off, or not-available (the
+ * StageFlag: whether a firewall stage flagged a client. States: on, off, not-run (the stage is
+ * built but did not run for this record, e.g. a policy without Stage 2), or not-available (the
  * stage is not built yet; shows the milestone label instead of a value).
  *
  *   <StageFlag label="Spectral" state={c.spectral_flag ? "on" : "off"} />
@@ -15,7 +16,7 @@ import { Circle, CircleDot, CircleDashed } from "lucide-react";
 import { useStageCapability, type StageId } from "../../api/queries";
 import { cn } from "../../lib/cn";
 
-export type StageFlagState = "on" | "off" | "not-available";
+export type StageFlagState = "on" | "off" | "not-run" | "not-available";
 
 export function StageFlag({
   label,
@@ -31,7 +32,9 @@ export function StageFlag({
       ? "flagged"
       : state === "off"
         ? "clear"
-        : `Arrives in ${milestone ?? "a later milestone"}`;
+        : state === "not-run"
+          ? "not run by this record's policy"
+          : `Arrives in ${milestone ?? "a later milestone"}`;
   const Icon = state === "on" ? CircleDot : state === "off" ? Circle : CircleDashed;
   return (
     <span
@@ -53,7 +56,10 @@ export function StageFlag({
   );
 }
 
-/** A stage's flag; "not-available" with the engine's milestone until the engine reports it built. */
+/**
+ * A stage's flag; "not-available" with the engine's milestone until the engine reports it built,
+ * then "not-run" for a null flag (the record's policy did not run the stage).
+ */
 export function StageCapabilityFlag({
   stage,
   label,
@@ -71,5 +77,8 @@ export function StageCapabilityFlag({
   if (!cap.available) {
     return <StageFlag label={label} state="not-available" milestone={cap.milestone ?? undefined} />;
   }
-  return <StageFlag label={label} state={flagged === true ? "on" : "off"} />;
+  if (flagged === null || flagged === undefined) {
+    return <StageFlag label={label} state="not-run" />;
+  }
+  return <StageFlag label={label} state={flagged ? "on" : "off"} />;
 }

@@ -108,7 +108,9 @@ class Preset(_M):
     n_nodes: int
     n_malicious: int
     available: bool
-    milestone: str | None = Field(description="Why it is unavailable, e.g. needs Stage 2 (M4).")
+    milestone: str | None = Field(
+        description="Why it is unavailable, e.g. the active policy has no Stage 2 block."
+    )
 
 
 class PresetList(_M):

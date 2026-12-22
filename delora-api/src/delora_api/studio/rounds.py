@@ -43,6 +43,8 @@ from delora_engine.firewall import pipeline
 STUDIO_DIR = "studio"
 #: baseline (no-firewall) comparison arms, hidden from the run index by the leading underscore
 BASELINE_DIR = "_baseline"
+#: the session's Stage 2 history (ADR-019); a leading underscore, so it is never read as a round
+STAGE2_DIR = "_stage2"
 
 
 def _foolsgold_history(out_dir: Path, round_index: int) -> FoolsGold:
@@ -131,7 +133,13 @@ def run_round(
     node_of = {sub: node for node, sub in sim.submissions.items()}
     verdicts: dict[str, NodeVerdict] = {}
     if firewall:
-        res = pipeline.run(sim.round_dir, policy, reference_dir=reference_dir, primary=True)
+        res = pipeline.run(
+            sim.round_dir,
+            policy,
+            reference_dir=reference_dir,
+            primary=True,
+            stage2_root=out_dir / STAGE2_DIR if policy.stage2 is not None else None,
+        )
         verdicts = {
             node_of[r.client_id]: NodeVerdict(
                 r.client_id, r.verdict.value, r.stage, list(r.reasons), dict(r.scores)

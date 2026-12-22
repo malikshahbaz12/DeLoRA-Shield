@@ -24,14 +24,15 @@ def _caps(tmp_path: Path, **kw: Any) -> dict[str, Any]:
     return body
 
 
-def test_stage2_is_unavailable_with_the_current_engine(tmp_path: Path) -> None:
+def test_stage2_is_available_with_the_current_engine(tmp_path: Path) -> None:
+    """Stage 2 is implemented since P3-01 (ADR-019); it runs when the policy has a stage2 block."""
     stages = {s["id"]: s for s in _caps(tmp_path)["stages"]}
     assert stages["stage0"]["available"] and stages["stage1"]["available"]
     assert stages["stage2"] == {
         "id": "stage2",
         "name": "Temporal",
-        "available": False,
-        "milestone": "M4",
+        "available": True,
+        "milestone": None,
     }
 
 
@@ -41,10 +42,10 @@ def test_capabilities_reflect_a_mocked_engine(
     import delora_engine.capabilities as engine_caps
     from delora_engine.firewall import stage2_temporal
 
-    # An engine that reports Stage 2 implemented ...
-    monkeypatch.setattr(stage2_temporal, "IMPLEMENTED", True)
+    # An engine that reports Stage 2 not implemented ...
+    monkeypatch.setattr(stage2_temporal, "IMPLEMENTED", False)
     stage2 = next(s for s in _caps(tmp_path)["stages"] if s["id"] == "stage2")
-    assert stage2["available"] is True and stage2["milestone"] is None
+    assert stage2["available"] is False and stage2["milestone"] == "M4"
     # ... and a mocked engine without Stage 2 and with only FedAvg.
     fake = {
         "stages": [

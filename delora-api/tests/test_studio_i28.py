@@ -52,7 +52,8 @@ def test_engine_gets_only_the_round_folder(tmp_path: Path, monkeypatch: pytest.M
     )
     (args, kw) = seen[0]
     assert isinstance(args[0], Path) and args[1] is POLICY
-    assert set(kw) == {"reference_dir", "primary"} and kw["reference_dir"] is None
+    assert set(kw) == {"reference_dir", "primary", "stage2_root"} and kw["reference_dir"] is None
+    assert kw["stage2_root"] is None  # the policy has no Stage 2 block
 
 
 def test_no_role_in_any_file_the_round_produces(tmp_path: Path) -> None:

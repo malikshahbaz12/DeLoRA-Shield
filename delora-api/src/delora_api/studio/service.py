@@ -40,6 +40,9 @@ from delora_api.studio.rounds import experiment_id
 from delora_client.simulation.roster import Roster, RosterNode
 
 KIND = "studio"
+#: why a preset that needs Stage 2 is unavailable: the active policy has no stage2 block (or the
+#: engine lacks Stage 2), so it would claim a defence that never runs (ADR-019)
+STAGE2_MISSING = "the active policy has no Stage 2 block"
 ACTIVE = ("queued", "running", "pausing", "stopping")
 ENDED = ("finished", "stopped", "failed")
 DEFINITION = (
@@ -446,7 +449,7 @@ class StudioService:
                     n_nodes=len(nodes),
                     n_malicious=sum(n["designated_role"] == "malicious" for n in nodes),
                     available=stage2 or not p.needs_stage2,
-                    milestone=None if stage2 or not p.needs_stage2 else "Needs Stage 2 (M4)",
+                    milestone=None if stage2 or not p.needs_stage2 else STAGE2_MISSING,
                 )
             )
         return sm.PresetList(items=items)
@@ -457,7 +460,7 @@ class StudioService:
             raise ProblemError(404, "preset-not-found", f"no preset {preset_id!r}")
         if p.needs_stage2 and not self._stage2():
             raise ProblemError(
-                409, "preset-unavailable", f"{p.name} needs Stage 2, which arrives in M4"
+                409, "preset-unavailable", f"{p.name} needs Stage 2: {STAGE2_MISSING}"
             )
         seed = body.seed if body.seed is not None else 0
         return self.create_scenario(

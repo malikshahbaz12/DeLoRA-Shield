@@ -836,9 +836,16 @@
       "$ref": "#/components/schemas/Stage0Result"
      },
      "temporal_flag": {
-      "description": "Stage 2 is not available before M4; always null.",
-      "title": "Temporal Flag",
-      "type": "null"
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Stage 2 changed the verdict (BLOCK or probation); false when Stage 2 ran and did not; null when the record's policy had no Stage 2 (ADR-019).",
+      "title": "Temporal Flag"
      },
      "timestamp": {
       "anyOf": [
@@ -2671,7 +2678,7 @@
         "type": "null"
        }
       ],
-      "description": "Why it is unavailable, e.g. needs Stage 2 (M4).",
+      "description": "Why it is unavailable, e.g. the active policy has no Stage 2 block.",
       "title": "Milestone"
      },
      "mode": {

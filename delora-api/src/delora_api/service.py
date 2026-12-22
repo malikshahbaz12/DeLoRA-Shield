@@ -283,8 +283,13 @@ def _row(rec: dict[str, Any]) -> ClientRow:
         verdict=verdict,
         stage=stage,
         stage0=Stage0Result(passed=stage != "stage0", rules=reasons if stage == "stage0" else []),
-        spectral_flag=None if stage == "stage0" else (stage == "stage1" and verdict != "ALLOW"),
-        temporal_flag=None,
+        # Stage 1 flagged it: an S1 reason (a Stage 2 BLOCK carries Stage 1's reasons too)
+        spectral_flag=None if stage == "stage0" else any(r.startswith("S1:") for r in reasons),
+        temporal_flag=(
+            any(r.startswith("S2:") for r in reasons)
+            if "stage2" in (rec.get("extra") or {})
+            else None
+        ),
         scores={k: float(v) for k, v in (rec.get("scores") or {}).items()},
         reasons=reasons,
         policy_version=rec["policy_version"],

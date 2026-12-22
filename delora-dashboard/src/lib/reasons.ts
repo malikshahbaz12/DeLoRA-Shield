@@ -22,6 +22,10 @@ const SENTENCES: Record<string, string> = {
     "The round's spectral ratio (leading eigenvalue share) is above the calibrated threshold.",
   "S1:PEER": "This update is unusually similar to its nearest peers' updates.",
   "S1:SPECTRAL": "A large share of this update lies in the round's dominant spectral direction.",
+  "S2:PERSISTENT":
+    "Stage 1 flagged this update and its direction has persisted for several rounds (temporal memory), so it is blocked.",
+  "S2:PROBATION":
+    "This identity joined after the first round: its first rounds are kept out of the merge (probation).",
 };
 
 export function reasonCode(reason: string): string {

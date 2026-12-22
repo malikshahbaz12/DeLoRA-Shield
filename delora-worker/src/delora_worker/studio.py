@@ -5,6 +5,9 @@ runs ``delora_api.studio.rounds.run_round`` and records a ``session_rounds`` row
 used (with designated roles; studio database only) and every node's verdict. Between rounds it
 honours pause and stop (``pausing``/``stopping``, set by the API) and the worker's own shutdown.
 
+A normal session merges the ALLOWed updates with the trimmed mean (FR-8, P3-03); with a policy
+that has a ``stage2`` block, the session's Stage 2 history lives in its run folder (ADR-019).
+
 A round interrupted before its row was written is run again from scratch: its folder and its
 audit lines are removed first, so the run never holds a half round or duplicate verdicts.
 
@@ -170,7 +173,9 @@ def run_studio_job(ctx: JobContext) -> None:
     if arm is not None and not arm.firewall:
         out_dir = settings.runs_root() / STUDIO_DIR / BASELINE_DIR / sid
     exp_id = experiment_id(sid) if arm is None or arm.firewall else None
-    arm_kw: dict[str, Any] = {}
+    # FR-8 (P3-03, ADR-019 decision 8): a normal session merges the ALLOWed updates with the
+    # trimmed mean; a comparison arm uses its own aggregator.
+    arm_kw: dict[str, Any] = {"aggregator": "trimmed_mean", "trimmed_beta": trimmed_beta()}
     if arm is not None:
         arm_kw = {"aggregator": arm.aggregator, "firewall": arm.firewall}
         if arm.aggregator == "trimmed_mean":

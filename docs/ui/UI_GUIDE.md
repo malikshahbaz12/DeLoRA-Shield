@@ -2,8 +2,8 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.8.0
-last_updated: 2026-12-17
+version: 1.9.0
+last_updated: 2026-12-22
 applies_to: v1.0.0-rc.1
 ---
 
@@ -95,7 +95,8 @@ edge is a resize handle: drag it, or focus it and use Left/Right; Enter or a dou
 ## Overview
 
 The selected round at a glance: the phase stepper (Validate and Spectral come from the round
-result; Temporal shows the milestone the engine reports, M4; Commit, Reveal and Settle in M5), six tiles (clients, each verdict,
+result; Temporal follows the engine's capabilities: the milestone while Stage 2 is not built, the
+stage itself since P3-01; Commit, Reveal and Settle in M5), six tiles (clients, each verdict,
 Stage 1 time against the NFR-1 budget), the ten highest-risk clients by combined score, an
 eigenvalue preview and the live event list. Select a tile to open Clients filtered by that
 verdict. Select a row (or press Enter on it) to open the client drawer.
@@ -125,6 +126,12 @@ arrive (I-33). Select several rows (Space, Shift+arrows, Ctrl/⌘+click, Shift+c
 ids. The client id column stays in place when the table scrolls sideways. The drawer shows the verdict, flags, every
 score with its meaning, the reasons as sentences, evidence and policy hashes, the client's verdict
 in every round of the run, and its audit records for this round.
+
+The Temporal flag (Stage 2, ADR-019) reads **flagged** when Stage 2 changed the verdict (BLOCK, or
+probation for an identity that joined late), **clear** when Stage 2 ran and kept Stage 1's
+decision, and **not run by this record's policy** when the policy has no Stage 2. Stage 2 reasons
+appear as sentences like the Stage 1 ones (`S2:PERSISTENT`, `S2:PROBATION`); the Persistence score
+is the cosine of this round's direction to the client's own memory.
 
 ## Studio
 
@@ -280,6 +287,7 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.9.0 (2026-12-22): Temporal flag states, Stage 2 reasons and the Persistence score (P3-01, P3-06).
 - 1.8.0 (2026-12-17): real training is the default mode in the Detection Lab and the Studio; synthetic is labelled "Fast preview".
 - 1.7.0 (2026-12-13): I-34: API and Worker status in the top bar, the System page.
 - 1.6.0 (2026-12-12): I-33: sign-in, roles, Account menu, Local mode badge, Users, User activity.

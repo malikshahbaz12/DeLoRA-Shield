@@ -112,7 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_limiter = RateLimiter(LOGIN_PER_MINUTE)
     app.state.job_limiter = RateLimiter(JOBS_PER_MINUTE)
     app.state.studio = StudioService(
-        settings, db, events, ready=lab.ensure_ready, stage2=_stage2_available
+        settings, db, events, ready=lab.ensure_ready, stage2=lambda: _stage2_available(settings)
     )
     access = get_logger("api.access")
 
@@ -179,7 +179,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-def _stage2_available() -> bool:
+def _stage2_available(settings: Settings) -> bool:
+    """Stage 2 runs in Studio sessions: the engine implements it AND the active policy has a
+    ``stage2`` block (ADR-019); otherwise a preset that needs it would claim a defence that
+    never runs."""
+    from delora_common.policy import load_policy
     from delora_engine.capabilities import stage_available
 
-    return stage_available("stage2")
+    if not stage_available("stage2"):
+        return False
+    try:
+        policy = load_policy((settings.policies_root() / settings.ACTIVE_POLICY).resolve())
+    except (OSError, ValueError):
+        return False
+    return policy.stage2 is not None

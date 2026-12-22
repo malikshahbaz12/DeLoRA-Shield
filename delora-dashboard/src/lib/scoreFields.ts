@@ -70,6 +70,15 @@ const FIELDS: ScoreField[] = [
     available: true,
   },
   {
+    key: "persistence",
+    label: "Persistence",
+    unit: "",
+    decimals: 3,
+    help: "Cosine of this round's label-skew-removed direction to the client's own memory of earlier rounds (Stage 2, ADR-019). Compared with the policy's persistence threshold.",
+    direction: "higher-is-riskier",
+    available: true,
+  },
+  {
     key: "combined",
     label: "Combined score",
     unit: "",

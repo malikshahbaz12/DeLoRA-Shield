@@ -159,8 +159,5 @@ export async function unwrap<T>(
   return result.data;
 }
 
-/**
- * A client row as responses deliver it. openapi-fetch drops properties whose only type is null
- * (`temporal_flag` until M4), so the response type is used everywhere instead of the raw schema.
- */
-export type ClientRow = Omit<Schemas["ClientRow"], "temporal_flag"> & { temporal_flag?: null };
+/** A client row. `temporal_flag` is null when the record's policy had no Stage 2 (ADR-019). */
+export type ClientRow = Schemas["ClientRow"];
