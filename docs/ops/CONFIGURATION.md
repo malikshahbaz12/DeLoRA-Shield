@@ -2,7 +2,7 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.8.0
+version: 1.9.0
 last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
@@ -172,6 +172,8 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 | `make attribution` | - | fit the attack-attribution rules on development seeds 0-2 (`delora_lab.attribution_fit`), then evaluate the already-scored held-out runs (`delora_lab.attribution_eval`); never re-scores held-out data |
 | `make p2-05-heldout` | - | pre-registered held-out attribution scoring with `policies/attribution.yaml` (run once) |
 | `make p2-08-compare`, `make p2-08-trust`, `make p2-09-product`, `make p2-10-ablation` | - | pre-registered aggregator comparison, product-mean SVD arm and Stage 1 score ablation on the held-out rounds |
+| `make p2-07-local` | `SEEDS` (default `10 11 12 13 14`) | P2-07 runs on this computer in the background at the pinned commit of the other P2-07 runs; GPU if present, else CPU; skips runs already in `runs/_incoming/` or imported |
+| `make p3-05-dev-local` | `PIN` (default: this commit) | the 12 P3-05 Stage 2 development runs on this computer, as above |
 | `make p2-07-rescore` | - | re-score the imported P2-07 firewall-arm rounds with policy 0.4.0 (detection only) |
 | `make p3-05-stage2-fit` | - | fit Stage 2 (`beta`, `k`, `tau_persist`) on the imported development runs `p3_05_s2dev_*` by the ADR-019 decision 6 procedure; writes `policies/stage2.yaml` 0.9.0 and `runs/_stage2_fit/` |
 | `make p3-05-stage2-heldout` | - | score the P2-07 firewall-arm runs once with the frozen Stage 2 policy (refused while pre-registration `p3-05-stage2` is a draft, or when it was already scored) |
@@ -193,6 +195,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 
 ## Changelog
 
+- 1.9.0 (2026-12-22): `p2-07-local`, `p3-05-dev-local` (runs without Colab).
 - 1.8.0 (2026-12-22): contract deployment variables (P4-07).
 - 1.7.0 (2026-12-22): `p3-05-adaptive-collect` (P3-05).
 - 1.6.0 (2026-12-22): Stage 2 targets `p3-05-stage2-fit` and `p3-05-stage2-heldout` (P3-05).

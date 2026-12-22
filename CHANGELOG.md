@@ -19,6 +19,7 @@ All notable changes to this project are documented here. Format:
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
+- Training runs without Colab: `scripts/lab_pc/run_queue.sh` with `make p2-07-local` and `make p3-05-dev-local` run real experiment configs on this computer at a pinned commit, on an NVIDIA GPU if present and otherwise on the CPU; `run_experiment.sh` no longer stops without a GPU; the P2-07 section states which seeds ran on which hardware.
 - P2-08, P2-09, P2-10: held-out results of the aggregator comparison, the product-mean arm and the Stage 1 score ablation in RESULTS.md, with conclusions in ADR-015 1.3.0 and ADR-021 1.2.0. No default changed.
 - P2-08, P2-10: the generated sections mark every pre-registered expectation as held, not held or not judged (`delora_lab.expectations`); `make p2-08-trust` recomputes FLTrust's trust scores and FoolsGold's weights from the stored updates; timing and restart disclosures next to the tables.
 - P4-01, P4-05 to P4-08: contract specification (`docs/architecture/CONTRACTS.md`) with gas and Slither triage; unit, fuzz and invariant tests; deploy scripts that write `deployments/<chainId>.json`; `make contracts-test`, `contracts-lint`, `contracts-gas`, `contracts-coverage`; CI job `contracts`; chain and bridge threat model; audit findings A5, A7 and A11 closed.

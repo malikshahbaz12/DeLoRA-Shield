@@ -2,8 +2,8 @@
 title: GPU workflow (lab PC, Colab fallback)
 status: accepted
 owner: Waqar
-version: 2.1.0
-last_updated: 2026-12-17
+version: 2.2.0
+last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
 
@@ -97,8 +97,21 @@ Nothing measured on a GPU yet: P1-01 waits for the lab PC or Colab (hand-over
 If a 20-client DistilBERT round is too slow on the laptop, run the same configs on another
 machine: `uv sync --frozen --all-packages && make e2`. The simulator resumes per client.
 
+## Without Colab: run queues on this computer
+
+`scripts/lab_pc/run_queue.sh [--detach] PIN CONFIG...` runs federated configs one after another
+at a pinned commit, in a git worktree at that commit, on the GPU when `nvidia-smi` exists and
+otherwise on the CPU. It skips runs whose bundle is already in `runs/_incoming/` or that were
+imported, resumes a stopped run, refuses to start beside a run training in the same worktree,
+keeps the machine awake (`systemd-inhibit`), packs each finished run and copies the zip to
+`runs/_incoming/`. `make p2-07-local` and `make p3-05-dev-local` call it. DistilBERT trains on a
+CPU (about 7 minutes per 20-client round on the laptop); TinyLlama needs CUDA and is refused on
+a CPU host (ADR-018), so its runs need the lab PC or another NVIDIA GPU.
+`run_experiment.sh` also trains on the CPU now when there is no NVIDIA GPU.
+
 ## Changelog
 
+- 2.2.0 (2026-12-22): run queues on this computer without Colab (`run_queue.sh`, `make p2-07-local`, `make p3-05-dev-local`); `run_experiment.sh` trains on the CPU when there is no NVIDIA GPU.
 - 2.1.0 (2026-12-22): P2-07 notebook `colab_v3_distilbert.ipynb`.
 - 2.0.0 (2026-12-17): GPU workflow for the lab PC with `scripts/lab_pc` (P1-12): CUDA torch
   replacement, checklist, disk sizing, `--cpu-smoke`; Colab kept as the fallback, including the
