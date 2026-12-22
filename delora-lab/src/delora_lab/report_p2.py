@@ -174,6 +174,10 @@ _RULES_NOTE = (
     "(`delora_lab.expectations`) were written on 2026-12-22, {when}, and are not part of the frozen "
     "file."
 )
+_DIRTY_NOTE = (
+    '"Dirty tree" here means an uncommitted notebook with Colab outputs and generated result files; '
+    "no code, policy or configuration differed from the commit."
+)
 _TIMING_NOTE = (
     "Timing disclosure: other development work ran on the same laptop during {what}, so the "
     "aggregation times are too high. The other columns do not depend on load."
@@ -200,7 +204,7 @@ def section_baselines(runs: Path) -> list[str]:
         "",
         _TIMING_NOTE.format(what="part of the noise and sign-flip runs")
         + " Those runs were interrupted on 2026-12-17 and started again from the first round with "
-        "the same configuration; the partial output was not used.",
+        "the same configuration; the partial output was not used. " + _DIRTY_NOTE,
         "",
         "**Expectations written down before the runs**",
         "",
@@ -208,7 +212,9 @@ def section_baselines(runs: Path) -> list[str]:
             expectations.judge_baselines(rows, _load(runs / "_p2_08_trust" / "trust.json"))
         ),
         "",
-        _RULES_NOTE.format(when="after the runs had finished but before their rows were read")
+        _RULES_NOTE.format(
+            when="after the runs had finished but before their rows were read (one FedAvg row had been seen)"
+        )
         + " One rule was corrected after the rows had been read and before any weight had been "
         "computed: expectation 2 is about FoolsGold's weights, but its first rule counted dropped "
         'clients. FoolsGold dropped none, so that rule gave "did not hold" for the backdoor and '
@@ -247,7 +253,7 @@ def section_product(runs: Path) -> list[str]:
         "",
         *_arm_table(rows + ref, arms),
         "",
-        _TIMING_NOTE.format(what="these runs"),
+        _TIMING_NOTE.format(what="these runs") + " " + _DIRTY_NOTE,
         "",
     ]
 
@@ -293,7 +299,7 @@ def section_ablation(runs: Path) -> list[str]:
         "",
         *expectations.table(expectations.judge_ablation(res)),
         "",
-        _RULES_NOTE.format(when="before the re-scoring started"),
+        _RULES_NOTE.format(when="before the re-scoring started") + " " + _DIRTY_NOTE,
         "",
     ]
 

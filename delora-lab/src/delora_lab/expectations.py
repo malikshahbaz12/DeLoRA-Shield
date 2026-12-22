@@ -2,7 +2,7 @@
 
 The pre-registrations ``p2-08-baselines`` and ``p2-10-ablation`` state expectations in words and
 promise a mark for each. The rules below turn those words into checks. They were written on
-2026-12-22, after the P2-08 runs had finished but before their rows were read, and before the P2-10
+2026-12-22, after the P2-08 runs had finished but before their rows were read (one FedAvg row had been seen), and before the P2-10
 re-scoring had started. They are not part of the frozen files, and the report says so.
 
 One rule was corrected after the P2-08 rows had been read and before any FoolsGold weight had been
