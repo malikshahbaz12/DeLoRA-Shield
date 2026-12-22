@@ -2,8 +2,8 @@
 title: Implementation Plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 3.3.1
-last_updated: 2026-12-17
+version: 3.4.0
+last_updated: 2026-12-22
 applies_to: v0.4.0 (branch feat/production-v1, I-25..I-34 uncommitted)
 ---
 
@@ -22,10 +22,10 @@ Goal: a firewall that examines LoRA updates from a real open-source LLM, reports
 | Tier | Meaning | Effort |
 |---|---|---|
 | 1 | Needed for the 40% defence: M1 (including the TinyLlama GPU run), M2, M3 core, plus real-LLM detection and attribution evidence. | about 52 pd |
-| 2 | Needed for the full proposal and a deployable system: M3 completion, M4, M5, M6, M7, deployment. | about 151 pd |
+| 2 | Needed for the full proposal and a deployable system: M3 completion, M4, M5, M6, M7, deployment. | about 153 pd |
 | 3 | Optional extensions: a second open model, a framework plug-in. | about 9 pd |
 
-Total about 211 pd. At roughly 1.5 pd of output per working day for the pair, Tier 1 is about 7 weeks (8 with buffer), Tier 2 about 20 weeks (23 with buffer), Tier 3 about 1 week. Recompute with your real availability. Owners are suggestions: **W** = Waqar, **S** = Shahbaz.
+Total about 213 pd. At roughly 1.5 pd of output per working day for the pair, Tier 1 is about 7 weeks (8 with buffer), Tier 2 about 20 weeks (23 with buffer), Tier 3 about 1 week. Recompute with your real availability. Owners are suggestions: **W** = Waqar, **S** = Shahbaz.
 
 **Approvals (recorded 2026-12-17, given by the user for all items A-1 to A-9):** commit I-25..I-34 and push the branch; the [LOCK] changes (exact spectrum, norm and reference-alignment signal, attack attribution, causal-LM lab path, Stage 2, adaptive attacker); the P4 contract changes; an optional second open model; local Docker. Discipline that still applies: each [LOCK] change gets its ADR and a pre-registered test **before** code; if evidence contradicts an ADR, stop and report; no tag is cut without a new approval; PR creation is not covered (`gh` is not installed).
 
@@ -90,7 +90,7 @@ Engine and API stay keyless and RPC-free. `delora-bridge` (Web3.py, FR-11) owns 
 | 0 | Enrol | bridge | Map (run, `client_id`) to an address; mint test DLORA, approve, `depositStake`. Anvil dev keys locally; generated keystore (0600, outside the repo) on Sepolia. |
 | 1 | `startNewRound` | owner | `modelVersion` = run id plus policy-hash prefix. |
 | 2 | `submitCommitment` | client wallet | Commitment from the contract view over the artifact hash Stage 0 S0-10 already checks. |
-| 3 | `revealUpdate` | client wallet | Payload hash, salt, content-hash URI (IPFS only if built). |
+| 3 | `revealUpdate` | client wallet | Payload hash, salt, content-hash URI: `ipfs://<CID>` from Pinata when it is set up (P5-16), else a local one. |
 | 4 | Firewall | off-chain | Stages 0 to 2. BLOCK = spike AND persistence over k rounds. |
 | 5 | Report | reporter | BLOCK clients only: `proposeAnomalyReport(round, metricsHash, blocked, aggregatedCID)`. `metricsHash` = keccak256 of the canonical verdict table with attribution, policy hash and firewall version, stored in the audit log (NFR-4). No BLOCK: owner `finalizeRound`. QUARANTINE and REJECT are never slashed. |
 | 6 | Dispute | flagged client, arbiter | `appealAnomalyReport`; `resolveAppeal` by CLI with the arbiter key, never from the web console. |
@@ -201,7 +201,7 @@ Gate: BLOCK issued in pre-registered runs with a measured honest false-BLOCK rat
 
 Gate: `forge test`, fuzz, invariants green in CI; no unexplained Slither finding.
 
-### P5. M6: bridge and live console (47 pd)
+### P5. M6: bridge and live console (49 pd)
 
 | ID | T | Own | pd | Dep | Work | Done when |
 |---|---|---|---|---|---|---|
@@ -220,6 +220,7 @@ Gate: `forge test`, fuzz, invariants green in CI; no unexplained Slither finding
 | P5-13 | 2 | W | 4 | P5-04 | Integration test on Anvil in CI (10 clients, 4 attackers, train to slash). | Green in CI. |
 | P5-14 | 2 | S | 3 | P5-09 | Playwright flows, fixtures, `TELEMETRY_EVENTS.md`, `API.md`, `UI_GUIDE.md` updates. | `make docs-check` and `dashboard-e2e` clean. |
 | P5-15 | 2 | W | 1.5 | P5-06 | `docs/ops/BRIDGE_RUNBOOK.md`: key rotation, stuck or failed steps, replacing a transaction, chain outage, switching networks, the arbiter procedure; each procedure tried once on Anvil. | Every procedure was run on Anvil and the result is recorded. |
+| P5-16 | 2 | W | 2 | P5-04 | Pinata IPFS (named in the proposal, missing from earlier versions of this plan). An artifact store with two backends: local files (default, no network) and Pinata, which uploads the revealed `.safetensors` file and the merged adapter and returns `ipfs://<CID>` for `revealUpdate` and `beginVerification`. A file read back must match its committed hash. The key comes from the environment; free plan only (NFR-3); adapters only, never training data (NFR-2). | Round trip and refused hash mismatch tested against a recorded answer; one real upload recorded with the team's own free Pinata account. |
 
 Gate: on Anvil a 10-client round with 4 attackers runs from training to slash; a second bridge run sends no duplicate transactions; killing the bridge mid-round and restarting completes it; the console updates without refresh.
 
@@ -283,7 +284,7 @@ ruff, mypy strict, pytest (SQLite and PostgreSQL), vitest, Playwright, `forge te
 | FR-6 measured thresholds | P2-06 | null calibration per model |
 | FR-7 temporal memory | P3-01 | pre-registered Stage 2 runs |
 | FR-8 trimmed-mean merge | P3-03 | merge run |
-| FR-9 stake and commit-reveal | P4-02, P5-04 | Foundry tests; Anvil round |
+| FR-9 stake and commit-reveal | P4-02, P5-04, P5-16 | Foundry tests; Anvil round; update files on IPFS |
 | FR-10 slash 100%, 50/50, challenge window, fuzz | P4-03..P4-05 | conservation fuzz and invariants |
 | FR-11 Web3.py daemon, idempotent | P5-04, P5-13 | duplicate and crash tests |
 | FR-12 real-time dashboard | P5-09..P5-11 | Attack Monitor, Chain page, 3D PCA |
@@ -343,6 +344,7 @@ The prompts are in `docs/process/PROMPT_PACK.md`: a common header and one prompt
 
 ## Changelog
 
+- 3.4.0 (2026-12-22): P5-16 added. The proposal names Pinata IPFS and no work package covered it (total about 213 pd).
 - 3.3.1 (2026-12-17): remaining T4 wording aligned with the lab-PC decision (P1-01 row, traceability, risks); the T4 notebook stays as the fallback.
 - 3.3.0 (2026-12-17): six work packages added from a gap review: P1-12 lab-PC scripts (the workspace pins CPU torch), P4-08 chain threat model and pause decision, P5-15 bridge runbook, P6-10 alerting, P6-11 licences and notices, P7-09 user guide. Totals recomputed (about 211 pd).
 - 3.2.0 (2026-12-17): P0 executed. `.zap/rules.tsv` is committed (CI uses it); GPU runs happen on the lab PC; CI now triggers on `feat/**` pushes.

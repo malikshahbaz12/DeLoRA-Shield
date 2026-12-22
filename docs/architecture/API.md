@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.16.0
-last_updated: 2026-12-22
+version: 1.17.0
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -241,6 +241,9 @@ even while new lines are appended. Filters: `verdict`, `client_id`, `round`, and
 (the first token of a reason, for example `S1:SKEW_PROJECTED_PEER`). A sweep variant sees only
 the lines whose `run_tag` starts with its variant name.
 
+`order=desc` returns the newest records first. The cursor then means "the records before this line",
+so paging back stays exact while new lines arrive. The default, `asc`, is unchanged.
+
 ### IF-API-10: policies
 
 Each `*.yaml` in POLICIES_DIR is returned as validated JSON with its canonical hash.
@@ -340,7 +343,8 @@ The two modes:
 Every lab round manifest carries `lab: true`, `mode` and `simulated: true`. Ground truth goes
 to `runs/lab/<id>/_labels`, so the evaluation overlay works. The aggregate step runs FedAvg over
 the ALLOWed updates (engine aggregator) and writes `lab_aggregate.json`. `GET` returns status,
-progress (0 to 1), the current step, the last 200 log lines and the result id `lab--<id>`.
+progress (0 to 1; in real mode training is the first half and the rounds are the second, and it never
+falls), the current step, the last 200 log lines and the result id `lab--<id>`.
 `DELETE` cancels: a queued job is cancelled at once; for a running job the worker stops its child
 process (the API waits up to 15 s for it, then cleans up itself) and removes `runs/lab/<id>`, so
 no partial round remains. Lab runs never appear in `/results`.
@@ -540,6 +544,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.17.0 (2026-12-23): audit `order`; quick-run progress never falls; closed and slow event sockets are noticed.
 - 1.16.0 (2026-12-22): `Results.comparisons` (P2-08).
 - 1.15.0 (2026-12-22): IF-API-21 attack monitor (P5-08).
 - 1.14.0 (2026-12-22): `ClientRow.attribution` (P5-12).

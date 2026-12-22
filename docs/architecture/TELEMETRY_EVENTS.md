@@ -2,8 +2,8 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.2.2
-last_updated: 2026-12-17
+version: 1.3.0
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -20,8 +20,10 @@ REST endpoints; it never draws numbers straight from an event (ADR-008).
   exactly the events after N, then continues live.
 - When N is older than the buffer, or newer than the latest `seq` (the API restarted), the
   client receives one `resync` event (`payload.latest_seq`) instead, and must refetch.
-- A client that stops reading for 2000 events is dropped. It reconnects with `since_seq` like
-  any other client.
+- A client that falls 2000 events behind gets what is queued for it and is then closed with code
+  1013. It reconnects with `since_seq` like any other client.
+- The API reads the socket, so it notices a closed browser at once. When the API stops, it closes
+  every socket with code 1012 and the console reconnects.
 
 ## Sources
 
@@ -32,6 +34,8 @@ REST endpoints; it never draws numbers straight from an event (ADR-008).
 | `verdict.issued` | tailer; lab worker | per audit line |
 | `stage1.completed` | tailer; lab worker | a round-level `round_result.json` appears or changes; lab Stage 1 done |
 | `round.completed` | tailer; lab worker | after the round's verdicts |
+| `round.aggregated` | tailer | the merged adapter of a round is written, after `round.completed` |
+| `results.updated` | tailer | a `results.json` is written or replaced; Benchmarks reads it again |
 | `lab.job.progress` | lab manager (relayed from the job queue) | every worker progress line |
 | `lab.job.finished` | lab manager (relayed from the job queue) | succeeded, failed, cancelled or interrupted |
 | `studio.session.started` | Studio API | a session is created from a scenario (I-29) |
@@ -40,14 +44,42 @@ REST endpoints; it never draws numbers straight from an event (ADR-008).
 | `studio.session.finished` | Studio worker job (relayed), or the API for a stop while idle | a session finished, was stopped or failed |
 | `chain.status.changed` | (M5) | reserved in the schema; not emitted while the chain is not deployed |
 
-The tailer polls RUNS_DIR every `EVENTS_POLL_S` (1 s); it does not use `watchfiles`, which
-avoids a dependency. Files present at startup are recorded silently, so only changes become
+The tailer polls RUNS_DIR every `EVENTS_POLL_S` (1 s) and looks for new run folders on every pass;
+it does not use `watchfiles`, which avoids a dependency. Files present at startup are recorded silently, so only changes become
 events. Only complete audit lines are read. Within one pass, verdicts are emitted before
 `round.completed`. Lab runs are skipped by the tailer because the lab worker reports them
 itself, so nothing is emitted twice.
 
 Reserved for M5, in the schema but never emitted: `commit.received`, `reveal.received`,
 `reveal.timed_out`, `slash.executed`.
+
+## How the console stays current
+
+An event names what changed; the console then asks the REST API again (`src/api/events.ts`,
+`src/app/EventsProvider.tsx`).
+
+- The first event of a query triggers the request at once. More events within 250 ms are answered by
+  one more request at the end of that window.
+- As a safety net, visible pages ask again every 30 s while the socket is up and every 5 s while it is
+  down. Hidden tabs wait and catch up when they are shown.
+- After a lost connection the console tries again after a growing pause, and at once when the API
+  answers any request.
+- A page that shows the newest round moves to the next one when it is scored. A page that shows an
+  older round, or has a drawer open, stays and offers the new round. **Pause live updates** in the top
+  bar stops all of it.
+
+Measured on the development laptop on 2026-12-22 and 2026-12-23, from the last byte written to the
+new value on screen:
+
+| Case | Time |
+|---|---|
+| New round, production build, one page open | 848 and 888 ms; 1354 and 1461 ms while the laptop was busy |
+| New audit line, production build | 366 and 376 ms |
+| New round, development build, five pages open | median 748 to 1623 ms per page, worst 2203 ms |
+| Studio round, including running it | 314 to 901 ms |
+| Back to "Live" after the API was started again | 3.8 s, start of the API included |
+
+`e2e/live.spec.ts` repeats the first two. Most of the time is the tailer's 1 s poll.
 
 ## Schemas
 
@@ -74,6 +106,8 @@ the lab and the Studio against them.
     "stage1.completed",
     "verdict.issued",
     "round.completed",
+    "round.aggregated",
+    "results.updated",
     "lab.job.progress",
     "lab.job.finished",
     "chain.status.changed",
@@ -363,6 +397,46 @@ the lab and the Studio against them.
   "verdict_counts"
  ],
  "title": "RoundCompleted",
+ "type": "object"
+}
+```
+
+### `round.aggregated` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "artifact": {
+   "description": "The round's merged adapter, relative to the round folder.",
+   "title": "Artifact",
+   "type": "string"
+  }
+ },
+ "required": [
+  "artifact"
+ ],
+ "title": "RoundAggregated",
+ "type": "object"
+}
+```
+
+### `results.updated` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "results_file": {
+   "description": "Relative to RUNS_DIR.",
+   "title": "Results File",
+   "type": "string"
+  }
+ },
+ "required": [
+  "results_file"
+ ],
+ "title": "ResultsUpdated",
  "type": "object"
 }
 ```
@@ -766,9 +840,10 @@ the lab and the Studio against them.
 }
 ```
 
-
 ## Changelog
 
+- 1.3.0 (2026-12-23): `round.aggregated` and `results.updated`; the tailer looks at the run folders again on every pass;
+  the socket notices closed and slow clients; how the console stays current, with measured delays.
 - 1.2.2 (2026-12-17): no new public event; the behaviour probe's `probe.job.finished` (P1-10)
   stays in the database like `studio.job.finished`.
 - 1.2.1 (2026-12-12): Studio events of a comparison arm without the firewall carry

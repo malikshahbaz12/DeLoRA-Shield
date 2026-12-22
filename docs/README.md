@@ -2,8 +2,8 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.17.0
-last_updated: 2026-12-22
+version: 1.18.1
+last_updated: 2026-12-23
 applies_to: v0.4.0
 ---
 
@@ -37,7 +37,7 @@ temporal check (M4) confirms it; only confirmed attackers are slashed (M5).
 | Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
 | Dashboard | [UI README](ui/README.md), [UI_GUIDE](ui/UI_GUIDE.md), [DESIGN_TOKENS](ui/DESIGN_TOKENS.md), [ACCESSIBILITY](ui/ACCESSIBILITY.md), [CHAIN_VIEW](ui/CHAIN_VIEW.md), [PERFORMANCE](ui/PERFORMANCE.md) |
-| Refinement | [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) |
+| Refinement | [DEVELOPMENT_PLAN](refinement/DEVELOPMENT_PLAN.md) (what each feature gains, in which order, and how it is proven), [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) |
 | Results | [RESULTS](results/RESULTS.md) (generated) |
 | AI sessions | [MASTER_CONTEXT](ai/MASTER_CONTEXT.md) |
 
@@ -74,6 +74,8 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.18.1 (2026-12-23): technology and live data in the refinement plan.
+- 1.18.0 (2026-12-22): refinement development plan.
 - 1.17.0 (2026-12-22): refinement documents.
 - 1.16.0 (2026-12-22): contracts and chain threat model linked (P4).
 - 1.15.0 (2026-12-17): ADR-021 (P2-03 norm bound and alignment).

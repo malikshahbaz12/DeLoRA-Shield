@@ -2,9 +2,9 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.24.0
-last_updated: 2026-12-22
-applies_to: IMPLEMENTATION_PLAN 3.3.1
+version: 1.25.0
+last_updated: 2026-12-23
+applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
 
 # Progress ledger
@@ -101,6 +101,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P5-13 | 2 | Waqar | 4 | todo |  |  |
 | P5-14 | 2 | Shahbaz | 3 | todo |  |  |
 | P5-15 | 2 | Waqar | 1.5 | todo |  |  |
+| P5-16 | 2 | Waqar | 2 | todo |  | needs the team's free Pinata account |
 
 ## P6. Sepolia and deployable
 
@@ -134,6 +135,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.25.0 (2026-12-23): P5-16 (Web3.py and Pinata) added.
 - 1.24.0 (2026-12-22): P5-11 done.
 - 1.23.0 (2026-12-22): P5-08 and P5-10 done except the slashed stake.
 - 1.22.0 (2026-12-22): P5-12 done ahead of the P2 and P3 gates.

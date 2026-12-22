@@ -2,8 +2,8 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-22
+version: 1.1.0
+last_updated: 2026-12-23
 applies_to: v0.5.0-dev
 ---
 
@@ -210,6 +210,7 @@ the console is tested in `events.test.ts`.
 | Event | Sent by | Test | Status |
 |---|---|---|---|
 | `round.started`, `client.validated`, `stage1.completed`, `verdict.issued`, `round.completed` | runs folder watcher | `test_api_i15.py` | working |
+| `round.aggregated`, `results.updated` | runs folder watcher | `test_api_i15.py`, `live.spec.ts` | working |
 | `lab.job.progress`, `lab.job.finished` | worker | `test_api_i15.py`, `test_worker.py` | working |
 | `studio.session.started`, `studio.round.completed`, `studio.session.finished` | worker | `test_studio_i29.py` | working |
 | `studio.node.added`, `studio.node.changed`, `studio.node.removed` | API | `test_studio_i29.py` | working |
@@ -300,4 +301,5 @@ Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
 
 ## Changelog
 
+- 1.1.0 (2026-12-23): two events added in Phase 1.
 - 1.0.0 (2026-12-22): Phase 0 audit.

@@ -2,8 +2,8 @@
 title: Polish checklist
 status: living
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-11
+version: 1.1.0
+last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
 
@@ -25,7 +25,7 @@ baselines in `delora-dashboard/e2e/__screenshots__/` show each page at both size
 | 2 | No purple anywhere; no gradients, glow, glass, neon or animated backgrounds | `check-single-theme.ts`; review |
 | 3 | Simulated data uses the neutral treatment (dashed `border-strong` outline on `surface-sunken`, the word "Simulated"), never a colour | review |
 | 4 | Page header: breadcrumb (12 px `ink-muted`) · title (24 px 600) · description (14 px `ink-muted`) · actions right-aligned | `PageHeader` is the only header; `routes.spec.ts` checks the breadcrumb |
-| 5 | Panel header 16 px 600 with a 1 px bottom border; panel padding 16 px | `Panel` primitive |
+| 5 | Panel header 16 px 600, no line under it (the table's own header line was a second one right below); panel padding 16 px | `Panel` primitive |
 | 6 | 24 px between panels | layout (`space-y-6`, `gap-6`); review |
 | 7 | Tables: no zebra stripes; row hover `surface-sunken`; 1 px row dividers; numbers right-aligned in mono; headers 12 px 500, sentence case | `DataTable` primitive; review for the hand-built chart tables |
 | 8 | Tables in panels run edge to edge; first and last cells line up with the panel title | `className="-mx-4"` on `DataTable`; review |
@@ -37,6 +37,9 @@ baselines in `delora-dashboard/e2e/__screenshots__/` show each page at both size
 | 14 | 3D view: flat verdict colours on `surface`; no lighting tint, fog or glow | `ClusterCanvas3D`; review |
 | 15 | Contrast WCAG 2.2 AA (text 4.5:1, graphics 3:1); `ink-subtle` only on white | `tokens.test.ts`; axe in `routes.spec.ts` |
 | 16 | One shadow, only on popovers, drawers and dialogs | tokens (`shadow-overlay` is the only shadow); review |
+| 17 | Numbers side by side share one surface with hairlines (`StatStrip`), not one card each | review |
+| 18 | Every chart and number follows new data by itself; a failed refresh keeps the last data and says since when | `live.spec.ts`; `OverviewPage.test.tsx` |
+| 19 | No generated look: no glass, glow, sparkle icons, emoji or slogans; facts joined with words, not middle dots | `check-single-theme.ts`; review |
 
 ## Page by page
 
@@ -48,18 +51,19 @@ the table with the rule number.
 | Overview | `/` | [ ] | [ ] |
 | Spectral (3D and 2D) | `/spectral` | [ ] | [ ] |
 | Clients (with drawer) | `/clients` | [ ] | [ ] |
+| Attack monitor | `/attacks` | [ ] | [ ] |
 | Studio (Quick run: `/lab`) | `/studio` | [ ] | [ ] |
 | Benchmarks | `/benchmarks` | [ ] | [ ] |
 | Audit log | `/audit` | [ ] | [ ] |
 | Policy (with compare) | `/policy` | [ ] | [ ] |
 | Chain and ledger | `/chain` | [ ] | [ ] |
 | Settings (design reference) | `/settings` | [ ] | [ ] |
+| Users, User activity, System | `/admin/*` | [ ] | [ ] |
 
 ### Known exceptions
 
-- Wide tables (Clients, Audit, Studio Quick runs, Policy versions) scroll horizontally inside their
-  panel at 1440 px; the Reason and Attackers columns are partly off-screen until scrolled. Not a
-  rule violation; listed so reviewers do not report it twice.
+- Clients scrolls sideways at 1440 px when the policy has attribution rules, because they add four
+  columns. With the default columns every table fits.
 
 ## Found and fixed during the I-25 pass
 
@@ -76,4 +80,6 @@ the table with the rule number.
 
 ## Changelog
 
+- 1.1.0 (2026-12-23): rule 5 without the header line, rules 17 to 19, Attack monitor and administration pages; wide
+  tables fit at 1440 px (refinement Phase 1).
 - 1.0.0 (2026-12-11): first version (I-25).

@@ -2,8 +2,8 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.13.0
-last_updated: 2026-12-22
+version: 1.14.0
+last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
 
@@ -52,6 +52,11 @@ hidden button is a convenience, not the protection.
   no Worker when the deployment needs none); hover them for each readiness check and its reason.
   A simulated run also shows a neutral **Simulated**
   tag. There is one light theme and no theme switch.
+- **Live data.** Charts, tables and numbers update by themselves, usually within one to two seconds
+  after a file is written. While you look at the newest round, the next one takes its place as soon as
+  it is scored. On an older round, or with a drawer open, the page stays and offers "New round
+  available". The pause button beside **Live** holds every page still; press it again to catch up. If
+  the API stops answering, the last data stays on screen with the time it was loaded.
 - **The URL holds the view.** Run, round, selected client, filters and toggles are URL parameters,
   so a link opens exactly the same view.
 - **Every number has a source.** Hover or focus a number to see the endpoint and artifact it came
@@ -96,9 +101,10 @@ edge is a resize handle: drag it, or focus it and use Left/Right; Enter or a dou
 
 The selected round at a glance: the phase stepper (Validate and Spectral come from the round
 result; Temporal follows the engine's capabilities: the milestone while Stage 2 is not built, the
-stage itself since P3-01; Commit, Reveal and Settle in M5), six tiles (clients, each verdict,
-Stage 1 time against the NFR-1 budget), the ten highest-risk clients by combined score, an
-eigenvalue preview and the live event list. Select a tile to open Clients filtered by that
+stage itself since P3-01; Commit, Reveal and Settle in M5), six readings (clients, each verdict,
+Stage 1 time against the NFR-1 budget) with a bar that shows how the round divides, the round trace
+(the deciding score of every client with the threshold across it), an eigenvalue preview, the ten
+highest-risk clients by combined score and the live event list. Select a tile to open Clients filtered by that
 verdict. Select a row (or press Enter on it) to open the client drawer.
 
 ## Spectral
@@ -108,7 +114,8 @@ Why clients were flagged.
 - **Spectrum.** Eigenvalues of the client matrix, largest first. The dashed threshold line appears
   only when the recorded threshold is on the spectral ratio (decision rule v1).
 - **Decision statistic.** The per-client statistic the threshold applies to (projected peer score
-  for decision rule v2), with the threshold line. Bars use the engine's verdict colour.
+  for decision rule v2), with the threshold line. The tips have the verdict's shape and colour, and the
+  line below names the client closest under the threshold.
 - **Clients in PCA space.** The first three principal components. Shape and colour come from the
   engine verdict. Drag to orbit, scroll to zoom, or focus the view and use the arrow keys and +/-.
   Reset, Top, Side and 2D change the view. Without WebGL the 2D view is used.
@@ -125,7 +132,8 @@ shows how many match. The toolbar's **Views** menu saves the current filters, hi
 widths and density under a name and applies or deletes saved views; **Columns** shows or hides
 columns; **Compact rows** switches density. These are remembered in this browser until accounts
 arrive (I-33). Select several rows (Space, Shift+arrows, Ctrl/⌘+click, Shift+click) to copy their
-ids. The client id column stays in place when the table scrolls sideways. The drawer shows the verdict, flags, every
+ids. The column of the deciding score draws the score with the threshold as a tick. The client id
+column stays in place when the table scrolls sideways. The drawer shows the verdict, flags, every
 score with its meaning, the reasons as sentences, evidence and policy hashes, the client's verdict
 in every round of the run, and its audit records for this round.
 
@@ -241,7 +249,8 @@ in the queue until one starts.
 - Choose clients (5 to 20), attacker ratio (10% to 60%), label skew (Dirichlet alpha 0.1, 0.5, 1.0),
   attack (backdoor, noise, sign flip), rounds (1 to 5) and a seed. The choices and limits come from
   the API (`GET /api/v1/capabilities`), so the form refuses exactly what the API would refuse.
-- One run at a time. Progress comes from live events; Cancel stops the run and deletes its partial
+- One run at a time. The panel shows the current step in words and the worker's latest line, from live
+  events; Cancel stops the run and deletes its partial
   rounds. When it finishes, the verdict summary links to the run in Overview and Spectral.
 - **Interrupted** means the worker stopped during the run (it was shut down or lost its
   heartbeat). The partial rounds are deleted; **Retry** queues the run again from the first round
@@ -261,15 +270,16 @@ lowest and highest seed below it. Attack success exists only for the backdoor.
 
 ## Audit log
 
-The run's append-only `audit.jsonl`: one record per verdict, 50 per page (Next, Previous). Filter
-by verdict, reason code, client id, or "This round only". Select a record for every field,
+The run's append-only `audit.jsonl`: one record per verdict, 50 per page (Next, Previous).
+**Newest first** starts at the end of the log, so new verdicts appear at the top. Filter by verdict, reason code, client id, or "This round only". Select a record for every field,
 including the engine's details. Views, Columns and Compact rows work as on Clients; select
 several records to copy their evidence hashes.
 
 ## Policy
 
 The policy files under `policies/`. The active one decides new rounds; every audit record cites a
-policy by hash. Select a version for its parameters and what each means. "Compare with" marks the
+policy by hash. Select a version for its rules in the order the firewall applies them, its parameters
+and what each means. "Compare with" marks the
 parameters that differ between two versions.
 
 ## Chain and ledger
@@ -313,6 +323,8 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.14.0 (2026-12-23): live data everywhere, round following and Pause; new look of the readings, round trace, score scale,
+  policy rules and Studio panels (refinement Phase 1).
 - 1.13.0 (2026-12-22): aggregation methods compared on Benchmarks; verdict log on Spectral (P5-11).
 - 1.12.0 (2026-12-22): Attack monitor (P5-10).
 - 1.11.0 (2026-12-22): suspected attack in the Clients table and the client drawer (P5-12); Stage 2 in the stage filter.

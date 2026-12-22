@@ -2,8 +2,8 @@
 title: Design tokens
 status: living
 owner: Waqar
-version: 2.0.1
-last_updated: 2026-12-17
+version: 2.1.0
+last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
 
@@ -73,6 +73,10 @@ verdict token: no lighting, fog, glow or ambient tint changes it.
 - Gridlines use `border`; axes and labels use `ink-muted` at 12 px; threshold lines are `ink`,
   dashed.
 - Backgrounds are `surface`.
+- Values are named at the mark (the end of a line, the threshold line, the largest bar). A legend is
+  used only where that is not possible.
+- Charts are drawn by our own components in `src/components/charts/`. Each has a table view.
+- In Studio drawings a solid shape was excluded and a hollow one was merged.
 
 ### Contrast
 
@@ -116,7 +120,7 @@ figures are on for the whole page.
 | `text-md` | 16 / 24 px | panel titles |
 | `text-lg` | 20 / 28 px | section headings |
 | `text-xl` | 24 / 32 px | page titles, stat values |
-| `text-2xl` | 32 / 40 px | reserved for a single hero number |
+| `text-2xl` | 32 / 40 px | reserved for one number that stands alone |
 
 Headings are 600. At 20 px and above they use `tracking-heading` (-0.01em).
 
@@ -128,7 +132,7 @@ Headings are 600. At 20 px and above they use `tracking-heading` (-0.01em).
 | control heights | 32 px (sm, `h-8`) / 36 px (md, `h-9`) | the only control heights; icon-only buttons are square |
 | icon sizes | 16 px in controls (`size-4`), 20 px in navigation and empty states (`size-5`) | |
 | `radius-sm` / `radius-md` / `radius-lg` | 4 / 6 / 8 px | controls / panels and popovers / dialogs |
-| panel | 16 px padding, 16 px 600 title, 1 px border under the header | 24 px between panels |
+| panel | 16 px padding, 16 px 600 title, no line under the header | 24 px between panels |
 | `spacing-topbar` | 48 px | top telemetry bar |
 | `spacing-nav` / `spacing-nav-collapsed` | 224 / 56 px | side navigation |
 | `spacing-row` / `spacing-row-compact` | 36 / 28 px | table rows (comfortable / compact) |
@@ -140,8 +144,9 @@ Borders separate surfaces; nothing else has a shadow.
 ## Focus and motion
 
 Every focusable element gets a 2 px `accent` outline with a 2 px offset (`:focus-visible`).
-`prefers-reduced-motion: reduce` turns off transitions and the one-second highlight of new live
-events.
+Things that open move for 140 to 160 ms. `prefers-reduced-motion: reduce` turns off transitions and
+the one-second highlight of new live events. While another round loads, the round before it stays on
+screen at full contrast and a 2 px line runs under the top bar.
 
 ## Banned, and how it is enforced
 
@@ -152,11 +157,14 @@ development when nested) or heavy shadows. No dark mode.
 `scripts/check-single-theme.ts` runs in `npm run lint` (so in CI) and fails on a purple hex value
 (hue 255-335°, saturation 20% or more), the words purple, violet, fuchsia or magenta, the word
 "gradient" or a Tailwind gradient utility, a `data-theme` attribute, a Tailwind `dark:` variant or a
-`prefers-color-scheme` rule anywhere in `src/` (tests and fixtures excluded) or `index.html`. Its
-own tests are in `scripts/check-single-theme.test.ts`.
+`prefers-color-scheme` rule anywhere in `src/` (tests and fixtures excluded) or `index.html`. It also
+fails on glass and glow classes, sparkle, wand, robot and brain icons, emoji, "AI-powered" labels and
+marketing words. Facts are joined with words or commas, not with middle dots. Its own tests are in `scripts/check-single-theme.test.ts`.
 
 ## Changelog
 
+- 2.1.0 (2026-12-23): border under panel headers removed; `ink` before `accent` in charts; shapes of the drawings; wording
+  rules and the wider guard (refinement Phase 1).
 - 2.0.1 (2026-12-17): banner title renamed to "Fast preview (synthetic lab run)".
 - 2.0.0 (2026-12-11): one light theme with the PRODUCTION ADDENDUM tokens (I-25): dark theme,
   theme switch and the purple simulated colour removed; neutral Simulated treatment; chart and 3D

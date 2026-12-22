@@ -2,8 +2,8 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.8.1
-last_updated: 2026-12-17
+version: 0.9.0
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -141,7 +141,8 @@ Playwright against the real API and a job worker, started together with the Stud
 | `visual.spec.ts` | screenshot comparison of every page at 1440×900 and 1920×1080; baselines in `e2e/__screenshots__/` (`--update-snapshots` after an intended change, then review each image) |
 | `security.spec.ts` | I-33: the console's CSP and security headers; an injected inline script and an inline event handler are blocked |
 | `auth.spec.ts` | I-33 (skipped unless `DELORA_PROXY_API` and `E2E_ADMIN_PASSWORD` are set): sign-in, a wrong password, cookie `HttpOnly` and `SameSite=Lax`, the Users and User activity pages, sign-out ends the session |
-| `perf.spec.ts` | the budgets in [PERFORMANCE](PERFORMANCE.md); writes `perf-results/perf.json` |
+| `live.spec.ts` | skipped unless `E2E_LIVE_RUNS` names a scratch copy of `runs/` that the API reads: new rounds and audit lines written to disk appear by themselves, an older round stays, Pause holds the page. Run it alone, because a new newest run changes what the other tests open |
+| `perf.spec.ts` | runs after all others; the budgets in [PERFORMANCE](PERFORMANCE.md); writes `perf-results/perf.json` |
 
 ## Rules enforced by tooling
 
@@ -174,6 +175,7 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.9.0 (2026-12-23): own SVG charts, live browser test, timing tests as their own project.
 - 0.8.1 (2026-12-17): prototype dashboards removed from the tree; pointer to git history.
 - 0.8.0 (2026-12-13): I-34: System page, API and worker status in the top bar, `--only-ops`
   fixtures. The recorder replaces the recording machine's host name with `recording-host`

@@ -2,8 +2,8 @@
 title: Chain and ledger view
 status: living
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-22
+version: 1.1.1
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -21,7 +21,7 @@ The page is **read-only**. It never asks for a wallet, never signs and never sen
 2. When the mode is `anvil` or `sepolia`, the browser reads the chain directly with viem:
    `eth_chainId`, `eth_blockNumber`, `eth_getCode` for each contract,
    `RoundCoordinator.currentRoundId()` and `eth_getLogs` for the RoundCoordinator and
-   SlashingEngine events of the last 5000 blocks. It refreshes every 15 s.
+   SlashingEngine events of the last 5000 blocks. It refreshes every 5 s.
 
 The ABI fragments in `src/components/chain/abi.ts` are copied from `delora-contracts/src` and hold
 only events and view functions. `abi.test.ts` fails when an event differs from the Solidity source.
@@ -70,5 +70,6 @@ as described above.
 
 ## Changelog
 
+- 1.1.1 (2026-12-23): chain reads every 5 s.
 - 1.1.0 (2026-12-22): P4 contracts and events; addresses from the deployment file; ABI drift test.
 - 1.0.0 (2026-12-11): first version (I-23).

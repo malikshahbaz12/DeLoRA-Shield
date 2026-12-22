@@ -2,8 +2,8 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-11
+version: 1.1.0
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -15,20 +15,23 @@ preview`) and the real API, and writes `delora-dashboard/perf-results/perf.json`
 
 ```bash
 cd delora-dashboard
-npx playwright test perf.spec.ts    # starts or reuses the API on :8000 and preview on :4173
+npx playwright test perf.spec.ts --no-deps   # starts or reuses the API on :8000 and preview on :4173
 cat perf-results/perf.json
 ```
 
+In the whole suite these tests are the `performance` project, which runs after all others: a time
+measured beside other tests says more about the laptop than about the console.
+
 ## Budgets and measurements
 
-Measured on 2026-12-11 (09:57 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
+Measured on 2026-12-22 (21:12 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
 headless Chromium from Playwright 1.66.
 
 | Budget | Target | Measured | Status |
 |---|---|---|---|
-| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 176,078 B in 18 files | Pass |
-| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 249 ms (samples 388, 187, 223, 282, 249 ms) | Pass |
-| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 18.4 ms, p95 27.1 ms | Measured |
+| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 208,199 B in 28 files | Pass |
+| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 405 ms (samples 472, 313, 406, 385, 405 ms) | Pass |
+| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 19.6 ms, p95 21.8 ms | Measured |
 
 ### 3D cluster view at 60 clients
 
@@ -38,17 +41,18 @@ between frames.
 
 The renderer in this run was SwiftShader ("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device
 (Subzero)), SwiftShader driver)"): WebGL in software, on the CPU. A browser on a GPU should be
-faster; that has not been measured. A median of 18.4 ms is about 54 frames per second.
+faster; that has not been measured. A median of 19.6 ms is about 51 frames per second.
 
-Frame times vary between runs on the same machine; an earlier run the same day measured median
-25.5 ms, p95 36.4 ms.
+Times vary with what else the laptop does. On 2026-12-11 (v0.5.0 features) the first route was
+176,078 B and the median load 249 ms; accounts, the command palette and the Studio came after that.
 
 ## What keeps the first route small
 
 - Every route is its own lazy chunk (`src/app/router.tsx`); the first route loads only the shell
   and Overview.
-- Overview draws its scree preview as plain SVG (`ScreePreview.tsx`) instead of Recharts. Before
-  this change the first route loaded 297.5 kB gzip, just under the budget; after it, 176 kB.
+- Every chart is our own SVG (`src/components/charts/`); no chart library is installed.
+- The form checking library (zod) loads with the Studio. The command palette takes the quick run's
+  defaults from `labDefaults.ts`, which saves 26 kB on every first load.
 - The 3D view (three.js, React Three Fiber, drei; about 238 kB gzip) is a separate lazy chunk,
   loaded only when the Spectral page shows the 3D view and WebGL is available.
 - viem is bundled only with the Chain page.
@@ -61,4 +65,6 @@ Frame times vary between runs on the same machine; an earlier run the same day m
 
 ## Changelog
 
+- 1.1.0 (2026-12-23): measured again after the refinement's Phase 1; own SVG charts instead of Recharts; the
+  timing tests run after all others.
 - 1.0.0 (2026-12-11): budgets, first measurements (I-24).

@@ -7,6 +7,11 @@ All notable changes to this project are documented here. Format:
 ## [Unreleased]
 
 ### Changed
+- Refinement Phase 1, design system: every page of the console restyled from one set of components (mark, readings on one surface, round trace, score scale, own axes and tooltips). No feature, link or number removed. The visual baselines are new.
+- All charts are our own SVG components. Recharts and react-is are removed, because the proposal does not name them.
+- The console follows new rounds by itself while the newest round is on screen; an older round stays and the new one is offered. Pause holds every page still.
+- Quick runs in real mode: training is the first half of the progress bar and the rounds are the second.
+- The first page load is 26 kB smaller (gzip): the form checking library loads with the Studio.
 - P4-02 to P4-04 (ADR-020 Part B): contracts rewritten to the specification. The commitment includes the chain id; participants per round are capped; the honest set is computed on chain; all confiscated stake is pooled and split once; a separate arbiter decides appeals and an unanswered appeal cancels the report; stake stays locked until the round is settled. `withdrawStake`, `proposeAnomalyReport` and all constructors have new signatures, and several events changed; the console's event list follows.
 - P2-01 (ADR-003 1.1.0): Stage 1 computes the product-representation Gram from factor cross-products with two matrix products per layer (about 30 times faster, same values to rounding) and the median-centred product Gram with a threaded, bit-identical median and reused buffers; `product_singular_values` gives per-layer singular values of dW from a 2r x 2r core. E-4 re-run under pre-registration `p2-01-e4-exact-spectrum`: NFR-1 met by every variant (product/median 1.89 s, was 19.3 s), decisions and AUROC unchanged. RESULTS.md 0.5.0 adds the P2-01 section.
 - Real LoRA training is the default mode in the Detection Lab, the Studio (new scenarios and presets) and the palette's quick run; synthetic stays as a labelled "Fast preview" and is the default only where the host cannot train the configured model. Lab labels name the real model instead of "tiny model". The run selector no longer cancels a navigation that starts in the same tick, and refetches the run list while a linked run is not yet indexed.
@@ -15,11 +20,16 @@ All notable changes to this project are documented here. Format:
 - `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
 
 ### Fixed
+- The events socket did not notice a closed browser until the next event: connections were over-counted and the API needed 30 s to stop. A client that read too slowly was dropped without being told and kept showing "Live".
+- Quick-run progress fell back from 70% to 25% when training ended. "Start run" stayed disabled after a run. Overview lost its readings when one refresh failed.
+- The contrast figures of the design reference were missing in the production build.
 - The behaviour-probe test for a model that is not cached passed only in a shell with `HF_HUB_OFFLINE=1`, so it failed in a clean clone. It now sets the variable itself.
 - The API tests' run records (`delora-api/tests/fixtures/runs`) were caught by the `runs/` ignore rule and never committed, so 12 API tests failed in a fresh clone.
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
+- Live data: events `round.aggregated` and `results.updated`, the audit log newest first (`order=desc`), reconnection as soon as the API answers, and `e2e/live.spec.ts`, which writes rounds to disk and times them on screen.
+- `tests/test_technologies.py`: fails when a library appears that neither the proposal nor a requirement names. Work package P5-16 for Pinata IPFS.
 - Refinement Phase 0: feature inventory and requirements baseline (`docs/refinement/`), golden verdict test, a recorded answer of every endpoint, and `scripts/surface.py`, which fails when a route, endpoint, event, command, make target or config key disappears. Tests for the commands, keys and events that had none. `npm run refinement-screens` photographs every page. No product code changed.
 - Benchmarks shows the held-out aggregator comparison (P2-08): the firewall next to six other methods, by attack and attacker ratio (`Results.comparisons`). P5-11: a verdict log on the Spectral page.
 - P5-08, P5-10 (started before the P2 and P3 gates): Attack monitor. `GET /runs/{run_id}/attacks` (IF-API-21) joins verdicts, attribution and ground truth on the API side; the `/attacks` page shows every client in every round with the round's measured rates, suspected against actual attacks, and updates live. Slashed stake joins with the bridge.

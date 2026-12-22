@@ -2,9 +2,9 @@
 title: Prompt Pack
 status: draft
 owner: Shahbaz, Waqar
-version: 2.0.0
-last_updated: 2026-12-17
-applies_to: IMPLEMENTATION_PLAN 3.3.0
+version: 2.0.1
+last_updated: 2026-12-23
+applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
 
 # Prompt Pack
@@ -26,7 +26,7 @@ One prompt per phase of `docs/process/IMPLEMENTATION_PLAN.md`, P0 to P7. Each pr
 | P2 | 1, 2 | P2-01..P2-11 | lab-PC GPU runs, long CPU runs |
 | P3 | 2 | P3-01..P3-06 | long runs |
 | P4 | 2 | P4-01..P4-08 | none |
-| P5 | 2 | P5-01..P5-15 | none |
+| P5 | 2 | P5-01..P5-16 | none |
 | P6 | 2 | P6-01..P6-11 | faucet funds and keys, outside tester, licence choice |
 | P7 | 2, 3 | P7-01..P7-09 | interviews, rehearsals, lab-PC GPU run, final approvals |
 
@@ -392,13 +392,13 @@ PHASE P5: M6: bridge and live console (Tier 2). Execute the WHOLE phase in this 
 GOAL: The firewall settles on a real chain: the delora-bridge process, the chain and attack read models, and the live console (Chain page, Attack Monitor, 3D PCA, attribution columns), with an Anvil end-to-end integration test and a bridge runbook.
 
 WORK PACKAGES (IDs are those of docs/process/IMPLEMENTATION_PLAN.md; read their rows first):
-P5-01..P5-06, P5-13 (bridge and integration test); P5-07, P5-08 (API); P5-09..P5-12, P5-14 (console and docs); P5-15 (runbook).
+P5-01..P5-06, P5-13 (bridge and integration test); P5-07, P5-08 (API); P5-09..P5-12, P5-14 (console and docs); P5-15 (runbook); P5-16 (update files on IPFS with Pinata).
 
 PRECONDITION (previous gate): gates P3 and P4 passed (BLOCK exists; hardened contracts with deployments/<chainId>.json). ADR-020 bridge part is final before code. Check it before starting; if it fails, stop and report exactly what is missing.
 
 START: read docs/process/PROGRESS.md (create it if it does not exist, as described in the Common header), mark this phase's WPs todo or resume from the first WP that is not done.
 
-EXECUTION ORDER: stage 1 P5a bridge and Anvil integration, stage 2 P5b read models, stage 3 P5c console (needs the bridge running locally to record fixtures), stage 4 P5-15 runbook.
+EXECUTION ORDER: stage 1 P5a bridge and Anvil integration, stage 2 P5b read models, stage 3 P5c console (needs the bridge running locally to record fixtures), stage 4 P5-15 runbook and P5-16.
 
 USER STEPS IN THIS PHASE: none. (Anvil runs locally; Docker is not needed for this phase.)
 
@@ -618,6 +618,7 @@ FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user 
 
 ## Changelog
 
+- 2.0.1 (2026-12-23): P5-16 added to the P5 prompt.
 - 2.0.0 (2026-12-17): rebuilt as one prompt per phase (P0 to P7), each executing the whole phase with a progress ledger, a user-step protocol, the lab PC for GPU runs, and six new work packages (P1-12, P4-08, P5-15, P6-10, P6-11, P7-09). Replaces the 20 sub-phase prompts of 1.1.0.
 - 1.1.0 (2026-12-17): P0 executed; `.zap/rules.tsv` is committed; GPU steps target the lab PC.
 - 1.0.0 (2026-12-17): first version.

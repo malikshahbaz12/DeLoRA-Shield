@@ -2,7 +2,7 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.5.0
+version: 1.6.0
 last_updated: 2026-12-22
 applies_to: v0.4.0
 ---
@@ -40,6 +40,53 @@ Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core
 | NFR-2 | Raw participant data never leaves the client. | Artifacts contain adapter tensors and metadata only; the engine imports no client code (AST test). | All | Yes |
 | NFR-3 | $0 budget: i5 laptop, free Colab T4, Anvil and Arbitrum Sepolia. | CPU default install; GPU only in the `gpu` extra; no paid service. | All | Yes |
 | NFR-4 | Heavy math off-chain; contracts handle only 32-byte hashes. | Evidence hashes in the audit log; contracts receive hashes only. | M5 | Designed |
+
+## Technologies
+
+The Tools/Technology list of the approved proposal is binding: what it names is used, and nothing
+replaces it. A technology that the proposal does not name is allowed only when a requirement cannot
+be met without it, and is then listed here with that requirement. `tests/test_technologies.py` fails
+when a package declares a dependency that is missing from these tables, or drops one the proposal
+names.
+
+### Named in the proposal
+
+| Proposal | In the project | State |
+|---|---|---|
+| Python 3.11 | every Python package | In use |
+| PyTorch | `torch` | In use |
+| Hugging Face transformers and peft | `transformers`, `peft` | In use |
+| Hugging Face bitsandbytes | `bitsandbytes`, with its helper `accelerate` | Written; runs only on an NVIDIA GPU, so it waits for the TinyLlama run (P1-01) |
+| NumPy, SciPy, Scikit-Learn | `numpy`, `scipy`, `scikit-learn` | In use: SciPy decomposes the client matrix, Scikit-Learn projects it for the 3D view |
+| Hugging Face safetensors | `safetensors` | In use; the only adapter format the firewall accepts |
+| Pinata IPFS | - | **Missing.** The contracts take an IPFS address for each update and for the merged model; nothing uploads yet (P5-16) |
+| Solidity ^0.8.24 | solc 0.8.24 | In use |
+| Foundry (anvil, forge, cast) | `forge-std` | In use |
+| OpenZeppelin Contracts | `openzeppelin-contracts` | In use |
+| Web3.py | - | **Missing.** Arrives with the bridge (FR-11, P5-01) |
+| Foundry Anvil and Arbitrum Sepolia | deploy scripts | Anvil in use; Sepolia is P6-01 |
+| React 18, TypeScript | `react`, `react-dom`, `typescript` | In use |
+| Vite | `vite` | In use |
+| Three.js / React Three Fiber | `three`, `@react-three/fiber`, `@react-three/drei` | In use: clients in 3D |
+| Tailwind CSS | `tailwindcss` | In use |
+| Google Colab, free T4 GPU | `notebooks/` | Replaced on 2026-12-22 by the team: training runs on the team's own computers and the university lab PC |
+
+### Added because a requirement needs it
+
+| Requirement | Technology | Why |
+|---|---|---|
+| FR-12, FR-15 | `fastapi`, `uvicorn`, `websockets`, `pydantic`, `pydantic-settings` | A browser cannot read run files. The API serves them and sends live events. |
+| FR-15 | `sqlalchemy`, `alembic`, `psycopg` | FR-15 names a database: SQLite on one computer, PostgreSQL on a server. |
+| FR-15 | `argon2-cffi`, `prometheus-client` | Sign-in for a shared installation; health figures for its operator. |
+| FR-3, FR-13 | `datasets`, `matplotlib` | Loads AG News; draws the figures of RESULTS.md. |
+| FR-4, FR-6 | `pyyaml` | Experiment settings and firewall policies are files that can be reviewed. |
+| FR-12 | `@tanstack/react-query`, `@tanstack/react-table`, `@tanstack/react-virtual`, `react-router`, `openapi-fetch` | Parts for React: loading data, long tables, pages, typed API calls. |
+| FR-12 | `radix-ui`, `react-hook-form`, `@hookform/resolvers`, `zod` | Parts for React: dialogs and menus that work from the keyboard, forms with checked input. |
+| FR-12 | `lucide-react`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono` | Icons and typefaces, stored with the console so that it works offline. |
+| FR-12 | `viem` | Reads the contracts from the browser. Web3.py takes this over when the bridge delivers the same data through the API (P5-07, P5-09). |
+
+Tools for writing and testing the code (pytest, ruff, mypy, Vitest, Playwright and similar) are not
+part of the product and are not listed.
 
 ## Out of scope
 
@@ -79,6 +126,7 @@ evidence, is in [REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md).
 
 ## Changelog
 
+- 1.6.0 (2026-12-22): technologies: what the proposal names, what is missing (Web3.py, Pinata IPFS) and what a requirement adds.
 - 1.5.0 (2026-12-22): link to the current traceability of all requirements (refinement Phase 0).
 - 1.4.0 (2026-12-22): traceability of FR-9, FR-10 and NFR-4 to the contracts (P4).
 - 1.3.0 (2026-12-17): FR-14 (attack attribution) and FR-15 (deployable service) added from the implementation plan.
