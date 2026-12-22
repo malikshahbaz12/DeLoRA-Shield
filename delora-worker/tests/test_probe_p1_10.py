@@ -180,6 +180,7 @@ def test_requests_that_cannot_be_probed(
     r = c.post(f"{V1}/experiments/seqcls/probes", json={})
     assert r.status_code == 422 and r.json()["type"].endswith("probe-unsupported")
     # offline and not cached: refused before anything is queued
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     from huggingface_hub import file_download
 
     monkeypatch.setattr(file_download, "try_to_load_from_cache", lambda *a, **k: None)

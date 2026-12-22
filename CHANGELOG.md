@@ -15,6 +15,7 @@ All notable changes to this project are documented here. Format:
 - `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
 
 ### Fixed
+- The behaviour-probe test for a model that is not cached passed only in a shell with `HF_HUB_OFFLINE=1`, so it failed in a clean clone. It now sets the variable itself.
 - The API tests' run records (`delora-api/tests/fixtures/runs`) were caught by the `runs/` ignore rule and never committed, so 12 API tests failed in a fresh clone.
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
