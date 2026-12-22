@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from delora_common.config import ExperimentConfig, load_config
+from delora_common.config import BACKDOOR_PAYLOADS, ExperimentConfig, load_config
 from delora_common.logging_utils import get_logger
 from delora_common.manifest import build_manifest, write_manifest
 from delora_common.policy import FirewallPolicy, load_policy, policy_hash
@@ -359,9 +359,9 @@ def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[s
                 "n_clients": len(ids),
                 "n_attackers": n_att,
                 "cta_before": before["cta"],
-                "asr_before": before["asr"] if v["attack"] == "backdoor" else None,
+                "asr_before": before["asr"] if v["attack"] in BACKDOOR_PAYLOADS else None,
                 "cta": m["cta"],
-                "asr": m["asr"] if v["attack"] == "backdoor" else None,
+                "asr": m["asr"] if v["attack"] in BACKDOOR_PAYLOADS else None,
                 "excluded_attackers": None if excluded is None else len(excluded & attackers),
                 "excluded_honest": None if excluded is None else len(excluded - attackers),
                 "recall": None

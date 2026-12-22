@@ -73,9 +73,11 @@ def test_attacks_come_from_the_client_registry_with_parameter_schemas(tmp_path: 
     assert params["target_label"]["minimum"] == 0
     assert [p["name"] for p in attacks["noise"]["params"]] == ["noise_sigma"]
     assert attacks["sign_flip"]["params"][0]["default"] == 1.0
-    assert attacks["adaptive_sybil"]["implemented"] is False
-    assert attacks["adaptive_sybil"]["milestone"] == "M4/M7"
-    assert all(attacks[a]["implemented"] for a in ("backdoor", "noise", "sign_flip"))
+    adaptive = {p["name"]: p for p in attacks["adaptive_sybil"]["params"]}  # P3-04, ADR-022
+    assert set(params) < set(adaptive)
+    assert adaptive["adaptive_budget"]["minimum"] == 0.0
+    assert adaptive["adaptive_target_cos"]["default"] is None
+    assert all(a["implemented"] and a["milestone"] is None for a in attacks.values())
 
 
 def test_aggregators_lab_studio_auth_and_chain(tmp_path: Path) -> None:

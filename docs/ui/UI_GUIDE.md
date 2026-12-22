@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.9.0
+version: 1.10.0
 last_updated: 2026-12-22
 applies_to: v1.0.0-rc.1
 ---
@@ -160,7 +160,7 @@ available, mixed). The builder has three columns:
   local samples, data (IID or Dirichlet with a skew), and for a malicious node the attack (only the
   attacks the engine implements, with their parameters as the API describes them), its ring, the
   round it starts attacking and identity rotation. **Add honest nodes** and **Add Sybil ring** add
-  many nodes in one step (a ring's members share the attack, trigger and target). Select a row to
+  many nodes in one step (a ring's members share the attack, trigger, target and any adaptive tactics). Select a row to
   edit or remove that node.
 - **Composition**: node and malicious counts, the rings, and warnings: more than 60% malicious, a
   ring of one node, a node that starts after the last round, rotation without Stage 2.
@@ -287,6 +287,7 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.10.0 (2026-12-22): adaptive Sybil tactics in the scenario builder (P3-04); the Blocked tile and the Temporal phase follow the round's Stage 2 evidence.
 - 1.9.0 (2026-12-22): Temporal flag states, Stage 2 reasons and the Persistence score (P3-01, P3-06).
 - 1.8.0 (2026-12-17): real training is the default mode in the Detection Lab and the Studio; synthetic is labelled "Fast preview".
 - 1.7.0 (2026-12-13): I-34: API and Worker status in the top bar, the System page.

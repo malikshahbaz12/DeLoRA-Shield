@@ -20,7 +20,7 @@ class BackdoorAttack(Attack):
 
     name = "backdoor"
     label = "Backdoor (trigger, targeted)"
-    params = (
+    params: tuple[str, ...] = (
         "trigger",
         "trigger_placement",
         "poison_fraction",

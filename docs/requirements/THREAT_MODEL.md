@@ -2,9 +2,9 @@
 title: Threat model
 status: accepted
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-10
-applies_to: v0.4.0
+version: 1.3.0
+last_updated: 2026-12-22
+applies_to: v0.5.0-dev
 ---
 
 # Threat model
@@ -52,9 +52,16 @@ window rather than a trusted decision.
   The v1 rule (round spike AND peer AND spectral) is kept for comparison; it measured recall 0
   on E-2 (ADR-010 Outcome).
 - **Stated assumption.** Detection relies on attackers being **collinear with each other**,
-  not on them being a minority. An adaptive ring that decorrelates its members trades attack
-  strength for stealth; it is planned for M4/M7 (`AdaptiveSybilAttack` stub).
-- **Residual risk.** Rings smaller than `peer_neighbours + 1`; adaptive rings (M4/M7).
+  not on them being a minority.
+- **Adaptive ring (ADR-022, `adaptive_sybil`).** A white-box, colluding ring knows the pipeline,
+  the policy and its thresholds, and all its members' updates. It does not know honest clients'
+  data or updates, nor the coordinator's class references. It can add private noise to lower its
+  members' similarity, match the honest update norm, attack only in some rounds or with fewer
+  poisoned samples, and behave honestly at first. A relative-norm budget bounds how far it moves
+  its updates from the plain attack. Stealth costs attack strength; the trade-off is measured in
+  P3-05 (`p3-05-adaptive`) and published whoever wins.
+- **Residual risk.** Rings smaller than `peer_neighbours + 1`; adaptive rings, until P3-05
+  measures them. No robustness against them is claimed.
 
 ### T3: honest Non-IID clients wrongly flagged (the confounder)
 
@@ -126,6 +133,7 @@ stages (ADR-006; enforced by `tests/test_repo_rules.py`).
 
 ## Changelog
 
+- 1.3.0 (2026-12-22): T2 adaptive ring implemented (P3-04, ADR-022).
 - 1.2.0 (2026-12-11): T2/T3 defenses updated for decision rule v2 (ADR-012); coordinator root-data trust assumption.
 - 1.1.0 (2026-12-10): non-target poisoning, attacker-controlled epochs and batch size.
 - 1.0.0 (2026-12-10): attacker capabilities, T1-T3, exact attack parameters, trust boundaries.

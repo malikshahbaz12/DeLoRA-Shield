@@ -175,8 +175,117 @@ class RoundResult:
     labels_path: Path
 
 
+ATTACK_DIR = "_attack"  # ring-level attacks: members' plain updates (ground-truth side, ADR-022)
+
+
 def _client_seed(base: int, r: int, i: int) -> int:
     return (base * 1_000_003 + r * 1009 + i) % (2**31)
+
+
+def delta_norm(delta: TensorDict) -> float:
+    return float(np.sqrt(sum(float((v.astype(np.float64) ** 2).sum()) for v in delta.values())))
+
+
+@dataclass
+class _Submission:
+    delta: TensorDict
+    n_samples: int
+    stats: dict[str, Any]
+    seconds: float
+
+
+@dataclass
+class _RingRound:
+    """One round of a ring-level attack (ADR-022 decision 5): every member's plain update is kept
+    in ``<run>/_attack/<round>/`` until the whole ring has trained, then the ring transforms and
+    submits them together. An interrupted round resumes from the kept updates."""
+
+    ctx: SimContext
+    folder: Path
+    round_id: str
+    records: dict[str, dict[str, Any]]
+    plain: dict[str, TensorDict] = field(default_factory=dict)
+    #: every member's submitted update is already in the round folder
+    done: bool = False
+
+    @classmethod
+    def open(cls, ctx: SimContext, rid: str, upd_dir: Path, progress: dict[str, Any]) -> _RingRound:
+        folder = ctx.exp_dir / ATTACK_DIR / rid
+        folder.mkdir(parents=True, exist_ok=True)
+        p = folder / "ring.json"
+        ring = cls(ctx, folder, rid, json.loads(p.read_text()) if p.exists() else {})
+        paths = {c: upd_dir / f"{c}.safetensors" for c in map(client_id, ctx.attackers)}
+        ring.done = all(
+            c in progress and f.exists() and sha256_file(f) == progress[c]["sha256"]
+            for c, f in paths.items()
+        )
+        return ring
+
+    def _save(self) -> None:
+        p = self.folder / "ring.json"
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.records, indent=1) + "\n", encoding="utf-8")
+        tmp.replace(p)
+
+    def load_plain(self, cid: str) -> bool:
+        rec, path = self.records.get(cid), self.folder / f"{cid}.safetensors"
+        if rec is None or not path.exists() or sha256_file(path) != rec["sha256"]:
+            return False
+        self.plain[cid], _ = load_artifact(path)
+        return True
+
+    def add_plain(
+        self,
+        cid: str,
+        delta: TensorDict,
+        n_samples: int,
+        seed: int,
+        stats: dict[str, Any],
+        seconds: float,
+        shadow_norm: float | None,
+    ) -> None:
+        path = self.folder / f"{cid}.safetensors"
+        meta = build_metadata(
+            delta,
+            client_id=cid,
+            round_id=self.round_id,
+            model_spec=self.ctx.spec.name,
+            lora_r=self.ctx.cfg.lora.r,
+            lora_alpha=self.ctx.cfg.lora.alpha,
+            n_samples=n_samples,
+        )
+        save_artifact(path, delta, meta)
+        self.plain[cid] = delta
+        self.records[cid] = {
+            "sha256": sha256_file(path),
+            "n_samples": n_samples,
+            "seed": seed,
+            "stats": stats,
+            "seconds": seconds,
+            "shadow_norm": shadow_norm,
+        }
+        self._save()
+
+    def stats(self, cid: str) -> dict[str, Any]:
+        return dict(self.records.get(cid, {}).get("stats", {}))
+
+    def submit(self) -> dict[str, _Submission]:
+        recs = self.records
+        shadow = (
+            {c: float(recs[c]["shadow_norm"]) for c in self.plain}
+            if self.ctx.attack.needs_shadow
+            else None
+        )
+        out, stats = self.ctx.attack.ring_post(
+            self.plain, seeds={c: int(recs[c]["seed"]) for c in self.plain}, shadow_norms=shadow
+        )
+        for c, extra in stats.items():
+            recs[c]["stats"] = {**recs[c]["stats"], **extra}
+        self._save()
+        return {
+            c: _Submission(d, int(recs[c]["n_samples"]), self.stats(c), float(recs[c]["seconds"]))
+            for c, d in out.items()
+        }
 
 
 def simulate_round(ctx: SimContext, r: int, global_in: TensorDict) -> RoundResult:
@@ -212,16 +321,27 @@ def simulate_round(ctx: SimContext, r: int, global_in: TensorDict) -> RoundResul
     attack_stats: dict[str, Any] = {}
     timing: dict[str, float] = {}
 
+    active = ctx.attack.active(r)
+    ring = (
+        _RingRound.open(ctx, rid, upd_dir, progress) if ctx.attack.ring_level and active else None
+    )
+
     for i in range(cfg.data.n_clients):
         cid = client_id(i)
-        is_attacker = i in attackers
-        labels[cid] = cfg.attack.name if is_attacker else "honest"
+        is_attacker = i in attackers and active  # a dormant attacker trains like an honest client
+        in_ring = is_attacker and ring is not None
+        labels[cid] = cfg.attack.name if i in attackers else "honest"
         path = upd_dir / f"{cid}.safetensors"
-        rec = progress.get(cid)
+        if in_ring and ring is not None and not ring.done and ring.load_plain(cid):
+            log.info("resume: attacker already trained", extra={"client_id": cid, "round": rid})
+            continue
+        rec = None if in_ring and ring is not None and not ring.done else progress.get(cid)
         if rec and path.exists() and sha256_file(path) == rec["sha256"]:
             tensors, meta = load_artifact(path)
             deltas[cid], n_samples[cid] = tensors, meta.n_samples
-            attack_stats[cid] = rec.get("attack_stats", {})
+            attack_stats[cid] = (
+                ring.stats(cid) if in_ring and ring is not None else rec.get("attack_stats", {})
+            )
             timing[cid] = rec.get("seconds", 0.0)
             log.info("resume: skipping completed client", extra={"client_id": cid, "round": rid})
             continue
@@ -250,6 +370,26 @@ def simulate_round(ctx: SimContext, r: int, global_in: TensorDict) -> RoundResul
             label_words=ctx.label_words,
         )
         delta = adapter_delta(res.adapter, global_in)
+        if in_ring and ring is not None:  # submitted after the whole ring has trained
+            shadow, extra_s = None, 0.0
+            if ctx.attack.needs_shadow:
+                own = ctx.data.train.subset(ctx.data.parts[i])
+                clean = train_lora(
+                    ctx.base_with_head,
+                    ctx.spec,
+                    ctx.tokenizer,
+                    own.texts,
+                    own.labels,
+                    global_adapter=global_in,
+                    lora=cfg.lora,
+                    train=cfg.train,
+                    seed=seed,
+                    label_words=ctx.label_words,
+                )
+                shadow = delta_norm(adapter_delta(clean.adapter, global_in))
+                extra_s = clean.seconds
+            ring.add_plain(cid, delta, res.n_samples, seed, stats, res.seconds + extra_s, shadow)
+            continue
         if is_attacker:
             delta = ctx.attack.post_process(delta, rng)
         meta = build_metadata(
@@ -277,6 +417,29 @@ def simulate_round(ctx: SimContext, r: int, global_in: TensorDict) -> RoundResul
                 "loss": round(res.final_loss, 4),
             },
         )
+
+    if ring is not None and not ring.done:
+        for cid, sub in ring.submit().items():
+            meta = build_metadata(
+                sub.delta,
+                client_id=cid,
+                round_id=rid,
+                model_spec=ctx.spec.name,
+                lora_r=cfg.lora.r,
+                lora_alpha=cfg.lora.alpha,
+                n_samples=sub.n_samples,
+            )
+            path = upd_dir / f"{cid}.safetensors"
+            save_artifact(path, sub.delta, meta)
+            deltas[cid], n_samples[cid] = sub.delta, sub.n_samples
+            attack_stats[cid], timing[cid] = sub.stats, sub.seconds
+            # The round folder never says who attacks: ring stats stay under _attack/ and _labels/.
+            progress[cid] = {
+                "sha256": sha256_file(path),
+                "seconds": sub.seconds,
+                "attack_stats": {},
+            }
+        progress_path.write_text(json.dumps(progress, indent=1), encoding="utf-8")
 
     declared = {cid: sha256_file(upd_dir / f"{cid}.safetensors") for cid in sorted(deltas)}
     manifest = build_manifest(
@@ -314,6 +477,12 @@ def simulate_round(ctx: SimContext, r: int, global_in: TensorDict) -> RoundResul
                 "attack": cfg.attack.model_dump(),
                 "attack_stats": attack_stats,
                 "client_skew": ctx.skew,
+                # ring-level attacks may be dormant in a round (ADR-022)
+                **(
+                    {"active": sorted(client_id(i) for i in attackers) if active else []}
+                    if ctx.attack.ring_level
+                    else {}
+                ),
             },
             indent=1,
         )

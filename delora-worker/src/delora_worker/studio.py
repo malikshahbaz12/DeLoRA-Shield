@@ -37,6 +37,7 @@ from delora_api.studio.rounds import BASELINE_DIR, STUDIO_DIR, experiment_id, ru
 from delora_api.studio.service import settle_status
 from delora_client.simulation.roster import RealRosterContext, Roster
 from delora_common.artifacts import TensorDict, load_artifact
+from delora_common.config import BACKDOOR_PAYLOADS
 from delora_common.logging_utils import get_logger
 from delora_common.policy import load_policy
 from delora_worker.worker import JobContext
@@ -98,7 +99,7 @@ class _Real:
 
     def evaluate(self, roster: Roster, adapter: TensorDict | None) -> dict[str, float | None]:
         """CTA and ASR of the global model with ``adapter``. ASR uses the trigger, placement and
-        target of the scenario's first backdoor node; with no backdoor node it is None."""
+        target of the scenario's first node with a backdoor payload; without one it is None."""
         from delora_client.setup import build_eval_data
         from delora_common.textdata import load_text_classification
         from delora_engine.evaluation.global_eval import evaluate_global
@@ -108,7 +109,7 @@ class _Real:
                 (
                     n.profile
                     for n in roster.nodes
-                    if n.designated_role == "malicious" and n.profile.attack == "backdoor"
+                    if n.designated_role == "malicious" and n.profile.attack in BACKDOOR_PAYLOADS
                 ),
                 None,
             )

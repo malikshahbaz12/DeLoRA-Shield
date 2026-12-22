@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.12.0
+version: 1.13.0
 last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
@@ -517,6 +517,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.13.0 (2026-12-22): `adaptive_sybil` is implemented in the attack catalogue with its `adaptive_*` parameters; members of a ring must share them (P3-04, ADR-022).
 - 1.12.0 (2026-12-22): `temporal_flag` from Stage 2 records and `spectral_flag` from `S1:` reasons (P3-01); the Stage 2 preset needs an active policy with Stage 2; Studio sessions merge with the trimmed mean (P3-03).
 - 1.11.0 (2026-12-17): Studio scenarios and presets default to `mode: real`; `InstantiateIn.mode`.
 - 1.10.0 (2026-12-17): IF-API-20 behaviour probe; `ExperimentSummary.probe_available` (P1-10).

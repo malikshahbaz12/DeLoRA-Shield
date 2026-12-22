@@ -56,14 +56,10 @@ def test_sign_flip_cosine_minus_one() -> None:
     assert float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b))) == pytest.approx(-1.0, abs=1e-6)
 
 
-def test_honest_attack_is_identity_and_adaptive_is_stub() -> None:
+def test_honest_attack_is_identity() -> None:
     d = _delta()
     out = make_attack(AttackSettings(name="none")).post_process(d, np.random.default_rng(0))
     assert all(np.array_equal(out[k], d[k]) for k in d)
-    from delora_client.attacks import ATTACKS
-
-    with pytest.raises(NotImplementedError):
-        ATTACKS["adaptive_sybil"](AttackSettings()).post_process(d, np.random.default_rng(0))
 
 
 def test_metrics() -> None:

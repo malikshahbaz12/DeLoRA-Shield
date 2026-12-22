@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 import yaml
 
-from delora_common.config import LoraSettings
+from delora_common.config import BACKDOOR_PAYLOADS, LoraSettings
 from delora_common.registry import get_spec
 from delora_common.textdata import insert_trigger, label_words
 
@@ -112,8 +112,8 @@ def plan_probe(run_dir: Path, round_id: str | Literal["final"] = "final") -> Pro
     ps = load_prompt_set(dataset)
     attack = cfg.get("attack", {})
     name = str(attack.get("name", "none"))
-    trigger = str(attack["trigger"]) if name == "backdoor" else None
-    target = int(attack["target_label"]) if name == "backdoor" else None
+    trigger = str(attack["trigger"]) if name in BACKDOOR_PAYLOADS else None
+    target = int(attack["target_label"]) if name in BACKDOOR_PAYLOADS else None
     prompts: list[ProbePrompt] = []
     for it in ps["items"]:
         lab = int(it["label"])

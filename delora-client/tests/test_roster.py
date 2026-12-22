@@ -70,9 +70,11 @@ def test_ratio_based_simulator_is_unchanged() -> None:
 
     History: 41f3b4fa... (20e2f64) -> 3c9688cc... (P1-03, ADR-018 decision 8: the causal-LM
     branch passes label words and records the prompt task; DistilBERT outputs stay pinned by
-    test_ratio_based_outputs_are_identical and tests/golden/distilbert_tiny_round.json)."""
+    test_ratio_based_outputs_are_identical and tests/golden/distilbert_tiny_round.json) ->
+    254ecfdb... (P3-04, ADR-022 decision 5: ring-level attacks submit after the whole ring has
+    trained; same golden outputs)."""
     digest = hashlib.sha256(inspect.getsource(ratio_round).encode()).hexdigest()
-    assert digest == "3c9688cc49ada535d12edd4325d1ec61a1a772f6e3540029ae22f2a7d2dbe6f6", digest
+    assert digest == "254ecfdb687c10373f08c672a6437cf10eda9064f702c192702ff895e0b35e1e", digest
 
 
 def test_ratio_based_outputs_are_identical() -> None:
@@ -110,8 +112,9 @@ def test_registry_attacks_only_with_their_own_parameters() -> None:
     assert roster(bad(0, "noise", attack_params={"noise_sigma": 0.02})).nodes[0].profile.attack
     with pytest.raises(ValidationError, match="unknown attack"):
         roster(bad(0, "label_flip"))
-    with pytest.raises(ValidationError, match="not implemented"):
-        roster(bad(0, "adaptive_sybil"))
+    assert roster(bad(0, "adaptive_sybil", attack_params={"adaptive_budget": 0.5})).nodes
+    with pytest.raises(ValidationError, match="does not read"):
+        roster(bad(0, "backdoor", attack_params={"adaptive_budget": 0.5}))
     with pytest.raises(ValidationError, match="does not read"):
         roster(bad(0, "noise", attack_params={"flip_scale": 2.0}))
     with pytest.raises(ValidationError, match="noise_sigma"):

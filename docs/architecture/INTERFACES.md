@@ -2,7 +2,7 @@
 title: Interfaces
 status: accepted
 owner: Waqar
-version: 1.6.0
+version: 1.7.0
 last_updated: 2026-12-22
 applies_to: v0.5.0-dev
 ---
@@ -151,7 +151,10 @@ optional `run_tag`. Append-only.
 
 See the round folder layout in [ARCHITECTURE](ARCHITECTURE.md#round-folder-layout). Ground truth:
 `_labels/<round_id>.json` = {`labels`: {client_id: "honest" | attack}, `attack`, `attack_stats`,
-`client_skew`}.
+`client_skew`}. Ring-level attacks (`adaptive_sybil`, ADR-022) add `active`: the ids that attacked
+in this round (empty while the ring is dormant; its members keep their attack label). The ring's
+plain updates and shadow norms are in `_attack/<round_id>/`, outside the round folder, and the
+engine never reads them.
 
 ## IF-CLIENT-2: training
 
@@ -193,6 +196,7 @@ adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab
 
 ## Changelog
 
+- 1.7.0 (2026-12-22): IF-CLIENT-1 `active` and `_attack/` for ring-level attacks (P3-04, ADR-022).
 - 1.6.0 (2026-12-22): Stage 2 record fields, reasons and `stage2_root` (P3-01, P3-02, ADR-019); attribution persistence fields (P3-06).
 - 1.5.0 (2026-12-17): IF-ENGINE-2 client-level baselines (`aggregate_round`, P2-08) and the product-mean SVD aggregator and factor-averaging audit (P2-09).
 - 1.4.0 (2026-12-17): `extra.attribution` schema 1 (P2-04, ADR-017); ADR-021 scores and reasons; pipeline `attribution` argument.

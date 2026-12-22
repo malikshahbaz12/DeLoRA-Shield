@@ -46,6 +46,7 @@ from typing import Any, Literal
 
 import numpy as np
 
+from delora_common.config import BACKDOOR_PAYLOADS
 from delora_engine.evaluation.stats import Interval, bootstrap, wilson
 from delora_engine.firewall.attribution import ClientFeatures, RoundFeatures, ring_id
 
@@ -58,6 +59,14 @@ TRUE_CLASSES = ("honest", "backdoor", "noise", "sign_flip")
 PREDICTED_CLASSES = ("none", "backdoor_like", "noise_like", "sign_flip_like", "unknown")
 FLAGGED_VERDICTS = frozenset({"QUARANTINE", "BLOCK"})
 _MAD_TO_SD = 1.4826
+
+
+def true_class(label: str) -> str:
+    """Attribution class of a simulator label: an adaptive ring's payload is the backdoor
+    (ADR-022), so it is scored as one."""
+    return "backdoor" if label in BACKDOOR_PAYLOADS else label
+
+
 MIN_YOUDEN_J = 0.5
 _MIN_SCALE = 1e-6
 
@@ -169,6 +178,7 @@ def labelled_round(
 ) -> tuple[list[Labelled], list[tuple[float, bool]]]:
     """Development samples of one round: every client, and every client pair for ``ring_cos``."""
     ids = rf.client_ids
+    labels = {c: true_class(lab) for c, lab in labels.items()}
     clients = [Labelled(rf.clients[c], labels[c]) for c in ids]
     pairs: list[tuple[float, bool]] = []
     for i in range(len(ids)):
@@ -223,16 +233,18 @@ def outcomes_of_round(
         raise ValueError(f"{variant}/{round_id}: no audit record for {missing}")
     out = []
     for cid in sorted(labels):
-        if labels[cid] not in TRUE_CLASSES:
+        label = true_class(labels[cid])
+        if label not in TRUE_CLASSES:
             raise ValueError(f"unknown label {labels[cid]!r}")
         rec = records[cid]
         att = (rec.get("extra") or {}).get("attribution")
-        out.append(Outcome(variant, round_id, cid, labels[cid], str(rec["verdict"]), att))
+        out.append(Outcome(variant, round_id, cid, label, str(rec["verdict"]), att))
     return out
 
 
 def true_groups(labels: dict[str, str]) -> dict[str, list[str]]:
     """Attacker -> its true colluding group (sorted); a lone attacker's group is itself."""
+    labels = {c: true_class(lab) for c, lab in labels.items()}
     backdoor = sorted(c for c, lab in labels.items() if lab == "backdoor")
     out: dict[str, list[str]] = {}
     for cid, lab in labels.items():

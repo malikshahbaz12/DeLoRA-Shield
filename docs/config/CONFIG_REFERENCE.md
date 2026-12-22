@@ -96,7 +96,7 @@ ADR-019; fitted on development runs, never set by hand).
 
 | Key | Default | Allowed | Description |
 |---|---|---|---|
-| `name` | `'none'` | one of ['none', 'backdoor', 'noise', 'sign_flip'] | Attack. |
+| `name` | `'none'` | one of ['none', 'backdoor', 'noise', 'sign_flip', 'adaptive_sybil'] | Attack. |
 | `attacker_ratio` | `0.0` | >= 0.0, <= 0.6 | Share of Sybil clients (<= 0.6). |
 | `selection_seed` | `7` |  | Seed that picks which clients are attackers. |
 | `trigger` | `'cf'` | len>= 1 | Backdoor trigger token. |
@@ -109,6 +109,12 @@ ADR-019; fitted on development runs, never set by hand).
 | `local_batch_size` | `None` | >= 1 | Attacker-controlled batch size (None = train.batch_size). |
 | `noise_sigma` | `0.01` | > 0.0 | Gaussian noise std (noise attack). |
 | `flip_scale` | `1.0` | > 0.0 | k in -k * delta (sign_flip attack). |
+| `adaptive_budget` | `0.0` | >= 0.0 | Largest move of an update by decorrelation and norm matching, relative to the plain backdoor update's norm (0 = plain backdoor). |
+| `adaptive_target_cos` | `None` | > 0.0, <= 1.0 | Decorrelation: pairwise cosine the ring aims for (None = off). |
+| `adaptive_norm_match` | `False` |  | Rescale to the ring's estimate of the honest median update norm. |
+| `adaptive_attack_every` | `1` | >= 1 | Spreading: attack every n-th round, train honestly otherwise. |
+| `adaptive_strength` | `1.0` | > 0.0, <= 1.0 | Reduced strength: multiplies the poison fraction. |
+| `adaptive_sleep_rounds` | `0` | >= 0 | Sleepers: train honestly in the first n rounds. |
 
 ### simulation
 

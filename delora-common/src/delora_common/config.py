@@ -88,10 +88,16 @@ class DataSettings(_Strict):
     test_samples: int = Field(1000, ge=10, description="Fixed clean test subset size.")
 
 
+#: attacks whose payload is the trigger backdoor, i.e. those with an attack success rate
+BACKDOOR_PAYLOADS = ("backdoor", "adaptive_sybil")
+
+
 class AttackSettings(_Strict):
     """Adversary settings (FR-4). ``name='none'`` means an all-honest round."""
 
-    name: Literal["none", "backdoor", "noise", "sign_flip"] = Field("none", description="Attack.")
+    name: Literal["none", "backdoor", "noise", "sign_flip", "adaptive_sybil"] = Field(
+        "none", description="Attack."
+    )
     attacker_ratio: float = Field(
         0.0, ge=0.0, le=0.6, description="Share of Sybil clients (<= 0.6)."
     )
@@ -116,6 +122,31 @@ class AttackSettings(_Strict):
     )
     noise_sigma: float = Field(0.01, gt=0.0, description="Gaussian noise std (noise attack).")
     flip_scale: float = Field(1.0, gt=0.0, description="k in -k * delta (sign_flip attack).")
+    # adaptive_sybil only (ADR-022); the defaults are the plain backdoor.
+    adaptive_budget: float = Field(
+        0.0,
+        ge=0.0,
+        description="Largest move of an update by decorrelation and norm matching, relative to "
+        "the plain backdoor update's norm (0 = plain backdoor).",
+    )
+    adaptive_target_cos: float | None = Field(
+        None,
+        gt=0.0,
+        le=1.0,
+        description="Decorrelation: pairwise cosine the ring aims for (None = off).",
+    )
+    adaptive_norm_match: bool = Field(
+        False, description="Rescale to the ring's estimate of the honest median update norm."
+    )
+    adaptive_attack_every: int = Field(
+        1, ge=1, description="Spreading: attack every n-th round, train honestly otherwise."
+    )
+    adaptive_strength: float = Field(
+        1.0, gt=0.0, le=1.0, description="Reduced strength: multiplies the poison fraction."
+    )
+    adaptive_sleep_rounds: int = Field(
+        0, ge=0, description="Sleepers: train honestly in the first n rounds."
+    )
 
 
 class SimulationSettings(_Strict):

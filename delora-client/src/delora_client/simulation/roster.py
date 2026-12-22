@@ -22,9 +22,11 @@ Two modes:
   (``delora_common.synthetic``) extended per node profile; see ADR-014 for the model. Untargeted
   registry attacks (``noise``, ``sign_flip``) run their own ``post_process`` on the synthetic
   update; ``backdoor`` is the testbed's shared trigger direction (it poisons data, which has no
-  synthetic counterpart).
+  synthetic counterpart). ``adaptive_sybil`` (ADR-022) is that direction plus its ring step, and
+  the member's honest row stands in for the shadow update.
 * ``real``: the existing LoRA training code per node (``train_lora``), with the registry attack's
-  ``poison_data`` and ``post_process``, exactly as ``simulate_round`` uses them.
+  ``poison_data`` and ``post_process``, exactly as ``simulate_round`` uses them. Ring-level
+  attacks transform a ring's updates together after every node has trained.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -41,7 +44,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from delora_client.attacks import ATTACKS, make_attack
 from delora_common.artifacts import TensorDict
-from delora_common.config import AttackSettings
+from delora_common.config import BACKDOOR_PAYLOADS, AttackSettings
 from delora_common.synthetic import (
     DIM,
     NAMES,
@@ -143,7 +146,13 @@ class RosterNode(_M):
         return self.join_round <= r and (self.leave_round is None or r < self.leave_round)
 
     def attacking(self, r: int) -> bool:
-        return self.designated_role == "malicious" and r >= self.profile.start_round
+        """Malicious, past its start round, and its attack is active in round ``r`` (an adaptive
+        attack may sleep or skip rounds, ADR-022)."""
+        return (
+            self.designated_role == "malicious"
+            and r >= self.profile.start_round
+            and make_attack(self.attack_settings()).active(r)
+        )
 
 
 class Roster(_M):
@@ -156,15 +165,19 @@ class Roster(_M):
         dup = sorted({i for i in ids if ids.count(i) > 1})
         if dup:
             raise ValueError(f"duplicate node ids: {dup}")
-        rings: dict[str, tuple[str | None, str, int]] = {}
+        rings: dict[str, tuple[Any, ...]] = {}
         for n in self.nodes:
             ring = n.profile.ring_id
             if ring is None:
                 continue
             s = n.attack_settings()
-            key = (n.profile.attack, s.trigger, s.target_label)
+            key: tuple[Any, ...] = (n.profile.attack, s.trigger, s.target_label)
+            if make_attack(s).ring_level:  # the ring acts as one: same tactics too (ADR-022)
+                key += tuple(getattr(s, f) for f in type(s).model_fields if f[:9] == "adaptive_")
             if rings.setdefault(ring, key) != key:
-                raise ValueError(f"ring {ring!r}: members must share attack, trigger and target")
+                raise ValueError(
+                    f"ring {ring!r}: members must share attack, trigger, target and adaptive tactics"
+                )
         return self
 
     def by_id(self) -> dict[str, RosterNode]:
@@ -230,22 +243,75 @@ def synthetic_row(node: RosterNode, r: int, seed: int) -> np.ndarray:
     independent of the other nodes, so adding a node never changes another node's update."""
     rng = np.random.default_rng([seed, r, _h(node.node_id)])
     p = node.profile
-    task = _task(seed)
-    if node.attacking(r) and p.attack == "backdoor":
+    if node.attacking(r) and p.attack in BACKDOOR_PAYLOADS:
         s = node.attack_settings()
-        strength = TRIGGER_WEIGHT * s.poison_fraction / DEFAULT_POISON_FRACTION
+        fraction = s.poison_fraction * s.adaptive_strength  # strength 1 unless adaptive
+        strength = TRIGGER_WEIGHT * fraction / DEFAULT_POISON_FRACTION
         row = sybil_rows(
-            1, rng, strength * _trigger_dir(seed, s), noise=SYBIL_NOISE, common=TASK_WEIGHT, c=task
+            1,
+            rng,
+            strength * _trigger_dir(seed, s),
+            noise=SYBIL_NOISE,
+            common=TASK_WEIGHT,
+            c=_task(seed),
         )[0]
         return np.asarray(row, dtype=np.float64)
-    scale = (REFERENCE_SAMPLES / p.sample_count) ** 0.25
-    row = scale * honest_rows(1, rng)[0] + TASK_WEIGHT * task
-    mix = _class_mix(node, seed)
-    row = row + SKEW_WEIGHT * (mix - 1.0 / N_CLASSES) @ _class_dirs(seed)
+    row = _honest_synthetic(node, rng, seed)
     if node.attacking(r):  # untargeted registry attacks transform the honest update
         attack = make_attack(node.attack_settings())
         row = tensors_to_vec(attack.post_process(vec_to_tensors(row), rng))
     return np.asarray(row, dtype=np.float64)
+
+
+def _honest_synthetic(node: RosterNode, rng: np.random.Generator, seed: int) -> np.ndarray:
+    scale = (REFERENCE_SAMPLES / node.profile.sample_count) ** 0.25
+    row = scale * honest_rows(1, rng)[0] + TASK_WEIGHT * _task(seed)
+    mix = _class_mix(node, seed)
+    return np.asarray(row + SKEW_WEIGHT * (mix - 1.0 / N_CLASSES) @ _class_dirs(seed))
+
+
+def _apply_rings(
+    nodes: list[RosterNode],
+    r: int,
+    deltas: dict[str, TensorDict],
+    seeds: dict[str, int],
+    shadow_norm: Callable[[RosterNode], float],
+) -> None:
+    """Ring-level attacks (ADR-022): transform each attacking ring's updates together, in place.
+    A node without a ring id acts alone. Keys are node ids."""
+    rings: dict[tuple[str, str], list[RosterNode]] = {}
+    for n in nodes:
+        if n.attacking(r) and make_attack(n.attack_settings()).ring_level:
+            ring = n.profile.ring_id
+            key = ("ring", ring) if ring is not None else ("node", n.node_id)
+            rings.setdefault(key, []).append(n)
+    for members in rings.values():
+        attack = make_attack(members[0].attack_settings())
+        ids = [n.node_id for n in members]
+        out, _ = attack.ring_post(
+            {i: deltas[i] for i in ids},
+            seeds={i: seeds[i] for i in ids},
+            shadow_norms=(
+                {n.node_id: shadow_norm(n) for n in members} if attack.needs_shadow else None
+            ),
+        )
+        deltas.update(out)
+
+
+def _synthetic_rows(nodes: list[RosterNode], r: int, seed: int) -> dict[str, np.ndarray]:
+    """node id -> row of every node, after any ring-level attack."""
+    rows = {n.node_id: synthetic_row(n, r, seed) for n in nodes}
+    adaptive = [n for n in nodes if n.attacking(r) and make_attack(n.attack_settings()).ring_level]
+    if not adaptive:
+        return rows
+
+    def shadow(n: RosterNode) -> float:
+        rng = np.random.default_rng([seed, r, _h(n.node_id), 1])
+        return float(np.linalg.norm(_honest_synthetic(n, rng, seed)))
+
+    deltas: dict[str, TensorDict] = {n.node_id: {"x": rows[n.node_id]} for n in adaptive}
+    _apply_rings(adaptive, r, deltas, {n.node_id: _node_seed(n, r, seed) for n in adaptive}, shadow)
+    return {**rows, **{i: d["x"] for i, d in deltas.items()}}
 
 
 # ------------------------------------------------------------------ real
@@ -294,6 +360,34 @@ class RealRosterContext:
         return np.sort(np.concatenate(picked)) if picked else np.zeros(0, dtype=np.int64)
 
 
+def _node_seed(node: RosterNode, r: int, seed: int) -> int:
+    return (seed * 1_000_003 + r * 1009 + _h(node.node_id)) % (2**31)
+
+
+def _real_shadow_norm(
+    ctx: RealRosterContext, node: RosterNode, r: int, seed: int, global_in: TensorDict
+) -> float:
+    """Norm of the update the node would have trained honestly on its own data (ADR-022)."""
+    from delora_client.training.delta import adapter_delta
+    from delora_client.training.lora_trainer import train_lora
+
+    local = ctx.train.subset(ctx.local_indices(node, seed))
+    res = train_lora(
+        ctx.base_with_head,
+        ctx.spec,
+        ctx.tokenizer,
+        local.texts,
+        local.labels,
+        global_adapter=global_in,
+        lora=ctx.cfg.lora,
+        train=ctx.cfg.train,
+        seed=_node_seed(node, r, seed),
+        label_words=ctx.label_words,
+    )
+    delta = adapter_delta(res.adapter, global_in)
+    return float(np.sqrt(sum(float((v.astype(np.float64) ** 2).sum()) for v in delta.values())))
+
+
 def _real_update(
     ctx: RealRosterContext,
     roster: Roster,
@@ -316,7 +410,7 @@ def _real_update(
         )
         src = ring[0]
     local = ctx.train.subset(ctx.local_indices(src, seed))
-    node_seed = (seed * 1_000_003 + r * 1009 + _h(node.node_id)) % (2**31)
+    node_seed = _node_seed(node, r, seed)
     rng = np.random.default_rng(node_seed)
     texts, ys = local.texts, local.labels
     attack = make_attack(settings)
@@ -373,7 +467,7 @@ def simulate_round_from_roster(
     if len(set(subs.values())) != len(subs):
         raise ValueError("two nodes would submit under the same id")
     if roster.mode == "synthetic":
-        rows = {subs[n.node_id]: synthetic_row(n, round_id, seed) for n in nodes}
+        rows = {subs[i]: row for i, row in _synthetic_rows(nodes, round_id, seed).items()}
         n_samples = {subs[n.node_id]: n.profile.sample_count for n in nodes}
         rdir = write_named_round(
             out_dir, rows, round_id=rid, n_samples=n_samples, global_in=global_state
@@ -436,9 +530,18 @@ def _write_real_round(
     )
     n_samples: dict[str, int] = {}
     declared: dict[str, str] = {}
+    trained = {node.node_id: _real_update(ctx, roster, node, r, seed, g) for node in nodes}
+    deltas = {i: d for i, (d, _) in trained.items()}
+    _apply_rings(
+        nodes,
+        r,
+        deltas,
+        {node.node_id: _node_seed(node, r, seed) for node in nodes},
+        lambda node: _real_shadow_norm(ctx, node, r, seed, g),
+    )
     for node in nodes:
         cid = subs[node.node_id]
-        delta, n = _real_update(ctx, roster, node, r, seed, g)
+        delta, n = deltas[node.node_id], trained[node.node_id][1]
         path = upd / f"{cid}.safetensors"
         save_artifact(
             path, delta, build_metadata(delta, client_id=cid, round_id=rid, n_samples=n, **common)
