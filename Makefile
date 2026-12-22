@@ -10,7 +10,7 @@ endif
 NPM := npm --prefix delora-dashboard
 
 .PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
-	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-09-product aggregation-audit p2-10-ablation p2-07-rescore p3-05-stage2-fit p3-05-stage2-heldout attribution llm-run \
+	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-09-product aggregation-audit p2-10-ablation p2-07-rescore p3-05-stage2-fit p3-05-stage2-heldout p3-05-adaptive-collect attribution llm-run \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
@@ -128,6 +128,9 @@ p3-05-stage2-fit:  ## fit Stage 2 (beta, k, tau_persist) on the imported develop
 
 p3-05-stage2-heldout:  ## score the P2-07 fw runs ONCE with the frozen Stage 2 policy (needs the frozen p3-05-stage2 prereg)
 	$(PY) -m delora_lab.stage2_eval --heldout
+
+p3-05-adaptive-collect:  ## collect the imported adaptive-attacker runs p3_05_ad_* (needs the frozen p3-05-adaptive prereg)
+	$(PY) -m delora_lab.adaptive_eval --collect
 
 attribution:  ## fit the attribution rules (dev seeds 0-2) and evaluate the already-scored held-out runs (never re-scores)
 	$(PY) -m delora_lab.attribution_fit

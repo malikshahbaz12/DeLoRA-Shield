@@ -2,7 +2,7 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.6.0
+version: 1.7.0
 last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
@@ -165,6 +165,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 | `make p2-07-rescore` | - | re-score the imported P2-07 firewall-arm rounds with policy 0.4.0 (detection only) |
 | `make p3-05-stage2-fit` | - | fit Stage 2 (`beta`, `k`, `tau_persist`) on the imported development runs `p3_05_s2dev_*` by the ADR-019 decision 6 procedure; writes `policies/stage2.yaml` 0.9.0 and `runs/_stage2_fit/` |
 | `make p3-05-stage2-heldout` | - | score the P2-07 firewall-arm runs once with the frozen Stage 2 policy (refused while pre-registration `p3-05-stage2` is a draft, or when it was already scored) |
+| `make p3-05-adaptive-collect` | - | collect the imported adaptive-attacker runs `p3_05_ad_*` (refused while pre-registration `p3-05-adaptive` is a draft or for a run made before the freeze); then `make report` |
 | `make llm-run` | - | one federated run through `scripts/lab_pc/run_experiment.sh` (GPU host; TinyLlama is refused without CUDA; resumes when started again) |
 | `LLM_CONFIG` | `experiments/configs/p1/p1_tinyllama_calibration.yaml` | config for `make llm-run` |
 | `LLM_OUT` | `runs/<config file name>` | run folder for `make llm-run`; its name becomes the run id |
@@ -182,6 +183,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 
 ## Changelog
 
+- 1.7.0 (2026-12-22): `p3-05-adaptive-collect` (P3-05).
 - 1.6.0 (2026-12-22): Stage 2 targets `p3-05-stage2-fit` and `p3-05-stage2-heldout` (P3-05).
 - 1.5.0 (2026-12-17): experiment targets (P2-11): `attribution`, `llm-run` with `LLM_CONFIG` and
   `LLM_OUT`, and the pre-registered P2 targets.
