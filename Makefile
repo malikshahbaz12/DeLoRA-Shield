@@ -14,7 +14,7 @@ NPM := npm --prefix delora-dashboard
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
-        dashboard-e2e fixtures
+        dashboard-e2e fixtures contracts-test contracts-lint contracts-gas contracts-coverage
 
 help:  ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -212,3 +212,19 @@ backfill:  ## write missing round_result.json files for existing runs (never edi
 clean:  ## remove caches (keeps runs/ and the HF cache)
 	rm -rf .pytest_cache .mypy_cache .ruff_cache
 	find . -name __pycache__ -type d -prune -not -path './.venv/*' -exec rm -rf {} +
+
+# ---------------------------------------------------------------- contracts (Foundry in ~/.foundry/bin)
+FORGE ?= $(firstword $(wildcard $(HOME)/.foundry/bin/forge) forge)
+SLITHER := uvx --python 3.11 --from slither-analyzer==0.11.6 slither
+
+contracts-test:  ## P4 unit, fuzz and invariant tests
+	cd delora-contracts && $(FORGE) build && $(FORGE) test
+
+contracts-lint:  ## P4 forge fmt check and Slither (fails on medium or high findings)
+	cd delora-contracts && $(FORGE) fmt --check && PATH="$(dir $(FORGE)):$$PATH" $(SLITHER) . --fail-medium
+
+contracts-gas:  ## P4 gas report and gas at the participant cap
+	cd delora-contracts && $(FORGE) test --no-match-contract Invariants --gas-report
+
+contracts-coverage:  ## P4 coverage summary
+	cd delora-contracts && $(FORGE) coverage --no-match-contract Invariants --report summary

@@ -101,6 +101,33 @@ jobs:
       - name: Build
         run: npm run build
 
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: delora-contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.5
+      - uses: astral-sh/setup-uv@v6
+      - name: Format
+        run: forge fmt --check
+      - name: Build
+        run: forge build
+      - name: Unit, fuzz and invariant tests
+        run: forge test
+      - name: Slither (fails on medium or high findings)
+        run: uvx --python 3.11 --from slither-analyzer==0.11.6 slither . --fail-medium
+      - name: Deploy script on Anvil
+        run: |
+          anvil --silent &
+          sleep 3
+          forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
+          test -s deployments/31337.json
+
   # I-33 acceptance: server mode behind a same-origin proxy (the console's `vite preview` forwards
   # /api), the sign-in E2E, then an OWASP ZAP baseline scan that must show no High alert.
   security:
