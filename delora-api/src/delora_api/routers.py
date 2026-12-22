@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 
-from delora_api import __version__, capabilities, chain, projection, service
+from delora_api import __version__, attacks, capabilities, chain, projection, service
 from delora_api import results as results_mod
 from delora_api.auth.audit import created
 from delora_api.events.broadcaster import Broadcaster
@@ -30,6 +30,7 @@ from delora_api.schemas import (
     RoundDetail,
     RoundEvaluation,
     RoundList,
+    RunAttacks,
     SystemInfo,
 )
 from delora_api.settings import Settings
@@ -199,6 +200,20 @@ def get_results(request: Request) -> Results:
 )
 def get_evaluation(request: Request, experiment_id: str, round_id: str) -> RoundEvaluation:
     return service.evaluation(_index(request), experiment_id, round_id)
+
+
+@evaluation.get(
+    "/runs/{run_id}/attacks",
+    response_model=RunAttacks,
+    responses=_NOT_FOUND,
+    operation_id="getRunAttacks",
+    summary="Attack monitor: verdicts, suspected and actual attacks per round (IF-API-21)",
+)
+def get_run_attacks(request: Request, run_id: str) -> RunAttacks:
+    """``run_id`` is the experiment id of the run list. Ground truth as in getEvaluation."""
+    return attacks.run_attacks(
+        _index(request), run_id, request.app.state.studio.attack_truth(run_id)
+    )
 
 
 _BASE = (

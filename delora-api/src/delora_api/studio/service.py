@@ -23,6 +23,7 @@ from typing import Any
 from pydantic import ValidationError
 from sqlalchemy import case, select, update
 
+from delora_api.attacks import StudioRoundTruth, StudioTruth
 from delora_api.db import Database
 from delora_api.db import queue as q
 from delora_api.db.coltypes import iso
@@ -858,6 +859,34 @@ class StudioService:
             max_wall_ms=max(walls) if walls else None,
             definition=DEFINITION,
         )
+
+    def attack_truth(self, exp_id: str) -> StudioTruth | None:
+        """Designated roles and scoreboard rates of the session behind a Studio run (P5-08);
+        None for any other run, and for a Studio run this database does not know."""
+        prefix = experiment_id("")
+        if not exp_id.startswith(prefix):
+            return None
+        sid = exp_id.removeprefix(prefix)
+        self._ready()
+        with self.db.session() as s:
+            if s.get(StudioSession, sid) is None:
+                return None
+        raw = {r.round_index: r for r in self._rounds(sid)}
+        scores = {r.round_index: r for r in self.scoreboard(sid).rounds}
+        out = {}
+        for r in self.rounds(sid).items:
+            roster = {n["node_id"]: n for n in raw[r.round_index].roster}
+            ev = (raw[r.round_index].result or {}).get("evaluation") or {}
+            bad = [n for n in r.nodes if n.designated_role == "malicious"]
+            out[r.round_id] = StudioRoundTruth(
+                attackers={n.submitted_id: roster[n.node_id]["profile"]["attack"] for n in bad},
+                attacking=frozenset(n.submitted_id for n in bad if n.attacking),
+                recall=scores[r.round_index].recall,
+                honest_fpr=scores[r.round_index].honest_fpr,
+                cta=ev.get("cta"),
+                asr=ev.get("asr"),
+            )
+        return StudioTruth(definition=DEFINITION, rounds=out)
 
     def timeline(self, sid: str) -> sm.Timeline:
         items = self.rounds(sid).items

@@ -60,6 +60,7 @@ ROUTES: Final[dict[str, Access]] = {
     "getClientHistory": V,
     "getProjection": V,
     "getEvaluation": V,
+    "getRunAttacks": V,
     "listAudit": V,
     "getResults": V,
     "events_ws": V,

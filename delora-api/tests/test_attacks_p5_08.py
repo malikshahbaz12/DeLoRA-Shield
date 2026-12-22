@@ -1,0 +1,169 @@
+"""P5-08: the attack read model (IF-API-21) joins verdicts, attribution and ground truth on the API
+side. The Studio case is part of test_studio_i29.py::test_scripted_session_end_to_end."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+sys.path.insert(0, str(Path(__file__).parent))
+import synth
+
+from delora_api.app import create_app
+from delora_api.auth.roles import ROUTES, Role
+from delora_api.settings import Settings
+
+V1 = "/api/v1"
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return synth.build(tmp_path_factory.mktemp("attacks") / "runs")
+
+
+@pytest.fixture
+def runs(built: Path, tmp_path: Path) -> Path:
+    out = tmp_path / "runs"
+    shutil.copytree(built, out)
+    return out
+
+
+def _client(runs: Path) -> TestClient:
+    return TestClient(create_app(Settings(RUNS_DIR=runs, INDEX_TTL_S=0.0)))
+
+
+def _get(runs: Path, run: str = "synth") -> dict[str, Any]:
+    r = _client(runs).get(f"{V1}/runs/{run}/attacks")
+    assert r.status_code == 200, r.text
+    out: dict[str, Any] = r.json()
+    return out
+
+
+def _attribute(runs: Path, client: str, payload: str) -> dict[str, Any]:
+    """Write an attribution record for one client into every round of the audit log."""
+    record = {
+        "schema": 1,
+        "payload": payload,
+        "coordination": {"kind": "lone", "ring_id": None, "ring_size": 1},
+        "first_flagged_round": "round-000",
+        "layers": [],
+        "confidence": 0.5,
+        "features": {},
+    }
+    audit = runs / "synth" / "audit.jsonl"
+    recs = [json.loads(x) for x in audit.read_text().splitlines()]
+    for rec in recs:
+        if rec["client_id"] == client:
+            rec["extra"]["attribution"] = record
+    audit.write_text("\n".join(json.dumps(x) for x in recs) + "\n")
+    return record
+
+
+def test_rounds_equal_the_client_list_and_the_evaluation(runs: Path) -> None:
+    c = _client(runs)
+    body = c.get(f"{V1}/runs/synth/attacks").json()
+    assert body["truth"] == "simulator_labels"
+    assert [a["name"] for a in body["attacks"]] == ["backdoor"]
+    assert [r["round_id"] for r in body["rounds"]] == ["round-000", "round-001", "round-002"]
+    for r in body["rounds"]:
+        base = f"{V1}/experiments/synth/rounds/{r['round_id']}"
+        listed = c.get(f"{base}/clients").json()["items"]
+        ev = c.get(f"{base}/evaluation").json()
+        assert [(x["client_id"], x["verdict"]) for x in r["clients"]] == [
+            (x["client_id"], x["verdict"]) for x in listed
+        ]
+        assert {x["client_id"] for x in r["clients"] if x["actual"] != "honest"} == synth.ATTACKERS
+        assert r["attackers"] == len(synth.ATTACKERS)
+        assert (r["recall"], r["honest_fpr"]) == (ev["recall"], ev["honest_fpr"])
+        assert r["cta"] is None and r["asr"] is None  # this run measured neither
+    caught = [
+        r["round_id"]
+        for r in body["rounds"]
+        if any(x["attacking"] and x["verdict"] in ("QUARANTINE", "BLOCK") for x in r["clients"])
+    ]
+    assert body["first_detection_round"] == caught[0]
+
+
+@pytest.mark.parametrize(
+    ("client", "payload", "outcome"),
+    [
+        ("client-01", "backdoor_like", "correct"),
+        ("client-01", "noise_like", "incorrect"),
+        ("client-01", "unknown", "not_identified"),
+        ("client-02", "backdoor_like", "false_alarm"),
+    ],
+)
+def test_suspected_against_actual_attack(
+    runs: Path, client: str, payload: str, outcome: str
+) -> None:
+    record = _attribute(runs, client, payload)
+    cells = {x["client_id"]: x for x in _get(runs)["rounds"][0]["clients"]}
+    cell = cells.pop(client)
+    assert cell["attribution_outcome"] == outcome
+    # the fields are the audit log's own
+    shown = cell["attribution"]
+    assert shown["payload"] == record["payload"]
+    assert shown["coordination"] == record["coordination"]["kind"]
+    assert shown["ring_id"] == record["coordination"]["ring_id"]
+    assert shown["confidence"] == record["confidence"]
+    assert shown["first_flagged_round"] == record["first_flagged_round"]
+    assert all(x["attribution_outcome"] is None for x in cells.values())
+
+
+def test_no_ground_truth_for_a_run_that_is_not_simulated(runs: Path) -> None:
+    labels = runs / "field" / "_labels"
+    labels.mkdir()
+    (labels / "round-000.json").write_text(
+        json.dumps({"round_id": "round-000", "labels": {"client-01": "backdoor"}})
+    )
+    body = _get(runs, "field")
+    assert body["truth"] == "none" and body["attacks"] == [] and body["definition"] is None
+    r = body["rounds"][0]
+    assert len(r["clients"]) == 10
+    assert r["attackers"] is None and r["recall"] is None and r["honest_fpr"] is None
+    assert all(x["actual"] is None and x["attacking"] is None for x in r["clients"])
+    assert body["first_detection_round"] is None
+
+
+def test_settings_and_measured_accuracy_come_from_the_run(runs: Path) -> None:
+    label = runs / "synth" / "_labels" / "round-000.json"
+    doc = json.loads(label.read_text())
+    doc["attack"] = {"name": "backdoor", "trigger": "cf", "noise_sigma": 0.01, "flip_scale": 1.0}
+    label.write_text(json.dumps(doc))
+    (runs / "synth" / "results.json").write_text(
+        json.dumps([{"round_id": "round-001", "cta": 0.88, "asr": 0.05}])
+    )
+    body = _get(runs)
+    assert body["attacks"] == [{"name": "backdoor", "settings": {"trigger": "cf"}}]
+    assert [(r["cta"], r["asr"]) for r in body["rounds"]] == [
+        (None, None),
+        (0.88, 0.05),
+        (None, None),
+    ]
+
+
+def test_a_round_no_firewall_judged_is_listed_empty(runs: Path) -> None:
+    (runs / "synth" / "round-002" / "round_result.json").unlink()
+    last = _get(runs)["rounds"][-1]
+    assert last["round_id"] == "round-002" and last["clients"] == [] and last["recall"] is None
+
+
+def test_a_studio_run_this_database_does_not_know_has_no_ground_truth(runs: Path) -> None:
+    (runs / "studio").mkdir()
+    shutil.copytree(runs / "field", runs / "studio" / "0123456789abcdef")
+    body = _get(runs, "studio--0123456789abcdef")
+    assert body["truth"] == "none"
+
+
+def test_unknown_run_and_role(runs: Path) -> None:
+    r = _client(runs).get(f"{V1}/runs/nope/attacks")
+    assert r.status_code == 404 and r.json()["type"].endswith("unknown-experiment")
+    # the same role as the ground truth overlay, no lower; signed-out callers are refused by the
+    # role table (test_auth_i33.py covers every route)
+    assert ROUTES["getRunAttacks"] == ROUTES["getEvaluation"] == Role.viewer

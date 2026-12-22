@@ -199,6 +199,122 @@
     "title": "AttackCapability",
     "type": "object"
    },
+   "AttackCell": {
+    "additionalProperties": false,
+    "description": "One client in one round: the verdict, next to the ground truth where it may be shown.",
+    "properties": {
+     "actual": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`honest` or the attack name; null when the run has no ground truth.",
+      "title": "Actual"
+     },
+     "attacking": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attacked in this round (false for a sleeper before its start round).",
+      "title": "Attacking"
+     },
+     "attribution": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClientAttribution"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As in the client list."
+     },
+     "attribution_outcome": {
+      "anyOf": [
+       {
+        "enum": [
+         "correct",
+         "incorrect",
+         "not_identified",
+         "false_alarm"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Suspected against actual attack; null when either is missing.",
+      "title": "Attribution Outcome"
+     },
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict"
+     }
+    },
+    "required": [
+     "client_id",
+     "verdict",
+     "actual",
+     "attacking",
+     "attribution",
+     "attribution_outcome"
+    ],
+    "title": "AttackCell",
+    "type": "object"
+   },
+   "AttackConfig": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "description": "Attack name from the attack registry.",
+      "title": "Name",
+      "type": "string"
+     },
+     "settings": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "description": "The settings this attack uses; empty when the run did not record them.",
+      "title": "Settings",
+      "type": "object"
+     }
+    },
+    "required": [
+     "name",
+     "settings"
+    ],
+    "title": "AttackConfig",
+    "type": "object"
+   },
    "AttackParam": {
     "additionalProperties": true,
     "description": "One AttackSettings field, as JSON schema (type, default, minimum/maximum or\nexclusiveMinimum, enum, minLength, anyOf for optional values).",
@@ -248,6 +364,91 @@
      "name"
     ],
     "title": "AttackParam",
+    "type": "object"
+   },
+   "AttackRound": {
+    "additionalProperties": false,
+    "properties": {
+     "asr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attack success rate after the round, if measured.",
+      "title": "Asr"
+     },
+     "attackers": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attackers"
+     },
+     "clients": {
+      "description": "Empty when no firewall judged the round.",
+      "items": {
+       "$ref": "#/components/schemas/AttackCell"
+      },
+      "title": "Clients",
+      "type": "array"
+     },
+     "cta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Clean test accuracy after the round, if measured.",
+      "title": "Cta"
+     },
+     "honest_fpr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Honest Fpr"
+     },
+     "recall": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "round_id",
+     "clients",
+     "attackers",
+     "recall",
+     "honest_fpr",
+     "cta",
+     "asr"
+    ],
+    "title": "AttackRound",
     "type": "object"
    },
    "AttributionLayer": {
@@ -4174,6 +4375,85 @@
     "title": "RoundSummary",
     "type": "object"
    },
+   "RunAttacks": {
+    "additionalProperties": false,
+    "properties": {
+     "attacks": {
+      "items": {
+       "$ref": "#/components/schemas/AttackConfig"
+      },
+      "title": "Attacks",
+      "type": "array"
+     },
+     "definition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How recall and honest FPR are counted.",
+      "title": "Definition"
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "first_detection_round": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "First round in which an attacking client was quarantined or blocked.",
+      "title": "First Detection Round"
+     },
+     "rounds": {
+      "items": {
+       "$ref": "#/components/schemas/AttackRound"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "rounds_to_detection": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Rounds from the first attack to that detection, both included.",
+      "title": "Rounds To Detection"
+     },
+     "truth": {
+      "enum": [
+       "simulator_labels",
+       "studio_roles",
+       "none"
+      ],
+      "title": "Truth",
+      "type": "string"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "truth",
+     "definition",
+     "attacks",
+     "rounds",
+     "first_detection_round",
+     "rounds_to_detection"
+    ],
+    "title": "RunAttacks",
+    "type": "object"
+   },
    "RunIn": {
     "additionalProperties": false,
     "properties": {
@@ -7882,6 +8162,59 @@
     "summary": "Get Results",
     "tags": [
      "results"
+    ]
+   }
+  },
+  "/api/v1/runs/{run_id}/attacks": {
+   "get": {
+    "description": "``run_id`` is the experiment id of the run list. Ground truth as in getEvaluation.",
+    "operationId": "getRunAttacks",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunAttacks"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Attack monitor: verdicts, suspected and actual attacks per round (IF-API-21)",
+    "tags": [
+     "evaluation"
     ]
    }
   },

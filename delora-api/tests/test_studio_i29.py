@@ -430,6 +430,22 @@ def test_scripted_session_end_to_end(tmp_path: Path) -> None:
         )
         assert board["max_wall_ms"] >= board["mean_wall_ms"] > 0
 
+        # the attack monitor (P5-08) shows the designated roles and the scoreboard's own numbers
+        mon = c.get(f"/api/v1/runs/studio--{sid}/attacks").json()
+        assert mon["truth"] == "studio_roles" and mon["definition"] == board["definition"]
+        assert [r["recall"] for r in mon["rounds"]] == [r["recall"] for r in board["rounds"]]
+        assert [r["honest_fpr"] for r in mon["rounds"]] == [
+            r["honest_fpr"] for r in board["rounds"]
+        ]
+        assert [a["name"] for a in mon["attacks"]] == ["backdoor"]
+        for shown, r in zip(mon["rounds"], rounds, strict=True):
+            assert {
+                (x["client_id"], x["actual"] != "honest", x["verdict"]) for x in shown["clients"]
+            } == {
+                (n["submitted_id"], n["designated_role"] == "malicious", n["verdict"])
+                for n in r["nodes"]
+            }
+
         tl = c.get(f"{S}/sessions/{sid}/timeline").json()
         assert tl["rounds"][1]["added"] == ["late-01", "late-02", "late-03"]
         assert tl["rounds"][2]["removed"] == ["node-01"]

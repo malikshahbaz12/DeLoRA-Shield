@@ -1,0 +1,251 @@
+"""Attack read model (IF-API-21, P5-08): what was attempted in a run and what the firewall saw.
+
+Joins, on the API side only (ADR-006), each round's verdicts and attribution (audit log) with the
+ground truth: the simulator's labels, or the roles designated in the Studio database. The engine
+never sees either. Nothing is computed with new formulas: a simulator run uses the engine's
+evaluation module through :func:`service.evaluation`, a Studio run its session's scoreboard. A run
+without ground truth still lists its verdicts and suspected attacks.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from delora_api import service
+from delora_api.index import RunEntry, RunIndex
+from delora_api.problems import ProblemError
+from delora_api.schemas import (
+    AttackCell,
+    AttackConfig,
+    AttackRound,
+    AttributionOutcome,
+    ClientRow,
+    RunAttacks,
+)
+from delora_common.config import BACKDOOR_PAYLOADS
+from delora_engine.evaluation import detection
+from delora_engine.evaluation.attribution import ATTACK_TO_PAYLOAD, true_class
+
+LABEL_DEFINITION = (
+    "Ground truth from the simulator's labels. Recall = attackers quarantined or blocked / all"
+    " attackers; honest FPR = honest clients quarantined or blocked / all honest clients. Clients"
+    " rejected at Stage 0 are counted in neither."
+)
+_ONLY_FOR = {"noise_sigma": ("noise",), "flip_scale": ("sign_flip",)}
+_BACKDOOR_KEYS = (
+    "trigger",
+    "trigger_placement",
+    "poison_fraction",
+    "target_label",
+    "sybil_mode",
+    "poison_source",
+    "local_epochs",
+    "local_batch_size",
+)
+
+
+@dataclass(frozen=True)
+class StudioRoundTruth:
+    """One Studio round as the session's database and scoreboard give it."""
+
+    attackers: Mapping[str, str]  # submitted id -> attack name (designated malicious)
+    attacking: frozenset[str]  # those past their start round
+    recall: float | None
+    honest_fpr: float | None
+    cta: float | None
+    asr: float | None
+
+
+@dataclass(frozen=True)
+class StudioTruth:
+    definition: str
+    rounds: Mapping[str, StudioRoundTruth]
+
+
+@dataclass(frozen=True)
+class _Truth:
+    roles: Mapping[str, str]  # client id -> "honest" or the attack name
+    attacking: frozenset[str]
+    recall: float | None
+    honest_fpr: float | None
+
+
+def _applies(key: str, attack: str) -> bool:
+    if key.startswith("adaptive_"):
+        return attack == "adaptive_sybil"
+    if key in _BACKDOOR_KEYS:
+        return attack in BACKDOOR_PAYLOADS
+    return attack in _ONLY_FOR.get(key, (attack,))
+
+
+def _config(attack: Mapping[str, Any]) -> AttackConfig | None:
+    """The configured attack with only the settings that attack uses."""
+    name = str(attack.get("name", "none"))
+    if name == "none":
+        return None
+    return AttackConfig(
+        name=name,
+        settings={
+            k: v
+            for k, v in attack.items()
+            if k != "name"
+            and _applies(k, name)
+            and (v is None or isinstance(v, str | int | float | bool))
+        },
+    )
+
+
+def _outcome(row: ClientRow, role: str | None) -> AttributionOutcome | None:
+    """Suspected against actual attack; None when either side is missing."""
+    if row.attribution is None or role is None:
+        return None
+    if role == "honest":
+        return "false_alarm"
+    if row.attribution.payload == "unknown":
+        return "not_identified"
+    expected = ATTACK_TO_PAYLOAD.get(true_class(role))
+    return "correct" if row.attribution.payload == expected else "incorrect"
+
+
+def _lab_metrics(entry: RunEntry) -> dict[str, tuple[float | None, float | None]]:
+    """round_id -> (cta, asr) from the run's own ``results.json`` (federated runs)."""
+    path = entry.path / "results.json"
+    try:
+        rows = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(rows, list):
+        return {}
+    return {
+        r["round_id"]: (r.get("cta"), r.get("asr"))
+        for r in rows
+        if isinstance(r, dict) and isinstance(r.get("round_id"), str)
+    }
+
+
+def _label_truth(index: RunIndex, run_id: str, round_id: str) -> _Truth | None:
+    try:
+        ev = service.evaluation(index, run_id, round_id)
+    except ProblemError as exc:
+        if exc.slug == "evaluation-unavailable":
+            return None
+        raise
+    roles = {c.client_id: c.role for c in ev.clients}
+    return _Truth(
+        roles=roles,
+        attacking=frozenset(c for c, r in roles.items() if r != "honest"),
+        recall=ev.recall,
+        honest_fpr=ev.honest_fpr,
+    )
+
+
+def _studio_truth(t: StudioRoundTruth, rows: list[ClientRow]) -> _Truth:
+    return _Truth(
+        roles={r.client_id: t.attackers.get(r.client_id, "honest") for r in rows},
+        attacking=t.attacking,
+        recall=t.recall,
+        honest_fpr=t.honest_fpr,
+    )
+
+
+def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> RunAttacks:
+    entry = service._entry(index, run_id)
+    metrics = _lab_metrics(entry)
+    rounds: list[AttackRound] = []
+    sources: set[str] = set()
+    for rid in entry.rounds:
+        try:
+            rows = service.clients(index, run_id, rid).items
+        except ProblemError as exc:
+            if exc.slug not in ("audit-missing", "round-result-missing"):
+                raise
+            rows = []  # a round still running, or one no firewall judged
+        cta, asr = metrics.get(rid, (None, None))
+        truth: _Truth | None = None
+        if studio is not None and rid in studio.rounds:
+            t = studio.rounds[rid]
+            truth, cta, asr = _studio_truth(t, rows), t.cta, t.asr
+            sources.add("studio_roles")
+        elif studio is None and rows:
+            truth = _label_truth(index, run_id, rid)
+            if truth is not None:
+                sources.add("simulator_labels")
+        cells = []
+        for r in rows:
+            role = truth.roles.get(r.client_id) if truth is not None else None
+            cells.append(
+                AttackCell(
+                    client_id=r.client_id,
+                    verdict=r.verdict,
+                    actual=role,
+                    attacking=None if truth is None else r.client_id in truth.attacking,
+                    attribution=r.attribution,
+                    # a sleeper that has not attacked yet has no actual attack to compare with
+                    attribution_outcome=None
+                    if role not in (None, "honest")
+                    and truth is not None
+                    and r.client_id not in truth.attacking
+                    else _outcome(r, role),
+                )
+            )
+        rounds.append(
+            AttackRound(
+                round_id=rid,
+                clients=cells,
+                attackers=None
+                if truth is None
+                else sum(c.actual not in (None, "honest") for c in cells),
+                recall=truth.recall if truth is not None else None,
+                honest_fpr=truth.honest_fpr if truth is not None else None,
+                cta=cta,
+                asr=asr,
+            )
+        )
+
+    first_attack = next((i for i, r in enumerate(rounds) if any(c.attacking for c in r.clients)), 0)
+    detected = next(
+        (
+            i
+            for i, r in enumerate(rounds)
+            if any(c.attacking and c.verdict.value in detection.FLAGGED for c in r.clients)
+        ),
+        None,
+    )
+    return RunAttacks(
+        experiment_id=entry.id,
+        truth="studio_roles"
+        if "studio_roles" in sources
+        else "simulator_labels"
+        if sources
+        else "none",
+        definition=studio.definition
+        if "studio_roles" in sources and studio is not None
+        else LABEL_DEFINITION
+        if sources
+        else None,
+        attacks=_attacks(entry, rounds, studio),
+        rounds=rounds,
+        first_detection_round=None if detected is None else rounds[detected].round_id,
+        rounds_to_detection=None if detected is None else detected - first_attack + 1,
+    )
+
+
+def _attacks(
+    entry: RunEntry, rounds: list[AttackRound], studio: StudioTruth | None
+) -> list[AttackConfig]:
+    """The attacks present, with settings where the simulator recorded them."""
+    names = sorted(
+        {c.actual for r in rounds for c in r.clients if c.actual not in (None, "honest")}
+    )
+    recorded: dict[str, AttackConfig] = {}
+    if studio is None and names:
+        for doc in detection.load_labels(entry.path).values():
+            raw = doc.get("attack")
+            cfg = _config(raw) if isinstance(raw, dict) else None
+            if cfg is not None:
+                recorded.setdefault(cfg.name, cfg)
+    return [recorded.get(str(n), AttackConfig(name=str(n), settings={})) for n in names]

@@ -567,8 +567,9 @@ def _nan_none(v: Any) -> float | None:
 
 
 def evaluation(index: RunIndex, run_id: str, round_id: str) -> RoundEvaluation:
-    """Ground truth overlay. The ONLY route that reaches ``_labels``, and only through the
-    engine's evaluation module, for rounds whose manifest says simulated (ADR-006)."""
+    """Ground truth overlay. Together with the attack read model, which calls
+    this function, the only code that reaches ``_labels``: only through the engine's evaluation
+    module, and only for rounds whose manifest says simulated (ADR-006)."""
     entry = _entry(index, run_id)
     rdir = _round_dir(entry, round_id)
     # simulated: the manifest's own flag, or a simulator manifest written before the flag

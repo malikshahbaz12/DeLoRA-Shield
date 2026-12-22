@@ -349,6 +349,59 @@ class RoundEvaluation(_Out):
     rejected: int
 
 
+# ---------------------------------------------------------------- P5-08: attacks (IF-API-21)
+
+AttributionOutcome = Literal["correct", "incorrect", "not_identified", "false_alarm"]
+
+
+class AttackConfig(_Out):
+    name: str = Field(description="Attack name from the attack registry.")
+    settings: dict[str, str | int | float | bool | None] = Field(
+        description="The settings this attack uses; empty when the run did not record them."
+    )
+
+
+class AttackCell(_Out):
+    """One client in one round: the verdict, next to the ground truth where it may be shown."""
+
+    client_id: str
+    verdict: Verdict
+    actual: str | None = Field(
+        description="`honest` or the attack name; null when the run has no ground truth."
+    )
+    attacking: bool | None = Field(
+        description="Attacked in this round (false for a sleeper before its start round)."
+    )
+    attribution: ClientAttribution | None = Field(description="As in the client list.")
+    attribution_outcome: AttributionOutcome | None = Field(
+        description="Suspected against actual attack; null when either is missing."
+    )
+
+
+class AttackRound(_Out):
+    round_id: str
+    clients: list[AttackCell] = Field(description="Empty when no firewall judged the round.")
+    attackers: int | None
+    recall: float | None
+    honest_fpr: float | None
+    cta: float | None = Field(description="Clean test accuracy after the round, if measured.")
+    asr: float | None = Field(description="Attack success rate after the round, if measured.")
+
+
+class RunAttacks(_Out):
+    experiment_id: str
+    truth: Literal["simulator_labels", "studio_roles", "none"]
+    definition: str | None = Field(description="How recall and honest FPR are counted.")
+    attacks: list[AttackConfig]
+    rounds: list[AttackRound]
+    first_detection_round: str | None = Field(
+        description="First round in which an attacking client was quarantined or blocked."
+    )
+    rounds_to_detection: int | None = Field(
+        description="Rounds from the first attack to that detection, both included."
+    )
+
+
 # ---------------------------------------------------------------- I-15
 
 ChainMode = Literal["not_deployed", "anvil", "sepolia", "simulated"]
