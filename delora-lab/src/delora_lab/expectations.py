@@ -5,6 +5,10 @@ promise a mark for each. The rules below turn those words into checks. They were
 2026-12-22, after the P2-08 runs had finished but before their rows were read, and before the P2-10
 re-scoring had started. They are not part of the frozen files, and the report says so.
 
+One rule was corrected after the P2-08 rows had been read and before any FoolsGold weight had been
+computed: expectation 2 says FoolsGold *down-weights* attackers, but the first rule counted *dropped*
+clients (weight 0). It now compares weights; the outcome of the first rule stays in the evidence.
+
 Two terms are used throughout:
 
 * *pooled*: counts summed over seeds (and over ratios where stated);
@@ -58,8 +62,21 @@ def _rates(rows: Rows) -> tuple[Any, Any]:
     )
 
 
+def _mean_weights(trust: Mapping[str, Any], attack: str) -> list[tuple[float, float, float]]:
+    """(ratio, attackers' mean, honest mean) of the FoolsGold weights, pooled over seeds."""
+    cells: dict[float, tuple[list[float], list[float]]] = {}
+    for rnd in trust["rounds"]:
+        if rnd["attack"] != attack:
+            continue
+        att, hon = cells.setdefault(float(rnd["ratio"]), ([], []))
+        for cid, w in rnd["foolsgold"].items():
+            (att if cid in rnd["attackers"] else hon).append(float(w))
+    return [(r, sum(a) / len(a), sum(h) / len(h)) for r, (a, h) in sorted(cells.items())]
+
+
 def judge_baselines(rows: Rows, trust: Mapping[str, Any] | None) -> list[Mark]:
     """Expectations 1 to 3 of ``p2-08-baselines``. ``trust``: output of ``delora_lab.trust``."""
+    rows = list(rows)
     by_arm: dict[str, list[Mapping[str, Any]]] = {}
     for r in rows:
         by_arm.setdefault(str(r["arm"]), []).append(r)
@@ -90,17 +107,28 @@ def judge_baselines(rows: Rows, trust: Mapping[str, Any] | None) -> list[Mark]:
     ]
 
     fg = by_arm.get("foolsgold", [])
-    for attack, text, want in (
-        ("backdoor", "2. FoolsGold drops backdoor attackers more than honest clients", True),
+    for attack, text, lower_expected in (
+        ("backdoor", "2. FoolsGold down-weights backdoor attackers more than honest clients", True),
         ("noise", "2. FoolsGold does not separate noise attackers", False),
     ):
-        cells, notes = [], []
-        for ratio in sorted({float(r["ratio"]) for r in fg if r["attack"] == attack}):
-            a, h = _rates(r for r in fg if r["attack"] == attack and float(r["ratio"]) == ratio)
-            cells.append(a.estimate > h.estimate if want else not a.low > h.high)
-            notes.append(f"{ratio:g}: {_pct(a.estimate)} against {_pct(h.estimate)}")
+        text += " (mean weight lower for attackers at every ratio)" if lower_expected else ""
+        if trust is None:
+            marks.append(Mark(text, None, "weights not computed yet (`make p2-08-trust`)"))
+            continue
+        lower, notes = [], []
+        for ratio, a, h in _mean_weights(trust, attack):
+            lower.append(a < h)
+            notes.append(f"{ratio:g}: {a:.3f} against {h:.3f}")
+        n_att = sum(int(r["excluded_attackers"]) for r in fg if r["attack"] == attack)
+        n_hon = sum(int(r["excluded_honest"]) for r in fg if r["attack"] == attack)
         marks.append(
-            Mark(text, bool(cells) and all(cells), "attackers against honest, " + "; ".join(notes))
+            Mark(
+                text,
+                bool(lower) and all(lower) == lower_expected,
+                "mean weight of attackers against honest, "
+                + "; ".join(notes)
+                + f". Dropped (weight 0): {n_att} attackers, {n_hon} honest",
+            )
         )
 
     if trust is None:
@@ -159,10 +187,12 @@ def judge_ablation(res: Mapping[str, Mapping[str, Any]]) -> list[Mark]:
     """The hypothesis of ``p2-10-ablation``, part by part, pooled over seeds and ratios."""
     from delora_engine.evaluation.stats import wilson
 
-    cells: dict[str, list[Mapping[str, Any]]] = {}
+    by_ratio: dict[str, list[tuple[str, Mapping[str, Any]]]] = {}
     for exp in res.values():
         for key, cell in exp.items():
-            cells.setdefault(key.rsplit("-r", 1)[0], []).append(cell)
+            attack_name, ratio_name = key.rsplit("-r", 1)
+            by_ratio.setdefault(attack_name, []).append((ratio_name, cell))
+    cells = {a: [cell for _, cell in rcs] for a, rcs in by_ratio.items()}
 
     def separates(attack: str, score: str) -> bool:
         c = _pool(cells[attack], f"only_{score}")
@@ -185,7 +215,12 @@ def judge_ablation(res: Mapping[str, Mapping[str, Any]]) -> list[Mark]:
                 f"`{score}` alone catches the {label}: highest recall of the six scores, and it "
                 "separates attackers from honest clients",
                 alone[score] > others and separates(attack, score),
-                ", ".join(f"{s} {_pct(v)}" for s, v in alone.items()),
+                ", ".join(f"{s} {_pct(v)}" for s, v in alone.items())
+                + f"; `{score}` by ratio: "
+                + ", ".join(
+                    f"{ratio} {_pct(_recall(cell['detectors'][f'only_{score}']))}"
+                    for ratio, cell in sorted(by_ratio[attack])
+                ),
             )
         )
         base = _recall(_pool(cells[attack], "all_scores"))

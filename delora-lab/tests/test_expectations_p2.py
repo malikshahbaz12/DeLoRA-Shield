@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from delora_lab.expectations import SCORES, judge_ablation, judge_baselines, table
-from delora_lab.trust import round_trust
+from delora_lab.trust import round_weights
 
 
 def _row(arm: str, attack: str, ratio: float, att: int, hon: int) -> dict[str, Any]:
@@ -28,10 +28,8 @@ def _rows(**change: tuple[int, int]) -> list[dict[str, Any]]:
     cells = {
         "krum_backdoor_20": (2, 6),
         "krum_backdoor_60": (8, 0),
-        "foolsgold_backdoor_20": (3, 2),
-        "foolsgold_backdoor_60": (10, 1),
-        "foolsgold_noise_20": (1, 4),
-        "foolsgold_noise_60": (3, 2),
+        "foolsgold_backdoor_20": (0, 0),
+        "foolsgold_noise_20": (0, 0),
         "fltrust_backdoor_20": (2, 8),
         "fltrust_noise_60": (6, 4),
         **change,
@@ -44,8 +42,23 @@ def _rows(**change: tuple[int, int]) -> list[dict[str, Any]]:
     ]
 
 
-def _trust(top: float) -> dict[str, Any]:
-    return {"rounds": [{"trust": {"client-00": 0.0, "client-01": top}}]}
+def _trust(top: float, **weights: tuple[float, float]) -> dict[str, Any]:
+    """Trust scores 0 and ``top``; FoolsGold weight (attacker, honest client) per attack and ratio."""
+    cells = {"backdoor_20": (0.5, 0.9), "backdoor_60": (0.2, 1.0), "noise_20": (1.0, 0.9)}
+    cells |= weights
+    return {
+        "rounds": [
+            {
+                "attack": attack,
+                "ratio": int(pct) / 100,
+                "attackers": ["client-00"],
+                "trust": {"client-00": 0.0, "client-01": top},
+                "foolsgold": {"client-00": att, "client-01": hon},
+            }
+            for key, (att, hon) in cells.items()
+            for attack, pct in [key.split("_")]
+        ]
+    }
 
 
 def _held(marks: list[Any]) -> list[bool | None]:
@@ -63,8 +76,6 @@ def test_all_expectations_hold_on_matching_rows() -> None:
         ({"krum_backdoor_20": (4, 3)}, 0),  # drops 7, not 8
         ({"krum_backdoor_60": (12, 0)}, 1),  # every attacker gone
         ({"krum_backdoor_20": (4, 0)}, 2),
-        ({"foolsgold_backdoor_60": (1, 7)}, 3),
-        ({"foolsgold_noise_60": (12, 0)}, 4),
         ({"fltrust_backdoor_20": (0, 16)}, 6),  # related to the attack, in the wrong direction
     ],
 )
@@ -72,8 +83,15 @@ def test_each_part_can_fail(change: dict[str, tuple[int, int]], failing: int) ->
     assert judge_baselines(_rows(**change), _trust(0.04))[failing].held is False
 
 
-def test_trust_near_zero_needs_the_scores() -> None:
-    assert judge_baselines(_rows(), None)[5].held is None
+def test_foolsgold_is_judged_on_weights_at_every_ratio() -> None:
+    equal = judge_baselines(_rows(), _trust(0.04, backdoor_20=(1.0, 1.0)))
+    assert equal[3].held is False  # equal weights at one ratio are not "more"
+    assert "0.2: 1.000 against 1.000" in equal[3].evidence
+    assert judge_baselines(_rows(), _trust(0.04, noise_20=(0.1, 0.9)))[4].held is False
+
+
+def test_weights_and_scores_are_needed() -> None:
+    assert [judge_baselines(_rows(), None)[i].held for i in (3, 4, 5)] == [None] * 3
     assert judge_baselines(_rows(), _trust(0.4))[5].held is False
     text = "\n".join(table(judge_baselines(_rows(), None)))
     assert "not judged" in text and "make p2-08-trust" in text
@@ -83,11 +101,21 @@ def test_no_rows_never_counts_as_held() -> None:
     assert not any(judge_baselines([], None)[i].held for i in (0, 1, 2, 3, 4, 6))
 
 
+def test_recomputed_foolsgold_weights_have_a_fresh_history() -> None:
+    rng = np.random.default_rng(1)
+    ups = [{"w": rng.normal(size=(4, 3)).astype(np.float32)} for _ in range(4)]
+    ups.append(ups[0])  # two identical updates: a colluding pair
+    ids = [f"c{i}" for i in range(5)]
+    got = round_weights("foolsgold", ups, ids)
+    assert got == round_weights("foolsgold", ups, ids)
+    assert got["c0"] == got["c4"] == 0.0 and max(got.values()) > 0
+
+
 def test_recomputed_trust_is_the_fltrust_weight() -> None:
     rng = np.random.default_rng(0)
     ups = [{"w": rng.normal(size=(4, 3)).astype(np.float32)} for _ in range(5)]
     root = {"w": rng.normal(size=(4, 3)).astype(np.float32)}
-    got = round_trust(ups, [f"c{i}" for i in range(5)], root)
+    got = round_weights("fltrust", ups, [f"c{i}" for i in range(5)], root)
     g = root["w"].astype(np.float64).ravel()
     for i, u in enumerate(ups):
         x = u["w"].astype(np.float64).ravel()
@@ -125,7 +153,9 @@ def _ablation(**kw: dict[str, tuple[int, int]]) -> dict[str, Any]:
 
 
 def test_ablation_hypothesis_holds_on_matching_cells() -> None:
-    assert _held(judge_ablation(_ablation())) == [True] * 6
+    marks = judge_ablation(_ablation())
+    assert _held(marks) == [True] * 6
+    assert "`norm_bound` by ratio: 0.6 83.3%" in marks[2].evidence
 
 
 @pytest.mark.parametrize(

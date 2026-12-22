@@ -1,11 +1,12 @@
-"""FLTrust trust scores of the P2-08 comparison, recomputed from the stored updates.
+"""FLTrust scores and FoolsGold weights of the P2-08 comparison, from the stored updates.
 
     python -m delora_lab.trust
 
-``results.json`` of the comparison records which clients FLTrust dropped (trust 0), not the scores.
-Expectation 3 of ``p2-08-baselines`` is about the scores. This module applies the same functions to
-the same stored updates and the same cached class references. It trains and evaluates nothing, and it
-stops if a round's dropped clients differ from the recorded counts. Writes
+``results.json`` of the comparison records which clients an arm dropped (weight 0), not the weights.
+Expectations 2 and 3 of ``p2-08-baselines`` are about FoolsGold's weights and FLTrust's scores. This
+module applies the same functions to the same stored updates and the same cached class references. It
+trains and evaluates nothing, and it stops if a round's dropped clients differ from the recorded
+counts. Writes
 ``runs/_p2_08_trust/trust.json`` and its manifest.
 """
 
@@ -30,11 +31,13 @@ def _no_training() -> Any:
     raise RuntimeError("class references are not cached; run `make p2-08-compare` first")
 
 
-def round_trust(updates: list[Any], ids: list[str], root: Any) -> dict[str, float]:
-    """client id -> ReLU(cos(update, server update)), as ``aggregate_round("fltrust", ...)``."""
+def round_weights(
+    arm: str, updates: list[Any], ids: list[str], root: Any = None
+) -> dict[str, float]:
+    """client id -> weight of ``aggregate_round(arm, ...)``, with a fresh one-round history."""
     from delora_engine.aggregation import RoundContext, aggregate_round
 
-    _, w = aggregate_round("fltrust", updates, RoundContext(ids, root_update=root))
+    _, w = aggregate_round(arm, updates, RoundContext(ids, root_update=root))
     assert w is not None
     return {c: float(w[c]) for c in ids}
 
@@ -50,9 +53,7 @@ def experiment_trust(cfg: ExperimentConfig) -> list[dict[str, Any]]:
 
     results = json.loads((Path(cfg.runs_dir) / cfg.name / "results.json").read_text("utf-8"))
     recorded = {
-        r["variant"]: (r["excluded_attackers"], r["excluded_honest"])
-        for r in results
-        if r["arm"] == "fltrust"
+        (r["variant"], r["arm"]): (r["excluded_attackers"], r["excluded_honest"]) for r in results
     }
     out = []
     for v in detection_variants(cfg):
@@ -64,14 +65,25 @@ def experiment_trust(cfg: ExperimentConfig) -> list[dict[str, Any]]:
         ids = [meta.client_id for _, meta in loaded]
         refs = ensure_class_references(vcfg, g_in, setup_factory=_no_training)
         root = root_update_from_references(load_class_references(refs, get_spec(cfg.model).name))
-        trust = round_trust([t for t, _ in loaded], ids, root)
         labels = load_labels(sdir)["round-000"]["labels"]
-        zero = {c for c, x in trust.items() if x == 0.0}
         bad = {c for c in ids if labels[c] != "honest"}
-        if (len(zero & bad), len(zero - bad)) != recorded[sdir.name]:
-            raise ValueError(f"{sdir.name}: dropped clients differ from the recorded comparison")
+        weights = {
+            arm: round_weights(arm, [t for t, _ in loaded], ids, root)
+            for arm in ("fltrust", "foolsgold")
+        }
+        for arm, w in weights.items():
+            zero = {c for c, x in w.items() if x == 0.0}
+            if (len(zero & bad), len(zero - bad)) != recorded[sdir.name, arm]:
+                raise ValueError(f"{sdir.name}: {arm} drops other clients than recorded")
         out.append(
-            {"variant": sdir.name, "attack": v["attack"], "ratio": v["ratio"], "trust": trust}
+            {
+                "variant": sdir.name,
+                "attack": v["attack"],
+                "ratio": v["ratio"],
+                "attackers": sorted(bad),
+                "trust": weights["fltrust"],
+                "foolsgold": weights["foolsgold"],
+            }
         )
     return out
 
@@ -90,7 +102,7 @@ def main(argv: list[str] | None = None) -> None:
     write_manifest(
         args.out.parent / "manifest.json",
         build_manifest(
-            kind="analysis:fltrust_scores",
+            kind="analysis:p2_08_weights",
             config={"configs": [str(p) for p in args.configs]},
             seeds={},
             artifacts={"trust": args.out},

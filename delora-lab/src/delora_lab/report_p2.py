@@ -181,6 +181,8 @@ _TIMING_NOTE = (
 
 
 def section_baselines(runs: Path) -> list[str]:
+    if (runs / "_p2_08_trust" / "manifest.json").exists():
+        _sync(runs, "_p2_08_trust")
     rows = [r for n in _P2_08 for r in (_load(runs / n / "results.json") or [])]
     arms = list(dict.fromkeys(r["arm"] for r in rows))
     return [
@@ -206,7 +208,17 @@ def section_baselines(runs: Path) -> list[str]:
             expectations.judge_baselines(rows, _load(runs / "_p2_08_trust" / "trust.json"))
         ),
         "",
-        _RULES_NOTE.format(when="after the runs had finished but before their rows were read"),
+        _RULES_NOTE.format(when="after the runs had finished but before their rows were read")
+        + " One rule was corrected after the rows had been read and before any weight had been "
+        "computed: expectation 2 is about FoolsGold's weights, but its first rule counted dropped "
+        'clients. FoolsGold dropped none, so that rule gave "did not hold" for the backdoor and '
+        '"held" for noise.'
+        + (
+            f" Weights and trust scores were recomputed from the stored updates: "
+            f"{_cite(runs, ('_p2_08_trust',))}."
+            if (runs / "_p2_08_trust" / "manifest.json").exists()
+            else ""
+        ),
         "",
     ]
 

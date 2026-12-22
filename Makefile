@@ -109,7 +109,7 @@ p2-08-compare:  ## pre-registered aggregator comparison on the held-out rounds (
 	$(EXP) experiments/configs/p2_08_compare_backdoor.yaml
 	$(EXP) experiments/configs/p2_08_compare_untargeted.yaml
 
-p2-08-trust:  ## FLTrust trust scores of the P2-08 rounds, recomputed from the stored updates (no training)
+p2-08-trust:  ## FLTrust scores and FoolsGold weights of the P2-08 rounds, from the stored updates (no training)
 	$(PY) -m delora_lab.trust
 
 p2-09-product:  ## pre-registered product-mean SVD arm, with and without the firewall (prereg p2-09-product-arm)
