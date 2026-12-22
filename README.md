@@ -63,7 +63,7 @@ Full guide: [docs/process/ENVIRONMENT.md](docs/process/ENVIRONMENT.md). Console 
 | `delora-api/` | read-only HTTP API over run artifacts (I-13..I-15) |
 | `delora-dashboard/` | operations console, React 18 + Vite (I-16..I-24, [docs/ui](docs/ui/README.md)) |
 | `docs/` | requirements, architecture, ADRs, process, results |
-| `delora-contracts/` | M5 (pre-plan prototype, not yet reviewed) |
+| `delora-contracts/` | stake, commit-reveal and slashing contracts for a testnet token, not audited ([CONTRACTS](docs/architecture/CONTRACTS.md)) |
 
 ## Team
 

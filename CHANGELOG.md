@@ -7,13 +7,18 @@ All notable changes to this project are documented here. Format:
 ## [Unreleased]
 
 ### Changed
+- P4-02 to P4-04 (ADR-020 Part B): contracts rewritten to the specification. The commitment includes the chain id; participants per round are capped; the honest set is computed on chain; all confiscated stake is pooled and split once; a separate arbiter decides appeals and an unanswered appeal cancels the report; stake stays locked until the round is settled. `withdrawStake`, `proposeAnomalyReport` and all constructors have new signatures, and several events changed; the console's event list follows.
 - P2-01 (ADR-003 1.1.0): Stage 1 computes the product-representation Gram from factor cross-products with two matrix products per layer (about 30 times faster, same values to rounding) and the median-centred product Gram with a threaded, bit-identical median and reused buffers; `product_singular_values` gives per-layer singular values of dW from a 2r x 2r core. E-4 re-run under pre-registration `p2-01-e4-exact-spectrum`: NFR-1 met by every variant (product/median 1.89 s, was 19.3 s), decisions and AUROC unchanged. RESULTS.md 0.5.0 adds the P2-01 section.
 - Real LoRA training is the default mode in the Detection Lab, the Studio (new scenarios and presets) and the palette's quick run; synthetic stays as a labelled "Fast preview" and is the default only where the host cannot train the configured model. Lab labels name the real model instead of "tiny model". The run selector no longer cancels a navigation that starts in the same tick, and refetches the run list while a linked run is not yet indexed.
 
 ### Removed
 - `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
 
+### Fixed
+- Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
+
 ### Added
+- P4-01, P4-05 to P4-08: contract specification (`docs/architecture/CONTRACTS.md`) with gas and Slither triage; unit, fuzz and invariant tests; deploy scripts that write `deployments/<chainId>.json`; `make contracts-test`, `contracts-lint`, `contracts-gas`, `contracts-coverage`; CI job `contracts`; chain and bridge threat model; audit findings A5, A7 and A11 closed.
 - P3-01, P3-02 (ADR-019 1.1.0): Stage 2 temporal memory. Per client a momentum of its unit label-skew residual, keyed by client id. BLOCK only when Stage 1 quarantined the client and its persistence exceeded `tau_persist` for `k` rounds. Identities that join after the founding cohort are on probation for `k` rounds. History is kept per run in `<run>/_stage2/` and survives a restart. The policy `stage2` block is omitted from the hash while absent, so published policies and verdicts are unchanged. Capabilities now report Stage 2 available.
 - P3-03: Studio sessions merge the ALLOWed updates with the trimmed mean (FR-8). The federated lab runner already did.
 - P3-06: with Stage 2 on, attribution takes `first_flagged_round` from the Stage 2 history and adds `rounds_in_ring` and `persistent_partners`. The console explains the `S2:` reasons and the Persistence score, and shows the Temporal flag as flagged, clear or "not run by this record's policy".

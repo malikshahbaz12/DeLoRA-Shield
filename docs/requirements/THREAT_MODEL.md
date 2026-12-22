@@ -2,7 +2,7 @@
 title: Threat model
 status: accepted
 owner: Shahbaz
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-22
 applies_to: v0.5.0-dev
 ---
@@ -131,8 +131,48 @@ flowchart LR
 Raw data never crosses the client boundary. Ground-truth labels never reach the firewall
 stages (ADR-006; enforced by `tests/test_repo_rules.py`).
 
+## Chain and bridge (Tier 2)
+
+Contracts: [CONTRACTS](../architecture/CONTRACTS.md). Bridge: ADR-020 Part A, built in P5. Tests named
+"P5" do not exist yet; until they do, the control is a design and not a verified fact.
+
+**Assets.** C1 staked tokens; C2 the integrity of settlement (only BLOCK clients are slashed, once);
+C3 the keys of operator, reporter, arbiter, governor and clients; C4 the link between a verdict table
+and its report (`metricsHash`). The token has no value (OOS-3).
+
+**Actors.** Clients (untrusted), reporter (the bridge, trusted to report honestly), arbiter,
+operator, governor (behind the timelock), and anyone who sends a transaction.
+
+**Trust boundaries.** Engine output to bridge; bridge to RPC endpoint; transaction to contract;
+contract to contract (fixed links).
+
+| # | Threat | Asset | Control | Test, or residual risk |
+|---|---|---|---|---|
+| CS1 | The reporter key is stolen: false reports | C1, C2 | dispute window; appeal to a separate arbiter; only clients that revealed can be flagged; the reporter cannot choose who is rewarded; replaceable through the timelock | `test_UpheldAppealCancelsAndNobodyIsSlashed`, `test_ProposeChecks`, `test_ParametersChangeOnlyThroughTheTimelock`. Residual: a false report nobody appeals is executed |
+| CS2 | The arbiter key is stolen | C2 | the arbiter can only decide open appeals; it cannot propose or slash; the roles must differ | `test_OnlyTheArbiterResolves`, `test_SettersAreOwnerOnlyAndKeepTheRolesApart`. Residual: with the reporter it can slash an honest client; alone it can let attackers escape by upholding appeals |
+| CS3 | A commitment is copied, or front-run from the mempool | C2 | the sender is inside the hash; one commitment per client | `test_CopiedCommitmentCannotBeRevealed`, `test_CommitChecks` |
+| CS4 | A commitment or signature is replayed on another chain or round | C2 | chain id and round id are inside the hash | `test_CommitmentFromAnotherChainIsRejected`, `testFuzz_WrongPreimageIsRejected` |
+| CT1 | The firewall blocks an honest client by mistake | C1 | only BLOCK is reported, never QUARANTINE; BLOCK needs persistence (ADR-019); appeal; an unresolved appeal cancels | `test_UnresolvedAppealCancelsAfterItsDeadline`; reporting filter: P5. Residual: the verdict is statistical and the chain cannot check it |
+| CT2 | An attacker withdraws before the slash | C1 | stake is locked until every joined round is settled | `test_StakeStaysLockedUntilTheRoundIsSettled`, `invariant_LocksAndBlacklistHold` |
+| CT3 | Tokens are created or lost in a slash | C1 | one pool, one pass, remainder burned | `testFuzz_SlashConservesEveryWei`, `invariant_TokensAreConserved`, `invariant_VaultIsFullyBacked` |
+| CT4 | Reentrancy through a malicious token or receiver | C1 | `ReentrancyGuard`; state changes before transfers; rewards are credited, not sent | `Reentrancy.t.sol` (deposit, withdraw, slash) |
+| CT5 | A chain reorganisation removes a transaction the bridge acted on | C2 | the bridge waits for confirmations and re-reads chain state before each step | P5. On Arbitrum the sequencer orders transactions; final ordering depends on L1 |
+| CT6 | The bridge crashes, or sends a step twice | C2 | contract state machine; one report per round; `metricsHash` used once | `test_MetricsHashIsUsedOnce`, `test_CleanRoundIsFinalisedOnceByTheOperator`, `invariant_RoundsExecuteOnce`; crash and duplicate-run test: P5 |
+| CR1 | The reporter denies a report, or its evidence is changed later | C4 | the event names the reporter; `metricsHash` pins the verdict table kept in the audit log | `test_ProposeChecks`; recomputing the hash from the audit log: P5 |
+| CI1 | Updates or personal data leak on chain | - | hashes and a URI only; the salt is public after the reveal | by design (NFR-2, NFR-4). Residual: a wallet's participation is public |
+| CD1 | Too many participants make a slash exceed the gas limit | C2 | participant cap, at most 256; stake needed to commit | `test_RoundIsFullAtTheCap`, `test_GasAtTheHardLimit`. Residual: Sybils with stake can fill a round and keep honest clients out |
+| CD2 | Appeals are used to delay a slash | C2 | one appeal per client, only inside the dispute window; stake stays locked | `test_AppealChecks`, `test_NoAppealAfterTheDisputeWindow`. Residual: if the arbiter is absent the attacker escapes with its stake; an appeal bond is a follow-up |
+| CD3 | Operator, reporter or arbiter disappears, or loses its key | C1 | every wait ends and anyone can take the last step | `test_AbandonedRoundFreesTheStakeWithoutAnyPrivilegedCall`, `test_UnresolvedAppealCancelsAfterItsDeadline`. Residual: a lost operator key stops new rounds; a client that loses its key loses its stake |
+| CD4 | A client commits and never reveals | C2 | the round goes on without it; its stake is held one more day, never slashed | `test_MissingRevealCoolsDownAndNeverSlashes` |
+| CE1 | The timelock is misconfigured | C2 | no admin; the script refuses a missing governor, a zero delay and shared keys | `test_TestnetParametersBelongToTheTimelock`, `test_TestnetScriptNeedsATimelockAndSeparateKeys`. Residual: the governor is one key; it can also mint tokens after the delay |
+| CE2 | An owner points the vault at another slashing engine | C1 | links are set once; vault ownership is renounced | `test_ConfigureOnceByOwner`, `test_SetSlashingEngineOnceByOwner`, `test_OnlyTheLinkedContractsMoveStake` |
+| CE3 | The operator finalises a round as clean to protect an attacker | C2 | impossible once a report is open | `test_OwnerCannotFinaliseWhileAReportIsOpen`. Residual: possible before the report; visible on chain, takes nobody's stake |
+
+An emergency pause was evaluated and not adopted: ADR-020 B13.
+
 ## Changelog
 
+- 1.4.0 (2026-12-22): chain and bridge threats (P4-08).
 - 1.3.0 (2026-12-22): T2 adaptive ring implemented (P3-04, ADR-022).
 - 1.2.0 (2026-12-11): T2/T3 defenses updated for decision rule v2 (ADR-012); coordinator root-data trust assumption.
 - 1.1.0 (2026-12-10): non-target poisoning, attacker-controlled epochs and batch size.

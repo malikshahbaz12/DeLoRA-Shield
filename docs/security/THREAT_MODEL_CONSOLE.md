@@ -2,8 +2,8 @@
 title: Operations console threat model
 status: accepted
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-13
+version: 1.1.1
+last_updated: 2026-12-22
 applies_to: v1.0.0-rc.1
 ---
 
@@ -11,7 +11,8 @@ applies_to: v1.0.0-rc.1
 
 Scope: the operations console (`delora-dashboard`), the read and job API (`delora-api`), the
 job worker (`delora-worker`) and their database, as of I-33. The firewall engine, the federated
-clients and the chain tier have their own models and are out of scope here, except where the
+clients and the chain tier have their own model ([THREAT_MODEL](../requirements/THREAT_MODEL.md),
+chain section included) and are out of scope here, except where the
 console can start work on them. Decisions: [ADR-016](../architecture/adr/ADR-016-accounts-and-sessions.md).
 
 ## System and trust boundaries
@@ -137,5 +138,6 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 
 ## Changelog
 
+- 1.1.1 (2026-12-22): link to the chain threats (P4-08).
 - 1.1.0 (2026-12-13): I5 to I7: probes, metrics, logs and backups (I-34).
 - 1.0.0 (2026-12-12): first version (I-33).

@@ -2,14 +2,15 @@
 title: "ADR-020: Bridge, chain read model and contract changes"
 status: proposed
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-17
-applies_to: v0.4.0
+version: 1.1.0
+last_updated: 2026-12-22
+applies_to: v0.5.0-dev
 ---
 
 # ADR-020: Bridge, chain read model and contract changes
 
-**Status:** Proposed (implementation plan P4 and P5; FR-9, FR-10, FR-11, NFR-4)
+**Status:** Part B (contracts) accepted 2026-12-22 and implemented (P4). Part A (bridge) proposed, final
+before P5. Covers FR-9, FR-10, FR-11, NFR-4.
 
 ## Context
 
@@ -55,6 +56,22 @@ Part B. Contract changes (stay inside FR-9 and FR-10).
 6. Clean rounds are finalised by the owner; empty reports are not accepted.
 7. Parameter setters belong to an OpenZeppelin `TimelockController` on non-local deployments.
 8. Deploy scripts write `deployments/<chainId>.json`.
+9. Stake locks follow the round, not a number from the caller. The prototype's
+   `withdrawStake(amount, currentRoundId)` trusted the caller's round id, so an attacker could
+   withdraw right after committing and never be slashed. The vault now asks the coordinator whether
+   each joined round is settled.
+10. Reports have a deadline (`reportWindow`). Without one, a round nobody settles would lock stake
+    for ever.
+11. The links between the contracts are set once. Otherwise the vault's owner could install another
+    slashing engine and take all stake.
+12. The arbiter decides on the whole report, not on single clients. A partly wrong report is
+    cancelled and can be corrected only in a later round.
+13. **No emergency pause.** A pause on report execution and appeals was considered. A false report is
+    already stopped by an upheld appeal or by the appeal deadline, and a compromised reporter can be
+    replaced through the timelock. A pauser could freeze a round before it settles, which holds
+    honest stake for as long as it likes and breaks the rule that every wait has an end. That is more
+    trust for little gain. Remaining gap: a false report that no flagged client appeals is executed,
+    so clients (in the lab, the bridge operator) must watch for reports during the dispute window.
 
 ## Consequences
 
@@ -69,10 +86,15 @@ Part B. Contract changes (stay inside FR-9 and FR-10).
 
 ## Alternatives considered
 
+- Appeal bond: would make delaying appeals costly, but adds a second money flow with its own
+  accounting. Follow-up, not built.
+- Executing a report when the arbiter is silent: a wrong slash cannot be undone, a missed one can be
+  reported again.
 - Keys inside the API: breaks the keyless invariant and the console threat model.
 - Verifying the verdict on chain: infeasible; heavy maths stays off chain (NFR-4).
 - Graduated penalties: changes FR-10; the persistence rule and dispute window are used instead.
 
 ## Changelog
 
+- 1.1.0 (2026-12-22): Part B accepted; B9 to B13 added (round-based locks, report window, one-shot links, whole-report arbitration, no pause).
 - 1.0.0 (2026-12-17): proposed.

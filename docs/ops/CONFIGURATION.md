@@ -2,7 +2,7 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.7.0
+version: 1.8.0
 last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
@@ -132,9 +132,19 @@ prompt set is `delora-common/src/delora_common/probe_prompts/<dataset>.yaml` (`v
 |---|---|---|
 | `DELORA_API_CHAIN_RPC_URL` | unset | JSON-RPC endpoint |
 | `DELORA_API_CHAIN_ID` | unset | 31337 Anvil, 421614 Arbitrum Sepolia |
-| `DELORA_API_CHAIN_CONTRACTS` | `{}` | contract addresses by name, JSON |
+| `DELORA_API_CHAIN_CONTRACTS` | `{}` | contract addresses by name, JSON; `jq -c .contracts delora-contracts/deployments/<chainId>.json` |
 | `DELORA_API_CHAIN_REPORTER` | unset | authorised reporter address |
 | `CHAIN_SIMULATED`, `DELORA_CHAIN_SIMULATED`, `DELORA_API_CHAIN_SIMULATED` | `false` | simulated chain view, watermarked; no chain is contacted |
+
+Read by `script/DeployArbitrumSepolia.s.sol` only. They hold addresses, never keys: the signer comes
+from a Foundry keystore ([CONTRACTS](../architecture/CONTRACTS.md)).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_REPORTER` | required | address of the bridge's reporter key |
+| `DELORA_ARBITER` | required | address that decides appeals |
+| `DELORA_GOVERNOR` | required | address that proposes and executes timelock operations |
+| `DELORA_TIMELOCK_DELAY` | `172800` | delay in seconds, not 0 |
 
 ## Console (build time)
 
@@ -183,6 +193,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 
 ## Changelog
 
+- 1.8.0 (2026-12-22): contract deployment variables (P4-07).
 - 1.7.0 (2026-12-22): `p3-05-adaptive-collect` (P3-05).
 - 1.6.0 (2026-12-22): Stage 2 targets `p3-05-stage2-fit` and `p3-05-stage2-heldout` (P3-05).
 - 1.5.0 (2026-12-17): experiment targets (P2-11): `attribution`, `llm-run` with `LLM_CONFIG` and

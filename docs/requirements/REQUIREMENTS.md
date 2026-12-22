@@ -2,8 +2,8 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-17
+version: 1.4.0
+last_updated: 2026-12-22
 applies_to: v0.4.0
 ---
 
@@ -66,8 +66,17 @@ Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core
 | NFR-1 | I-11 | `stage1_spectral.py` | `test_stage1.py::test_stage1_under_two_seconds_at_distilbert_scale` |
 | NFR-2 | I-08, I-10 | `artifacts.py`, `pipeline.py` | `tests/test_repo_rules.py` |
 
+## Traceability (Tier 2, contracts)
+
+| Requirement | Work package | Code | Tests |
+|---|---|---|---|
+| FR-9 | P4-02 | `StakingVault.sol`, `RoundCoordinator.sol` | `RoundCoordinator.t.sol`, `StakingVault.t.sol` |
+| FR-10 | P4-03, P4-04 | `SlashingEngine.sol`, `StakingVault.settleSlash` | `SlashingEngine.t.sol`, `Invariants.t.sol` |
+| NFR-4 | P4-01, P4-03 | [CONTRACTS](../architecture/CONTRACTS.md): hashes in storage, URIs in events | `test_CommitmentIsTheSpecifiedHash`, `test_MetricsHashIsUsedOnce` |
+
 ## Changelog
 
+- 1.4.0 (2026-12-22): traceability of FR-9, FR-10 and NFR-4 to the contracts (P4).
 - 1.3.0 (2026-12-17): FR-14 (attack attribution) and FR-15 (deployable service) added from the implementation plan.
 - 1.2.0 (2026-12-11): FR-5/FR-6 traceability for decision rule v2 (ADR-012).
 - 1.1.0 (2026-12-10): FR-6 status and traceability updated with measured E-1/E-2 outcome.

@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.19.0
+version: 1.20.0
 last_updated: 2026-12-22
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -73,14 +73,14 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
-| P4-01 | 2 | Waqar | 2 | todo |  |  |
-| P4-02 | 2 | Waqar | 1 | todo |  |  |
-| P4-03 | 2 | Waqar | 3 | todo |  |  |
-| P4-04 | 2 | Waqar | 3 | todo |  |  |
-| P4-05 | 2 | Waqar | 4 | todo |  |  |
-| P4-06 | 2 | Waqar | 2 | todo |  |  |
-| P4-07 | 2 | Waqar | 1.5 | todo |  |  |
-| P4-08 | 2 | Waqar | 1.5 | todo |  |  |
+| P4-01 | 2 | Waqar | 2 | waiting-user | 2026-12-22 | CONTRACTS.md 1.0.0; ADR-020 1.1.0 Part B accepted; supervisor review open (handover/P4-01.md) |
+| P4-02 | 2 | Waqar | 1 | done | 2026-12-22 | commitment with chain id; test_CommitmentIsTheSpecifiedHash, test_CommitmentFromAnotherChainIsRejected |
+| P4-03 | 2 | Waqar | 3 | done | 2026-12-22 | participant cap, honest set on chain, pooled split, round-based locks (A17); testFuzz_SlashConservesEveryWei, ParticipantCapGasTest |
+| P4-04 | 2 | Waqar | 3 | done | 2026-12-22 | arbiter, appeal deadline, timelock; test_OnlyTheArbiterResolves, test_UnresolvedAppealCancelsAfterItsDeadline, test_ParametersChangeOnlyThroughTheTimelock |
+| P4-05 | 2 | Waqar | 4 | done | 2026-12-22 | 57 Foundry tests, 1000 fuzz runs, 128 x 64 invariant calls; all of src/ covered; stale fuzz failure replayed and explained (CONTRACTS.md, Tests) |
+| P4-06 | 2 | Waqar | 2 | done | 2026-12-22 | coverage, gas and Slither triage in CONTRACTS.md; `make contracts-lint` |
+| P4-07 | 2 | Waqar | 1.5 | done | 2026-12-22 | local deploy from a clean copy; testnet script run only on a local chain with the testnet id; A5, A7, A11 closed; CI job `contracts` added, first CI run pending the push |
+| P4-08 | 2 | Waqar | 1.5 | done | 2026-12-22 | THREAT_MODEL 1.4.0 chain section; no pause (ADR-020 B13) |
 
 ## P5. Bridge and live console
 
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.20.0 (2026-12-22): P4 done except the supervisor review of P4-01.
 - 1.19.0 (2026-12-22): P3-04 done; P3-05 adaptive part prepared.
 - 1.18.0 (2026-12-22): P3a started early (user approval; P2 waits only on runs in progress): P3-02 and P3-06 done, P3-01 and P3-03 partial, P3-05 prepared.
 - 1.17.0 (2026-12-17): P2-05 done; P2-07 section generator.

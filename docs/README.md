@@ -2,8 +2,8 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.15.0
-last_updated: 2026-12-17
+version: 1.16.0
+last_updated: 2026-12-22
 applies_to: v0.4.0
 ---
 
@@ -33,7 +33,8 @@ temporal check (M4) confirms it; only confirmed attackers are slashed (M5).
 | Architecture | [ARCHITECTURE](architecture/ARCHITECTURE.md), [INTERFACES](architecture/INTERFACES.md), [API](architecture/API.md), [AUDIT_FINDINGS](architecture/AUDIT_FINDINGS.md), [ADRs](architecture/adr/ADR-000-template.md) |
 | Configuration | [CONFIG_REFERENCE](config/CONFIG_REFERENCE.md) (experiment configs), [CONFIGURATION](ops/CONFIGURATION.md) (environment variables of the API, worker and console) |
 | Operations | [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore); Prometheus and Grafana files in `deploy/observability/` |
-| Security | [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
+| Contracts | [CONTRACTS](architecture/CONTRACTS.md) (specification, tests, gas, deployment) |
+| Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
 | Dashboard | [UI README](ui/README.md), [UI_GUIDE](ui/UI_GUIDE.md), [DESIGN_TOKENS](ui/DESIGN_TOKENS.md), [ACCESSIBILITY](ui/ACCESSIBILITY.md), [CHAIN_VIEW](ui/CHAIN_VIEW.md), [PERFORMANCE](ui/PERFORMANCE.md) |
 | Results | [RESULTS](results/RESULTS.md) (generated) |
@@ -72,6 +73,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.16.0 (2026-12-22): contracts and chain threat model linked (P4).
 - 1.15.0 (2026-12-17): ADR-021 (P2-03 norm bound and alignment).
 - 1.14.0 (2026-12-17): PROGRESS ledger and hand-over files.
 - 1.13.0 (2026-12-17): ADR-017..020 (proposed), requirements FR-14 and FR-15.

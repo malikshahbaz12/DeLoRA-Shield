@@ -2,8 +2,8 @@
 title: Roadmap
 status: living
 owner: Shahbaz, Waqar
-version: 1.3.0
-last_updated: 2026-12-17
+version: 1.4.0
+last_updated: 2026-12-22
 applies_to: v0.4.0
 ---
 
@@ -19,7 +19,7 @@ applies_to: v0.4.0
 | M2 Threat simulation | 4 | 16% | all | code complete; results in RESULTS.md |
 | M3 Spectral SVD core | 4 | 16% | core (8%) | core code complete and measured: decision rule v1 has recall 0 on E-2/E-3 although its scores rank attackers well (ADR-010 Outcome); v2 rule is the first M3-completion task |
 | M4 Temporal memory | 4 | 16% | interface stub | not started |
-| M5 Smart contracts | 4 | 16% | design only | not started (pre-plan prototype in `delora-contracts/` to be reviewed against A5/A7/A11) |
+| M5 Smart contracts | 4 | 16% | design only | contracts specified, hardened and tested (P4, [CONTRACTS](../architecture/CONTRACTS.md)); supervisor review of the specification open |
 | M6 Integration & UI | 3 | 12% | static plots | not started (pre-plan prototype in `delora-dashboard/`) |
 | M7 Benchmarks & defense | 2 | 8% | - | not started |
 
@@ -76,6 +76,7 @@ It maps onto the milestones above as follows.
 
 ## Changelog
 
+- 1.4.0 (2026-12-22): M5 status (P4).
 - 1.3.0 (2026-12-17): link to the implementation plan and its mapping onto M1..M7.
 - 1.2.0 (2026-12-11): held-out outcome of ADR-012 in M3 completion; console work I-13..I-24.
 - 1.1.0 (2026-12-10): M3 status and M3-completion scope updated with the E-2/E-3 outcome.
