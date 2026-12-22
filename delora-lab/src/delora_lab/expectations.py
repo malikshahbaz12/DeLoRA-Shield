@@ -1,0 +1,238 @@
+"""Marks the written expectations of a pre-registration as held or not held (P2-08, P2-10).
+
+The pre-registrations ``p2-08-baselines`` and ``p2-10-ablation`` state expectations in words and
+promise a mark for each. The rules below turn those words into checks. They were written on
+2026-12-22, after the P2-08 runs had finished but before their rows were read, and before the P2-10
+re-scoring had started. They are not part of the frozen files, and the report says so.
+
+Two terms are used throughout:
+
+* *pooled*: counts summed over seeds (and over ratios where stated);
+* *separates*: the Wilson 95% interval of the attackers' rate lies above that of the honest clients.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+#: "Trust near 0" (P2-08, expectation 3): no client above this trust score in any round.
+TRUST_NEAR_ZERO = 0.1
+KRUM_DROPPED = 8  # n - m = 20 - 12, fixed in the pre-registration
+SCORES = (
+    "peer",
+    "spectral",
+    "projected_peer",
+    "norm_bound",
+    "ref_alignment",
+    "cohort_alignment",
+)
+
+Rows = Iterable[Mapping[str, Any]]
+
+
+@dataclass(frozen=True)
+class Mark:
+    """One part of an expectation. ``held`` is None when the stored data cannot answer it."""
+
+    text: str
+    held: bool | None
+    evidence: str
+
+
+def _pct(x: float) -> str:
+    return f"{100 * x:.1f}%"
+
+
+def _rates(rows: Rows) -> tuple[Any, Any]:
+    """(dropped attackers, dropped honest clients) as pooled Wilson intervals."""
+    from delora_engine.evaluation.stats import wilson
+
+    rs = list(rows)
+    att = sum(int(r["n_attackers"]) for r in rs)
+    hon = sum(int(r["n_clients"]) - int(r["n_attackers"]) for r in rs)
+    return (
+        wilson(sum(int(r["excluded_attackers"]) for r in rs), att),
+        wilson(sum(int(r["excluded_honest"]) for r in rs), hon),
+    )
+
+
+def judge_baselines(rows: Rows, trust: Mapping[str, Any] | None) -> list[Mark]:
+    """Expectations 1 to 3 of ``p2-08-baselines``. ``trust``: output of ``delora_lab.trust``."""
+    by_arm: dict[str, list[Mapping[str, Any]]] = {}
+    for r in rows:
+        by_arm.setdefault(str(r["arm"]), []).append(r)
+    marks: list[Mark] = []
+
+    krum = by_arm.get("krum", [])
+    dropped = [int(r["excluded_attackers"]) + int(r["excluded_honest"]) for r in krum]
+    at60 = [r for r in krum if float(r["ratio"]) == 0.6]
+    at20 = [r for r in krum if float(r["ratio"]) == 0.2]
+    full = sum(int(r["excluded_attackers"]) == int(r["n_attackers"]) for r in at60)
+    some = sum(int(r["excluded_honest"]) >= 1 for r in at20)
+    marks += [
+        Mark(
+            "1. Multi-Krum keeps 12 of 20 clients every round",
+            bool(krum) and set(dropped) == {KRUM_DROPPED},
+            f"dropped per round: {sorted(set(dropped))} in {len(krum)} rounds",
+        ),
+        Mark(
+            "1. Multi-Krum cannot drop every attacker at 60%",
+            bool(at60) and full == 0,
+            f"every attacker dropped in {full} of {len(at60)} rounds",
+        ),
+        Mark(
+            "1. Multi-Krum drops at least one honest client at 20%",
+            bool(at20) and some == len(at20),
+            f"in {some} of {len(at20)} rounds",
+        ),
+    ]
+
+    fg = by_arm.get("foolsgold", [])
+    for attack, text, want in (
+        ("backdoor", "2. FoolsGold drops backdoor attackers more than honest clients", True),
+        ("noise", "2. FoolsGold does not separate noise attackers", False),
+    ):
+        cells, notes = [], []
+        for ratio in sorted({float(r["ratio"]) for r in fg if r["attack"] == attack}):
+            a, h = _rates(r for r in fg if r["attack"] == attack and float(r["ratio"]) == ratio)
+            cells.append(a.estimate > h.estimate if want else not a.low > h.high)
+            notes.append(f"{ratio:g}: {_pct(a.estimate)} against {_pct(h.estimate)}")
+        marks.append(
+            Mark(text, bool(cells) and all(cells), "attackers against honest, " + "; ".join(notes))
+        )
+
+    if trust is None:
+        marks.append(
+            Mark(
+                "3. FLTrust gives trust near 0 to every client",
+                None,
+                "trust scores not computed yet (`make p2-08-trust`)",
+            )
+        )
+    else:
+        values = [float(v) for rnd in trust["rounds"] for v in rnd["trust"].values()]
+        marks.append(
+            Mark(
+                "3. FLTrust gives trust near 0 to every client",
+                max(values) <= TRUST_NEAR_ZERO,
+                f"highest trust {max(values):.3f}, mean {sum(values) / len(values):.3f}, "
+                f"{len(values)} client scores; near 0 means at most {TRUST_NEAR_ZERO:g}",
+            )
+        )
+    ft = by_arm.get("fltrust", [])
+    related = []
+    cells_ft = sorted({(str(r["attack"]), float(r["ratio"])) for r in ft})
+    for attack, ratio in cells_ft:
+        a, h = _rates(r for r in ft if r["attack"] == attack and float(r["ratio"]) == ratio)
+        if a.low > h.high or h.low > a.high:
+            related.append(
+                f"{attack} {ratio:g} ({_pct(a.estimate)} against {_pct(h.estimate)} honest)"
+            )
+    marks.append(
+        Mark(
+            "3. FLTrust's exclusions are not related to the attack",
+            bool(cells_ft) and not related,
+            "attackers and honest clients dropped at different rates in: " + ", ".join(related)
+            if related
+            else f"intervals overlap in all {len(cells_ft)} cells",
+        )
+    )
+    return marks
+
+
+def _pool(cells: Iterable[Mapping[str, Any]], detector: str) -> dict[str, int]:
+    out = {"tp": 0, "fn": 0, "fp": 0, "tn": 0}
+    for cell in cells:
+        for k in out:
+            out[k] += int(cell["detectors"][detector][k])
+    return out
+
+
+def _recall(c: Mapping[str, int]) -> float:
+    n = c["tp"] + c["fn"]
+    return c["tp"] / n if n else 0.0
+
+
+def judge_ablation(res: Mapping[str, Mapping[str, Any]]) -> list[Mark]:
+    """The hypothesis of ``p2-10-ablation``, part by part, pooled over seeds and ratios."""
+    from delora_engine.evaluation.stats import wilson
+
+    cells: dict[str, list[Mapping[str, Any]]] = {}
+    for exp in res.values():
+        for key, cell in exp.items():
+            cells.setdefault(key.rsplit("-r", 1)[0], []).append(cell)
+
+    def separates(attack: str, score: str) -> bool:
+        c = _pool(cells[attack], f"only_{score}")
+        return bool(
+            wilson(c["tp"], c["tp"] + c["fn"]).low > wilson(c["fp"], c["fp"] + c["tn"]).high
+        )
+
+    marks: list[Mark] = []
+    for attack, score, label in (
+        ("backdoor", "projected_peer", "backdoor ring"),
+        ("noise", "norm_bound", "noise"),
+    ):
+        if attack not in cells:
+            marks.append(Mark(f"`{score}` catches the {label}", None, f"no {attack} rounds"))
+            continue
+        alone = {s: _recall(_pool(cells[attack], f"only_{s}")) for s in SCORES}
+        others = max(v for s, v in alone.items() if s != score)
+        marks.append(
+            Mark(
+                f"`{score}` alone catches the {label}: highest recall of the six scores, and it "
+                "separates attackers from honest clients",
+                alone[score] > others and separates(attack, score),
+                ", ".join(f"{s} {_pct(v)}" for s, v in alone.items()),
+            )
+        )
+        base = _recall(_pool(cells[attack], "all_scores"))
+        loss = {s: base - _recall(_pool(cells[attack], f"without_{s}")) for s in SCORES}
+        rest = max(v for s, v in loss.items() if s != score)
+        marks.append(
+            Mark(
+                f"Removing `{score}` lowers {attack} recall the most",
+                loss[score] > rest,
+                f"recall of all scores {_pct(base)}; loss when removed: "
+                + ", ".join(f"{s} {100 * v:.1f} points" for s, v in loss.items()),
+            )
+        )
+    if "sign_flip" in cells:
+        hits = [s for s in SCORES if separates("sign_flip", s)]
+        marks.append(
+            Mark(
+                "No score catches sign-flip",
+                not hits,
+                "separates attackers from honest clients: " + (", ".join(hits) or "none"),
+            )
+        )
+    bad = []
+    for exp_name, exp in res.items():
+        for key, cell in exp.items():
+            d = cell["detectors"]
+            bad += [
+                f"{exp_name} {key} {s}"
+                for s in SCORES
+                if d["all_scores"]["fp"] - d[f"without_{s}"]["fp"] > d[f"only_{s}"]["fp"]
+            ]
+    marks.append(
+        Mark(
+            "Removing a score never lowers false positives by more than that score's own",
+            not bad,
+            "true by construction for a union of scores"
+            if not bad
+            else "fails in " + "; ".join(bad),
+        )
+    )
+    return marks
+
+
+def table(marks: Iterable[Mark]) -> list[str]:
+    words = {True: "held", False: "**did not hold**", None: "not judged"}
+    return [
+        "| Expectation | Outcome | Evidence |",
+        "|---|---|---|",
+        *(f"| {m.text} | {words[m.held]} | {m.evidence} |" for m in marks),
+    ]

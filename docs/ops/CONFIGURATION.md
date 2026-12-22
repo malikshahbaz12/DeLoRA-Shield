@@ -171,7 +171,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 |---|---|---|
 | `make attribution` | - | fit the attack-attribution rules on development seeds 0-2 (`delora_lab.attribution_fit`), then evaluate the already-scored held-out runs (`delora_lab.attribution_eval`); never re-scores held-out data |
 | `make p2-05-heldout` | - | pre-registered held-out attribution scoring with `policies/attribution.yaml` (run once) |
-| `make p2-08-compare`, `make p2-09-product`, `make p2-10-ablation` | - | pre-registered aggregator comparison, product-mean SVD arm and Stage 1 score ablation on the held-out rounds |
+| `make p2-08-compare`, `make p2-08-trust`, `make p2-09-product`, `make p2-10-ablation` | - | pre-registered aggregator comparison, product-mean SVD arm and Stage 1 score ablation on the held-out rounds |
 | `make p2-07-rescore` | - | re-score the imported P2-07 firewall-arm rounds with policy 0.4.0 (detection only) |
 | `make p3-05-stage2-fit` | - | fit Stage 2 (`beta`, `k`, `tau_persist`) on the imported development runs `p3_05_s2dev_*` by the ADR-019 decision 6 procedure; writes `policies/stage2.yaml` 0.9.0 and `runs/_stage2_fit/` |
 | `make p3-05-stage2-heldout` | - | score the P2-07 firewall-arm runs once with the frozen Stage 2 policy (refused while pre-registration `p3-05-stage2` is a draft, or when it was already scored) |

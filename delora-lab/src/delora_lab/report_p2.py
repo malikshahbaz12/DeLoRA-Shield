@@ -15,6 +15,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from delora_lab import expectations
 from delora_lab.prereg import GuardedSection
 
 MANIFESTS = Path("docs/results/manifests")
@@ -168,6 +169,17 @@ _P2_08 = ("p2_08_compare_backdoor", "p2_08_compare_untargeted")
 _P2_09 = ("p2_09_product_backdoor", "p2_09_product_untargeted")
 
 
+_RULES_NOTE = (
+    "The pre-registration states these expectations in words. The rules that judge them "
+    "(`delora_lab.expectations`) were written on 2026-12-22, {when}, and are not part of the frozen "
+    "file."
+)
+_TIMING_NOTE = (
+    "Timing disclosure: other development work ran on the same laptop during {what}, so the "
+    "aggregation times are too high. The other columns do not depend on load."
+)
+
+
 def section_baselines(runs: Path) -> list[str]:
     rows = [r for n in _P2_08 for r in (_load(runs / n / "results.json") or [])]
     arms = list(dict.fromkeys(r["arm"] for r in rows))
@@ -183,6 +195,18 @@ def section_baselines(runs: Path) -> list[str]:
         "FLTrust's server update is the class-reference mean (an adaptation, ADR-015).",
         "",
         *_arm_table(rows, arms),
+        "",
+        _TIMING_NOTE.format(what="part of the noise and sign-flip runs")
+        + " Those runs were interrupted on 2026-12-17 and started again from the first round with "
+        "the same configuration; the partial output was not used.",
+        "",
+        "**Expectations written down before the runs**",
+        "",
+        *expectations.table(
+            expectations.judge_baselines(rows, _load(runs / "_p2_08_trust" / "trust.json"))
+        ),
+        "",
+        _RULES_NOTE.format(when="after the runs had finished but before their rows were read"),
         "",
     ]
 
@@ -210,6 +234,8 @@ def section_product(runs: Path) -> list[str]:
         else "",
         "",
         *_arm_table(rows + ref, arms),
+        "",
+        _TIMING_NOTE.format(what="these runs"),
         "",
     ]
 
@@ -249,7 +275,15 @@ def section_ablation(runs: Path) -> list[str]:
                 )
             out.append(f"| `{det}` | " + " | ".join(vals) + " |")
         out.append("")
-    return out
+    return [
+        *out,
+        "**Hypothesis, part by part** (pooled over seeds and ratios)",
+        "",
+        *expectations.table(expectations.judge_ablation(res)),
+        "",
+        _RULES_NOTE.format(when="before the re-scoring started"),
+        "",
+    ]
 
 
 # ----------------------------------------------------------------------------- wiring

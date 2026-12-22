@@ -10,7 +10,7 @@ endif
 NPM := npm --prefix delora-dashboard
 
 .PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
-	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-09-product aggregation-audit p2-10-ablation p2-07-rescore p3-05-stage2-fit p3-05-stage2-heldout p3-05-adaptive-collect attribution llm-run \
+	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-08-trust p2-09-product aggregation-audit p2-10-ablation p2-07-rescore p3-05-stage2-fit p3-05-stage2-heldout p3-05-adaptive-collect attribution llm-run \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
@@ -108,6 +108,9 @@ p2-05-heldout:  ## pre-registered held-out attribution scoring (prereg p2-05-att
 p2-08-compare:  ## pre-registered aggregator comparison on the held-out rounds (prereg p2-08-baselines)
 	$(EXP) experiments/configs/p2_08_compare_backdoor.yaml
 	$(EXP) experiments/configs/p2_08_compare_untargeted.yaml
+
+p2-08-trust:  ## FLTrust trust scores of the P2-08 rounds, recomputed from the stored updates (no training)
+	$(PY) -m delora_lab.trust
 
 p2-09-product:  ## pre-registered product-mean SVD arm, with and without the firewall (prereg p2-09-product-arm)
 	$(EXP) experiments/configs/p2_09_product_backdoor.yaml

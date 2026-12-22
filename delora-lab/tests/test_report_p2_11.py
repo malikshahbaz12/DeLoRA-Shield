@@ -95,5 +95,6 @@ def test_ablation_section_renders_honest_only_cells_as_fpr(tmp_path: Path) -> No
     _exp(runs, "p2_03_null_e1")
     text = "\n".join(report_p2.section_ablation(runs))
     assert "**p2_10_ablation_e2h**" in text and "| `all_scores` | recall" in text
-    null_part = text.split("**p2_03_null_e1**")[1]
+    null_part = text.split("**p2_03_null_e1**")[1].split("**Hypothesis")[0]
     assert "| `all_scores` | FPR" in null_part and "recall" not in null_part
+    assert "**Hypothesis, part by part**" in text and "not judged" in text
