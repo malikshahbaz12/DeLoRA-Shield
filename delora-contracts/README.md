@@ -1,9 +1,27 @@
-# delora-contracts (M5, starts W17)
+# delora-contracts
 
-Smart contracts (Solidity ^0.8.24, Foundry v1, OpenZeppelin 5.x): DeLoRAToken, StakingVault,
-RoundCoordinator, SlashingEngine. Out of scope for the 40% submission.
+Stake, commit-reveal and slashing contracts (Solidity 0.8.24, Foundry): `DeLoRAToken`,
+`StakingVault`, `RoundCoordinator`, `SlashingEngine`. Specification, trust model, gas and static
+analysis: [CONTRACTS](../docs/architecture/CONTRACTS.md).
 
-The Solidity in this folder is a **pre-plan prototype**. Before M5 it must be reviewed against
-audit findings A5 (burn 50% / pull-payment 50%, not to the daemon), A7 (commitment
-`keccak256(abi.encode(roundId, sender, chainId, artifactHash, salt))`) and A11 (no
-`--no-commit` flags), see `docs/architecture/AUDIT_FINDINGS.md`.
+**Not audited. The token is a testnet token without value.**
+
+Install [Foundry](https://getfoundry.sh) 1.8.5. The libraries are vendored in `lib/` (OpenZeppelin
+Contracts 5.0.2, forge-std 1.9.7), so there is no `forge install` step. From the repository root:
+
+| Command | Does |
+|---|---|
+| `make contracts-test` | build, unit, fuzz and invariant tests |
+| `make contracts-lint` | format check and Slither (needs `uv`) |
+| `make contracts-gas` | gas report, and gas at the participant cap |
+| `make contracts-coverage` | coverage summary |
+
+Deploy to a local chain. This writes `deployments/31337.json`:
+
+```bash
+anvil                                                                    # terminal 1
+forge script script/DeployLocal.s.sol --rpc-url anvil --broadcast        # terminal 2, in this folder
+```
+
+For Arbitrum Sepolia see the header of `script/DeployArbitrumSepolia.s.sol`. Keys come from a
+Foundry keystore, never from this repository.

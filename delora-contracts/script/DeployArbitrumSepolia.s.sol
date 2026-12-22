@@ -1,67 +1,50 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "forge-std/Script.sol";
-import "../src/DeLoRAToken.sol";
-import "../src/StakingVault.sol";
-import "../src/RoundCoordinator.sol";
-import "../src/SlashingEngine.sol";
+import {Deploy} from "./Deploy.sol";
 
-/**
- * @title DeployArbitrumSepolia
- * @notice Production deployment script for Arbitrum Sepolia L2 (Chain ID: 421614)
- */
-contract DeployArbitrumSepolia is Script {
-    event ArbitrumSepoliaDeployed(
-        address indexed token,
-        address indexed vault,
-        address indexed coordinator,
-        address slasher,
-        address reporter
-    );
+/// @notice Deploys to Arbitrum Sepolia (testnet) with a timelock as owner of the parameters.
+/// @dev The signer comes from an encrypted keystore, never from a file or argument here:
+///
+///      cast wallet import delora-deployer --interactive
+///      DELORA_REPORTER=0x.. DELORA_ARBITER=0x.. DELORA_GOVERNOR=0x.. \
+///        forge script script/DeployArbitrumSepolia.s.sol --rpc-url arbitrum_sepolia \
+///        --account delora-deployer --sender 0x<deployer> --broadcast
+///
+///      DELORA_TIMELOCK_DELAY (seconds) is optional, default 2 days.
+contract DeployArbitrumSepolia is Deploy {
+    uint256 internal constant ARBITRUM_SEPOLIA = 421614;
 
-    uint256 internal constant DEFAULT_DEPLOYER_KEY =
-        0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
+    error WrongChain(uint256 chainId);
+    error NoSender();
+    error TimelockRequired();
+    error KeysMustDiffer();
 
-    function run() external returns (address, address, address, address) {
-        uint256 deployerKey = DEFAULT_DEPLOYER_KEY;
-        address deployer = vm.addr(deployerKey);
-        address reporter = deployer;
-
-        vm.startBroadcast(deployerKey);
-
-        // 1. Deploy ERC-20 utility & collateral token with 1M initial supply
-        DeLoRAToken token = new DeLoRAToken(1_000_000 ether);
-
-        // 2. Deploy Staking Vault with 100 DLORA minimum collateral requirement
-        uint256 minStake = 100 * 1e18;
-        StakingVault vault = new StakingVault(address(token), minStake);
-
-        // 3. Deploy Round Coordinator
-        RoundCoordinator coordinator = new RoundCoordinator(address(vault));
-
-        // 4. Deploy Slashing Engine with authorized reporter and 72-hour dispute window
-        SlashingEngine slasher = new SlashingEngine(
-            address(vault),
-            address(coordinator),
-            reporter,
-            72 hours
-        );
-
-        // 5. Wire authorities
-        vault.configureContracts(address(coordinator), address(slasher));
-        coordinator.setSlashingEngine(address(slasher));
-
-        emit ArbitrumSepoliaDeployed(
-            address(token),
-            address(vault),
-            address(coordinator),
-            address(slasher),
-            reporter
-        );
-
+    function run() external returns (Deployed memory d) {
+        if (block.chainid != ARBITRUM_SEPOLIA) revert WrongChain(block.chainid);
+        if (msg.sender == DEFAULT_SENDER) revert NoSender();
+        Config memory c = Config({
+            deployer: msg.sender,
+            reporter: vm.envAddress("DELORA_REPORTER"),
+            arbiter: vm.envAddress("DELORA_ARBITER"),
+            governor: vm.envAddress("DELORA_GOVERNOR"),
+            timelockDelay: vm.envOr("DELORA_TIMELOCK_DELAY", uint256(2 days)),
+            initialSupply: 1_000_000 ether,
+            minimumStake: 100 ether,
+            maxParticipants: 64,
+            reportWindow: 3 days,
+            disputeWindow: 3 days,
+            appealWindow: 3 days
+        });
+        if (c.governor == address(0) || c.timelockDelay == 0) revert TimelockRequired();
+        // The engine sees only the timelock as owner, so the key behind it is checked here.
+        if (
+            c.governor == c.reporter || c.governor == c.arbiter || c.governor == c.deployer
+                || c.deployer == c.reporter || c.deployer == c.arbiter
+        ) revert KeysMustDiffer();
+        vm.startBroadcast();
+        d = _deployAll(c);
         vm.stopBroadcast();
-
-        return (address(token), address(vault), address(coordinator), address(slasher));
+        _write(c, d);
     }
 }

@@ -1,223 +1,283 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/Ownable2Step.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import "./StakingVault.sol";
-import "./RoundCoordinator.sol";
+import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {RoundCoordinator} from "./RoundCoordinator.sol";
+import {StakingVault} from "./StakingVault.sol";
 
+/// @title SlashingEngine
+/// @notice Optimistic slashing (FR-10): the reporter proposes, flagged clients may appeal, the
+///         arbiter decides, and anyone executes a report that survived its dispute window.
+/// @dev Specification: docs/architecture/CONTRACTS.md. Not audited. The verdict is a statistical
+///      judgement made off chain; this contract records and enforces it, it does not verify it.
 contract SlashingEngine is Ownable2Step, ReentrancyGuard {
-    enum ReportStatus { NONE, PROPOSED, APPEALED, EXECUTED, CANCELLED }
+    enum ReportStatus {
+        NONE,
+        PROPOSED,
+        APPEALED,
+        EXECUTED,
+        CANCELLED
+    }
 
     struct AnomalyReport {
-        uint256 roundId;
-        bytes32 reportMetricsHash;
+        bytes32 metricsHash;
         address reporter;
-        uint256 proposedAt;
-        uint256 disputeDeadline;
-        address[] maliciousNodes;
-        address[] honestNodes;
         ReportStatus status;
-        string appealReason;
+        uint256 disputeDeadline;
+        uint256 appealDeadline;
+        address[] maliciousNodes;
     }
+
+    uint256 public constant MAX_WINDOW = 30 days;
 
     StakingVault public immutable vault;
     RoundCoordinator public immutable coordinator;
+    /// @notice Time the arbiter has to resolve an appeal; after it the report can only be cancelled.
+    uint256 public immutable appealWindow;
 
     address public authorizedReporter;
-    uint256 public disputeWindowSeconds;
+    address public arbiter;
+    uint256 public disputeWindow;
 
-    mapping(uint256 => AnomalyReport) internal reports;
-    mapping(bytes32 => bool) public usedReportHashes;
+    mapping(uint256 => AnomalyReport) private _reports;
+    mapping(uint256 => mapping(address => bool)) public isFlagged;
+    mapping(uint256 => mapping(address => bool)) public hasAppealed;
+    mapping(bytes32 => bool) public usedMetricsHashes;
 
+    event ReporterChanged(address indexed previous, address indexed current);
+    event ArbiterChanged(address indexed previous, address indexed current);
+    event DisputeWindowChanged(uint256 previous, uint256 current);
     event AnomalyReportProposed(
         uint256 indexed roundId,
         address indexed reporter,
-        bytes32 reportMetricsHash,
+        bytes32 metricsHash,
         uint256 disputeDeadline,
-        uint256 maliciousCount
+        address[] maliciousNodes
     );
-    event AnomalyReportAppealed(uint256 indexed roundId, address indexed appellant, string reason);
-    event AppealResolved(uint256 indexed roundId, bool appealUpheld);
+    event AnomalyReportAppealed(
+        uint256 indexed roundId, address indexed appellant, uint256 appealDeadline, string reason
+    );
+    event AppealResolved(uint256 indexed roundId, bool upheld);
+    event ReportCancelled(uint256 indexed roundId);
     event SlashingFinalized(
-        uint256 indexed roundId,
-        uint256 totalMaliciousSlashed,
-        uint256 totalBurnedWei,
-        uint256 totalRedistributedWei
+        uint256 indexed roundId, uint256 slashedNodes, uint256 burned, uint256 redistributed
     );
 
+    error InvalidParameter();
+    error RolesMustDiffer();
     error OnlyAuthorizedReporter();
-    error DuplicateOrInvalidReport();
+    error OnlyArbiter();
+    error EmptyReport();
+    error InvalidMetricsHash();
+    error DuplicateNode(address node);
     error ParticipantNotRevealed(address node);
-    error DisputeWindowStillActive(uint256 currentTimestamp, uint256 deadline);
+    error InvalidReportStatus(ReportStatus status);
+    error DisputeWindowStillActive(uint256 deadline);
     error DisputeWindowClosed();
-    error ReportUnderAppeal();
+    error AppealWindowStillActive(uint256 deadline);
+    error AppealWindowClosed();
     error NotFlaggedInReport();
-    error InvalidReportStatus();
-
-    modifier onlyAuthorizedReporter() {
-        if (msg.sender != authorizedReporter) revert OnlyAuthorizedReporter();
-        _;
-    }
+    error AlreadyAppealed();
 
     constructor(
-        address _vault,
-        address _coordinator,
-        address _authorizedReporter,
-        uint256 _disputeWindowSeconds
-    ) Ownable(msg.sender) {
-        require(
-            _vault != address(0) && _coordinator != address(0) && _authorizedReporter != address(0),
-            "Zero address"
-        );
-        vault = StakingVault(_vault);
-        coordinator = RoundCoordinator(_coordinator);
-        authorizedReporter = _authorizedReporter;
-        disputeWindowSeconds = _disputeWindowSeconds;
+        address vault_,
+        address coordinator_,
+        address reporter_,
+        address arbiter_,
+        address initialOwner,
+        uint256 disputeWindow_,
+        uint256 appealWindow_
+    ) Ownable(initialOwner) {
+        if (vault_ == address(0) || coordinator_ == address(0)) {
+            revert InvalidParameter();
+        }
+        _checkWindow(appealWindow_);
+        vault = StakingVault(vault_);
+        coordinator = RoundCoordinator(coordinator_);
+        appealWindow = appealWindow_;
+        _setRoles(reporter_, arbiter_);
+        _setDisputeWindow(disputeWindow_);
     }
 
-    function setAuthorizedReporter(address _newReporter) external onlyOwner {
-        require(_newReporter != address(0), "Zero address");
-        authorizedReporter = _newReporter;
+    // ------------------------------------------------------------------ owner (timelock)
+
+    function setAuthorizedReporter(address newReporter) external onlyOwner {
+        _setRoles(newReporter, arbiter);
     }
 
-    function setDisputeWindow(uint256 _seconds) external onlyOwner {
-        disputeWindowSeconds = _seconds;
+    function setArbiter(address newArbiter) external onlyOwner {
+        _setRoles(authorizedReporter, newArbiter);
     }
 
-    /**
-     * @notice Improvement 3: Authorized off-chain reporter submits anomaly report,
-     *         opening a dispute/appeal window before slashing can be executed.
-     *         Ensures only nodes that actually REVEALED can be accused of poisoning.
-     */
+    /// @notice Applies to reports proposed from now on.
+    function setDisputeWindow(uint256 newWindow) external onlyOwner {
+        _setDisputeWindow(newWindow);
+    }
+
+    // ------------------------------------------------------------------ report
+
+    /// @notice Accuses clients that revealed in the round. Opens the dispute window.
+    /// @param metricsHash keccak256 of the canonical verdict table (ADR-020 A3).
     function proposeAnomalyReport(
         uint256 roundId,
-        bytes32 reportMetricsHash,
+        bytes32 metricsHash,
         address[] calldata maliciousNodes,
-        address[] calldata honestNodes,
         string calldata aggregatedModelCID
-    ) external onlyAuthorizedReporter {
-        if (reports[roundId].status != ReportStatus.NONE) revert DuplicateOrInvalidReport();
-        if (reportMetricsHash == bytes32(0) || usedReportHashes[reportMetricsHash]) {
-            revert DuplicateOrInvalidReport();
+    ) external {
+        if (msg.sender != authorizedReporter) {
+            revert OnlyAuthorizedReporter();
         }
-        if (maliciousNodes.length == 0) revert DuplicateOrInvalidReport();
+        AnomalyReport storage rep = _reports[roundId];
+        if (rep.status != ReportStatus.NONE) revert InvalidReportStatus(rep.status);
+        if (metricsHash == bytes32(0) || usedMetricsHashes[metricsHash]) {
+            revert InvalidMetricsHash();
+        }
+        if (maliciousNodes.length == 0) revert EmptyReport();
 
-        // Verify all flagged malicious nodes and honest nodes actually revealed in this round
-        for (uint256 i = 0; i < maliciousNodes.length; i++) {
-            if (
-                coordinator.getParticipantStatus(roundId, maliciousNodes[i]) !=
-                RoundCoordinator.ParticipantStatus.REVEALED
-            ) {
-                revert ParticipantNotRevealed(maliciousNodes[i]);
-            }
-        }
-        for (uint256 j = 0; j < honestNodes.length; j++) {
-            if (
-                coordinator.getParticipantStatus(roundId, honestNodes[j]) !=
-                RoundCoordinator.ParticipantStatus.REVEALED
-            ) {
-                revert ParticipantNotRevealed(honestNodes[j]);
-            }
+        // Distinct revealed participants only, so the loop is bounded by the participant cap.
+        for (uint256 i = 0; i < maliciousNodes.length; ++i) {
+            address node = maliciousNodes[i];
+            if (isFlagged[roundId][node]) revert DuplicateNode(node);
+            if (!_revealed(roundId, node)) revert ParticipantNotRevealed(node);
+            isFlagged[roundId][node] = true;
         }
 
-        usedReportHashes[reportMetricsHash] = true;
-        uint256 deadline = block.timestamp + disputeWindowSeconds;
-
-        AnomalyReport storage rep = reports[roundId];
-        rep.roundId = roundId;
-        rep.reportMetricsHash = reportMetricsHash;
+        uint256 deadline = block.timestamp + disputeWindow;
+        usedMetricsHashes[metricsHash] = true;
+        rep.metricsHash = metricsHash;
         rep.reporter = msg.sender;
-        rep.proposedAt = block.timestamp;
+        rep.status = ReportStatus.PROPOSED;
         rep.disputeDeadline = deadline;
         rep.maliciousNodes = maliciousNodes;
-        rep.honestNodes = honestNodes;
-        rep.status = ReportStatus.PROPOSED;
+        emit AnomalyReportProposed(roundId, msg.sender, metricsHash, deadline, maliciousNodes);
 
-        coordinator.finalizeRound(roundId, aggregatedModelCID);
-
-        emit AnomalyReportProposed(
-            roundId,
-            msg.sender,
-            reportMetricsHash,
-            deadline,
-            maliciousNodes.length
-        );
+        coordinator.beginVerification(roundId, aggregatedModelCID);
     }
 
-    /**
-     * @notice Allows a flagged participant to lodge an on-chain appeal during the active
-     *         dispute window, pausing automatic execution until arbiter review.
-     */
+    /// @notice A flagged client disputes the report, once, inside the dispute window. While an
+    ///         appeal is open, other flagged clients may join it.
     function appealAnomalyReport(uint256 roundId, string calldata reason) external {
-        AnomalyReport storage rep = reports[roundId];
-        if (rep.status != ReportStatus.PROPOSED) revert InvalidReportStatus();
-        if (block.timestamp > rep.disputeDeadline) revert DisputeWindowClosed();
-
-        bool isFlagged = false;
-        for (uint256 i = 0; i < rep.maliciousNodes.length; i++) {
-            if (rep.maliciousNodes[i] == msg.sender) {
-                isFlagged = true;
-                break;
-            }
+        AnomalyReport storage rep = _reports[roundId];
+        if (rep.status != ReportStatus.PROPOSED && rep.status != ReportStatus.APPEALED) {
+            revert InvalidReportStatus(rep.status);
         }
-        if (!isFlagged) revert NotFlaggedInReport();
+        if (block.timestamp > rep.disputeDeadline) revert DisputeWindowClosed();
+        if (!isFlagged[roundId][msg.sender]) revert NotFlaggedInReport();
+        if (hasAppealed[roundId][msg.sender]) revert AlreadyAppealed();
 
-        rep.status = ReportStatus.APPEALED;
-        rep.appealReason = reason;
-
-        emit AnomalyReportAppealed(roundId, msg.sender, reason);
+        hasAppealed[roundId][msg.sender] = true;
+        if (rep.status == ReportStatus.PROPOSED) {
+            rep.status = ReportStatus.APPEALED;
+            rep.appealDeadline = block.timestamp + appealWindow;
+        }
+        emit AnomalyReportAppealed(roundId, msg.sender, rep.appealDeadline, reason);
     }
 
-    /**
-     * @notice Governance/arbiter resolves an appealed report. If appealUpheld == true,
-     *         the report is cancelled and no stakes are slashed.
-     */
-    function resolveAppeal(uint256 roundId, bool appealUpheld) external onlyOwner {
-        AnomalyReport storage rep = reports[roundId];
-        if (rep.status != ReportStatus.APPEALED) revert InvalidReportStatus();
+    /// @notice The arbiter upholds the appeal (the report is cancelled) or rejects it.
+    function resolveAppeal(uint256 roundId, bool upheld) external {
+        if (msg.sender != arbiter) revert OnlyArbiter();
+        AnomalyReport storage rep = _reports[roundId];
+        if (rep.status != ReportStatus.APPEALED) revert InvalidReportStatus(rep.status);
+        if (block.timestamp > rep.appealDeadline) revert AppealWindowClosed();
 
-        if (appealUpheld) {
-            rep.status = ReportStatus.CANCELLED;
+        emit AppealResolved(roundId, upheld);
+        if (upheld) {
+            _cancel(roundId);
         } else {
             rep.status = ReportStatus.PROPOSED;
         }
-        emit AppealResolved(roundId, appealUpheld);
     }
 
-    /**
-     * @notice Finalizes and executes the 50/50 stake slashing once the dispute window has passed.
-     */
-    function finalizeAndExecuteSlash(uint256 roundId) external nonReentrant {
-        AnomalyReport storage rep = reports[roundId];
-        if (rep.status == ReportStatus.APPEALED) revert ReportUnderAppeal();
-        if (rep.status != ReportStatus.PROPOSED) revert InvalidReportStatus();
-        if (block.timestamp <= rep.disputeDeadline) {
-            revert DisputeWindowStillActive(block.timestamp, rep.disputeDeadline);
+    /// @notice Cancels a report whose appeal the arbiter did not resolve in time (safety over
+    ///         liveness, ADR-020 B5). Anyone may call it.
+    function cancelUnresolvedAppeal(uint256 roundId) external {
+        AnomalyReport storage rep = _reports[roundId];
+        if (rep.status != ReportStatus.APPEALED) revert InvalidReportStatus(rep.status);
+        if (block.timestamp <= rep.appealDeadline) {
+            revert AppealWindowStillActive(rep.appealDeadline);
         }
+        _cancel(roundId);
+    }
 
+    /// @notice Executes a report after its dispute window. Anyone may call it.
+    function finalizeAndExecuteSlash(uint256 roundId) external nonReentrant {
+        AnomalyReport storage rep = _reports[roundId];
+        if (rep.status != ReportStatus.PROPOSED) revert InvalidReportStatus(rep.status);
+        if (block.timestamp <= rep.disputeDeadline) {
+            revert DisputeWindowStillActive(rep.disputeDeadline);
+        }
         rep.status = ReportStatus.EXECUTED;
 
-        uint256 totalBurned = 0;
-        uint256 totalRedistributed = 0;
-
-        for (uint256 i = 0; i < rep.maliciousNodes.length; i++) {
-            address attacker = rep.maliciousNodes[i];
-            coordinator.markParticipantSlashed(roundId, attacker);
-            (uint256 burned, uint256 redistributed) = vault.executeSlash(attacker, rep.honestNodes);
-            totalBurned += burned;
-            totalRedistributed += redistributed;
-        }
-
-        emit SlashingFinalized(
-            roundId,
-            rep.maliciousNodes.length,
-            totalBurned,
-            totalRedistributed
-        );
+        address[] memory attackers = rep.maliciousNodes;
+        address[] memory honest = _honestSet(roundId);
+        coordinator.completeVerification(roundId, attackers);
+        (uint256 burned, uint256 redistributed) = vault.settleSlash(roundId, attackers, honest);
+        emit SlashingFinalized(roundId, attackers.length, burned, redistributed);
     }
 
+    // ------------------------------------------------------------------ views
+
     function getReportStatus(uint256 roundId) external view returns (ReportStatus) {
-        return reports[roundId].status;
+        return _reports[roundId].status;
+    }
+
+    function getReport(uint256 roundId) external view returns (AnomalyReport memory) {
+        return _reports[roundId];
+    }
+
+    // ------------------------------------------------------------------ internal
+
+    /// @dev Revealed, not flagged and not slashed through another round: a slashed address could
+    ///      never withdraw its share.
+    function _honestSet(uint256 roundId) private view returns (address[] memory honest) {
+        address[] memory all = coordinator.getRoundParticipants(roundId);
+        honest = new address[](all.length);
+        uint256 n = 0;
+        for (uint256 i = 0; i < all.length; ++i) {
+            address node = all[i];
+            if (isFlagged[roundId][node] || !_revealed(roundId, node)) continue;
+            if (vault.isSlashedAndBlacklisted(node)) continue;
+            honest[n++] = node;
+        }
+        assembly ("memory-safe") {
+            mstore(honest, n) // shrink to the n entries written
+        }
+    }
+
+    function _revealed(uint256 roundId, address node) private view returns (bool) {
+        return coordinator.getParticipantStatus(roundId, node)
+            == RoundCoordinator.ParticipantStatus.REVEALED;
+    }
+
+    function _cancel(uint256 roundId) private {
+        _reports[roundId].status = ReportStatus.CANCELLED;
+        emit ReportCancelled(roundId);
+        coordinator.completeVerification(roundId, new address[](0));
+    }
+
+    function _setRoles(address newReporter, address newArbiter) private {
+        if (newReporter == address(0) || newArbiter == address(0)) revert InvalidParameter();
+        if (newReporter == newArbiter || newReporter == owner() || newArbiter == owner()) {
+            revert RolesMustDiffer();
+        }
+        if (newReporter != authorizedReporter) {
+            emit ReporterChanged(authorizedReporter, newReporter);
+            authorizedReporter = newReporter;
+        }
+        if (newArbiter != arbiter) {
+            emit ArbiterChanged(arbiter, newArbiter);
+            arbiter = newArbiter;
+        }
+    }
+
+    function _setDisputeWindow(uint256 newWindow) private {
+        _checkWindow(newWindow);
+        emit DisputeWindowChanged(disputeWindow, newWindow);
+        disputeWindow = newWindow;
+    }
+
+    function _checkWindow(uint256 window) private pure {
+        if (window == 0 || window > MAX_WINDOW) revert InvalidParameter();
     }
 }

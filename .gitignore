@@ -30,6 +30,8 @@ delora-contracts/out/
 delora-contracts/cache/
 delora-contracts/broadcast/
 delora-contracts/deploy.log
+# Local Anvil addresses; testnet deployment files are committed
+delora-contracts/deployments/31337.json
 
 # Node
 node_modules/

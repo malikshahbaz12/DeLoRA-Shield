@@ -1,40 +1,37 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "forge-std/Script.sol";
-import "../src/DeLoRAToken.sol";
-import "../src/StakingVault.sol";
-import "../src/RoundCoordinator.sol";
-import "../src/SlashingEngine.sol";
+import {Deploy} from "./Deploy.sol";
 
-contract DeployLocal is Script {
-    event Deployed(address token, address vault, address coordinator, address slasher);
+/// @notice Deploys to a local Anvil chain. Roles are Anvil's first three accounts, whose keys are
+///         public: the script refuses any other chain.
+/// @dev forge script script/DeployLocal.s.sol --rpc-url anvil --broadcast
+contract DeployLocal is Deploy {
+    uint256 internal constant ANVIL_CHAIN_ID = 31337;
+    string internal constant ANVIL_MNEMONIC =
+        "test test test test test test test test test test test junk";
 
-    function run() external returns (address, address, address, address) {
-        uint256 deployerPrivateKey = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
-        address deployer = vm.addr(deployerPrivateKey);
+    error LocalChainOnly(uint256 chainId);
 
-        vm.startBroadcast(deployerPrivateKey);
-
-        DeLoRAToken token = new DeLoRAToken(1_000_000 ether);
-        uint256 minStake = 100 * 1e18;
-
-        StakingVault vault = new StakingVault(address(token), minStake);
-        RoundCoordinator coordinator = new RoundCoordinator(address(vault));
-        SlashingEngine slasher = new SlashingEngine(
-            address(vault),
-            address(coordinator),
-            deployer,
-            1 hours
-        );
-
-        vault.configureContracts(address(coordinator), address(slasher));
-        coordinator.setSlashingEngine(address(slasher));
-
-        emit Deployed(address(token), address(vault), address(coordinator), address(slasher));
-
+    function run() external returns (Deployed memory d) {
+        if (block.chainid != ANVIL_CHAIN_ID) revert LocalChainOnly(block.chainid);
+        uint256 key = vm.deriveKey(ANVIL_MNEMONIC, 0);
+        Config memory c = Config({
+            deployer: vm.addr(key),
+            reporter: vm.addr(vm.deriveKey(ANVIL_MNEMONIC, 1)),
+            arbiter: vm.addr(vm.deriveKey(ANVIL_MNEMONIC, 2)),
+            governor: address(0),
+            timelockDelay: 0,
+            initialSupply: 1_000_000 ether,
+            minimumStake: 100 ether,
+            maxParticipants: 64,
+            reportWindow: 1 hours,
+            disputeWindow: 1 hours,
+            appealWindow: 1 hours
+        });
+        vm.startBroadcast(key);
+        d = _deployAll(c);
         vm.stopBroadcast();
-
-        return (address(token), address(vault), address(coordinator), address(slasher));
+        _write(c, d);
     }
 }

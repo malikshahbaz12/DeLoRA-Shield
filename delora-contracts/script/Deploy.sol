@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
+import {Script} from "forge-std/Script.sol";
+import {DeLoRAToken} from "../src/DeLoRAToken.sol";
+import {RoundCoordinator} from "../src/RoundCoordinator.sol";
+import {SlashingEngine} from "../src/SlashingEngine.sol";
+import {StakingVault} from "../src/StakingVault.sol";
+
+/// @dev Shared deployment steps. Writes deployments/<chainId>.json (P4-07).
+abstract contract Deploy is Script {
+    struct Config {
+        address deployer;
+        address reporter;
+        address arbiter;
+        address governor; // proposer and executor of the timelock; zero: no timelock
+        uint256 timelockDelay;
+        uint256 initialSupply;
+        uint256 minimumStake;
+        uint256 maxParticipants;
+        uint256 reportWindow;
+        uint256 disputeWindow;
+        uint256 appealWindow;
+    }
+
+    struct Deployed {
+        DeLoRAToken token;
+        StakingVault vault;
+        RoundCoordinator coordinator;
+        SlashingEngine engine;
+        address timelock; // zero on local chains
+    }
+
+    /// @dev Call between startBroadcast and stopBroadcast.
+    function _deployAll(Config memory c) internal returns (Deployed memory d) {
+        address paramOwner = c.deployer;
+        if (c.governor != address(0)) {
+            address[] memory governors = new address[](1);
+            governors[0] = c.governor;
+            // No admin: only the timelock itself can change its roles and delay.
+            d.timelock =
+                address(new TimelockController(c.timelockDelay, governors, governors, address(0)));
+            paramOwner = d.timelock;
+        }
+        d.token = new DeLoRAToken(c.initialSupply, paramOwner);
+        d.vault = new StakingVault(address(d.token), c.minimumStake);
+        d.coordinator = new RoundCoordinator(address(d.vault), c.maxParticipants, c.reportWindow);
+        d.engine = new SlashingEngine(
+            address(d.vault),
+            address(d.coordinator),
+            c.reporter,
+            c.arbiter,
+            paramOwner,
+            c.disputeWindow,
+            c.appealWindow
+        );
+        d.vault.configureContracts(address(d.coordinator), address(d.engine));
+        d.coordinator.setSlashingEngine(address(d.engine));
+        d.vault.renounceOwnership(); // nothing is left for an owner to do
+        // The coordinator stays with the deployer, who operates the rounds.
+    }
+
+    function _write(Config memory c, Deployed memory d) internal {
+        string memory k = "contracts";
+        vm.serializeAddress(k, "DeLoRAToken", address(d.token));
+        vm.serializeAddress(k, "StakingVault", address(d.vault));
+        vm.serializeAddress(k, "RoundCoordinator", address(d.coordinator));
+        string memory contracts_ = vm.serializeAddress(k, "SlashingEngine", address(d.engine));
+        if (d.timelock != address(0)) {
+            contracts_ = vm.serializeAddress(k, "TimelockController", d.timelock);
+        }
+
+        k = "roles";
+        vm.serializeAddress(k, "operator", c.deployer);
+        vm.serializeAddress(k, "reporter", c.reporter);
+        vm.serializeAddress(k, "arbiter", c.arbiter);
+        string memory roles = vm.serializeAddress(
+            k, "parameterOwner", d.timelock == address(0) ? c.deployer : d.timelock
+        );
+        if (c.governor != address(0)) roles = vm.serializeAddress(k, "governor", c.governor);
+
+        k = "parameters"; // strings: JSON numbers lose precision above 2^53
+        vm.serializeString(k, "initialSupplyWei", vm.toString(c.initialSupply));
+        vm.serializeString(k, "minimumStakeWei", vm.toString(c.minimumStake));
+        vm.serializeUint(k, "maxParticipants", c.maxParticipants);
+        vm.serializeUint(k, "reportWindowSeconds", c.reportWindow);
+        vm.serializeUint(k, "disputeWindowSeconds", c.disputeWindow);
+        vm.serializeUint(k, "timelockDelaySeconds", c.timelockDelay);
+        string memory parameters = vm.serializeUint(k, "appealWindowSeconds", c.appealWindow);
+
+        k = "deployment";
+        vm.serializeUint(k, "chainId", block.chainid);
+        vm.serializeUint(k, "blockNumber", vm.getBlockNumber());
+        vm.serializeString(k, "contracts", contracts_);
+        vm.serializeString(k, "roles", roles);
+        string memory doc = vm.serializeString(k, "parameters", parameters);
+        vm.writeJson(doc, string.concat("deployments/", vm.toString(block.chainid), ".json"));
+    }
+}
