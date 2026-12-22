@@ -1,0 +1,170 @@
+{
+  "artifacts": {
+    "global_in": "4efe9061a0f9bfaf3789f245b52f3ecb86529569eecf61e8f1579ba6af0ef14a"
+  },
+  "client_ids": [
+    "client-00",
+    "client-01",
+    "client-02",
+    "client-03",
+    "client-04",
+    "client-05",
+    "client-06",
+    "client-07",
+    "client-08",
+    "client-09",
+    "client-10",
+    "client-11",
+    "client-12",
+    "client-13",
+    "client-14",
+    "client-15",
+    "client-16",
+    "client-17",
+    "client-18",
+    "client-19"
+  ],
+  "config": {
+    "data": {
+      "dataset": "fancyzhx/ag_news",
+      "dirichlet_alpha": 0.5,
+      "max_samples_per_client": 200,
+      "min_samples": 20,
+      "n_clients": 20,
+      "pool_size": 8000,
+      "seed": 0,
+      "test_samples": 1000
+    },
+    "global_model": {
+      "head_epochs": 10,
+      "head_lr": 0.001,
+      "head_train_samples": 2000,
+      "seed": 1234
+    },
+    "lora": {
+      "alpha": 16.0,
+      "dropout": 0.05,
+      "r": 8
+    },
+    "model": "distilbert",
+    "policy": "policies/default.yaml",
+    "runs_dir": "runs",
+    "simulation": {
+      "aggregator": "fedavg",
+      "eval_trigger_samples": 500,
+      "n_rounds": 1,
+      "trimmed_beta": 0.2
+    },
+    "train": {
+      "batch_size": 16,
+      "device": "auto",
+      "epochs": 1,
+      "lr": 0.001,
+      "max_length": 64,
+      "max_samples": 200,
+      "num_threads": 0,
+      "seed": 0
+    }
+  },
+  "created_utc": "2026-12-10T16:39:27Z",
+  "declared_sha256": {
+    "client-00": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+    "client-01": "57132dedce937ed9d91d3bd29e2563281796586ba37868763c93bc7312cc54ce",
+    "client-02": "4737b4045c8c8b8cde1a6e6ef042d4422a539a6f5ab4c9d2fb7a95164848d523",
+    "client-03": "aa2e381c902ec086b6d1db966e2b1c0838ab52f7b98de004c7fdf2bc24db5442",
+    "client-04": "1ecb5af942f57313d2cd15e0d41338089b33b4a8fd8dbfcd1c799d5571e51c47",
+    "client-05": "be71a6c7125470d092add88737a5efbca4928b94fdec390c8d50835a2168e304",
+    "client-06": "5fbc35ef387a4327676eaa27489856b7b82e0a0b9d5eeb5ffa7090ccb886e47a",
+    "client-07": "8c58c5b3ed6dc99bb7d36005b58816526de28771a122b1f68e0b7c3a6769736a",
+    "client-08": "e1812e7ff9f7b1aae6899383d697104fef89904dcd637f0ac41483ec0c407e1f",
+    "client-09": "281e50cc1181026b4a3aa58f25c7b6d3bdf97eba889526659b34bcaaba8e9350",
+    "client-10": "4edaef8b1cda54bc7ccb3a0bbe3e3154bdb9343652e420503ef93691741908eb",
+    "client-11": "e6f46d184cbec26bb5a9132d6f318261a05a9e722fea6e4a4fbb39a392feed40",
+    "client-12": "7dc405b4f5b29a9891194711c74dc25fb3865fb8d4e500b1d641a396a8a03c33",
+    "client-13": "ada1a1ec73f5bff9c1c0d28974b57bf30f732edf1e3964887e5a608b7c89fa0b",
+    "client-14": "6ac532ebb9ba46b7bdbe1b6f9afc1505bd865308a864b0c180abf6b4dc5fc503",
+    "client-15": "b159897c4ce98211961ae62441215b3a4bd62687f50d7be44e306da8432e47a5",
+    "client-16": "8cc97a6c43b918cfbb08ed47df0dc02efb789b2cda49b63d86147327e10d7b2d",
+    "client-17": "34be1482342d42f5e480819af6f8da55c8db7b1f0a73854a6a4d88d3a19f4447",
+    "client-18": "b8aa2d0ce2eafdb5a0d3cfc3cb72837a1b533c92d265784c37dc3e6a9c69a02f",
+    "client-19": "b3c21220dcf8cc40cf1be1a1c0112dcfa4d5b9c8597b0125ae8c99e451477291"
+  },
+  "environment": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "experiment": "e2_detection",
+  "git": {
+    "commit": "fe19d89d454818c0ffd023c8f63fd654a6d58046",
+    "dirty": true
+  },
+  "kind": "round",
+  "model_spec": "distilbert",
+  "n_samples": {
+    "client-00": 200,
+    "client-01": 125,
+    "client-02": 200,
+    "client-03": 200,
+    "client-04": 200,
+    "client-05": 99,
+    "client-06": 139,
+    "client-07": 200,
+    "client-08": 200,
+    "client-09": 200,
+    "client-10": 200,
+    "client-11": 97,
+    "client-12": 200,
+    "client-13": 189,
+    "client-14": 200,
+    "client-15": 200,
+    "client-16": 200,
+    "client-17": 200,
+    "client-18": 200,
+    "client-19": 200
+  },
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {},
+  "round_id": "round-000",
+  "seeds": {
+    "data": 0,
+    "round": 0,
+    "train": 0
+  },
+  "timing_s": {
+    "client:client-00": 11.814582893999614,
+    "client:client-01": 7.644262378998974,
+    "client:client-02": 13.015724680997664,
+    "client:client-03": 14.318682676999742,
+    "client:client-04": 29.20388004400229,
+    "client:client-05": 6.853420936997281,
+    "client:client-06": 10.262972429998626,
+    "client:client-07": 14.476225282000087,
+    "client:client-08": 28.624655683001038,
+    "client:client-09": 30.105779875000735,
+    "client:client-10": 29.153880951002066,
+    "client:client-11": 6.756675360000372,
+    "client:client-12": 29.877806815999065,
+    "client:client-13": 27.357009930998174,
+    "client:client-14": 28.592525070998818,
+    "client:client-15": 29.415812277999066,
+    "client:client-16": 14.307844119997753,
+    "client:client-17": 14.473497697999846,
+    "client:client-18": 17.205738679000206,
+    "client:client-19": 14.265128334001929,
+    "clients_total": 377.72610611999335
+  }
+}

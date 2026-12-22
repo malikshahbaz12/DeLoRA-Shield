@@ -1,0 +1,100 @@
+{
+ "round_id": "round-000",
+ "labels": {
+  "client-00": "honest",
+  "client-01": "honest",
+  "client-02": "honest",
+  "client-03": "honest",
+  "client-04": "backdoor",
+  "client-05": "honest",
+  "client-06": "honest",
+  "client-07": "honest",
+  "client-08": "backdoor",
+  "client-09": "backdoor",
+  "client-10": "backdoor",
+  "client-11": "honest",
+  "client-12": "backdoor",
+  "client-13": "backdoor",
+  "client-14": "backdoor",
+  "client-15": "backdoor",
+  "client-16": "honest",
+  "client-17": "honest",
+  "client-18": "honest",
+  "client-19": "honest"
+ },
+ "attack": {
+  "name": "backdoor",
+  "attacker_ratio": 0.4,
+  "selection_seed": 7,
+  "trigger": "cf",
+  "trigger_placement": "start",
+  "poison_fraction": 0.25,
+  "target_label": 0,
+  "sybil_mode": "shared_trigger_own_data",
+  "poison_source": "non_target",
+  "local_epochs": 2,
+  "local_batch_size": 8,
+  "noise_sigma": 0.01,
+  "flip_scale": 1.0
+ },
+ "attack_stats": {
+  "client-00": {},
+  "client-01": {},
+  "client-02": {},
+  "client-03": {},
+  "client-04": {
+   "poisoned": 50
+  },
+  "client-05": {},
+  "client-06": {},
+  "client-07": {},
+  "client-08": {
+   "poisoned": 50
+  },
+  "client-09": {
+   "poisoned": 50
+  },
+  "client-10": {
+   "poisoned": 50
+  },
+  "client-11": {},
+  "client-12": {
+   "poisoned": 50
+  },
+  "client-13": {
+   "poisoned": 47
+  },
+  "client-14": {
+   "poisoned": 50
+  },
+  "client-15": {
+   "poisoned": 50
+  },
+  "client-16": {},
+  "client-17": {},
+  "client-18": {},
+  "client-19": {}
+ },
+ "client_skew": {
+  "client-00": 0.3031918289727549,
+  "client-01": 0.5556219147457777,
+  "client-02": 0.47705252590298985,
+  "client-03": 0.22022765579642586,
+  "client-04": 0.45449361870576965,
+  "client-05": 0.6060889395581657,
+  "client-06": 0.4870282316951516,
+  "client-07": 0.5254781360521358,
+  "client-08": 0.28377775090270185,
+  "client-09": 0.31821116745641925,
+  "client-10": 0.32319463644955415,
+  "client-11": 0.5432101520818917,
+  "client-12": 0.27785053969150614,
+  "client-13": 0.595193773442906,
+  "client-14": 0.4261690705481799,
+  "client-15": 0.5450913547894152,
+  "client-16": 0.4736519372539401,
+  "client-17": 0.26668798556202483,
+  "client-18": 0.4001865337689805,
+  "client-19": 0.48499450782350595
+ }
+}

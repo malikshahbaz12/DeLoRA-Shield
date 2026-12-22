@@ -14,6 +14,8 @@ htmlcov/
 
 # Experiment outputs and caches (manifests copied to docs/results/manifests are committed)
 runs/
+# test data of the API tests: real run records, no weights
+!delora-api/tests/fixtures/runs/
 data/
 data_cache/
 .hf_cache/
