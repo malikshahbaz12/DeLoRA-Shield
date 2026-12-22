@@ -8,7 +8,8 @@
 # per-round checkpoint). The log goes to OUTDIR/logs/run.txt (and the terminal); the GPU state
 # at the start goes to OUTDIR/logs/gpu.txt. Hugging Face downloads are cached in $HF_HOME
 # (default ~/.cache/huggingface), so they happen once.
-# --cpu-smoke forces train.device cpu and accepts only test models (llama-tiny).
+# --cpu-smoke forces train.device cpu and accepts only test models (llama-tiny). Without an NVIDIA
+# GPU a normal run trains on the CPU (device auto); the runner refuses a model that needs CUDA.
 # shellcheck source=scripts/lab_pc/common.sh
 . "$(dirname -- "$0")/common.sh"
 parse_smoke "$@"
@@ -50,8 +51,12 @@ eff.write_text(yaml.safe_dump(cfg.model_dump(mode="json"), sort_keys=False), enc
 print(f"config: {eff}")
 PYEOF
 
-if [ "$CPU_SMOKE" -eq 0 ]; then
+if command -v nvidia-smi >/dev/null 2>&1; then
   nvidia-smi > "$OUTDIR/logs/gpu.txt" 2>&1 || die "nvidia-smi failed: is the NVIDIA driver installed?"
+elif [ "$CPU_SMOKE" -eq 0 ]; then
+  # No NVIDIA GPU: the same computation on the CPU, slower.
+  lscpu > "$OUTDIR/logs/cpu.txt" 2>&1 || true
+  say "no NVIDIA GPU: training on the CPU" | tee -a "$OUTDIR/logs/run.txt"
 fi
 say "started $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$OUTDIR/logs/run.txt"
 cd "$REPO"

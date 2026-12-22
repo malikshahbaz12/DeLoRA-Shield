@@ -10,7 +10,7 @@ endif
 NPM := npm --prefix delora-dashboard
 
 .PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
-	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-08-trust p2-09-product aggregation-audit p2-10-ablation p2-07-rescore p3-05-stage2-fit p3-05-stage2-heldout p3-05-adaptive-collect attribution llm-run \
+	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-08-trust p2-09-product aggregation-audit p2-10-ablation p2-07-local p3-05-dev-local p2-07-rescore p3-05-stage2-fit p3-05-stage2-heldout p3-05-adaptive-collect attribution llm-run \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
@@ -122,6 +122,14 @@ aggregation-audit:  ## P2-09 factor-averaging error on honest DistilBERT (E-1) a
 p2-10-ablation:  ## pre-registered Stage 1 score ablation (prereg p2-10-ablation)
 	$(EXP) experiments/configs/p2_10_ablation_e2h.yaml
 	$(PY) -m delora_lab.ablation
+
+P2_07_PIN := 1274789add46b518311fa2d6dbfb2644f7c797cf
+SEEDS ?= 10 11 12 13 14
+p2-07-local:  ## P2-07 runs on this machine (GPU if present, else CPU) at the commit of the other P2-07 runs; SEEDS="10 11"
+	scripts/lab_pc/run_queue.sh --detach $(P2_07_PIN) $$(for s in $(SEEDS); do for a in fw off; do for r in 0 0.2 0.4 0.6; do echo experiments/configs/p2/v3/p2_07_v3_$${a}_r$${r}-s$${s}.yaml; done; done; done)
+
+p3-05-dev-local:  ## P3-05 Stage 2 development runs on this machine at PIN (default: this checkout's commit, which must be pushed)
+	scripts/lab_pc/run_queue.sh --detach $(or $(PIN),$(shell git rev-parse HEAD)) $$(for s in 20 21 22; do for r in 0 0.2 0.4 0.6; do echo experiments/configs/p3/stage2_dev/p3_05_s2dev_r$${r}-s$${s}.yaml; done; done)
 
 p2-07-rescore:  ## re-score the imported P2-07 firewall-arm rounds with policy 0.4.0 (detection only)
 	$(PY) -m delora_lab.v3_protocol --rescore
