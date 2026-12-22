@@ -2,8 +2,8 @@
 title: "ADR-012: Stage 1 decision rule v2, label-skew projection with coordinator class references"
 status: accepted
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-11
+version: 1.2.0
+last_updated: 2026-12-22
 applies_to: v0.4.0
 ---
 
@@ -116,8 +116,17 @@ detects nothing), and the 20% case is an M3-completion item (ROADMAP).
 - Functional fingerprints (running every adapter on probe inputs): needs torch in the firewall
   and about a minute per round on CPU.
 
+## Later measurement (P2-08, 2026-12-22)
+
+The context above says the cosine to one balanced reference was about 0 for every client. On the 27
+held-out rounds of P2-08 the clipped cosine to the mean class reference was small on average (0.066)
+but reached 0.54, and on backdoor rounds it was higher for attackers than for honest clients. The
+conclusion stands, and more strongly: this score cannot be used to trust clients. See ADR-015
+section 10.
+
 ## Changelog
 
+- 1.2.0 (2026-12-22): note on the P2-08 trust scores; decision unchanged.
 - 1.1.0 (2026-12-11): Outcome section with the held-out results; criterion 2 missed at 20%.
 
 - 1.0.0 (2026-12-10): accepted, with pre-registered held-out evaluation; thresholds fixed before

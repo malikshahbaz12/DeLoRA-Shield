@@ -2,8 +2,8 @@
 title: "ADR-015: Aggregator comparison arms, scenario files and session reports"
 status: accepted
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-12
+version: 1.3.0
+last_updated: 2026-12-22
 applies_to: v1.0.0-rc.1
 ---
 
@@ -140,6 +140,52 @@ Constraints that shape the design:
    names (opt-in) compare it with and without the firewall; their clean accuracy and aggregation
    time are pre-registered in `p2-09-product-arm`.
 
+10. **Held-out results of sections 8 and 9 (2026-12-22).** Pre-registrations `p2-08-baselines`
+   and `p2-09-product-arm`; 27 rounds (backdoor, noise, sign-flip; 20, 40 and 60% attackers;
+   seeds 3 to 5), one round each, DistilBERT. Tables, intervals and manifests
+   (trust scores and weights: `_p2_08_trust`) are in
+   [RESULTS.md](../../results/RESULTS.md). Three seeds per cell, so the intervals are coarse.
+
+   Attack success rate on the backdoor rounds (starting adapter: 2.4%):
+
+   | Arm | 20% | 40% | 60% |
+   |---|---|---|---|
+   | FedAvg | 3.2% [3.0, 3.4] | 6.5% [4.8, 8.2] | 18.2% [16.0, 22.0] |
+   | Multi-Krum | 2.6% [2.2, 2.8] | 2.8% [2.2, 3.2] | 8.7% [6.4, 10.2] |
+   | FLTrust (adapted) | 6.3% [2.2, 14.0] | 7.8% [2.8, 12.0] | 8.7% [7.2, 11.0] |
+   | Firewall, then trimmed mean | 2.5% [2.0, 3.2] | 3.3% [2.2, 4.2] | 3.5% [1.8, 5.2] |
+   | Product mean | 8.5% [4.6, 16.0] | 33.1% [16.6, 56.6] | 78.5% [73.6, 85.0] |
+   | Firewall, then product mean | 7.0% [2.4, 16.0] | 9.7% [2.2, 20.0] | 18.4% [5.4, 33.2] |
+
+   What the intervals support:
+
+   - At 60% the firewall with trimmed mean has the lowest ASR of all arms, and its interval lies
+     below every other arm's. At 40% it is below FedAvg but not separable from Multi-Krum. At 20%
+     the attack barely works even under FedAvg (3.2%), so those rounds separate little.
+   - The firewall dropped no honest client in these rounds. Multi-Krum always drops 8 of 20, so on
+     the backdoor rounds it dropped 25% of the honest clients at 20% and missed a third of the
+     attackers at 60%.
+   - The firewall arm uses the default policy 0.3.0. It dropped no noise and no sign-flip attacker
+     and is then plain trimmed mean. Multi-Krum dropped every noise attacker at 20 and 40%.
+   - FoolsGold dropped nobody. It gave backdoor attackers a mean weight of 1.00, 0.95 and 0.94 at
+     20, 40 and 60%, against 1.00 for honest clients: with one round of history the attackers are
+     not similar enough.
+   - The FLTrust adaptation is not a usable defence here. Its trust scores are not near 0 (up to
+     0.54), and on the backdoor rounds it trusted attackers more than honest clients (mean 0.123
+     against 0.061), dropping 42 to 48% of the honest clients and no attacker. This says nothing
+     about FLTrust with the paper's own server gradient.
+   - The product mean is more exposed to the backdoor than FedAvg at 40 and 60%. Factor averaging
+     multiplies two averages, which weakens a change that only some clients make; averaging the
+     products does not. This explanation fits the numbers but was not tested separately. An
+     attacker the firewall misses therefore costs more under the product mean.
+   - The product mean's clean accuracy is 0.9 to 2.3 points below FedAvg's on the backdoor rounds,
+     and 0.4 to 0.6 points above it on the noise and sign-flip rounds. Behind the firewall it is
+     82.0% [75.8, 87.6] at 60%, against 88.3% [87.8, 88.7] with trimmed mean. It drops 1.3 to 16.3% of the mean product's
+     energy and takes seconds instead of milliseconds (measured on a busy laptop, so too high).
+
+   Decision: the arms stay opt-in and the default merge stays trimmed mean of the ALLOWed factors.
+   ASR numbers of this project hold for factor averaging only and must be quoted that way.
+
 ## Consequences
 
 - One new table, `comparisons` (Alembic 0002). Sessions are unchanged in the schema.
@@ -166,6 +212,7 @@ Constraints that shape the design:
 
 ## Changelog
 
+- 1.3.0 (2026-12-22): held-out results of P2-08 and P2-09; no default changed.
 - 1.2.0 (2026-12-17): P2-09 factor-averaging audit finding and the product-mean SVD arm.
 - 1.1.0 (2026-12-17): P2-08 arms `krum`, `foolsgold`, `fltrust` (opt-in), the FLTrust adaptation and the lab comparison mode.
 - 1.0.0 (2026-12-12): accepted (I-32).

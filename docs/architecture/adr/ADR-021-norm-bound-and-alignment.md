@@ -2,8 +2,8 @@
 title: "ADR-021: Norm bound and alignment checks in Stage 1"
 status: accepted
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-17
+version: 1.2.0
+last_updated: 2026-12-22
 applies_to: v0.5.0-dev
 ---
 
@@ -108,8 +108,26 @@ protocol (at least five seeds) scores both policies on the same simulated rounds
 extra simulation, and the default is reconsidered from that result. Nothing was retuned after the
 held-out rounds were scored.
 
+### Ablation of the scores (P2-10, 2026-12-22)
+
+Pre-registration `p2-10-ablation`, tables in [RESULTS.md](../../results/RESULTS.md). E-2 held-out
+backdoor rounds and P2-03 held-out noise and sign-flip rounds, seeds 3 to 5:
+
+- The norm bound and the projected peer score complement each other. The norm bound alone catches
+  100%, 87.5% and 0% of the backdoor attackers at 20, 40 and 60%; the projected peer score alone
+  catches 66.7%, 87.5% and 94.4%. Policy 0.4.0 catches 100%, 91.7% and 94.4%.
+- The cost of 0.4.0 on the backdoor rounds is 2 of 48 honest clients at 20% and none at 40 and 60%. Both
+  come from the reference alignment, which caught no backdoor attacker.
+- The norm bound catches every noise attacker at 20 and 40% and none at 60%, where the attackers
+  set the cohort's norm. No score catches sign-flip. The original peer score and the cohort
+  alignment fired on no client in any of these rounds.
+
+This changes no threshold and no default. The rounds are held-out, so nothing may be tuned on them.
+P2-07 scores both policies on new seeds, and the default is decided from that, as stated above.
+
 ## Changelog
 
+- 1.2.0 (2026-12-22): P2-10 ablation result; no change to thresholds or default.
 - 1.1.0 (2026-12-18): held-out result and default decision (default stays 0.3.0).
 
 - 1.0.0 (2026-12-17): accepted (P2-03); thresholds from the E-1 null calibration.
