@@ -7,7 +7,13 @@ import type { ReactNode } from "react";
 
 import type { ClientRow } from "../../api/client";
 import { Drawer } from "../../design/primitives/Drawer";
-import { formatNumber, formatTime } from "../../lib/format";
+import {
+  CONFIDENCE_HELP,
+  coordinationText,
+  payloadInfo,
+  type Attribution,
+} from "../../lib/attribution";
+import { formatNumber, formatRate, formatTime } from "../../lib/format";
 import { reasonCode, reasonDetail, reasonSentence } from "../../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../../lib/scoreFields";
 import { verdictInfo } from "../../lib/verdicts";
@@ -22,6 +28,47 @@ export function Section({ title, children }: { title: string; children: ReactNod
       <h3 className="mb-2 text-sm font-semibold text-ink-muted">{title}</h3>
       {children}
     </section>
+  );
+}
+
+function SuspectedAttack({ attribution: a }: { attribution: Attribution }) {
+  const rows: [string, string][] = [
+    ["Coordination", coordinationText(a)],
+    ...(a.ring_id !== null ? [["Ring", a.ring_id] as [string, string]] : []),
+    ["First flagged", a.first_flagged_round],
+    ["Confidence", formatNumber(a.confidence, 3)],
+  ];
+  return (
+    <Section title="Suspected attack">
+      <p className="text-base font-medium">{payloadInfo(a).label}</p>
+      <p className="text-sm text-ink-muted">{payloadInfo(a).help}</p>
+      <dl className="mt-2 space-y-1 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-4">
+            <dt className="text-ink-muted">{k}</dt>
+            <dd className="font-mono">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {a.layers.length > 0 && (
+        <>
+          <h4 className="mt-3 mb-1 text-xs font-medium text-ink-muted">
+            Layers that drive the anomaly
+          </h4>
+          <ul className="space-y-1 font-mono text-xs">
+            {a.layers.map((l) => (
+              <li key={l.layer} className="flex justify-between gap-4">
+                <span className="break-all">{l.layer}</span>
+                <span>{formatRate(l.share)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="mt-2 text-xs text-ink-muted">
+        An inference from the update, not proof. It does not affect the verdict. {CONFIDENCE_HELP}
+      </p>
+    </Section>
   );
 }
 
@@ -40,6 +87,7 @@ export function ClientDetails({ client, source }: { client: ClientRow; source: P
           <StageCapabilityFlag stage="stage2" label="Temporal" flagged={client.temporal_flag} />
         </div>
       </Section>
+      {client.attribution && <SuspectedAttack attribution={client.attribution} />}
       <Section title="Scores">
         {Object.keys(scores).length === 0 ? (
           <p className="text-sm text-ink-muted">No scores: the update did not reach Stage 1.</p>

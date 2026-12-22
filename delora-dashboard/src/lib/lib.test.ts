@@ -1,3 +1,6 @@
+import pipelineSource from "../../../delora-engine/src/delora_engine/firewall/pipeline.py?raw";
+import stage1Source from "../../../delora-engine/src/delora_engine/firewall/stage1_spectral.py?raw";
+import stage2Source from "../../../delora-engine/src/delora_engine/firewall/stage2_temporal.py?raw";
 import { describe, expect, it } from "vitest";
 
 import { body } from "../test/fixtures";
@@ -86,6 +89,18 @@ describe("registries", () => {
     expect(reasonDetail(r)).toBe("peer=0.3628>0.2849");
     expect(reasonSentence(r)).toMatch(/coordinated ring/);
     expect(reasonSentence("X:UNKNOWN 1")).toBe("X:UNKNOWN 1");
+  });
+
+  it("has a sentence for every reason and a label for every score the engine writes", () => {
+    const codes = [
+      ...(stage1Source + stage2Source).matchAll(/"(S[12]:[A-Z_]+)|f"(S[12]:[A-Z_]+)/g),
+    ].map((m) => m[1] ?? m[2] ?? "");
+    expect(new Set(codes).size).toBeGreaterThanOrEqual(10);
+    for (const code of codes) expect(KNOWN_REASON_CODES).toContain(code);
+    for (const k of ["norm_z", "align_reference", "align_cohort"]) {
+      expect(pipelineSource).toContain(`"${k}"`);
+      expect(scoreField(k).label).not.toBe(k);
+    }
   });
 
   it("renders unknown score keys by their raw name", () => {

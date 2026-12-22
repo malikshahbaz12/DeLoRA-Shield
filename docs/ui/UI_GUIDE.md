@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.10.0
+version: 1.11.0
 last_updated: 2026-12-22
 applies_to: v1.0.0-rc.1
 ---
@@ -132,6 +132,13 @@ probation for an identity that joined late), **clear** when Stage 2 ran and kept
 decision, and **not run by this record's policy** when the policy has no Stage 2. Stage 2 reasons
 appear as sentences like the Stage 1 ones (`S2:PERSISTENT`, `S2:PROBATION`); the Persistence score
 is the cosine of this round's direction to the client's own memory.
+
+When the round's policy has attribution rules (`policies/attribution.yaml`, ADR-017), the table adds
+**Suspected attack**, **Coordination**, **Confidence** and **First flagged**, and the drawer (here
+and on the Spectral page) adds the ring id and the layers that drive the anomaly. This is the
+engine's inference, not proof, and never changes a verdict. **Unknown** means the client was flagged
+but matches no known pattern. Confidence is a margin between rule scores, not a probability. Under a
+policy without attribution rules, such as the default one, the columns are absent.
 
 ## Studio
 
@@ -287,6 +294,7 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.11.0 (2026-12-22): suspected attack in the Clients table and the client drawer (P5-12); Stage 2 in the stage filter.
 - 1.10.0 (2026-12-22): adaptive Sybil tactics in the scenario builder (P3-04); the Blocked tile and the Temporal phase follow the round's Stage 2 evidence.
 - 1.9.0 (2026-12-22): Temporal flag states, Stage 2 reasons and the Persistence score (P3-01, P3-06).
 - 1.8.0 (2026-12-17): real training is the default mode in the Detection Lab and the Studio; synthetic is labelled "Fast preview".

@@ -144,6 +144,26 @@ class Stage0Result(_Out):
     rules: list[str] = Field(description="Failed Stage 0 rules as `CODE detail` (empty if passed).")
 
 
+class AttributionLayer(_Out):
+    layer: str
+    share: float = Field(description="Share of the client's anomaly in this layer.")
+
+
+class ClientAttribution(_Out):
+    """The engine's hypothesis about a flagged client's attack (FR-14, ADR-017). Never a verdict."""
+
+    payload: Literal["backdoor_like", "noise_like", "sign_flip_like", "unknown"]
+    coordination: Literal["ring", "lone"]
+    ring_id: str | None
+    ring_size: int
+    first_flagged_round: str
+    confidence: float = Field(
+        description="Margin between rule scores, not a probability: the lead over the next "
+        "hypothesis, or for `unknown` the distance to the nearest one."
+    )
+    layers: list[AttributionLayer]
+
+
 class ClientRow(_Out):
     client_id: str
     verdict: Verdict
@@ -162,6 +182,11 @@ class ClientRow(_Out):
     policy_hash: str
     evidence_hash: str
     timestamp: str | None = Field(description="Audit line timestamp (UTC).")
+    attribution: ClientAttribution | None = Field(
+        default=None,
+        description="Suspected attack of a flagged client (ADR-017); null when the client was not "
+        "flagged or the record's policy has no attribution rules.",
+    )
 
 
 class ClientList(_Out):

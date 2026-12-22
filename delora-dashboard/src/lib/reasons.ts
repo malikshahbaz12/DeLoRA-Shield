@@ -22,6 +22,12 @@ const SENTENCES: Record<string, string> = {
     "The round's spectral ratio (leading eigenvalue share) is above the calibrated threshold.",
   "S1:PEER": "This update is unusually similar to its nearest peers' updates.",
   "S1:SPECTRAL": "A large share of this update lies in the round's dominant spectral direction.",
+  "S1:NORM_BOUND":
+    "This update is much larger than the round's typical update: the pattern of added noise or a boosted update.",
+  "S1:REF_ALIGNMENT":
+    "This update points away from the coordinator's own reference training more than honest clients do.",
+  "S1:COHORT_ALIGNMENT":
+    "This update points away from the direction most clients in the round agree on.",
   "S2:PERSISTENT":
     "Stage 1 flagged this update and its direction has persisted for several rounds (temporal memory), so it is blocked.",
   "S2:PROBATION":

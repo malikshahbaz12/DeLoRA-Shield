@@ -250,6 +250,26 @@
     "title": "AttackParam",
     "type": "object"
    },
+   "AttributionLayer": {
+    "additionalProperties": false,
+    "properties": {
+     "layer": {
+      "title": "Layer",
+      "type": "string"
+     },
+     "share": {
+      "description": "Share of the client's anomaly in this layer.",
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "layer",
+     "share"
+    ],
+    "title": "AttributionLayer",
+    "type": "object"
+   },
    "AuditPage": {
     "additionalProperties": false,
     "properties": {
@@ -705,6 +725,72 @@
     "title": "Check",
     "type": "object"
    },
+   "ClientAttribution": {
+    "additionalProperties": false,
+    "description": "The engine's hypothesis about a flagged client's attack (FR-14, ADR-017). Never a verdict.",
+    "properties": {
+     "confidence": {
+      "description": "Margin between rule scores, not a probability: the lead over the next hypothesis, or for `unknown` the distance to the nearest one.",
+      "title": "Confidence",
+      "type": "number"
+     },
+     "coordination": {
+      "enum": [
+       "ring",
+       "lone"
+      ],
+      "title": "Coordination",
+      "type": "string"
+     },
+     "first_flagged_round": {
+      "title": "First Flagged Round",
+      "type": "string"
+     },
+     "layers": {
+      "items": {
+       "$ref": "#/components/schemas/AttributionLayer"
+      },
+      "title": "Layers",
+      "type": "array"
+     },
+     "payload": {
+      "enum": [
+       "backdoor_like",
+       "noise_like",
+       "sign_flip_like",
+       "unknown"
+      ],
+      "title": "Payload",
+      "type": "string"
+     },
+     "ring_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ring Id"
+     },
+     "ring_size": {
+      "title": "Ring Size",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "payload",
+     "coordination",
+     "ring_id",
+     "ring_size",
+     "first_flagged_round",
+     "confidence",
+     "layers"
+    ],
+    "title": "ClientAttribution",
+    "type": "object"
+   },
    "ClientHistory": {
     "additionalProperties": false,
     "properties": {
@@ -780,6 +866,17 @@
    "ClientRow": {
     "additionalProperties": false,
     "properties": {
+     "attribution": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClientAttribution"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Suspected attack of a flagged client (ADR-017); null when the client was not flagged or the record's policy has no attribution rules."
+     },
      "client_id": {
       "title": "Client Id",
       "type": "string"

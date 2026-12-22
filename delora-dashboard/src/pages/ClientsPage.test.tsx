@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import type { ClientRow, Schemas } from "../api/client";
 import { RUN } from "../app/router.test";
 import { body } from "../test/fixtures";
+import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
 import { filterClients } from "./ClientsPage";
 
@@ -83,5 +85,64 @@ describe("Clients page", () => {
         within(dialog).getByText(`${auditClient.audit_log}:${String(auditClient.items[0]?.line)}`),
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe("Suspected attack (FR-14)", () => {
+  const target = quarantined[0]?.client_id ?? "";
+
+  function withAttribution() {
+    const list = body("clients") as Schemas["ClientList"];
+    const items = list.items.map((c) =>
+      c.client_id === target
+        ? {
+            ...c,
+            attribution: {
+              payload: "backdoor_like",
+              coordination: "ring",
+              ring_id: "ring-0942f2fe79d0",
+              ring_size: 8,
+              first_flagged_round: "round-000",
+              confidence: 0.6,
+              layers: [{ layer: "layer.5.attention.q_lin", share: 0.1635 }],
+            },
+          }
+        : c,
+    );
+    server.use(
+      http.get("*/api/v1/experiments/:exp/rounds/:round/clients", () =>
+        HttpResponse.json({ ...list, items }),
+      ),
+    );
+  }
+
+  it("has no column when the round's policy ran no attribution", async () => {
+    renderRoute("/clients" + RUN);
+    const grid = await screen.findByRole("grid", { name: "Clients" });
+    await waitFor(() => {
+      expect(dataRows(grid)).toHaveLength(clients.length);
+    });
+    expect(within(grid).queryByText("Suspected attack")).not.toBeInTheDocument();
+  });
+
+  it("shows the hypothesis in the table and explains it in the drawer", async () => {
+    withAttribution();
+    renderRoute(`/clients${RUN}&client=${target}`);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Backdoor-like")).toBeInTheDocument();
+    expect(within(dialog).getByText("ring of 8")).toBeInTheDocument();
+    expect(within(dialog).getByText("layer.5.attention.q_lin")).toBeInTheDocument();
+    expect(within(dialog).getByText(/not proof/)).toBeInTheDocument();
+    const grid = screen.getByRole("grid", { name: "Clients", hidden: true });
+    for (const h of ["Suspected attack", "Coordination", "Confidence", "First flagged"])
+      expect(within(grid).getByText(h)).toBeInTheDocument();
+    expect(within(grid).getAllByText("Backdoor-like")).toHaveLength(1);
+  });
+
+  it("shows the same hypothesis in the Spectral page's client detail", async () => {
+    withAttribution();
+    renderRoute(`/spectral${RUN}&client=${target}`);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Backdoor-like")).toBeInTheDocument();
   });
 });

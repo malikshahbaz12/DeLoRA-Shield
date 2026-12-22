@@ -249,3 +249,46 @@ def test_every_route_declares_a_response_model() -> None:
             # its media types, and only those; no route falls back to an untyped JSON body.
             assert set(content) <= FILE_TYPES, (path, sorted(content))
             assert all(c["schema"] == {"type": "string"} for c in content.values()), path
+
+
+def test_attribution_is_passed_through_and_changes_no_verdict(tmp_path: Path) -> None:
+    """FR-14: a record's attribution reaches the client row; other rows stay null."""
+    runs = tmp_path / "runs"
+    shutil.copytree(FIXTURE, runs)
+    url = f"{V1}/experiments/{EXP}/rounds/round-000/clients"
+    before = _client(runs).get(url).json()
+    assert all(c["attribution"] is None for c in before["items"])
+    target = next(c["client_id"] for c in before["items"] if c["verdict"] == "QUARANTINE")
+    layer = {"layer": "distilbert.transformer.layer.5.attention.q_lin", "share": 0.163506}
+    record = {
+        "schema": 1,
+        "payload": "backdoor_like",
+        "coordination": {"kind": "ring", "ring_id": "ring-0942f2fe79d0", "ring_size": 8},
+        "first_flagged_round": "round-000",
+        "layers": [layer],
+        "confidence": 0.604527,
+        "features": {"norm_z": 4.58},
+    }
+    audit = runs / "e2_detection" / "audit.jsonl"
+    lines = [json.loads(x) for x in audit.read_text().splitlines()]
+    for rec in lines:
+        if rec["client_id"] == target:
+            rec["extra"]["attribution"] = record
+    audit.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+    after = _client(runs).get(url).json()
+    for old, new in zip(before["items"], after["items"], strict=True):
+        got = new.pop("attribution")
+        old.pop("attribution")
+        assert old == new
+        if new["client_id"] != target:
+            assert got is None
+            continue
+        assert got == {
+            "payload": "backdoor_like",
+            "coordination": "ring",
+            "ring_id": "ring-0942f2fe79d0",
+            "ring_size": 8,
+            "first_flagged_round": "round-000",
+            "confidence": 0.604527,
+            "layers": [layer],
+        }

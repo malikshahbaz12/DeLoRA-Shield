@@ -23,9 +23,11 @@ from delora_api.problems import ProblemError
 from delora_api.readers import audit_lines, audit_table, file_sha256, read_json
 from delora_api.schemas import (
     AggregateInfo,
+    AttributionLayer,
     AuditPage,
     AuditRecord,
     ChainStamp,
+    ClientAttribution,
     ClientHistory,
     ClientList,
     ClientRow,
@@ -274,6 +276,23 @@ def _audit_candidates(index: RunIndex, entry: RunEntry, rdir: Path) -> list[Path
     return out
 
 
+def _attribution(rec: dict[str, Any]) -> ClientAttribution | None:
+    """The record's attribution without its raw features (those stay in the audit record)."""
+    a = (rec.get("extra") or {}).get("attribution")
+    if not isinstance(a, dict):
+        return None
+    ring = a["coordination"]
+    return ClientAttribution(
+        payload=a["payload"],
+        coordination=ring["kind"],
+        ring_id=ring["ring_id"],
+        ring_size=ring["ring_size"],
+        first_flagged_round=a["first_flagged_round"],
+        confidence=a["confidence"],
+        layers=[AttributionLayer(layer=x["layer"], share=x["share"]) for x in a["layers"]],
+    )
+
+
 def _row(rec: dict[str, Any]) -> ClientRow:
     stage = rec["stage"]
     reasons = [str(r) for r in rec.get("reasons", [])]
@@ -296,6 +315,7 @@ def _row(rec: dict[str, Any]) -> ClientRow:
         policy_hash=rec["policy_hash"],
         evidence_hash=rec["evidence_hash"],
         timestamp=rec.get("timestamp"),
+        attribution=_attribution(rec),
     )
 
 

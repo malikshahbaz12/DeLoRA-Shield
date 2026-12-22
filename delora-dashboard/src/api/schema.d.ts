@@ -1234,6 +1234,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** AttributionLayer */
+        AttributionLayer: {
+            /** Layer */
+            layer: string;
+            /**
+             * Share
+             * @description Share of the client's anomaly in this layer.
+             */
+            share: number;
+        };
         /** AuditPage */
         AuditPage: {
             /**
@@ -1416,6 +1426,35 @@ export interface components {
              */
             status: "ok" | "fail" | "not_required";
         };
+        /**
+         * ClientAttribution
+         * @description The engine's hypothesis about a flagged client's attack (FR-14, ADR-017). Never a verdict.
+         */
+        ClientAttribution: {
+            /**
+             * Confidence
+             * @description Margin between rule scores, not a probability: the lead over the next hypothesis, or for `unknown` the distance to the nearest one.
+             */
+            confidence: number;
+            /**
+             * Coordination
+             * @enum {string}
+             */
+            coordination: "ring" | "lone";
+            /** First Flagged Round */
+            first_flagged_round: string;
+            /** Layers */
+            layers: components["schemas"]["AttributionLayer"][];
+            /**
+             * Payload
+             * @enum {string}
+             */
+            payload: "backdoor_like" | "noise_like" | "sign_flip_like" | "unknown";
+            /** Ring Id */
+            ring_id: string | null;
+            /** Ring Size */
+            ring_size: number;
+        };
         /** ClientHistory */
         ClientHistory: {
             /** Client Id */
@@ -1443,6 +1482,8 @@ export interface components {
         };
         /** ClientRow */
         ClientRow: {
+            /** @description Suspected attack of a flagged client (ADR-017); null when the client was not flagged or the record's policy has no attribution rules. */
+            attribution?: components["schemas"]["ClientAttribution"] | null;
             /** Client Id */
             client_id: string;
             /** Evidence Hash */

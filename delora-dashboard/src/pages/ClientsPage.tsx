@@ -31,6 +31,7 @@ import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
+import { CONFIDENCE_HELP, coordinationText, payloadInfo } from "../lib/attribution";
 import { formatCount, formatScore } from "../lib/format";
 import { reasonCode } from "../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
@@ -43,6 +44,7 @@ const ALL = "all";
 const STAGES: Record<string, string> = {
   stage0: "Stage 0 (validation)",
   stage1: "Stage 1 (spectral)",
+  stage2: "Stage 2 (temporal)",
 };
 
 export interface ClientFilters {
@@ -63,7 +65,7 @@ export function filterClients(items: readonly ClientRow[], f: ClientFilters): Cl
 
 const col = createColumnHelper<ClientRow>();
 
-function buildColumns(scoreKeys: string[]) {
+function buildColumns(scoreKeys: string[], attributed: boolean) {
   return [
     col.accessor("client_id", { header: "Client", meta: { mono: true } }),
     col.accessor("verdict", {
@@ -90,6 +92,51 @@ function buildColumns(scoreKeys: string[]) {
         </span>
       ),
     }),
+    // Only when the round's policy ran attribution: otherwise the column would be all blanks.
+    ...(attributed
+      ? [
+          col.accessor((c) => (c.attribution ? payloadInfo(c.attribution).label : ""), {
+            id: "attack",
+            header: "Suspected attack",
+            cell: ({ row }) => {
+              const a = row.original.attribution;
+              if (!a) return <span className="text-ink-muted">—</span>;
+              return (
+                <span className="whitespace-nowrap" title={payloadInfo(a).help}>
+                  {payloadInfo(a).label}
+                </span>
+              );
+            },
+          }),
+          col.accessor((c) => (c.attribution ? coordinationText(c.attribution) : ""), {
+            id: "coordination",
+            header: "Coordination",
+            cell: ({ getValue }) => (
+              <span className="whitespace-nowrap">{getValue() === "" ? "—" : getValue()}</span>
+            ),
+          }),
+          col.accessor((c) => c.attribution?.confidence, {
+            id: "confidence",
+            header: "Confidence",
+            sortUndefined: "last",
+            meta: { numeric: true },
+            cell: ({ getValue }) => (
+              <span className="font-mono" title={CONFIDENCE_HELP}>
+                {formatScore(getValue())}
+              </span>
+            ),
+          }),
+          col.accessor((c) => c.attribution?.first_flagged_round ?? "", {
+            id: "first_flagged",
+            header: "First flagged",
+            cell: ({ getValue }) => (
+              <span className="font-mono whitespace-nowrap">
+                {getValue() === "" ? "—" : getValue()}
+              </span>
+            ),
+          }),
+        ]
+      : []),
     ...scoreKeys.map((key) =>
       col.accessor((c) => (c.scores as Record<string, number | undefined>)[key] ?? null, {
         id: key,
@@ -170,7 +217,8 @@ export default function ClientsPage() {
     for (const c of items) for (const k of Object.keys(c.scores)) keys.add(k);
     return orderedScoreKeys(Object.fromEntries([...keys].map((k) => [k, 0])));
   }, [items]);
-  const columns = useMemo(() => buildColumns(scoreKeys), [scoreKeys]);
+  const attributed = items.some((c) => c.attribution);
+  const columns = useMemo(() => buildColumns(scoreKeys, attributed), [scoreKeys, attributed]);
   const { verdict, stage, q } = filters;
   const rows = useMemo(
     () => filterClients(items, { verdict, stage, q }),
