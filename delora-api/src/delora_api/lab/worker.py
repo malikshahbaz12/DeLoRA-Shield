@@ -69,8 +69,9 @@ class Reporter:
         self._write(done, step, message, event)
 
     def training(self, n: int, total: int) -> None:
-        """Real mode: ``n`` of the client updates of all rounds are trained."""
-        if n == self._updates:
+        """Real mode: ``n`` of the client updates of all rounds are trained. A smaller count than
+        before means that a resume file was read while the simulator wrote it."""
+        if n <= self._updates:
             return
         self._updates = n
         self._write(0.5 * n / total, "simulate", f"trained {n}/{total} client updates", None)

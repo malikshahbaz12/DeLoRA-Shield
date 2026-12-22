@@ -120,3 +120,18 @@ def test_a_half_written_resume_file_is_skipped(tmp_path: Path) -> None:
         (tmp_path / name / "sim_progress.json").write_text(text)
     assert worker.trained_updates(tmp_path) == 1
     assert worker.trained_updates(tmp_path / "nothing") == 0
+
+
+def test_a_file_caught_while_it_is_written_does_not_turn_the_count_back(tmp_path: Path) -> None:
+    """The simulator rewrites its file after every client. Read at that moment it cannot be
+    parsed, so the round is missing from the count until the next look."""
+    out = tmp_path / "out"
+    rep = worker.Reporter(tmp_path, 2)
+    files = [out / f"round-{r:03d}" / "sim_progress.json" for r in range(2)]
+    for f in files:
+        f.parent.mkdir(parents=True)
+    files[0].write_text(json.dumps({f"client-{i:02d}": {} for i in range(5)}))
+    for text in ['{"client-00": {}}', "", '{"client-00": {}, "client-01": {}}']:
+        files[1].write_text(text)
+        rep.training(worker.trained_updates(out), 10)
+    assert [x["message"].split()[1] for x in _lines(tmp_path)] == ["6/10", "7/10"]

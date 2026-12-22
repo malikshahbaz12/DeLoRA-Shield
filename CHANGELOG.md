@@ -21,7 +21,7 @@ All notable changes to this project are documented here. Format:
 
 ### Fixed
 - The events socket did not notice a closed browser until the next event: connections were over-counted and the API needed 30 s to stop. A client that read too slowly was dropped without being told and kept showing "Live".
-- Quick-run progress fell back from 70% to 25% when training ended. "Start run" stayed disabled after a run. Overview lost its readings when one refresh failed.
+- Quick-run progress fell back from 70% to 25% when training ended, and could step back for a moment when a progress file was read while the simulator wrote it. "Start run" stayed disabled after a run. Overview lost its readings when one refresh failed.
 - The contrast figures of the design reference were missing in the production build.
 - The behaviour-probe test for a model that is not cached passed only in a shell with `HF_HUB_OFFLINE=1`, so it failed in a clean clone. It now sets the variable itself.
 - The API tests' run records (`delora-api/tests/fixtures/runs`) were caught by the `runs/` ignore rule and never committed, so 12 API tests failed in a fresh clone.
