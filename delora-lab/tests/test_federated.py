@@ -217,3 +217,46 @@ def test_v2_measurement_run_end_to_end(tmp_path: Path) -> None:
     pol = load_policy(out)
     assert pol.version == "0.7.0" and pol.stage1.decision_rule == "v2"
     assert pol.stage1.tau_projected_peer == res["tau_projected_peer"]
+
+
+def test_stage2_history_is_kept_with_the_run_and_survives_a_restart(tmp_path: Path) -> None:
+    """P3-01: with a stage2 block the federated runner keeps the Stage 2 history in the run folder
+    (ADR-019 decision 5); an interrupted run resumes from it. tau_persist 1.0 never BLOCKs (a
+    measurement setting, not a fitted value)."""
+    from delora_common.policy import FirewallPolicy
+
+    cfg = ExperimentConfig.model_validate(
+        {
+            **_cfg(tmp_path, rounds=3).model_dump(exclude={"attack", "reference", "data"}),
+            "attack": {"name": "none"},
+            "data": {"n_clients": 4, "pool_size": 40},
+            "reference": {"samples_per_class": 8, "seeds": 1, "reserved_data_seeds": 2},
+        }
+    )
+    base = load_policy("policies/tinyllama.yaml").model_copy(update={"model": "llama-tiny"})
+    data = base.model_dump()
+    data["stage2"] = {"beta": 0.5, "k": 1, "tau_persist": 1.0, "fitted_on": "test"}
+    pol = FirewallPolicy.model_validate(data)
+
+    def setup() -> Any:
+        s = _setup(cfg)
+        n = 400
+        rng = np.random.default_rng(5)
+        texts = [" ".join(rng.choice(VOCAB, size=8)) for _ in range(n)]
+        train = TextSplit(texts, rng.integers(0, 4, size=n))
+        parts = [np.arange(i * 20, (i + 1) * 20) for i in range(4)]
+        s.data = ClientData(train, np.arange(80), parts)
+        return s
+
+    s = setup()
+    run_federated(cfg, pol, setup_factory=lambda: s, cuda_available=False, stop_after_round=0)
+    rows = run_federated(cfg, pol, setup_factory=lambda: s, cuda_available=False)
+    assert len(rows) == 3
+    run_dir = Path(cfg.runs_dir) / cfg.name
+    s2_dir = run_dir / "_stage2"
+    states = sorted(p.name for p in next(s2_dir.iterdir()).glob("after-*.json"))
+    assert states == ["after-round-001.json", "after-round-002.json"]  # older states pruned
+    last = json.loads(next(run_dir.glob("round-002/firewall/*/verdicts.json")).read_text())
+    assert {v["verdict"] for v in last} == {"ALLOW"}
+    assert all(v["extra"]["stage2"]["rounds_seen"] == 3 for v in last)
+    assert all("persistence" in v["scores"] for v in last)

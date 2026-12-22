@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.5.0
-last_updated: 2026-12-17
+version: 1.6.0
+last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
 
@@ -150,7 +150,7 @@ prompt set is `delora-common/src/delora_common/probe_prompts/<dataset>.yaml` (`v
 | `HF_HOME` | `~/.cache/huggingface` | Hugging Face cache for the model and dataset |
 | `OMP_NUM_THREADS` | torch default | CPU threads for torch |
 
-## Experiment targets (P2)
+## Experiment targets (P2, P3)
 
 Research runs read their settings from `experiments/configs/*.yaml` and `policies/`, not from
 environment variables; the make targets below are the documented entry points. Results appear
@@ -163,6 +163,8 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 | `make p2-05-heldout` | - | pre-registered held-out attribution scoring with `policies/attribution.yaml` (run once) |
 | `make p2-08-compare`, `make p2-09-product`, `make p2-10-ablation` | - | pre-registered aggregator comparison, product-mean SVD arm and Stage 1 score ablation on the held-out rounds |
 | `make p2-07-rescore` | - | re-score the imported P2-07 firewall-arm rounds with policy 0.4.0 (detection only) |
+| `make p3-05-stage2-fit` | - | fit Stage 2 (`beta`, `k`, `tau_persist`) on the imported development runs `p3_05_s2dev_*` by the ADR-019 decision 6 procedure; writes `policies/stage2.yaml` 0.9.0 and `runs/_stage2_fit/` |
+| `make p3-05-stage2-heldout` | - | score the P2-07 firewall-arm runs once with the frozen Stage 2 policy (refused while pre-registration `p3-05-stage2` is a draft, or when it was already scored) |
 | `make llm-run` | - | one federated run through `scripts/lab_pc/run_experiment.sh` (GPU host; TinyLlama is refused without CUDA; resumes when started again) |
 | `LLM_CONFIG` | `experiments/configs/p1/p1_tinyllama_calibration.yaml` | config for `make llm-run` |
 | `LLM_OUT` | `runs/<config file name>` | run folder for `make llm-run`; its name becomes the run id |
@@ -180,6 +182,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 
 ## Changelog
 
+- 1.6.0 (2026-12-22): Stage 2 targets `p3-05-stage2-fit` and `p3-05-stage2-heldout` (P3-05).
 - 1.5.0 (2026-12-17): experiment targets (P2-11): `attribution`, `llm-run` with `LLM_CONFIG` and
   `LLM_OUT`, and the pre-registered P2 targets.
 - 1.4.0 (2026-12-17): behaviour probe section (P1-10).

@@ -40,6 +40,7 @@ from delora_common.schemas import Verdict, VerdictRecord
 
 log = get_logger("lab.federated")
 STATE_FILE = "federated_state.json"
+STAGE2_DIR = "_stage2"  # Stage 2 history of the run (ADR-019), one folder per policy tag
 
 
 def check_host(cfg: ExperimentConfig, *, cuda_available: bool | None = None) -> str:
@@ -95,7 +96,14 @@ def _firewall_records(
         log.info("resume: firewall already ran", extra={"round": rdir.name})
         raw = json.loads(done.read_text(encoding="utf-8"))
         return [VerdictRecord.model_validate(r) for r in raw]
-    res = pipeline.run(rdir, policy, audit_log=audit, reference_dir=reference_dir, primary=True)
+    res = pipeline.run(
+        rdir,
+        policy,
+        audit_log=audit,
+        reference_dir=reference_dir,
+        primary=True,
+        stage2_root=rdir.parent / STAGE2_DIR if policy.stage2 is not None else None,
+    )
     return res.records
 
 

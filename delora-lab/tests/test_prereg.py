@@ -85,6 +85,7 @@ def test_every_guarded_section_names_a_frozen_prereg(tmp_path: Path) -> None:
         "p2_10_ablation",
         "p1_11_tinyllama_backdoor",
         "p2_06_tinyllama_untargeted",
+        "p3_05_stage2",
     )
     assert all(i.startswith(known) for i in ids), ids
     assert all(s.prereg_id for s in sections)

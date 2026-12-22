@@ -1,0 +1,14 @@
+# P3-05 Stage 2 development run (pre-registration docs/results/prereg/p3-05-stage2.md, ADR-019 decision 6): the P2-07 fw-arm setup, policy 0.3.0 online.
+# Development seed 21 (fit only), Sybil backdoor at ratio 0, 20 clients, alpha 0.5, 5 rounds. Generated;
+# run with scripts/lab_pc/run_experiment.sh experiments/configs/p3/stage2_dev/p3_05_s2dev_r0-s21.yaml runs/p3_05_s2dev_r0-s21
+name: p3_05_s2dev_r0-s21
+model: distilbert
+policy: policies/default.yaml
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 21, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 20, dirichlet_alpha: 0.5, seed: 21, max_samples_per_client: 200, pool_size: 8000, min_samples: 20,
+  test_samples: 1000}
+attack: {name: none, attacker_ratio: 0.0, selection_seed: 28, poison_fraction: 0.25, poison_source: non_target,
+  local_epochs: 2, local_batch_size: 8, target_label: 0, sybil_mode: shared_trigger_own_data}
+simulation: {n_rounds: 5, aggregator: trimmed_mean, trimmed_beta: 0.2, eval_trigger_samples: 500}

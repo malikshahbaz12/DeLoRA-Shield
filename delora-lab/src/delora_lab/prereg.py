@@ -113,6 +113,21 @@ def check(
     return f"[prereg](prereg/{prereg_id}.md)"
 
 
+def require_frozen(prereg_id: str, *, prereg_dir: Path = PREREG_DIR) -> dt.datetime:
+    """The freeze time of a frozen pre-registration; raises before a held-out run is scored
+    against a draft (evaluation protocol rule 1)."""
+    path = prereg_dir / f"{prereg_id}.md"
+    if not path.is_file():
+        raise PreregError(f"pre-registration file {path} does not exist")
+    fm = _front_matter(path.read_text(encoding="utf-8"))
+    if fm.get("prereg_id") != prereg_id or fm.get("prereg_status") != "frozen":
+        raise PreregError(f"{path} is not frozen: held-out data may not be scored against it yet")
+    frozen = _parse_utc(fm.get("frozen_utc", ""), f"{path}: frozen_utc")
+    if frozen > dt.datetime.now(dt.UTC):
+        raise PreregError(f"{path}: frozen_utc {fm['frozen_utc']} is in the future")
+    return frozen
+
+
 def render_guarded(
     sections: tuple[GuardedSection, ...], *, prereg_dir: Path = PREREG_DIR
 ) -> list[str]:

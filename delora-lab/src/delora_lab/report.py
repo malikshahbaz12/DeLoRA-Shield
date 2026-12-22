@@ -634,15 +634,16 @@ def guarded_sections(runs: Path) -> tuple[GuardedSection, ...]:
             GuardedSection(f"p2_03_norm_alignment_{m.stem}", m, "p2-03-norm-alignment", list)
             for m in p2_03[1:]
         ]
-    from delora_lab import report_p2
+    from delora_lab import report_p2, report_p3
 
     out += report_p2.guarded(runs)
+    out += report_p3.guarded(runs)
     return tuple(out)
 
 
 def pending_sections(guarded: tuple[GuardedSection, ...]) -> list[str]:
     """Placeholders for pre-registered sections whose runs have not finished."""
-    from delora_lab import report_p2
+    from delora_lab import report_p2, report_p3
 
     ids = {g.section_id for g in guarded}
     out: list[str] = []
@@ -654,7 +655,7 @@ def pending_sections(guarded: tuple[GuardedSection, ...]) -> list[str]:
             "[prereg](prereg/p2-03-norm-alignment.md))._",
             "",
         ]
-    return out + report_p2.pending(ids)
+    return out + report_p2.pending(ids) + report_p3.pending(ids)
 
 
 def build(
