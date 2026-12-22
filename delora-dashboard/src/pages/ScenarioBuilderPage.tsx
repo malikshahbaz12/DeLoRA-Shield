@@ -166,8 +166,8 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
             label="Mode"
             hint={
               scenario.mode === "synthetic"
-                ? `Generated updates; a round takes well under a second. Up to ${String(caps.studio.limits.synthetic_nodes)} nodes.`
-                : `Trains a LoRA adapter per node; minutes per round. Up to ${String(caps.studio.limits.real_nodes)} nodes.`
+                ? `Generated updates. A round takes well under a second. Up to ${String(caps.studio.limits.synthetic_nodes)} nodes.`
+                : `Trains a LoRA adapter per node, minutes per round. Up to ${String(caps.studio.limits.real_nodes)} nodes.`
             }
             value={scenario.mode}
             onChange={(v) => {

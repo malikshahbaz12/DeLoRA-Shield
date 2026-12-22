@@ -176,10 +176,17 @@ function Axes({ labels, colors }: { labels: [string, string, string]; colors: Cl
             />
             <lineBasicMaterial attach="material" color={colors.muted} />
           </line>
-          <Html position={end} center style={{ pointerEvents: "none" }}>
+          {/* Past the end of its axis and on the panel's own ground, so no line crosses the text. */}
+          <Html
+            position={end.clone().multiplyScalar(1.08)}
+            center
+            style={{ pointerEvents: "none" }}
+          >
             <span
               style={{
                 color: colors.muted,
+                background: colors.surface,
+                padding: "0 4px",
                 fontSize: 12,
                 whiteSpace: "nowrap",
                 fontFamily: "var(--font-mono)",

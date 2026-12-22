@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.14.0
+version: 1.14.1
 last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
@@ -244,14 +244,16 @@ Runs a small round with a ratio of attackers, without building a scenario. Runs 
 the job worker: when none is running, a notice says so and gives `make worker`, and new runs wait
 in the queue until one starts.
 
-- **Synthetic** generates update vectors and takes a few seconds. **Real** trains the tiny model
-  and takes minutes.
+- **Real training** (the default) trains a LoRA adapter of the configured model (DistilBERT) for
+  every client with the project's own training code; a round takes minutes. **Fast preview
+  (synthetic)** generates update vectors, takes seconds and is never a result.
 - Choose clients (5 to 20), attacker ratio (10% to 60%), label skew (Dirichlet alpha 0.1, 0.5, 1.0),
   attack (backdoor, noise, sign flip), rounds (1 to 5) and a seed. The choices and limits come from
   the API (`GET /api/v1/capabilities`), so the form refuses exactly what the API would refuse.
 - One run at a time. The panel shows the current step in words and the worker's latest line, from live
-  events; Cancel stops the run and deletes its partial
-  rounds. When it finishes, the verdict summary links to the run in Overview and Spectral.
+  events. In a real run, training fills the first half of the progress bar and the firewall's rounds
+  the second. Cancel stops the run and deletes its partial rounds. When it finishes, the verdict
+  summary links to the run in Overview and Spectral.
 - **Interrupted** means the worker stopped during the run (it was shut down or lost its
   heartbeat). The partial rounds are deleted; **Retry** queues the run again from the first round
   and the run panel shows the attempt number. Runs and their state survive an API restart.
@@ -323,6 +325,7 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.14.1 (2026-12-23): Quick run describes real training as it is (DistilBERT, the default).
 - 1.14.0 (2026-12-23): live data everywhere, round following and Pause; new look of the readings, round trace, score scale,
   policy rules and Studio panels (refinement Phase 1).
 - 1.13.0 (2026-12-22): aggregation methods compared on Benchmarks; verdict log on Spectral (P5-11).

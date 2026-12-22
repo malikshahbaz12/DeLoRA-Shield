@@ -161,8 +161,8 @@ function LabFormPanel({
               label="Mode"
               hint={
                 mode === "synthetic"
-                  ? "Generated update vectors through the real firewall; seconds. A preview, never a result."
-                  : `Every client trains a LoRA adapter of ${options.realModel} with the real training code; minutes.`
+                  ? "Generated update vectors through the real firewall, in seconds. A preview, never a result."
+                  : `Every client trains a LoRA adapter of ${options.realModel} with the real training code. A round takes minutes.`
               }
             >
               {() => (
