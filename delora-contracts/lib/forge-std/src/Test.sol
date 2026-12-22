@@ -1,32 +1,34 @@
 // SPDX-License-Identifier: MIT
 pragma solidity >=0.6.2 <0.9.0;
 
-import "./Vm.sol";
+pragma experimental ABIEncoderV2;
 
-abstract contract Test {
-    Vm public constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
+// 💬 ABOUT
+// Forge Std's default Test.
 
-    function assertEq(uint256 a, uint256 b) internal virtual {
-        require(a == b, "assertEq uint256 failed");
-    }
+// 🧩 MODULES
+import {console} from "./console.sol";
+import {console2} from "./console2.sol";
+import {safeconsole} from "./safeconsole.sol";
+import {StdAssertions} from "./StdAssertions.sol";
+import {StdChains} from "./StdChains.sol";
+import {StdCheats} from "./StdCheats.sol";
+import {StdConstants} from "./StdConstants.sol";
+import {stdError} from "./StdError.sol";
+import {StdInvariant} from "./StdInvariant.sol";
+import {stdJson} from "./StdJson.sol";
+import {stdMath} from "./StdMath.sol";
+import {StdStorage, stdStorage} from "./StdStorage.sol";
+import {StdStyle} from "./StdStyle.sol";
+import {stdToml} from "./StdToml.sol";
+import {StdUtils} from "./StdUtils.sol";
+import {Vm} from "./Vm.sol";
 
-    function assertEq(address a, address b) internal virtual {
-        require(a == b, "assertEq address failed");
-    }
+// 📦 BOILERPLATE
+import {TestBase} from "./Base.sol";
 
-    function assertEq(bytes32 a, bytes32 b) internal virtual {
-        require(a == b, "assertEq bytes32 failed");
-    }
-
-    function assertEq(string memory a, string memory b) internal virtual {
-        require(keccak256(bytes(a)) == keccak256(bytes(b)), "assertEq string failed");
-    }
-
-    function assertTrue(bool data) internal virtual {
-        require(data, "assertTrue failed");
-    }
-
-    function assertFalse(bool data) internal virtual {
-        require(!data, "assertFalse failed");
-    }
+// ⭐️ TEST
+abstract contract Test is TestBase, StdAssertions, StdChains, StdCheats, StdInvariant, StdUtils {
+    // Note: IS_TEST() must return true.
+    bool public IS_TEST = true;
 }
