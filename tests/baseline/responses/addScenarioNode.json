@@ -1,0 +1,39 @@
+{
+ "operation": "addScenarioNode",
+ "status": 201,
+ "content_type": "application/json",
+ "body": {
+  "id": "331cc5c7f92144da",
+  "name": "Baseline",
+  "description": "",
+  "mode": "synthetic",
+  "seed": 5,
+  "rounds": 3,
+  "n_nodes": 1,
+  "n_malicious": 0,
+  "rings": {},
+  "created_utc": "2026-12-22T17:08:48Z",
+  "updated_utc": "2026-12-22T17:08:49Z",
+  "nodes": [
+   {
+    "node_id": "solo",
+    "designated_role": "honest",
+    "join_round": 0,
+    "leave_round": null,
+    "profile": {
+     "sample_count": 200,
+     "data_profile": {
+      "kind": "iid",
+      "alpha": 0.5
+     },
+     "attack": null,
+     "attack_params": {},
+     "ring_id": null,
+     "start_round": 0,
+     "identity_rotation": false
+    }
+   }
+  ],
+  "warnings": []
+ }
+}

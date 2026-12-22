@@ -1,0 +1,50 @@
+{
+ "operation": "listScenarios",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "items": [
+   {
+    "id": "331cc5c7f92144da",
+    "name": "Baseline 2",
+    "description": "",
+    "mode": "synthetic",
+    "seed": 5,
+    "rounds": 3,
+    "n_nodes": 11,
+    "n_malicious": 2,
+    "rings": {
+     "r1": 2
+    },
+    "created_utc": "2026-12-22T17:08:48Z",
+    "updated_utc": "2026-12-22T17:08:49Z"
+   },
+   {
+    "id": "e3d3ecaa858b4034",
+    "name": "From a preset",
+    "description": "20 honest nodes with IID data: the false-positive baseline.",
+    "mode": "synthetic",
+    "seed": 0,
+    "rounds": 3,
+    "n_nodes": 20,
+    "n_malicious": 0,
+    "rings": {},
+    "created_utc": "2026-12-22T17:08:48Z",
+    "updated_utc": "2026-12-22T17:08:48Z"
+   },
+   {
+    "id": "19ee18f24665419a",
+    "name": "t",
+    "description": "",
+    "mode": "synthetic",
+    "seed": 0,
+    "rounds": 5,
+    "n_nodes": 0,
+    "n_malicious": 0,
+    "rings": {},
+    "created_utc": "2026-12-22T17:08:45Z",
+    "updated_utc": "2026-12-22T17:08:45Z"
+   }
+  ]
+ }
+}

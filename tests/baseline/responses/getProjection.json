@@ -1,0 +1,65 @@
+{
+ "operation": "getProjection",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "experiment_id": "synth",
+  "round_id": "round-000",
+  "representation": "factors",
+  "centring": "mean",
+  "n_components": 3,
+  "random_state": 0,
+  "explained_variance_ratio": [
+   0.2736820291708189,
+   0.12317213990087544,
+   0.12112556388098747
+  ],
+  "points": [
+   {
+    "client_id": "client-00",
+    "verdict": "ALLOW",
+    "raw": [
+     0.33668122393503036,
+     -0.27841908897898904,
+     -0.33812524653517245
+    ],
+    "normalised": [
+     0.45696455714702217,
+     -0.3778875881748378,
+     -0.4589244738310353
+    ]
+   },
+   {
+    "client_id": "client-01",
+    "verdict": "QUARANTINE",
+    "raw": [
+     -0.7329390158763873,
+     -0.0008231211873425807,
+     0.0023329441089392227
+    ],
+    "normalised": [
+     -0.9947901130071891,
+     -0.0011171909275371915,
+     0.0031664158729442157
+    ]
+   },
+   {
+    "client_id": "client-02",
+    "verdict": "ALLOW",
+    "raw": [
+     0.3307214254915236,
+     0.1538782296881575,
+     0.6331895734849727
+    ],
+    "normalised": [
+     0.4488755505056892,
+     0.20885303986415876,
+     0.8594040073155597
+    ]
+   }
+  ],
+  "excluded": [],
+  "input_hash": "f3769a521cfc3fba5c495b7ac930e4f5b8272d13f6070bd0cffeea77aebf16a6",
+  "cache": "miss"
+ }
+}

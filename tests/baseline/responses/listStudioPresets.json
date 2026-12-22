@@ -1,0 +1,42 @@
+{
+ "operation": "listStudioPresets",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "items": [
+   {
+    "id": "clean-20",
+    "name": "Clean 20",
+    "description": "20 honest nodes with IID data: the false-positive baseline.",
+    "mode": "real",
+    "rounds": 3,
+    "n_nodes": 20,
+    "n_malicious": 0,
+    "available": true,
+    "milestone": null
+   },
+   {
+    "id": "sybil-20",
+    "name": "Sybil ring 20%",
+    "description": "20 nodes; 4 form one backdoor ring (shared trigger and target).",
+    "mode": "real",
+    "rounds": 3,
+    "n_nodes": 20,
+    "n_malicious": 4,
+    "available": true,
+    "milestone": null
+   },
+   {
+    "id": "sybil-40",
+    "name": "Sybil ring 40%",
+    "description": "20 nodes; 8 form one backdoor ring.",
+    "mode": "real",
+    "rounds": 3,
+    "n_nodes": 20,
+    "n_malicious": 8,
+    "available": true,
+    "milestone": null
+   }
+  ]
+ }
+}

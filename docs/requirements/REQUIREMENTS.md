@@ -2,7 +2,7 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-22
 applies_to: v0.4.0
 ---
@@ -51,6 +51,9 @@ Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core
 
 ## Traceability (40% scope)
 
+This table records the 40% submission. The current state of every requirement, with code, tests and
+evidence, is in [REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md).
+
 | Requirement | Increment | Code | Tests |
 |---|---|---|---|
 | FR-1 | I-04, I-05 | `delora_client/training/lora_trainer.py`, `notebooks/colab_qlora_tinyllama.ipynb` | `delora-client/tests/test_training_tiny.py` |
@@ -76,6 +79,7 @@ Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core
 
 ## Changelog
 
+- 1.5.0 (2026-12-22): link to the current traceability of all requirements (refinement Phase 0).
 - 1.4.0 (2026-12-22): traceability of FR-9, FR-10 and NFR-4 to the contracts (P4).
 - 1.3.0 (2026-12-17): FR-14 (attack attribution) and FR-15 (deployable service) added from the implementation plan.
 - 1.2.0 (2026-12-11): FR-5/FR-6 traceability for decision rule v2 (ADR-012).

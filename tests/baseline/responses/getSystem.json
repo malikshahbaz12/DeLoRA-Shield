@@ -1,0 +1,31 @@
+{
+ "operation": "getSystem",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "api_version": "0.5.0.dev0",
+  "round_result_schema": "1.0",
+  "run_mode": "MIXED",
+  "run_mode_evidence": {
+   "rounds_scanned": 4,
+   "simulated_rounds": 3,
+   "distinct_hosts": 1
+  },
+  "host": {
+   "platform": "test",
+   "processor": "x86_64",
+   "python": "3.11"
+  },
+  "active_policy": {
+   "file": "default.yaml",
+   "version": "0.3.0",
+   "hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+   "decision_rule": "v2"
+  },
+  "lab_enabled": true,
+  "chain": {
+   "status": "not_deployed",
+   "milestone": "M5"
+  }
+ }
+}

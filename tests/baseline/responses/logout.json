@@ -1,0 +1,6 @@
+{
+ "operation": "logout",
+ "status": 204,
+ "content_type": "",
+ "body": ""
+}

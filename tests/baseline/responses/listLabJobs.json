@@ -1,0 +1,68 @@
+{
+ "operation": "listLabJobs",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "items": [
+   {
+    "id": "20261222-170847-synthetic-s3-2",
+    "request": {
+     "mode": "synthetic",
+     "n_clients": 20,
+     "attacker_ratio": 0.4,
+     "dirichlet_alpha": 0.5,
+     "attack": "backdoor",
+     "rounds": 5,
+     "seed": 3
+    },
+    "status": "succeeded",
+    "progress": 1.0,
+    "step": "aggregate",
+    "log_tail": [
+     "round-000: client-06 QUARANTINE",
+     "round-000: client-07 QUARANTINE",
+     "round-000: client-08 ALLOW"
+    ],
+    "experiment_id": "lab--20261222-170847-synthetic-s3-2",
+    "created_utc": "2026-12-22T17:08:47Z",
+    "finished_utc": "2026-12-22T17:08:48Z",
+    "error": null,
+    "summary": {
+     "ALLOW": 59,
+     "QUARANTINE": 41
+    },
+    "attempt": 2
+   },
+   {
+    "id": "20261222-170847-synthetic-s3",
+    "request": {
+     "mode": "synthetic",
+     "n_clients": 10,
+     "attacker_ratio": 0.4,
+     "dirichlet_alpha": 0.5,
+     "attack": "backdoor",
+     "rounds": 1,
+     "seed": 3
+    },
+    "status": "succeeded",
+    "progress": 1.0,
+    "step": "aggregate",
+    "log_tail": [
+     "round-000: generating 10 synthetic clients",
+     "round-000: Stage 0 validation",
+     "{\"ts\": \"2026-12-22T17:08:47\", \"level\": \"INFO\", \"logger\": \"delora.engine.firewall\", \"msg\": \"firewall round complete\", \"round\": \"round-000\", \"ALLOW\": 6, \"QUARANTINE\": 4, \"BLOCK\": 0, \"REJECT\": 0, \"stage0_s\": 0.008553783998650033, \"stage1_2_s\": 0.0023843159979151096, \"total_s\": 0.01183732600111398}"
+    ],
+    "experiment_id": "lab--20261222-170847-synthetic-s3",
+    "created_utc": "2026-12-22T17:08:47Z",
+    "finished_utc": "2026-12-22T17:08:47Z",
+    "error": null,
+    "summary": {
+     "ALLOW": 6,
+     "QUARANTINE": 4
+    },
+    "attempt": 1
+   }
+  ],
+  "running": null
+ }
+}

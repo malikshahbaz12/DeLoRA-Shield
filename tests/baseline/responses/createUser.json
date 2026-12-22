@@ -1,0 +1,14 @@
+{
+ "operation": "createUser",
+ "status": 201,
+ "content_type": "application/json",
+ "body": {
+  "id": "cb9ffefc-c7e8-4d35-9d8b-82037b03313a",
+  "username": "ann",
+  "role": "viewer",
+  "disabled": false,
+  "locked_until": null,
+  "created_utc": "2026-12-22T17:08:50.566208Z",
+  "last_login_utc": null
+ }
+}

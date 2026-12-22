@@ -1,0 +1,123 @@
+{
+ "operation": "getSessionTimeline",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "session_id": "c2461d52100e44e3",
+  "rounds": [
+   {
+    "round_index": 0,
+    "experiment_id": "studio--c2461d52100e44e3",
+    "verdict_counts": {
+     "ALLOW": 10
+    },
+    "wall_ms": 46.60178699850803,
+    "added": [],
+    "removed": [],
+    "changed": []
+   },
+   {
+    "round_index": 1,
+    "experiment_id": "studio--c2461d52100e44e3",
+    "verdict_counts": {
+     "ALLOW": 13
+    },
+    "wall_ms": 44.609896998736076,
+    "added": [
+     "extra-01",
+     "late",
+     "node-01"
+    ],
+    "removed": [],
+    "changed": []
+   },
+   {
+    "round_index": 2,
+    "experiment_id": "studio--c2461d52100e44e3",
+    "verdict_counts": {
+     "ALLOW": 12
+    },
+    "wall_ms": 54.04504900070606,
+    "added": [],
+    "removed": [
+     "extra-01"
+    ],
+    "changed": []
+   }
+  ],
+  "nodes": [
+   {
+    "node_id": "extra-01",
+    "designated_role": "honest",
+    "cells": [
+     {
+      "round_index": 0,
+      "verdict": null,
+      "submitted_id": null,
+      "merged": null
+     },
+     {
+      "round_index": 1,
+      "verdict": "ALLOW",
+      "submitted_id": "extra-01",
+      "merged": true
+     },
+     {
+      "round_index": 2,
+      "verdict": null,
+      "submitted_id": null,
+      "merged": null
+     }
+    ]
+   },
+   {
+    "node_id": "late",
+    "designated_role": "malicious",
+    "cells": [
+     {
+      "round_index": 0,
+      "verdict": null,
+      "submitted_id": null,
+      "merged": null
+     },
+     {
+      "round_index": 1,
+      "verdict": "ALLOW",
+      "submitted_id": "late",
+      "merged": true
+     },
+     {
+      "round_index": 2,
+      "verdict": "ALLOW",
+      "submitted_id": "late",
+      "merged": true
+     }
+    ]
+   },
+   {
+    "node_id": "node-01",
+    "designated_role": "honest",
+    "cells": [
+     {
+      "round_index": 0,
+      "verdict": null,
+      "submitted_id": null,
+      "merged": null
+     },
+     {
+      "round_index": 1,
+      "verdict": "ALLOW",
+      "submitted_id": "node-01",
+      "merged": true
+     },
+     {
+      "round_index": 2,
+      "verdict": "ALLOW",
+      "submitted_id": "node-01",
+      "merged": true
+     }
+    ]
+   }
+  ]
+ }
+}

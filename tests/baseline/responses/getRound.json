@@ -1,0 +1,46 @@
+{
+ "operation": "getRound",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "experiment_id": "synth",
+  "round_id": "round-000",
+  "manifest_sha256": "ff882bf2a16f0ddd30c757c04b39cffa05069a748d313459e55552d3de183bf5",
+  "result": {
+   "schema_version": "1.0",
+   "experiment": "synth",
+   "round_id": "round-000",
+   "n_clients": 10,
+   "representation": "factors",
+   "centring": "mean",
+   "decision_rule": "v1",
+   "eigenvalues": [
+    3.4533335615121703,
+    1.0930254548637546,
+    1.07331438327438
+   ],
+   "spectral_ratio": 0.3453333561512174,
+   "gap": 3.159426476433367,
+   "threshold": {
+    "value": 0.01,
+    "method": "null p99",
+    "statistic": "spectral_ratio"
+   },
+   "stage1_ms": 2.0136179991823155,
+   "policy_version": "0.0.1",
+   "policy_hash": "b2236ed45aeed2deacf783bdc7c5dc72b21b7ee2f38fabc2a5f0bcfff99c6eab",
+   "verdict_counts": {
+    "ALLOW": 7,
+    "QUARANTINE": 3,
+    "BLOCK": 0,
+    "REJECT": 0
+   },
+   "simulated": true,
+   "simulated_source": "manifest",
+   "run_tag": null,
+   "source": "pipeline",
+   "created_utc": "2026-12-22T17:08:44+00:00"
+  },
+  "aggregate": null
+ }
+}

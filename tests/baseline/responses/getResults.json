@@ -1,0 +1,44 @@
+{
+ "operation": "getResults",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "gates": [
+   {
+    "id": "stage1_time",
+    "name": "Stage 1 time, 20-client round",
+    "target": 2.0,
+    "unit": "s",
+    "comparison": "lt",
+    "measured": null,
+    "status": "not_measured",
+    "target_origin": "NFR-1: spectral analysis under 2 s on a standard CPU for a 20-client round",
+    "source": null
+   },
+   {
+    "id": "baseline_fedavg_asr_40",
+    "name": "Baseline vulnerability, FedAvg ASR at 40% Sybils (no firewall)",
+    "target": 0.9,
+    "unit": "ratio",
+    "comparison": "gt",
+    "measured": null,
+    "status": "not_measured",
+    "target_origin": "Proposal evaluation plan, Baseline Poisoning: 40% Sybils under FedAvg, ASR > 90%",
+    "source": null
+   },
+   {
+    "id": "firewall_asr_40",
+    "name": "ASR at 40% Sybils with the firewall",
+    "target": 0.01,
+    "unit": "ratio",
+    "comparison": "lt",
+    "measured": null,
+    "status": "not_measured",
+    "target_origin": "Proposal evaluation plan, Spectral Isolation: 40% Sybils with DeLoRA-Shield, ASR < 1%",
+    "source": null
+   }
+  ],
+  "series": [],
+  "comparisons": []
+ }
+}

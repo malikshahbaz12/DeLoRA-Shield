@@ -500,6 +500,19 @@ def test_scripted_session_end_to_end(tmp_path: Path) -> None:
                 assert w not in text, (f, w)
 
 
+def test_removing_a_session_node_is_announced(client: TestClient) -> None:
+    sid = new_scenario(client)["id"]
+    for name in ("a", "b"):
+        client.post(f"{S}/scenarios/{sid}/nodes", json=honest(name))
+    session = client.post(f"{S}/sessions", json={"scenario_id": sid}).json()["id"]
+    with client.websocket_connect("/api/v1/ws/events") as ws:
+        assert client.delete(f"{S}/sessions/{session}/nodes/b").status_code == 200
+        while (ev := json.loads(ws.receive_text()))["type"] != "studio.node.removed":
+            pass
+    validate(ev)
+    assert ev["payload"] == {"session_id": session, "node_id": "b", "applies_from_round": 0}
+
+
 def test_stop_while_running_settles_stopped(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     settings = _settings(runs)

@@ -1,0 +1,37 @@
+{
+ "operation": "listExperiments",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "items": [
+   {
+    "id": "field",
+    "experiment": "field",
+    "variant": null,
+    "round_count": 1,
+    "rounds_with_result": 1,
+    "last_run_utc": "2026-12-11T00:00:09Z",
+    "simulated": false,
+    "lab": false,
+    "lab_mode": null,
+    "source": "local",
+    "imported_utc": null,
+    "probe_available": false
+   },
+   {
+    "id": "synth",
+    "experiment": "synth",
+    "variant": null,
+    "round_count": 3,
+    "rounds_with_result": 3,
+    "last_run_utc": "2026-12-11T00:00:02Z",
+    "simulated": true,
+    "lab": false,
+    "lab_mode": null,
+    "source": "local",
+    "imported_utc": null,
+    "probe_available": false
+   }
+  ]
+ }
+}

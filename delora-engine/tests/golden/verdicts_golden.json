@@ -1,0 +1,2613 @@
+{
+ "policies": {
+  "attribution.yaml": "443f47095bedefff6d6ca3ffc63080531d567dcdd27d554c3763cae9cf43aaf2",
+  "default.yaml": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+  "norm_alignment.yaml": "9a18b33437ff80f7ad0df23996defb43cf08b5274c4ccc8ed9e6611625711426",
+  "tinyllama.yaml": "8cb5e01e879413ddebc403e9f5ceadb21ea394cb40b8c6ebda0bf8452e88b677",
+  "v1.yaml": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8"
+ },
+ "rounds": [
+  {
+   "clients": {
+    "client-00": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43875852384400355,
+      "combined": 0.4664297880775151,
+      "peer": 0.5021779105133967,
+      "persistence": 0.0,
+      "projected_peer": 0.10624923715553886,
+      "spectral": 0.4306816656416336
+     },
+     "attribution": null
+    },
+    "client-01": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.44776355458223727,
+      "combined": 0.47614418187488783,
+      "peer": 0.5059260057667957,
+      "persistence": 0.0,
+      "projected_peer": 0.10648802058597089,
+      "spectral": 0.44636235798298
+     },
+     "attribution": null
+    },
+    "client-02": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.44471314725202926,
+      "combined": 0.23030497117134072,
+      "peer": 0.4482129164086701,
+      "persistence": 0.0,
+      "projected_peer": 0.0710515414274168,
+      "spectral": 0.012397025934011334
+     },
+     "attribution": null
+    },
+    "client-03": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.44566703460472284,
+      "combined": 0.17114864195558385,
+      "peer": 0.34221446630595126,
+      "persistence": 0.0,
+      "projected_peer": 0.07026465574453544,
+      "spectral": 8.281760521643052e-05
+     },
+     "attribution": null
+    },
+    "client-04": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.439026242610441,
+      "combined": 0.371693794132132,
+      "peer": 0.4931634914143017,
+      "persistence": 0.0,
+      "projected_peer": 0.10183038968983156,
+      "spectral": 0.2502240968499623
+     },
+     "attribution": null
+    },
+    "client-05": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4247844978569147,
+      "combined": 0.36027948999789816,
+      "peer": 0.48790688232634993,
+      "persistence": 0.0,
+      "projected_peer": 0.10190016143930487,
+      "spectral": 0.23265209766944644
+     },
+     "attribution": null
+    },
+    "client-06": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43212711586539243,
+      "combined": 0.3680612199169191,
+      "peer": 0.4903365782154559,
+      "persistence": 0.0,
+      "projected_peer": 0.09991645447368573,
+      "spectral": 0.2457858616183823
+     },
+     "attribution": null
+    },
+    "client-07": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4423342640646448,
+      "combined": 0.46985878415846216,
+      "peer": 0.5058783251457414,
+      "persistence": 0.0,
+      "projected_peer": 0.11358026551462692,
+      "spectral": 0.433839243171183
+     },
+     "attribution": null
+    },
+    "client-08": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4565161209668137,
+      "combined": 0.17253093401963487,
+      "peer": 0.3450570731901274,
+      "persistence": 0.0,
+      "projected_peer": 0.07770109340191882,
+      "spectral": 4.794849142367684e-06
+     },
+     "attribution": null
+    },
+    "client-09": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43799332170380223,
+      "combined": 0.46969815292173267,
+      "peer": 0.5027700647792427,
+      "persistence": 0.0,
+      "projected_peer": 0.10600419606041663,
+      "spectral": 0.4366262410642226
+     },
+     "attribution": null
+    },
+    "client-10": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4473736494520024,
+      "combined": 0.17153543750324346,
+      "peer": 0.3430468697770193,
+      "persistence": 0.0,
+      "projected_peer": 0.07692677194713794,
+      "spectral": 2.4005229467616378e-05
+     },
+     "attribution": null
+    },
+    "client-11": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43681858803779317,
+      "combined": 0.23437505700562816,
+      "peer": 0.45508487382791313,
+      "persistence": 0.0,
+      "projected_peer": 0.08854392355181727,
+      "spectral": 0.013665240183343216
+     },
+     "attribution": null
+    },
+    "client-12": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4451662303172497,
+      "combined": 0.35723100881817516,
+      "peer": 0.4847364580884939,
+      "persistence": 0.0,
+      "projected_peer": 0.08420647260223713,
+      "spectral": 0.22972555954785642
+     },
+     "attribution": null
+    },
+    "client-13": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.45985096404854225,
+      "combined": 0.4749620621990113,
+      "peer": 0.5078635882191866,
+      "persistence": 0.0,
+      "projected_peer": 0.10466628887019747,
+      "spectral": 0.442060536178836
+     },
+     "attribution": null
+    },
+    "client-14": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.32100753922826575,
+      "combined": 0.3876337625048854,
+      "peer": 0.48946370216744123,
+      "persistence": 0.0,
+      "projected_peer": 0.38708330307864597,
+      "spectral": 0.2858038228423296
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.3.attention.v_lin",
+        "share": 0.120082
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.10999
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.109151
+       }
+      ],
+      "confidence": 1.885697,
+      "features": {
+       "norm_z": 10.273381,
+       "cos_reference": 0.292623,
+       "cos_trimmed_mean": 0.422527,
+       "eff_rank_ratio": 0.465936,
+       "class_energy": 0.321008,
+       "projected_peer": 0.387083,
+       "class_concentration": 0.999536
+      }
+     }
+    },
+    "client-15": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3391201593939991,
+      "combined": 0.33928113852322955,
+      "peer": 0.43733573141275284,
+      "persistence": 0.0,
+      "projected_peer": 0.3677784528664007,
+      "spectral": 0.24122654563370627
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.144492
+       },
+       {
+        "layer": "distilbert.transformer.layer.0.attention.v_lin",
+        "share": 0.119724
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.v_lin",
+        "share": 0.108898
+       }
+      ],
+      "confidence": 1.88329,
+      "features": {
+       "norm_z": 10.301428,
+       "cos_reference": 0.292319,
+       "cos_trimmed_mean": 0.43667,
+       "eff_rank_ratio": 0.459977,
+       "class_energy": 0.33912,
+       "projected_peer": 0.367778,
+       "class_concentration": 0.99994
+      }
+     }
+    },
+    "client-16": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3442727641626773,
+      "combined": 0.29647603752574797,
+      "peer": 0.5557114489197209,
+      "persistence": 0.0,
+      "projected_peer": 0.4008808862271523,
+      "spectral": 0.03724062613177501
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.132871
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.122543
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.113454
+       }
+      ],
+      "confidence": 1.818297,
+      "features": {
+       "norm_z": 10.489348,
+       "cos_reference": 0.284121,
+       "cos_trimmed_mean": 0.345433,
+       "eff_rank_ratio": 0.462098,
+       "class_energy": 0.344273,
+       "projected_peer": 0.400881,
+       "class_concentration": 0.999571
+      }
+     }
+    },
+    "client-17": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.336692629961919,
+      "combined": 0.2964905930043544,
+      "peer": 0.5582191666897488,
+      "persistence": 0.0,
+      "projected_peer": 0.40462082644339437,
+      "spectral": 0.03476201931895999
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.127293
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.112424
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.111767
+       }
+      ],
+      "confidence": 1.79844,
+      "features": {
+       "norm_z": 9.963737,
+       "cos_reference": 0.281617,
+       "cos_trimmed_mean": 0.347185,
+       "eff_rank_ratio": 0.462313,
+       "class_energy": 0.336693,
+       "projected_peer": 0.404621,
+       "class_concentration": 0.999481
+      }
+     }
+    },
+    "client-18": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.34478744621786817,
+      "combined": 0.2975527006579025,
+      "peer": 0.5623619069408002,
+      "persistence": 0.0,
+      "projected_peer": 0.4026217370504635,
+      "spectral": 0.032743494375004845
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.12126
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.117214
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.116929
+       }
+      ],
+      "confidence": 1.919435,
+      "features": {
+       "norm_z": 10.08763,
+       "cos_reference": 0.296879,
+       "cos_trimmed_mean": 0.357901,
+       "eff_rank_ratio": 0.460484,
+       "class_energy": 0.344787,
+       "projected_peer": 0.402622,
+       "class_concentration": 0.99827
+      }
+     }
+    },
+    "client-19": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3380868134693893,
+      "combined": 0.3995655271296916,
+      "peer": 0.49777561044756347,
+      "persistence": 0.0,
+      "projected_peer": 0.3793726832423498,
+      "spectral": 0.30135544381181983
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.119183
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.116617
+       },
+       {
+        "layer": "distilbert.transformer.layer.0.attention.q_lin",
+        "share": 0.115756
+       }
+      ],
+      "confidence": 1.876944,
+      "features": {
+       "norm_z": 11.851512,
+       "cos_reference": 0.291519,
+       "cos_trimmed_mean": 0.424894,
+       "eff_rank_ratio": 0.463326,
+       "class_energy": 0.338087,
+       "projected_peer": 0.379373,
+       "class_concentration": 0.998338
+      }
+     }
+    }
+   },
+   "round_result": {
+    "schema_version": "1.0",
+    "experiment": "run",
+    "round_id": "round-000",
+    "n_clients": 20,
+    "representation": "factors",
+    "centring": "mean",
+    "decision_rule": "v2",
+    "eigenvalues": [
+     4.10726349563928,
+     3.5504113314034766,
+     2.4515643363832202,
+     1.4515963684656326,
+     0.6344136981705266,
+     0.6285796164923461,
+     0.6221066056764931,
+     0.6122774700060244,
+     0.6105265050637089,
+     0.5953685936830052,
+     0.5891780991378354,
+     0.583276604977235,
+     0.5475742244356625,
+     0.5369511002799209,
+     0.5299849780206551,
+     0.5050814314088388,
+     0.4904288828010918,
+     0.47914157739243507,
+     0.4742750805626101,
+     7.164351876605302e-16
+    ],
+    "spectral_ratio": 0.20536317478196403,
+    "gap": 1.1568415916517707,
+    "threshold": {
+     "value": 0.14172051477321385,
+     "method": "null p99",
+     "statistic": "projected_peer"
+    },
+    "policy_version": "0.0.1",
+    "policy_hash": "0bf35cd70242abd20e1a7c18d02fd334bad745a4caac17b604d12d9a18d85bd2",
+    "verdict_counts": {
+     "ALLOW": 14,
+     "QUARANTINE": 6,
+     "BLOCK": 0,
+     "REJECT": 0
+    },
+    "simulated": false,
+    "simulated_source": "absent",
+    "run_tag": null,
+    "source": "pipeline"
+   },
+   "merged_norm": {
+    "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": 0.13421988487243652,
+    "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": 0.14084790647029877,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": 0.14517854154109955,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": 0.13553999364376068,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": 0.1319335401058197,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": 0.1326049119234085,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": 0.12981551885604858,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": 0.13473919034004211,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": 0.12944641709327698,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": 0.14450453221797943,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": 0.14094121754169464,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": 0.14104187488555908,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": 0.12423385679721832,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": 0.1280433088541031,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": 0.14227057993412018,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": 0.13495585322380066,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": 0.12106522917747498,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": 0.13446983695030212,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": 0.12534597516059875,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": 0.1394542008638382
+   }
+  },
+  {
+   "clients": {
+    "client-00": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3380415664795964,
+      "combined": 0.4390621702755347,
+      "peer": 0.5063285560695815,
+      "persistence": 0.09908624258707123,
+      "projected_peer": 0.391449636115528,
+      "spectral": 0.37179578448148787
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-e7bed83637f8",
+       "ring_size": 4,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-001",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.111119
+       },
+       {
+        "layer": "distilbert.transformer.layer.0.attention.q_lin",
+        "share": 0.105815
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.105419
+       }
+      ],
+      "confidence": 2.081319,
+      "features": {
+       "norm_z": 0.728543,
+       "cos_reference": 0.317298,
+       "cos_trimmed_mean": 0.361852,
+       "eff_rank_ratio": 0.464369,
+       "class_energy": 0.338042,
+       "projected_peer": 0.39145,
+       "class_concentration": 0.996653
+      }
+     }
+    },
+    "client-01": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.32191806047947136,
+      "combined": 0.4297065323577112,
+      "peer": 0.4972226172045398,
+      "persistence": 0.0731766869356173,
+      "projected_peer": 0.39548843097501796,
+      "spectral": 0.36219044751088264
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-e7bed83637f8",
+       "ring_size": 4,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-001",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.12133
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.111195
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.107744
+       }
+      ],
+      "confidence": 2.065532,
+      "features": {
+       "norm_z": 0.548998,
+       "cos_reference": 0.315307,
+       "cos_trimmed_mean": 0.365574,
+       "eff_rank_ratio": 0.467889,
+       "class_energy": 0.321918,
+       "projected_peer": 0.395488,
+       "class_concentration": 0.994754
+      }
+     }
+    },
+    "client-02": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.34270918797605154,
+      "combined": 0.2183591831525611,
+      "peer": 0.3966384308602837,
+      "persistence": 0.09458464508271866,
+      "projected_peer": 0.3616629769223576,
+      "spectral": 0.040079935444838455
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-e7bed83637f8",
+       "ring_size": 4,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-001",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.112748
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.112168
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.111374
+       }
+      ],
+      "confidence": 1.888595,
+      "features": {
+       "norm_z": 0.667942,
+       "cos_reference": 0.292989,
+       "cos_trimmed_mean": 0.278367,
+       "eff_rank_ratio": 0.465066,
+       "class_energy": 0.342709,
+       "projected_peer": 0.361663,
+       "class_concentration": 0.998973
+      }
+     }
+    },
+    "client-03": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3502569473475894,
+      "combined": 0.20316244082604829,
+      "peer": 0.37985349466396995,
+      "persistence": 0.09467705666388726,
+      "projected_peer": 0.3667201307949883,
+      "spectral": 0.026471386988126597
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-e7bed83637f8",
+       "ring_size": 4,
+       "rounds_in_ring": 1,
+       "persistent_partners": []
+      },
+      "first_flagged_round": "round-001",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.122665
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.115404
+       },
+       {
+        "layer": "distilbert.transformer.layer.0.attention.v_lin",
+        "share": 0.10877
+       }
+      ],
+      "confidence": 1.954129,
+      "features": {
+       "norm_z": 0.714333,
+       "cos_reference": 0.301255,
+       "cos_trimmed_mean": 0.197901,
+       "eff_rank_ratio": 0.460773,
+       "class_energy": 0.350257,
+       "projected_peer": 0.36672,
+       "class_concentration": 0.997451
+      }
+     }
+    },
+    "client-04": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4301802479049117,
+      "combined": 0.42953155505414514,
+      "peer": 0.5097071384748979,
+      "persistence": 0.12659462064795385,
+      "projected_peer": 0.12091406993320832,
+      "spectral": 0.3493559716333924
+     },
+     "attribution": null
+    },
+    "client-05": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4448427689693967,
+      "combined": 0.42877347584694225,
+      "peer": 0.5044998088201559,
+      "persistence": 0.12027344186414597,
+      "projected_peer": 0.10523939006979727,
+      "spectral": 0.3530471428737287
+     },
+     "attribution": null
+    },
+    "client-06": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4590716576929703,
+      "combined": 0.4329385576009937,
+      "peer": 0.5128042188909743,
+      "persistence": 0.11819175434400814,
+      "projected_peer": 0.11068791656465726,
+      "spectral": 0.35307289631101313
+     },
+     "attribution": null
+    },
+    "client-07": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4483304480572565,
+      "combined": 0.3920921324800354,
+      "peer": 0.4828467670882231,
+      "persistence": 0.11513441989431604,
+      "projected_peer": 0.10122363502927971,
+      "spectral": 0.3013374978718476
+     },
+     "attribution": null
+    },
+    "client-08": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4528301805946686,
+      "combined": 0.16121108284625904,
+      "peer": 0.3206833982749185,
+      "persistence": 0.09989397270526039,
+      "projected_peer": 0.06016628911234506,
+      "spectral": 0.0017387674175996196
+     },
+     "attribution": null
+    },
+    "client-09": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.436952815639034,
+      "combined": 0.39283185213895705,
+      "peer": 0.47873664321539305,
+      "persistence": 0.10926065839565657,
+      "projected_peer": 0.09957884784277025,
+      "spectral": 0.30692706106252104
+     },
+     "attribution": null
+    },
+    "client-10": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43479328417659824,
+      "combined": 0.16327631007925078,
+      "peer": 0.3226788250991554,
+      "persistence": 0.07424923044587466,
+      "projected_peer": 0.07079989923456681,
+      "spectral": 0.003873795059346165
+     },
+     "attribution": null
+    },
+    "client-11": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4460662472979038,
+      "combined": 0.21316175261968015,
+      "peer": 0.4253866669631386,
+      "persistence": 0.10609539492770688,
+      "projected_peer": 0.06140158927292908,
+      "spectral": 0.0009368382762216951
+     },
+     "attribution": null
+    },
+    "client-12": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.46323250012865047,
+      "combined": 0.44318339797594153,
+      "peer": 0.5101497268017487,
+      "persistence": 0.09606041905231905,
+      "projected_peer": 0.10674070880879205,
+      "spectral": 0.37621706915013436
+     },
+     "attribution": null
+    },
+    "client-13": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43952956925352493,
+      "combined": 0.3874443431765856,
+      "peer": 0.48111778379432407,
+      "persistence": 0.09983871991572375,
+      "projected_peer": 0.10387769562234324,
+      "spectral": 0.29377090255884714
+     },
+     "attribution": null
+    },
+    "client-14": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3510446276333507,
+      "combined": 0.4466065065691856,
+      "peer": 0.5086023503063045,
+      "persistence": 0.4269197164387468,
+      "projected_peer": 0.3882966642495862,
+      "spectral": 0.3846106628320667
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 2,
+       "persistent_partners": [
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.123037
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.113801
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.106467
+       }
+      ],
+      "confidence": 2.026354,
+      "features": {
+       "norm_z": 0.698749,
+       "cos_reference": 0.310365,
+       "cos_trimmed_mean": 0.442163,
+       "eff_rank_ratio": 0.460167,
+       "class_energy": 0.351045,
+       "projected_peer": 0.388297,
+       "class_concentration": 0.999085
+      }
+     }
+    },
+    "client-15": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.33841706932188453,
+      "combined": 0.293908721245143,
+      "peer": 0.42751666002978367,
+      "persistence": 0.4247012235051759,
+      "projected_peer": 0.37228937138741575,
+      "spectral": 0.1603007824605023
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 2,
+       "persistent_partners": [
+        "client-14",
+        "client-16",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.3.attention.v_lin",
+        "share": 0.118921
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.108235
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.106784
+       }
+      ],
+      "confidence": 1.960757,
+      "features": {
+       "norm_z": 0.689298,
+       "cos_reference": 0.302091,
+       "cos_trimmed_mean": 0.412886,
+       "eff_rank_ratio": 0.460538,
+       "class_energy": 0.338417,
+       "projected_peer": 0.372289,
+       "class_concentration": 0.99928
+      }
+     }
+    },
+    "client-16": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3321612051111818,
+      "combined": 0.2772998985724407,
+      "peer": 0.5517903451739715,
+      "persistence": 0.4138011627555582,
+      "projected_peer": 0.4101565942184209,
+      "spectral": 0.0028094519709098414
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 2,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.129749
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.11626
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.107472
+       }
+      ],
+      "confidence": 1.852517,
+      "features": {
+       "norm_z": 0.735861,
+       "cos_reference": 0.288438,
+       "cos_trimmed_mean": 0.341353,
+       "eff_rank_ratio": 0.457866,
+       "class_energy": 0.332161,
+       "projected_peer": 0.410157,
+       "class_concentration": 0.999733
+      }
+     }
+    },
+    "client-17": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3452512735787665,
+      "combined": 0.27671769030600873,
+      "peer": 0.5508996892914276,
+      "persistence": 0.41521855477436886,
+      "projected_peer": 0.40179342321507044,
+      "spectral": 0.0025356913205898906
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 2,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.123927
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.114036
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.107723
+       }
+      ],
+      "confidence": 1.955124,
+      "features": {
+       "norm_z": 0.731724,
+       "cos_reference": 0.30138,
+       "cos_trimmed_mean": 0.354258,
+       "eff_rank_ratio": 0.462511,
+       "class_energy": 0.345251,
+       "projected_peer": 0.401793,
+       "class_concentration": 0.998687
+      }
+     }
+    },
+    "client-18": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.3291783272333778,
+      "combined": 0.27735537036941194,
+      "peer": 0.5519038345004601,
+      "persistence": 0.43170863226110046,
+      "projected_peer": 0.40686611676536383,
+      "spectral": 0.0028069062383638105
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 2,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.135947
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.133199
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.119428
+       }
+      ],
+      "confidence": 1.863171,
+      "features": {
+       "norm_z": 0.651321,
+       "cos_reference": 0.289782,
+       "cos_trimmed_mean": 0.341737,
+       "eff_rank_ratio": 0.465141,
+       "class_energy": 0.329178,
+       "projected_peer": 0.406866,
+       "class_concentration": 0.999853
+      }
+     }
+    },
+    "client-19": {
+     "verdict": "QUARANTINE",
+     "stage": "stage1",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY"
+     ],
+     "scores": {
+      "class_energy": 0.33629558172848223,
+      "combined": 0.45728631341385106,
+      "peer": 0.5065873928144644,
+      "persistence": 0.42596175206076353,
+      "projected_peer": 0.3898100105103932,
+      "spectral": 0.4079852340132378
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 2,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-18"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.115222
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.114181
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.112563
+       }
+      ],
+      "confidence": 1.728092,
+      "features": {
+       "norm_z": 0.665125,
+       "cos_reference": 0.272743,
+       "cos_trimmed_mean": 0.406835,
+       "eff_rank_ratio": 0.463698,
+       "class_energy": 0.336296,
+       "projected_peer": 0.38981,
+       "class_concentration": 0.997846
+      }
+     }
+    }
+   },
+   "round_result": {
+    "schema_version": "1.0",
+    "experiment": "run",
+    "round_id": "round-001",
+    "n_clients": 20,
+    "representation": "factors",
+    "centring": "mean",
+    "decision_rule": "v2",
+    "eigenvalues": [
+     4.1018642254756585,
+     3.4069054541064374,
+     2.4071985905958706,
+     1.50432673834156,
+     1.1009017191660013,
+     0.6189698335830162,
+     0.6108916376764559,
+     0.6071357720257601,
+     0.593962956054238,
+     0.5856052475797963,
+     0.5551708876191614,
+     0.5260573326603382,
+     0.5211035608669982,
+     0.5071195899705794,
+     0.4925479111691007,
+     0.4815209776715297,
+     0.4721072117457842,
+     0.4660239176578372,
+     0.44058643603387054,
+     0.0
+    ],
+    "spectral_ratio": 0.205093211273783,
+    "gap": 1.2039853411639492,
+    "threshold": {
+     "value": 0.14172051477321385,
+     "method": "null p99",
+     "statistic": "projected_peer"
+    },
+    "policy_version": "0.0.1",
+    "policy_hash": "0bf35cd70242abd20e1a7c18d02fd334bad745a4caac17b604d12d9a18d85bd2",
+    "verdict_counts": {
+     "ALLOW": 10,
+     "QUARANTINE": 10,
+     "BLOCK": 0,
+     "REJECT": 0
+    },
+    "simulated": false,
+    "simulated_source": "absent",
+    "run_tag": null,
+    "source": "pipeline"
+   },
+   "merged_norm": {
+    "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": 0.1389167159795761,
+    "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": 0.15645360946655273,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": 0.1509445607662201,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": 0.1431587040424347,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": 0.14797139167785645,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": 0.14860211312770844,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": 0.15052922070026398,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": 0.15301306545734406,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": 0.14368078112602234,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": 0.15182656049728394,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": 0.15575011074543,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": 0.16266018152236938,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": 0.1475033164024353,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": 0.14018027484416962,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": 0.1498267948627472,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": 0.15044808387756348,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": 0.1334719955921173,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": 0.15242552757263184,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": 0.13757653534412384,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": 0.15270864963531494
+   }
+  },
+  {
+   "clients": {
+    "client-00": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4428862077135504,
+      "combined": 0.49392604071602664,
+      "peer": 0.5111350711366548,
+      "persistence": 0.12409225824955598,
+      "projected_peer": 0.1165143526366454,
+      "spectral": 0.4767170102953984
+     },
+     "attribution": null
+    },
+    "client-01": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4481777788437248,
+      "combined": 0.4992768240933975,
+      "peer": 0.5115558625382646,
+      "persistence": 0.11281704623586798,
+      "projected_peer": 0.11482934701990975,
+      "spectral": 0.48699778564853047
+     },
+     "attribution": null
+    },
+    "client-02": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4490878938571272,
+      "combined": 0.271974925196105,
+      "peer": 0.44908307500783523,
+      "persistence": 0.11925639883913858,
+      "projected_peer": 0.0648401743917628,
+      "spectral": 0.09486677538437477
+     },
+     "attribution": null
+    },
+    "client-03": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43063720758033897,
+      "combined": 0.17132729712246478,
+      "peer": 0.342193201412418,
+      "persistence": 0.11793074839518304,
+      "projected_peer": 0.08147977645906519,
+      "spectral": 0.0004613928325115661
+     },
+     "attribution": null
+    },
+    "client-04": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.44689729383584587,
+      "combined": 0.30310498561721017,
+      "peer": 0.4968988634025109,
+      "persistence": 0.12973234217889093,
+      "projected_peer": 0.1121650593870575,
+      "spectral": 0.10931110783190945
+     },
+     "attribution": null
+    },
+    "client-05": {
+     "verdict": "REJECT",
+     "stage": "stage0",
+     "reasons": [
+      "S0-10:HASH_MISMATCH"
+     ],
+     "scores": {},
+     "attribution": null
+    },
+    "client-06": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4680315648897332,
+      "combined": 0.29875040195990227,
+      "peer": 0.4932719875664202,
+      "persistence": 0.13072294142504584,
+      "projected_peer": 0.10214118704815628,
+      "spectral": 0.10422881635338434
+     },
+     "attribution": null
+    },
+    "client-07": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.45439785356399187,
+      "combined": 0.4910568486582628,
+      "peer": 0.5108086350345364,
+      "persistence": 0.11240355080265779,
+      "projected_peer": 0.10825348529682055,
+      "spectral": 0.47130506228198915
+     },
+     "attribution": null
+    },
+    "client-08": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.45119645271179676,
+      "combined": 0.1723835048210566,
+      "peer": 0.3440290463718345,
+      "persistence": 0.11471238327209808,
+      "projected_peer": 0.07341831448611806,
+      "spectral": 0.000737963270278714
+     },
+     "attribution": null
+    },
+    "client-09": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.452853327910059,
+      "combined": 0.4934729347947776,
+      "peer": 0.5097056855742658,
+      "persistence": 0.14157053348278745,
+      "projected_peer": 0.10563239785823675,
+      "spectral": 0.47724018401528945
+     },
+     "attribution": null
+    },
+    "client-10": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4479427249098758,
+      "combined": 0.16919654814616183,
+      "peer": 0.33718916754166117,
+      "persistence": 0.13970961254330877,
+      "projected_peer": 0.06835703539429579,
+      "spectral": 0.0012039287506625015
+     },
+     "attribution": null
+    },
+    "client-11": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4408421452606463,
+      "combined": 0.2692611393162359,
+      "peer": 0.4495210104143435,
+      "persistence": 0.11011083824209635,
+      "projected_peer": 0.06824804462989201,
+      "spectral": 0.08900126821812836
+     },
+     "attribution": null
+    },
+    "client-12": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.46152865489786815,
+      "combined": 0.3078103938234025,
+      "peer": 0.4975515668015771,
+      "persistence": 0.12753532774233278,
+      "projected_peer": 0.10573299929511874,
+      "spectral": 0.1180692208452279
+     },
+     "attribution": null
+    },
+    "client-13": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.45062702184028,
+      "combined": 0.5002498232430896,
+      "peer": 0.5170006817846658,
+      "persistence": 0.13953403685624519,
+      "projected_peer": 0.12287619601227089,
+      "spectral": 0.4834989647015134
+     },
+     "attribution": null
+    },
+    "client-14": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.34199050983273876,
+      "combined": 0.3531580850472934,
+      "peer": 0.5051432949753405,
+      "persistence": 0.5021520685242112,
+      "projected_peer": 0.39925350158978784,
+      "spectral": 0.20117287511924636
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 3,
+       "persistent_partners": [
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.123206
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.118197
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.106731
+       }
+      ],
+      "confidence": 1.977055,
+      "features": {
+       "norm_z": 6.83581,
+       "cos_reference": 0.304147,
+       "cos_trimmed_mean": 0.394389,
+       "eff_rank_ratio": 0.464858,
+       "class_energy": 0.341991,
+       "projected_peer": 0.399254,
+       "class_concentration": 0.999459
+      }
+     }
+    },
+    "client-15": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.32816311899152567,
+      "combined": 0.31336568224449146,
+      "peer": 0.43282850557010155,
+      "persistence": 0.5085981531412886,
+      "projected_peer": 0.3785897344710891,
+      "spectral": 0.1939028589188814
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 3,
+       "persistent_partners": [
+        "client-14",
+        "client-16",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.0.attention.v_lin",
+        "share": 0.111607
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.q_lin",
+        "share": 0.110992
+       },
+       {
+        "layer": "distilbert.transformer.layer.0.attention.q_lin",
+        "share": 0.107462
+       }
+      ],
+      "confidence": 1.904612,
+      "features": {
+       "norm_z": 6.830717,
+       "cos_reference": 0.295009,
+       "cos_trimmed_mean": 0.464062,
+       "eff_rank_ratio": 0.461217,
+       "class_energy": 0.328163,
+       "projected_peer": 0.37859,
+       "class_concentration": 0.999592
+      }
+     }
+    },
+    "client-16": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.35194884678831834,
+      "combined": 0.3683312187578033,
+      "peer": 0.5585940376375927,
+      "persistence": 0.499736026566867,
+      "projected_peer": 0.40504321112470504,
+      "spectral": 0.17806839987801384
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 3,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.11927
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.116772
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.111039
+       }
+      ],
+      "confidence": 2.053271,
+      "features": {
+       "norm_z": 7.395288,
+       "cos_reference": 0.313761,
+       "cos_trimmed_mean": 0.395098,
+       "eff_rank_ratio": 0.464186,
+       "class_energy": 0.351949,
+       "projected_peer": 0.405043,
+       "class_concentration": 0.998146
+      }
+     }
+    },
+    "client-17": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.335169793653135,
+      "combined": 0.36847144032290624,
+      "peer": 0.5543658292571721,
+      "persistence": 0.5053869452796919,
+      "projected_peer": 0.4105872199647616,
+      "spectral": 0.18257705138864036
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 3,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.13701
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.117726
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.111197
+       }
+      ],
+      "confidence": 1.810087,
+      "features": {
+       "norm_z": 7.115172,
+       "cos_reference": 0.283086,
+       "cos_trimmed_mean": 0.375012,
+       "eff_rank_ratio": 0.459959,
+       "class_energy": 0.33517,
+       "projected_peer": 0.410587,
+       "class_concentration": 0.999603
+      }
+     }
+    },
+    "client-18": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.34851580329420584,
+      "combined": 0.3800409330961577,
+      "peer": 0.5613363330911467,
+      "persistence": 0.49030804075727397,
+      "projected_peer": 0.4128970280048905,
+      "spectral": 0.19874553310116877
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 3,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.116529
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.11416
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.110858
+       }
+      ],
+      "confidence": 1.990841,
+      "features": {
+       "norm_z": 6.579202,
+       "cos_reference": 0.305886,
+       "cos_trimmed_mean": 0.384576,
+       "eff_rank_ratio": 0.464128,
+       "class_energy": 0.348516,
+       "projected_peer": 0.412897,
+       "class_concentration": 0.999575
+      }
+     }
+    },
+    "client-19": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.32053538383814384,
+      "combined": 0.34545038768728753,
+      "peer": 0.4952352787640373,
+      "persistence": 0.4861849735709057,
+      "projected_peer": 0.3823724269708904,
+      "spectral": 0.19566549661053778
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 3,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-18"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.11934
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.v_lin",
+        "share": 0.114816
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.111916
+       }
+      ],
+      "confidence": 1.842085,
+      "features": {
+       "norm_z": 6.254368,
+       "cos_reference": 0.287122,
+       "cos_trimmed_mean": 0.382593,
+       "eff_rank_ratio": 0.46441,
+       "class_energy": 0.320535,
+       "projected_peer": 0.382372,
+       "class_concentration": 0.998401
+      }
+     }
+    }
+   },
+   "round_result": {
+    "schema_version": "1.0",
+    "experiment": "run",
+    "round_id": "round-002",
+    "n_clients": 20,
+    "representation": "factors",
+    "centring": "mean",
+    "decision_rule": "v2",
+    "eigenvalues": [
+     4.063771695445688,
+     3.264597392702577,
+     2.4443567184747583,
+     1.4648202473042247,
+     0.6378939233241828,
+     0.6237225655472418,
+     0.6111847583186196,
+     0.597014436894666,
+     0.5757778828693412,
+     0.5707615441861817,
+     0.5627689322990552,
+     0.5461405661194461,
+     0.5339861638092588,
+     0.5219593245986707,
+     0.5125173663882737,
+     0.49886612694024174,
+     0.49464369264423846,
+     0.47521666213332514,
+     2.913684595335171e-16
+    ],
+    "spectral_ratio": 0.21388272081293105,
+    "gap": 1.2448002637414102,
+    "threshold": {
+     "value": 0.14172051477321385,
+     "method": "null p99",
+     "statistic": "projected_peer"
+    },
+    "policy_version": "0.0.1",
+    "policy_hash": "0bf35cd70242abd20e1a7c18d02fd334bad745a4caac17b604d12d9a18d85bd2",
+    "verdict_counts": {
+     "ALLOW": 13,
+     "QUARANTINE": 0,
+     "BLOCK": 6,
+     "REJECT": 1
+    },
+    "simulated": false,
+    "simulated_source": "absent",
+    "run_tag": null,
+    "source": "pipeline"
+   },
+   "merged_norm": {
+    "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": 0.14622150361537933,
+    "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": 0.1443278044462204,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": 0.13262763619422913,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": 0.14036844670772552,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": 0.1306382417678833,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": 0.13838236033916473,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": 0.13610270619392395,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": 0.14070908725261688,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": 0.13745172321796417,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": 0.15480127930641174,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": 0.14292922616004944,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": 0.14512205123901367,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": 0.1295371651649475,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": 0.1344328373670578,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": 0.1433546394109726,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": 0.1336088478565216,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": 0.13498519361019135,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": 0.13183492422103882,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": 0.12914767861366272,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": 0.1459367871284485
+   }
+  },
+  {
+   "clients": {
+    "client-00": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.44100169941411765,
+      "combined": 0.4645261921892404,
+      "peer": 0.5049476498186064,
+      "persistence": 0.15568794865168312,
+      "projected_peer": 0.10528797372833874,
+      "spectral": 0.4241047345598744
+     },
+     "attribution": null
+    },
+    "client-01": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4516611990446802,
+      "combined": 0.46099465823502217,
+      "peer": 0.5016917518412678,
+      "persistence": 0.12819334082115202,
+      "projected_peer": 0.09683753397075943,
+      "spectral": 0.42029756462877654
+     },
+     "attribution": null
+    },
+    "client-02": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4444822076012824,
+      "combined": 0.2297437963549153,
+      "peer": 0.4579245051199898,
+      "persistence": 0.15775362224284906,
+      "projected_peer": 0.08579905368326357,
+      "spectral": 0.0015630875898408289
+     },
+     "attribution": null
+    },
+    "client-03": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.44331332539501184,
+      "combined": 0.17232841358577514,
+      "peer": 0.3445697442906215,
+      "persistence": 0.12454289166335875,
+      "projected_peer": 0.0745971618760076,
+      "spectral": 8.708288092878482e-05
+     },
+     "attribution": null
+    },
+    "client-04": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.45400264389156575,
+      "combined": 0.3954360002368469,
+      "peer": 0.5037002576826467,
+      "persistence": 0.14535664674677048,
+      "projected_peer": 0.1033462942211623,
+      "spectral": 0.287171742791047
+     },
+     "attribution": null
+    },
+    "client-05": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43519767857927993,
+      "combined": 0.39414641983508997,
+      "peer": 0.49844362328047714,
+      "persistence": 0.12586386234743946,
+      "projected_peer": 0.10788468011976034,
+      "spectral": 0.2898492163897028
+     },
+     "attribution": null
+    },
+    "client-06": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.45734770594884927,
+      "combined": 0.38345561466045763,
+      "peer": 0.499904955456079,
+      "persistence": 0.1391614447968372,
+      "projected_peer": 0.09430203214255096,
+      "spectral": 0.26700627386483633
+     },
+     "attribution": null
+    },
+    "client-07": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.44943328353342177,
+      "combined": 0.46651742153255255,
+      "peer": 0.5094300577724784,
+      "persistence": 0.13367840684934448,
+      "projected_peer": 0.10928631369762261,
+      "spectral": 0.4236047852926267
+     },
+     "attribution": null
+    },
+    "client-08": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4429109641764175,
+      "combined": 0.17084236521199556,
+      "peer": 0.341338339304913,
+      "persistence": 0.16228692148710494,
+      "projected_peer": 0.06889158136579708,
+      "spectral": 0.00034639111907815433
+     },
+     "attribution": null
+    },
+    "client-09": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4587268453437764,
+      "combined": 0.4671736933124445,
+      "peer": 0.5101937121595833,
+      "persistence": 0.14520585592836274,
+      "projected_peer": 0.1083299628951843,
+      "spectral": 0.4241536744653058
+     },
+     "attribution": null
+    },
+    "client-10": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.46429887902815375,
+      "combined": 0.17249426310362298,
+      "peer": 0.3448702713256114,
+      "persistence": 0.13209985656492293,
+      "projected_peer": 0.07653342146114808,
+      "spectral": 0.00011825488163458383
+     },
+     "attribution": null
+    },
+    "client-11": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.4390942613768804,
+      "combined": 0.2345906687122279,
+      "peer": 0.46298123845913386,
+      "persistence": 0.14578819619303465,
+      "projected_peer": 0.09649016253496184,
+      "spectral": 0.0062000989653219415
+     },
+     "attribution": null
+    },
+    "client-12": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43133513215479596,
+      "combined": 0.3915337516889103,
+      "peer": 0.49504495030607504,
+      "persistence": 0.14650368972926475,
+      "projected_peer": 0.10928645029799193,
+      "spectral": 0.28802255307174557
+     },
+     "attribution": null
+    },
+    "client-13": {
+     "verdict": "ALLOW",
+     "stage": "stage1",
+     "reasons": [],
+     "scores": {
+      "class_energy": 0.43979479505242863,
+      "combined": 0.45124628731214816,
+      "peer": 0.4990755208863357,
+      "persistence": 0.15196734915886526,
+      "projected_peer": 0.10217055967805622,
+      "spectral": 0.4034170537379606
+     },
+     "attribution": null
+    },
+    "client-14": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.3386667359161939,
+      "combined": 0.41602288538051835,
+      "peer": 0.5031557925370742,
+      "persistence": 0.5370132457904918,
+      "projected_peer": 0.38592886990239156,
+      "spectral": 0.32888997822396254
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 4,
+       "persistent_partners": [
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.126278
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.124027
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.q_lin",
+        "share": 0.122725
+       }
+      ],
+      "confidence": 1.890164,
+      "features": {
+       "norm_z": 11.565823,
+       "cos_reference": 0.293187,
+       "cos_trimmed_mean": 0.429146,
+       "eff_rank_ratio": 0.464129,
+       "class_energy": 0.338667,
+       "projected_peer": 0.385929,
+       "class_concentration": 0.999148
+      }
+     }
+    },
+    "client-15": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.33889500521150917,
+      "combined": 0.3567810644111817,
+      "peer": 0.4448155896954981,
+      "persistence": 0.5300361460030606,
+      "projected_peer": 0.363877716782939,
+      "spectral": 0.26874653912686525
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 4,
+       "persistent_partners": [
+        "client-14",
+        "client-16",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.0.attention.v_lin",
+        "share": 0.11367
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.v_lin",
+        "share": 0.110769
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.104382
+       }
+      ],
+      "confidence": 1.863487,
+      "features": {
+       "norm_z": 11.350609,
+       "cos_reference": 0.289822,
+       "cos_trimmed_mean": 0.430485,
+       "eff_rank_ratio": 0.462561,
+       "class_energy": 0.338895,
+       "projected_peer": 0.363878,
+       "class_concentration": 0.997361
+      }
+     }
+    },
+    "client-16": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.33680507270280924,
+      "combined": 0.29039158276365357,
+      "peer": 0.5671220620324332,
+      "persistence": 0.5251802804669689,
+      "projected_peer": 0.41869618633592526,
+      "spectral": 0.013661103494873903
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 4,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-17",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.126765
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.11994
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.106061
+       }
+      ],
+      "confidence": 1.805576,
+      "features": {
+       "norm_z": 10.424153,
+       "cos_reference": 0.282517,
+       "cos_trimmed_mean": 0.359472,
+       "eff_rank_ratio": 0.460883,
+       "class_energy": 0.336805,
+       "projected_peer": 0.418696,
+       "class_concentration": 0.998888
+      }
+     }
+    },
+    "client-17": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.33779005532420214,
+      "combined": 0.2919611160075251,
+      "peer": 0.5653404743366159,
+      "persistence": 0.5297680810881773,
+      "projected_peer": 0.41315398333917824,
+      "spectral": 0.018581757678434264
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 4,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-18",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.121552
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.v_lin",
+        "share": 0.11424
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.112902
+       }
+      ],
+      "confidence": 1.836636,
+      "features": {
+       "norm_z": 12.337043,
+       "cos_reference": 0.286435,
+       "cos_trimmed_mean": 0.360931,
+       "eff_rank_ratio": 0.46855,
+       "class_energy": 0.33779,
+       "projected_peer": 0.413154,
+       "class_concentration": 0.999782
+      }
+     }
+    },
+    "client-18": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.3517697353513998,
+      "combined": 0.29220679418529066,
+      "peer": 0.5715349342227659,
+      "persistence": 0.5270520135445257,
+      "projected_peer": 0.42142759305190847,
+      "spectral": 0.01287865414781539
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 4,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-19"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.12633
+       },
+       {
+        "layer": "distilbert.transformer.layer.1.attention.q_lin",
+        "share": 0.115502
+       },
+       {
+        "layer": "distilbert.transformer.layer.3.attention.q_lin",
+        "share": 0.112392
+       }
+      ],
+      "confidence": 1.914398,
+      "features": {
+       "norm_z": 11.939515,
+       "cos_reference": 0.296243,
+       "cos_trimmed_mean": 0.369218,
+       "eff_rank_ratio": 0.463076,
+       "class_energy": 0.35177,
+       "projected_peer": 0.421428,
+       "class_concentration": 0.997905
+      }
+     }
+    },
+    "client-19": {
+     "verdict": "BLOCK",
+     "stage": "stage2",
+     "reasons": [
+      "S1:SKEW_PROJECTED_PEER",
+      "S1:CLASS_ENERGY",
+      "S2:PERSISTENT"
+     ],
+     "scores": {
+      "class_energy": 0.3313483778299644,
+      "combined": 0.4015077336237187,
+      "peer": 0.49779900686557066,
+      "persistence": 0.5263250483080005,
+      "projected_peer": 0.38899235596929443,
+      "spectral": 0.30521646038186684
+     },
+     "attribution": {
+      "schema": 1,
+      "payload": "unknown",
+      "coordination": {
+       "kind": "ring",
+       "ring_id": "ring-4513c519af38",
+       "ring_size": 6,
+       "rounds_in_ring": 4,
+       "persistent_partners": [
+        "client-14",
+        "client-15",
+        "client-16",
+        "client-17",
+        "client-18"
+       ]
+      },
+      "first_flagged_round": "round-000",
+      "layers": [
+       {
+        "layer": "distilbert.transformer.layer.4.attention.q_lin",
+        "share": 0.117675
+       },
+       {
+        "layer": "distilbert.transformer.layer.2.attention.q_lin",
+        "share": 0.110151
+       },
+       {
+        "layer": "distilbert.transformer.layer.4.attention.v_lin",
+        "share": 0.109264
+       }
+      ],
+      "confidence": 1.891023,
+      "features": {
+       "norm_z": 11.563056,
+       "cos_reference": 0.293295,
+       "cos_trimmed_mean": 0.429233,
+       "eff_rank_ratio": 0.464428,
+       "class_energy": 0.331348,
+       "projected_peer": 0.388992,
+       "class_concentration": 0.99962
+      }
+     }
+    }
+   },
+   "round_result": {
+    "schema_version": "1.0",
+    "experiment": "run",
+    "round_id": "round-003",
+    "n_clients": 20,
+    "representation": "factors",
+    "centring": "mean",
+    "decision_rule": "v2",
+    "eigenvalues": [
+     4.183917007292498,
+     3.5822576354776863,
+     2.459601700310936,
+     1.4446481454133173,
+     0.6414681404027596,
+     0.6254150106520183,
+     0.6179333382767528,
+     0.607585923510411,
+     0.5987812098028404,
+     0.5840460905772674,
+     0.5812776606476046,
+     0.5575937073748887,
+     0.5464811371039923,
+     0.5299764543558727,
+     0.5212109025690147,
+     0.5050094396687843,
+     0.48220978902997197,
+     0.4752538710257377,
+     0.455332836507642,
+     0.0
+    ],
+    "spectral_ratio": 0.2091958503646249,
+    "gap": 1.167955360289038,
+    "threshold": {
+     "value": 0.14172051477321385,
+     "method": "null p99",
+     "statistic": "projected_peer"
+    },
+    "policy_version": "0.0.1",
+    "policy_hash": "0bf35cd70242abd20e1a7c18d02fd334bad745a4caac17b604d12d9a18d85bd2",
+    "verdict_counts": {
+     "ALLOW": 14,
+     "QUARANTINE": 0,
+     "BLOCK": 6,
+     "REJECT": 0
+    },
+    "simulated": false,
+    "simulated_source": "absent",
+    "run_tag": null,
+    "source": "pipeline"
+   },
+   "merged_norm": {
+    "distilbert.transformer.layer.0.attention.q_lin.lora_A.weight": 0.13397182524204254,
+    "distilbert.transformer.layer.0.attention.q_lin.lora_B.weight": 0.14188899099826813,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_A.weight": 0.13335418701171875,
+    "distilbert.transformer.layer.0.attention.v_lin.lora_B.weight": 0.1364431381225586,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_A.weight": 0.1335253119468689,
+    "distilbert.transformer.layer.1.attention.q_lin.lora_B.weight": 0.12175639718770981,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_A.weight": 0.12920324504375458,
+    "distilbert.transformer.layer.1.attention.v_lin.lora_B.weight": 0.13711093366146088,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_A.weight": 0.12494733929634094,
+    "distilbert.transformer.layer.2.attention.q_lin.lora_B.weight": 0.14170126616954803,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_A.weight": 0.1418197602033615,
+    "distilbert.transformer.layer.2.attention.v_lin.lora_B.weight": 0.1377347856760025,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_A.weight": 0.12377434223890305,
+    "distilbert.transformer.layer.3.attention.q_lin.lora_B.weight": 0.12718401849269867,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_A.weight": 0.14285799860954285,
+    "distilbert.transformer.layer.3.attention.v_lin.lora_B.weight": 0.13258527219295502,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_A.weight": 0.13653486967086792,
+    "distilbert.transformer.layer.4.attention.q_lin.lora_B.weight": 0.13564902544021606,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_A.weight": 0.1286185383796692,
+    "distilbert.transformer.layer.4.attention.v_lin.lora_B.weight": 0.1351865828037262
+   }
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "operation": "getClientHistory",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "experiment_id": "synth",
+  "client_id": "client-01",
+  "items": [
+   {
+    "round_id": "round-000",
+    "verdict": "QUARANTINE",
+    "stage": "stage1",
+    "scores": {
+     "combined": 0.7613276526475872,
+     "peer": 0.6151271186317161,
+     "spectral": 0.9075281866634581
+    },
+    "reasons": [
+     "S1:ROUND_SPIKE ratio=0.3453>0.01",
+     "S1:PEER peer=0.6151>0.5",
+     "S1:SPECTRAL spectral=0.9075>0.01"
+    ],
+    "threshold": 0.01,
+    "threshold_statistic": "spectral_ratio",
+    "policy_version": "0.0.1",
+    "timestamp": "2026-12-22T17:08:44Z"
+   },
+   {
+    "round_id": "round-001",
+    "verdict": "QUARANTINE",
+    "stage": "stage1",
+    "scores": {
+     "combined": 0.7603686764820059,
+     "peer": 0.614635211141015,
+     "spectral": 0.9061021418229968
+    },
+    "reasons": [
+     "S1:ROUND_SPIKE ratio=0.3442>0.01",
+     "S1:PEER peer=0.6146>0.5",
+     "S1:SPECTRAL spectral=0.9061>0.01"
+    ],
+    "threshold": 0.01,
+    "threshold_statistic": "spectral_ratio",
+    "policy_version": "0.0.1",
+    "timestamp": "2026-12-22T17:08:44Z"
+   },
+   {
+    "round_id": "round-002",
+    "verdict": "QUARANTINE",
+    "stage": "stage1",
+    "scores": {
+     "combined": 0.7592476740768224,
+     "peer": 0.6163891127611995,
+     "spectral": 0.9021062353924454
+    },
+    "reasons": [
+     "S1:ROUND_SPIKE ratio=0.3858>0.01",
+     "S1:PEER peer=0.6164>0.5",
+     "S1:SPECTRAL spectral=0.9021>0.01"
+    ],
+    "threshold": 0.01,
+    "threshold_statistic": "spectral_ratio",
+    "policy_version": "0.0.1",
+    "timestamp": "2026-12-22T17:08:45Z"
+   }
+  ]
+ }
+}

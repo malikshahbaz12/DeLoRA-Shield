@@ -1,0 +1,57 @@
+{
+ "operation": "getSystemStatus",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "deployment_mode": "local",
+  "started_utc": "2026-12-22T17:09:58Z",
+  "uptime_s": 2.0,
+  "versions": {
+   "api": "0.5.0.dev0",
+   "engine": "0.4.0.dev0",
+   "python": "3.11.18",
+   "database": "sqlite",
+   "schema_revision": "0003",
+   "schema_head": "0003"
+  },
+  "readiness": {
+   "status": "ready",
+   "checks": {
+    "database": {
+     "status": "ok",
+     "detail": "schema 0003"
+    },
+    "worker": {
+     "status": "ok",
+     "detail": "1 worker online"
+    },
+    "runs_dir": {
+     "status": "ok",
+     "detail": null
+    }
+   }
+  },
+  "queue": [],
+  "workers": [
+   {
+    "id": "<host>-214877-da0ba6",
+    "hostname": "<not recorded>",
+    "pid": 214877,
+    "concurrency": 1,
+    "started_utc": "2026-12-22T17:09:58Z",
+    "heartbeat_utc": "2026-12-22T17:09:58Z",
+    "heartbeat_age_s": 1.8,
+    "online": true
+   }
+  ],
+  "disk": {
+   "runs_bytes": 1071771,
+   "runs_files": 65,
+   "filesystem_total_bytes": 8014311424,
+   "filesystem_free_bytes": 3829915648,
+   "measured_utc": "2026-12-22T17:10:00Z"
+  },
+  "recent_errors": [],
+  "recent_failed_jobs": []
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "operation": "getEvaluation",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "overlay": "simulation_ground_truth",
+  "experiment_id": "synth",
+  "round_id": "round-000",
+  "run_tag": null,
+  "clients": [
+   {
+    "client_id": "client-00",
+    "role": "honest",
+    "verdict": "ALLOW"
+   },
+   {
+    "client_id": "client-01",
+    "role": "backdoor",
+    "verdict": "QUARANTINE"
+   },
+   {
+    "client_id": "client-02",
+    "role": "honest",
+    "verdict": "ALLOW"
+   }
+  ],
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "honest_fpr": 0.0,
+  "tp": 3,
+  "fp": 0,
+  "fn": 0,
+  "tn": 7,
+  "rejected": 0
+ }
+}

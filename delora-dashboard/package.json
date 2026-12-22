@@ -21,7 +21,8 @@
     "record-fixtures": "tsx scripts/record-fixtures.ts",
     "check:literals": "tsx scripts/check-no-literals.ts",
     "check:theme": "tsx scripts/check-single-theme.ts",
-    "screenshots": "tsx scripts/screenshots.ts"
+    "screenshots": "tsx scripts/screenshots.ts",
+    "refinement-screens": "tsx scripts/refinement-screens.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.2",

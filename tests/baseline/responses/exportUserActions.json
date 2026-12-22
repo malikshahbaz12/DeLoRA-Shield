@@ -1,0 +1,6 @@
+{
+ "operation": "exportUserActions",
+ "status": 200,
+ "content_type": "text/csv",
+ "body": "id,ts,user,action,target,detail,ip,request_id\n1,2026-12-22T17:08:50.313494+00:00,,user.created,root,\"{\"\"by\"\": \"\"delora-admin\"\", \"\"role\"\": \"\"admin\"\"}\",,\n2,2026-12-22T17:08:50.479505+00:00,root,auth.login,root,{},testclient,2a131e57a4974ec088c6a39d99884a75\n3,2026-12-22T17:08:50.566827+00:00,root,user.created,ann,\"{\"\"by\"\": \"\"root\"\", \"\"role\"\": \"\"viewer\"\"}\",testclient,487b16b0406d4bdcae630bfd72c504e7\n4,2026-12-22T17:08:50.578474+00:00,root,user.changed,ann,\"{\"\"role\"\": [\"\"viewer\"\", \"\"analyst\"\"]}\",testclient,bc7f25182dae4ce7aef55180eccd63f3\n"
+}

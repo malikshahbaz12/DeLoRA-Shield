@@ -1,0 +1,22 @@
+{
+ "operation": "getReadyz",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "status": "ready",
+  "checks": {
+   "database": {
+    "status": "ok",
+    "detail": "schema 0003"
+   },
+   "worker": {
+    "status": "ok",
+    "detail": "1 worker online"
+   },
+   "runs_dir": {
+    "status": "ok",
+    "detail": null
+   }
+  }
+ }
+}

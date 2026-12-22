@@ -1,0 +1,33 @@
+{
+ "operation": "listPolicies",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "items": [
+   {
+    "version": "0.6.0",
+    "file": "tinyllama.yaml",
+    "hash": "8cb5e01e879413ddebc403e9f5ceadb21ea394cb40b8c6ebda0bf8452e88b677",
+    "decision_rule": "v2",
+    "active": false,
+    "effective_since": null
+   },
+   {
+    "version": "0.5.0",
+    "file": "attribution.yaml",
+    "hash": "443f47095bedefff6d6ca3ffc63080531d567dcdd27d554c3763cae9cf43aaf2",
+    "decision_rule": "v2",
+    "active": false,
+    "effective_since": null
+   },
+   {
+    "version": "0.4.0",
+    "file": "norm_alignment.yaml",
+    "hash": "9a18b33437ff80f7ad0df23996defb43cf08b5274c4ccc8ed9e6611625711426",
+    "decision_rule": "v2",
+    "active": false,
+    "effective_since": null
+   }
+  ]
+ }
+}

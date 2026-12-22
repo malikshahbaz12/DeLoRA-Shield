@@ -1,0 +1,26 @@
+{
+ "operation": "getMe",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "mode": "local",
+  "auth": "none",
+  "user": {
+   "id": null,
+   "username": "local",
+   "role": "admin"
+  },
+  "csrf_token": "<not recorded>",
+  "permissions": [
+   "addScenarioNode",
+   "addSessionNode",
+   "bulkAddScenarioNodes"
+  ],
+  "idle_timeout_s": null,
+  "password_policy": {
+   "min_length": 12,
+   "max_length": 128,
+   "breached_list_size": 46887
+  }
+ }
+}

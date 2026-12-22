@@ -1,0 +1,10 @@
+{
+ "operation": "getHealth",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "status": "ok",
+  "api_version": "0.5.0.dev0",
+  "runs_dir_readable": true
+ }
+}

@@ -1,0 +1,251 @@
+{
+ "operation": "getCapabilities",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "api_version": "0.5.0.dev0",
+  "deployment_mode": "local",
+  "stages": [
+   {
+    "id": "stage0",
+    "name": "Validation",
+    "available": true,
+    "milestone": null
+   },
+   {
+    "id": "stage1",
+    "name": "Spectral",
+    "available": true,
+    "milestone": null
+   },
+   {
+    "id": "stage2",
+    "name": "Temporal",
+    "available": true,
+    "milestone": null
+   }
+  ],
+  "attacks": [
+   {
+    "id": "backdoor",
+    "label": "Backdoor (trigger, targeted)",
+    "description": "Trigger-based data poisoning.",
+    "implemented": true,
+    "milestone": null,
+    "params": [
+     {
+      "name": "trigger",
+      "title": "Trigger",
+      "description": "Backdoor trigger token.",
+      "type": "string",
+      "default": "cf",
+      "minLength": 1
+     },
+     {
+      "name": "trigger_placement",
+      "title": "Trigger Placement",
+      "description": "Trigger position.",
+      "type": "string",
+      "default": "start",
+      "enum": [
+       "start",
+       "random"
+      ]
+     },
+     {
+      "name": "poison_fraction",
+      "title": "Poison Fraction",
+      "description": "Share of local samples poisoned.",
+      "type": "number",
+      "default": 0.3,
+      "exclusiveMinimum": 0.0,
+      "maximum": 1.0
+     }
+    ]
+   },
+   {
+    "id": "noise",
+    "label": "Gaussian noise (untargeted)",
+    "description": "Additive Gaussian noise on the adapter delta.",
+    "implemented": true,
+    "milestone": null,
+    "params": [
+     {
+      "name": "noise_sigma",
+      "title": "Noise Sigma",
+      "description": "Gaussian noise std (noise attack).",
+      "type": "number",
+      "default": 0.01,
+      "exclusiveMinimum": 0.0
+     }
+    ]
+   },
+   {
+    "id": "sign_flip",
+    "label": "Sign flip (untargeted)",
+    "description": "Reverses (and optionally scales) the honest update.",
+    "implemented": true,
+    "milestone": null,
+    "params": [
+     {
+      "name": "flip_scale",
+      "title": "Flip Scale",
+      "description": "k in -k * delta (sign_flip attack).",
+      "type": "number",
+      "default": 1.0,
+      "exclusiveMinimum": 0.0
+     }
+    ]
+   }
+  ],
+  "aggregators": [
+   {
+    "id": "fedavg",
+    "name": "FedAvg",
+    "available": true,
+    "milestone": null
+   },
+   {
+    "id": "median",
+    "name": "Coordinate-wise median",
+    "available": true,
+    "milestone": null
+   },
+   {
+    "id": "trimmed_mean",
+    "name": "Trimmed mean",
+    "available": true,
+    "milestone": null
+   }
+  ],
+  "models": [
+   {
+    "id": "distilbert",
+    "hf_id": "distilbert-base-uncased",
+    "task": "seq-cls",
+    "gpu_required": false,
+    "live": true,
+    "imported_only": false
+   },
+   {
+    "id": "tinyllama",
+    "hf_id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "task": "causal-lm",
+    "gpu_required": true,
+    "live": false,
+    "imported_only": true
+   }
+  ],
+  "run_modes": [
+   "synthetic",
+   "real"
+  ],
+  "lab": {
+   "enabled": true,
+   "worker_online": true,
+   "modes": [
+    "synthetic",
+    "real"
+   ],
+   "real_model": "distilbert",
+   "real_available": true,
+   "attacks": [
+    "backdoor",
+    "noise",
+    "sign_flip"
+   ],
+   "limits": {
+    "n_clients": {
+     "min": 5.0,
+     "max": 20.0,
+     "step": null
+    },
+    "attacker_ratio": {
+     "min": 0.1,
+     "max": 0.6,
+     "step": 0.1
+    },
+    "dirichlet_alpha": [
+     0.1,
+     0.5,
+     1.0
+    ],
+    "rounds": {
+     "min": 1.0,
+     "max": 5.0,
+     "step": null
+    },
+    "seed": {
+     "min": 0.0,
+     "max": 2147483647.0,
+     "step": null
+    }
+   }
+  },
+  "studio": {
+   "enabled": true,
+   "milestone": null,
+   "modes": [
+    "synthetic",
+    "real"
+   ],
+   "limits": {
+    "synthetic_nodes": 60,
+    "real_nodes": 20,
+    "rounds": 20,
+    "sample_count": {
+     "min": 10.0,
+     "max": 2000.0,
+     "step": null
+    },
+    "dirichlet_alpha": [
+     0.1,
+     0.5,
+     1.0
+    ]
+   },
+   "presets": [
+    "clean-20",
+    "sybil-20",
+    "sybil-40"
+   ],
+   "comparison_arms": [
+    {
+     "id": "fedavg",
+     "label": "FedAvg (no firewall)",
+     "aggregator": "fedavg",
+     "firewall": false,
+     "trimmed_beta": null
+    },
+    {
+     "id": "median",
+     "label": "Coordinate median (no firewall)",
+     "aggregator": "median",
+     "firewall": false,
+     "trimmed_beta": null
+    },
+    {
+     "id": "trimmed_mean",
+     "label": "Trimmed mean (no firewall)",
+     "aggregator": "trimmed_mean",
+     "firewall": false,
+     "trimmed_beta": 0.2
+    }
+   ]
+  },
+  "auth": {
+   "mode": "none",
+   "roles": [
+    "viewer",
+    "analyst",
+    "operator"
+   ],
+   "idle_timeout_s": null
+  },
+  "chain": {
+   "available": false,
+   "mode": "not_deployed",
+   "network": null
+  }
+ }
+}

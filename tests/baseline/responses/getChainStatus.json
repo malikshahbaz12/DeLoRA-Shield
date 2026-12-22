@@ -1,0 +1,15 @@
+{
+ "operation": "getChainStatus",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "mode": "not_deployed",
+  "network": null,
+  "chain_id": null,
+  "contracts": {},
+  "reporter": null,
+  "explorer_url": null,
+  "simulated": false,
+  "milestone": "M5"
+ }
+}

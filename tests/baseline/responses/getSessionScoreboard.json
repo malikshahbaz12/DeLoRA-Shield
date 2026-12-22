@@ -1,0 +1,62 @@
+{
+ "operation": "getSessionScoreboard",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "session_id": "c2461d52100e44e3",
+  "rounds_completed": 3,
+  "matrix": {
+   "malicious_excluded": 0,
+   "malicious_merged": 8,
+   "honest_excluded": 0,
+   "honest_merged": 27
+  },
+  "precision": null,
+  "recall": 0.0,
+  "honest_fpr": 0.0,
+  "rounds": [
+   {
+    "round_index": 0,
+    "matrix": {
+     "malicious_excluded": 0,
+     "malicious_merged": 2,
+     "honest_excluded": 0,
+     "honest_merged": 8
+    },
+    "precision": null,
+    "recall": 0.0,
+    "honest_fpr": 0.0,
+    "wall_ms": 46.60178699850803
+   },
+   {
+    "round_index": 1,
+    "matrix": {
+     "malicious_excluded": 0,
+     "malicious_merged": 3,
+     "honest_excluded": 0,
+     "honest_merged": 10
+    },
+    "precision": null,
+    "recall": 0.0,
+    "honest_fpr": 0.0,
+    "wall_ms": 44.609896998736076
+   },
+   {
+    "round_index": 2,
+    "matrix": {
+     "malicious_excluded": 0,
+     "malicious_merged": 3,
+     "honest_excluded": 0,
+     "honest_merged": 9
+    },
+    "precision": null,
+    "recall": 0.0,
+    "honest_fpr": 0.0,
+    "wall_ms": 54.04504900070606
+   }
+  ],
+  "mean_wall_ms": 48.41891099931672,
+  "max_wall_ms": 54.04504900070606,
+  "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks."
+ }
+}

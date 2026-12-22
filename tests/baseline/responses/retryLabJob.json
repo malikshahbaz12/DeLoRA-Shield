@@ -1,0 +1,27 @@
+{
+ "operation": "retryLabJob",
+ "status": 202,
+ "content_type": "application/json",
+ "body": {
+  "id": "20261222-170847-synthetic-s3-2",
+  "request": {
+   "mode": "synthetic",
+   "n_clients": 20,
+   "attacker_ratio": 0.4,
+   "dirichlet_alpha": 0.5,
+   "attack": "backdoor",
+   "rounds": 5,
+   "seed": 3
+  },
+  "status": "queued",
+  "progress": 0.0,
+  "step": null,
+  "log_tail": [],
+  "experiment_id": null,
+  "created_utc": "2026-12-22T17:08:47Z",
+  "finished_utc": null,
+  "error": null,
+  "summary": null,
+  "attempt": 2
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "operation": "listProbes",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "items": [],
+  "running": null
+ }
+}

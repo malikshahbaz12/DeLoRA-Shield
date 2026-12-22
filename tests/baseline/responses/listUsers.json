@@ -1,0 +1,27 @@
+{
+ "operation": "listUsers",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "users": [
+   {
+    "id": "cb9ffefc-c7e8-4d35-9d8b-82037b03313a",
+    "username": "ann",
+    "role": "analyst",
+    "disabled": false,
+    "locked_until": null,
+    "created_utc": "2026-12-22T17:08:50.566208Z",
+    "last_login_utc": null
+   },
+   {
+    "id": "ce49d4ac-6aa5-4fae-86a5-2cd10b825b29",
+    "username": "root",
+    "role": "admin",
+    "disabled": false,
+    "locked_until": null,
+    "created_utc": "2026-12-22T17:08:50.312476Z",
+    "last_login_utc": "2026-12-22T17:08:50.405594Z"
+   }
+  ]
+ }
+}

@@ -96,6 +96,36 @@ describe("handling recorded events", () => {
     if (finished) expect(invalidationsFor(finished)).toEqual([keys.labJobs(), keys.experiments()]);
   });
 
+  it("knows what every kind of event makes stale", () => {
+    const studio = [keys.sessions(), keys.session("s1")];
+    const expected: Record<string, readonly (readonly unknown[])[]> = {
+      "round.started": [keys.experiments(), keys.rounds("run")],
+      "client.validated": [],
+      "verdict.issued": [],
+      "stage1.completed": [keys.experiments(), keys.experiment("run"), keys.results()],
+      "round.completed": [keys.experiments(), keys.experiment("run"), keys.results()],
+      "lab.job.progress": [keys.labJobs()],
+      "lab.job.finished": [keys.labJobs(), keys.experiments()],
+      "chain.status.changed": [keys.chain(), keys.system()],
+      "studio.session.started": [keys.sessions()],
+      "studio.round.completed": [...studio, keys.experiments(), keys.attacks("run")],
+      "studio.node.added": studio,
+      "studio.node.changed": studio,
+      "studio.node.removed": studio,
+      "studio.session.finished": studio,
+      resync: [[]],
+    };
+    for (const [type, stale] of Object.entries(expected)) {
+      const event = {
+        ...at(stream, 0),
+        type: type as DeloraEvent["type"],
+        experiment: "run",
+        payload: { session_id: "s1" },
+      };
+      expect(invalidationsFor(event), type).toEqual(stale);
+    }
+  });
+
   it("refetches everything when a gap in seq shows events were missed", () => {
     const { client, invalidate } = setup();
     client.handle(at(stream, 0));

@@ -1,0 +1,107 @@
+{
+ "operation": "listAudit",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "experiment_id": "synth",
+  "audit_log": "synth/audit.jsonl",
+  "cursor": 0,
+  "limit": 5,
+  "next_cursor": 17,
+  "items": [
+   {
+    "line": 1,
+    "timestamp": "2026-12-22T17:08:44Z",
+    "run_tag": null,
+    "round_id": "round-000",
+    "client_id": "client-01",
+    "verdict": "QUARANTINE",
+    "stage": "stage1",
+    "scores": {
+     "combined": 0.7613276526475872,
+     "peer": 0.6151271186317161,
+     "spectral": 0.9075281866634581
+    },
+    "reasons": [
+     "S1:ROUND_SPIKE ratio=0.3453>0.01",
+     "S1:PEER peer=0.6151>0.5",
+     "S1:SPECTRAL spectral=0.9075>0.01"
+    ],
+    "policy_version": "0.0.1",
+    "policy_hash": "b2236ed45aeed2deacf783bdc7c5dc72b21b7ee2f38fabc2a5f0bcfff99c6eab",
+    "evidence_hash": "e1a326897ffff092d35dc137019bfa2a297051a60d405fc1ebf23caec42b4f6c",
+    "extra": {
+     "centring": "mean",
+     "decision_rule": "v1",
+     "file_sha256": "829cc68a52a4c85a155911350f71aa5932599682ade20b36248dac42f0fb8fbf",
+     "representation": "factors",
+     "spectral_ratio": 0.3453333561512174,
+     "stage1_seconds": 0.0020136179991823155,
+     "triggered": true
+    }
+   },
+   {
+    "line": 4,
+    "timestamp": "2026-12-22T17:08:44Z",
+    "run_tag": null,
+    "round_id": "round-000",
+    "client_id": "client-04",
+    "verdict": "QUARANTINE",
+    "stage": "stage1",
+    "scores": {
+     "combined": 0.7600951518128577,
+     "peer": 0.6123331093041301,
+     "spectral": 0.9078571943215853
+    },
+    "reasons": [
+     "S1:ROUND_SPIKE ratio=0.3453>0.01",
+     "S1:PEER peer=0.6123>0.5",
+     "S1:SPECTRAL spectral=0.9079>0.01"
+    ],
+    "policy_version": "0.0.1",
+    "policy_hash": "b2236ed45aeed2deacf783bdc7c5dc72b21b7ee2f38fabc2a5f0bcfff99c6eab",
+    "evidence_hash": "c045c8f57ab327efbf15b219e811a1926228f5150769793837584f213862ba28",
+    "extra": {
+     "centring": "mean",
+     "decision_rule": "v1",
+     "file_sha256": "492c58998e08b70f575254cb86374d69c24a8e328b59bbed254b32b591ac4f58",
+     "representation": "factors",
+     "spectral_ratio": 0.3453333561512174,
+     "stage1_seconds": 0.0020136179991823155,
+     "triggered": true
+    }
+   },
+   {
+    "line": 7,
+    "timestamp": "2026-12-22T17:08:44Z",
+    "run_tag": null,
+    "round_id": "round-000",
+    "client_id": "client-07",
+    "verdict": "QUARANTINE",
+    "stage": "stage1",
+    "scores": {
+     "combined": 0.7620585176251906,
+     "peer": 0.6155582855347962,
+     "spectral": 0.9085587497155851
+    },
+    "reasons": [
+     "S1:ROUND_SPIKE ratio=0.3453>0.01",
+     "S1:PEER peer=0.6156>0.5",
+     "S1:SPECTRAL spectral=0.9086>0.01"
+    ],
+    "policy_version": "0.0.1",
+    "policy_hash": "b2236ed45aeed2deacf783bdc7c5dc72b21b7ee2f38fabc2a5f0bcfff99c6eab",
+    "evidence_hash": "c8c873163be07163cc6b3b6317d1d075274d16a33ad32cca4bec2e37f2aeccba",
+    "extra": {
+     "centring": "mean",
+     "decision_rule": "v1",
+     "file_sha256": "3825890956bdc69c21efae14cde5fb15621255760f3952eca23fd6b3bb4e0e5e",
+     "representation": "factors",
+     "spectral_ratio": 0.3453333561512174,
+     "stage1_seconds": 0.0020136179991823155,
+     "triggered": true
+    }
+   }
+  ]
+ }
+}

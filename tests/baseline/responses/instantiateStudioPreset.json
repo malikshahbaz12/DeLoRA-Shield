@@ -1,0 +1,75 @@
+{
+ "operation": "instantiateStudioPreset",
+ "status": 201,
+ "content_type": "application/json",
+ "body": {
+  "id": "e3d3ecaa858b4034",
+  "name": "From a preset",
+  "description": "20 honest nodes with IID data: the false-positive baseline.",
+  "mode": "synthetic",
+  "seed": 0,
+  "rounds": 3,
+  "n_nodes": 20,
+  "n_malicious": 0,
+  "rings": {},
+  "created_utc": "2026-12-22T17:08:48Z",
+  "updated_utc": "2026-12-22T17:08:48Z",
+  "nodes": [
+   {
+    "node_id": "node-01",
+    "designated_role": "honest",
+    "join_round": 0,
+    "leave_round": null,
+    "profile": {
+     "sample_count": 200,
+     "data_profile": {
+      "kind": "iid",
+      "alpha": 0.5
+     },
+     "attack": null,
+     "attack_params": {},
+     "ring_id": null,
+     "start_round": 0,
+     "identity_rotation": false
+    }
+   },
+   {
+    "node_id": "node-02",
+    "designated_role": "honest",
+    "join_round": 0,
+    "leave_round": null,
+    "profile": {
+     "sample_count": 200,
+     "data_profile": {
+      "kind": "iid",
+      "alpha": 0.5
+     },
+     "attack": null,
+     "attack_params": {},
+     "ring_id": null,
+     "start_round": 0,
+     "identity_rotation": false
+    }
+   },
+   {
+    "node_id": "node-03",
+    "designated_role": "honest",
+    "join_round": 0,
+    "leave_round": null,
+    "profile": {
+     "sample_count": 200,
+     "data_profile": {
+      "kind": "iid",
+      "alpha": 0.5
+     },
+     "attack": null,
+     "attack_params": {},
+     "ring_id": null,
+     "start_round": 0,
+     "identity_rotation": false
+    }
+   }
+  ],
+  "warnings": []
+ }
+}

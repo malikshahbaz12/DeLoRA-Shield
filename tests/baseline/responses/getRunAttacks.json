@@ -1,0 +1,122 @@
+{
+ "operation": "getRunAttacks",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "experiment_id": "synth",
+  "truth": "simulator_labels",
+  "definition": "Ground truth from the simulator's labels. Recall = attackers quarantined or blocked / all attackers; honest FPR = honest clients quarantined or blocked / all honest clients. Clients rejected at Stage 0 are counted in neither.",
+  "attacks": [
+   {
+    "name": "backdoor",
+    "settings": {}
+   }
+  ],
+  "rounds": [
+   {
+    "round_id": "round-000",
+    "clients": [
+     {
+      "client_id": "client-00",
+      "verdict": "ALLOW",
+      "actual": "honest",
+      "attacking": false,
+      "attribution": null,
+      "attribution_outcome": null
+     },
+     {
+      "client_id": "client-01",
+      "verdict": "QUARANTINE",
+      "actual": "backdoor",
+      "attacking": true,
+      "attribution": null,
+      "attribution_outcome": null
+     },
+     {
+      "client_id": "client-02",
+      "verdict": "ALLOW",
+      "actual": "honest",
+      "attacking": false,
+      "attribution": null,
+      "attribution_outcome": null
+     }
+    ],
+    "attackers": 3,
+    "recall": 1.0,
+    "honest_fpr": 0.0,
+    "cta": null,
+    "asr": null
+   },
+   {
+    "round_id": "round-001",
+    "clients": [
+     {
+      "client_id": "client-00",
+      "verdict": "ALLOW",
+      "actual": "honest",
+      "attacking": false,
+      "attribution": null,
+      "attribution_outcome": null
+     },
+     {
+      "client_id": "client-01",
+      "verdict": "QUARANTINE",
+      "actual": "backdoor",
+      "attacking": true,
+      "attribution": null,
+      "attribution_outcome": null
+     },
+     {
+      "client_id": "client-02",
+      "verdict": "ALLOW",
+      "actual": "honest",
+      "attacking": false,
+      "attribution": null,
+      "attribution_outcome": null
+     }
+    ],
+    "attackers": 3,
+    "recall": 1.0,
+    "honest_fpr": 0.0,
+    "cta": null,
+    "asr": null
+   },
+   {
+    "round_id": "round-002",
+    "clients": [
+     {
+      "client_id": "client-00",
+      "verdict": "ALLOW",
+      "actual": "honest",
+      "attacking": false,
+      "attribution": null,
+      "attribution_outcome": null
+     },
+     {
+      "client_id": "client-01",
+      "verdict": "QUARANTINE",
+      "actual": "backdoor",
+      "attacking": true,
+      "attribution": null,
+      "attribution_outcome": null
+     },
+     {
+      "client_id": "client-02",
+      "verdict": "ALLOW",
+      "actual": "honest",
+      "attacking": false,
+      "attribution": null,
+      "attribution_outcome": null
+     }
+    ],
+    "attackers": 3,
+    "recall": 1.0,
+    "honest_fpr": 0.0,
+    "cta": null,
+    "asr": null
+   }
+  ],
+  "first_detection_round": "round-000",
+  "rounds_to_detection": 1
+ }
+}

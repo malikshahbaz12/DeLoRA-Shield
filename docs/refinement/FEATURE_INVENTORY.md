@@ -1,0 +1,303 @@
+---
+title: Feature inventory (refinement Phase 0)
+status: accepted
+owner: Shahbaz
+version: 1.0.0
+last_updated: 2026-12-22
+applies_to: v0.5.0-dev
+---
+
+# Feature inventory
+
+Everything the project offered on 2026-12-22, before the refinement, and whether it works. The
+refinement may add to this list but not remove or rename anything on it (rule R2).
+
+## How the list is kept
+
+| File | Holds | Checked by |
+|---|---|---|
+| `tests/baseline/surface.json` | names of all 559 items below | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
+| `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
+| `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
+| `docs/refinement/before/` | 23 views at 1440x900 and 1920x1080 | side-by-side review in Phase 3 |
+
+All of these tests run in CI (`uv run --frozen pytest`). New items are added with
+`python scripts/surface.py --write`, which refuses to run while something is missing.
+
+## Status words
+
+- **working**: a test runs it, or its recorded run is in RESULTS.md with a manifest.
+- **partly working**: it does what it says, but something the refinement guide expects is missing.
+- **waiting**: complete, but needs a run or a deployment that does not exist yet.
+
+Nothing was found **broken**.
+
+## Findings (review by both team members)
+
+### Partly working or missing
+
+| # | Finding | How to see it | Proposed phase |
+|---|---|---|---|
+| P-1 | The Clients page has no CSV export, and the Audit log has no CSV or JSONL export. Only the Studio session and User activity pages export. | Open Clients or Audit log: the table toolbar has Views, Columns and Compact rows only. | 3 |
+| P-2 | Studio builder, session and comparison pages show an unrelated run in the top bar's run picker. | Open any Studio session; compare the picker with the page title. See `before/studio-session-1440x900.png`. | 2 |
+| P-3 | The "Page not found" page has no page header and no breadcrumb. | Open `/no-such-page`. | 2 |
+| P-4 | At 1440 px the Reason column of Clients and the "First used" column of Policy versions run past the panel edge and need sideways scrolling. | `before/clients-1440x900.png`, `before/policy-1440x900.png`. | 3 |
+| P-5 | No container images, compose file or `make up` (FR-15). | `make up` is not a target. | 5 |
+| P-6 | No installation guide, third-party notices, LIMITATIONS or release verification document. | `docs/` listing. | 5, 6 |
+| P-7 | The README and the console's Chain page still describe the 40% submission: contracts are written and tested, but the text says they arrive in M5. | README "Status"; `before/chain-and-ledger-1440x900.png`. | 3, 6 |
+| P-8 | `make demo` prints "rejected 0" in its summary although two planted files were REJECTed: the evaluator counts only clients that have a ground-truth label. The verdict table above it is right. | Run `make demo`, compare step 4 with step 5. | 6 |
+
+### Waiting for a run or a deployment
+
+| # | Item | Waits for |
+|---|---|---|
+| W-1 | Event `chain.status.changed` is defined and handled by the console, but nothing sends it. | the bridge (FR-11) |
+| W-2 | Slashed stake on the Attack monitor and the ledger on the Chain page. | the bridge (FR-11) |
+| W-3 | `make p3-05-stage2-heldout`: `policies/stage2.yaml` is written by `make p3-05-stage2-fit`, which needs the development runs. Until then no shipped policy can answer BLOCK. | training runs (P3-05) |
+| W-4 | Benchmark gate "ASR at 40% Sybils with the firewall" says Not measured. Its stated reason in `experiments/gates.yaml` ("no run aggregates only ALLOWed updates yet") is out of date; the multi-round measurement is P2-07. | training runs (P2-07) |
+| W-5 | TinyLlama results (FR-1, second model). | the university lab PC |
+
+### Locked code, reported and not changed (rule R3)
+
+| # | Finding | Effect |
+|---|---|---|
+| L-1 | `global_model.head_train_samples: 2000` trains the DistilBERT head on 1600 samples. `prepare_global` marks the samples reserved for clients as class -1; `balanced_indices` counts that as a fifth class and gives it a fifth of the budget, which is then dropped. | Every recorded DistilBERT run used the same 1600-sample head (`runs/_shared/global/*/info.json`), so comparisons between arms are fair. The report must say 1600, or the head must be retrained and every result redone. `test_experiment_clis.py` pins the present behaviour. |
+| L-2 | With fewer than `policy.stage1.min_clients` valid updates, Stage 1 is skipped and all valid updates are ALLOWed. | By design; the console's round stepper says so. It belongs in LIMITATIONS: a very small round is only format-checked. |
+
+### Where the refinement guide disagrees with the repository
+
+| # | Guide | Repository | Suggestion |
+|---|---|---|---|
+| D-1 | Ground truth is an overlay, off by default. | Off on Spectral, on by default on the Attack monitor (that page exists to compare with it). | Team decides in Phase 3. |
+| D-2 | Presets named "Clean network", "Sybil 20%", "Mixed attacks". | "Clean 20", "Sybil ring 20%", ... with fixed ids. | Keep; ids and names are public. |
+| D-3 | Studio roles are labelled "Assigned role (you set this)". | "Designated role (you assigned)". | Keep one wording; same meaning. |
+| D-4 | `feat/<phase>-<topic>` branches from develop, pull requests, tag `v1.0.0-rc.1`. | Work is on `feat/production-v1`; the team decided that merging and tagging stay manual. | Keep the team's rule. |
+| D-5 | FR-1 to FR-13. | FR-14 (attribution) and FR-15 (deployable service) were added in REQUIREMENTS 1.3.0. | The baseline covers all fifteen. |
+
+## Console pages
+
+Screenshots are in `docs/refinement/before/<name>-<size>.png`. The ten pages of the main
+navigation also have an accessibility (axe) and an API-error check in `e2e/routes.spec.ts`.
+
+| Route | Page | Unit tests | Browser tests | Status |
+|---|---|---|---|---|
+| `/` | Overview | `OverviewPage.test.tsx` | flows, perf, visual | working |
+| `/spectral` | Spectral (3D, 2D, verdict log) | `SpectralPage.test.tsx` | flows, perf, visual | working |
+| `/clients` | Clients and the client drawer | `ClientsPage.test.tsx`, `table.test.tsx` | keyboard, visual | partly working (P-1, P-4) |
+| `/attacks` | Attack monitor | `AttacksPage.test.tsx` | attacks, visual | working (W-2) |
+| `/studio` | Studio: scenarios, sessions, comparisons, quick run | `StudioPage.test.tsx`, `LabPage.test.tsx` | studio, flows, visual | working |
+| `/studio/scenarios/:scenarioId` | Scenario builder | `StudioPage.test.tsx` | studio | partly working (P-2) |
+| `/studio/sessions/:sessionId` | Session | `StudioSessionPage.test.tsx` | studio, attacks | partly working (P-2) |
+| `/studio/comparisons/:comparisonId` | Comparison | `ComparisonPage.test.tsx` | studio | partly working (P-2) |
+| `/benchmarks` | Benchmarks | `I22Pages.test.tsx` | visual | working (W-4) |
+| `/audit` | Audit log | `I22Pages.test.tsx` | flows, visual | partly working (P-1) |
+| `/policy` | Policy versions and comparison | `I22Pages.test.tsx` | visual | partly working (P-4) |
+| `/chain` | Chain and ledger | `ChainPage.test.tsx`, `abi.test.ts` | visual | partly working (P-7, W-2) |
+| `/settings` | Settings and design reference | `I22Pages.test.tsx` | routes, visual | working |
+| `/admin/users` | Users (server mode) | `AccountPages.test.tsx` | auth | working |
+| `/admin/activity` | User activity | `AccountPages.test.tsx` | auth | working |
+| `/admin/system` | System | `SystemPage.test.tsx` | none | working |
+| `/lab` | Redirect to `/studio?mode=quick` | `router.test.tsx` | none | working |
+| any other | Page not found | `router.test.tsx` | none | partly working (P-3) |
+
+Not in the default browser run: `auth.spec.ts` needs a server-mode API and is skipped without one;
+it passed on 2026-12-22 against a scratch server.
+
+### Shared features
+
+| Feature | Test | Status |
+|---|---|---|
+| Run and round picker, last page viewed | `table.test.tsx`, `command.test.tsx` | working |
+| Command palette, 13 shortcuts, help | `command.test.tsx`, `command.spec.ts` | working |
+| Live connection, replay, resync, back-off | `events.test.ts`, `test_api_i15.py` | working |
+| Saved views, column choice, density, column resize | `table.test.tsx` | working |
+| Notices (toasts), error, empty and not-yet states | `table.test.tsx`, `shared.test.tsx` | working |
+| Role-aware navigation and buttons | `AccountPages.test.tsx` | working |
+| Behaviour probe (causal-LM runs) | `probe.test.tsx`, `flows.spec.ts`, `test_probe_p1_10.py` | working |
+| Session report, scoreboard and verdict files, scenario YAML | `ComparisonPage.test.tsx`, `test_studio_i32.py` | working |
+
+## API endpoints
+
+Each has a recorded answer (the two probe endpoints that need a language-model run are recorded by
+their own test instead), and `test_auth_i33.py` calls each one as every role. Paths are under
+`/api/v1` unless they start otherwise.
+
+| Endpoint | Least role | Behaviour tests | Status |
+|---|---|---|---|
+| `GET /admin/system` | Admin | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
+| `GET /admin/user-actions` | Admin | `test_auth_i33.py` | working |
+| `GET /admin/user-actions/export` | Admin | `test_studio_i32.py` | working |
+| `GET /admin/users` | Admin | `test_ops_i34.py` | working |
+| `POST /admin/users` | Admin | `test_ops_i34.py` | working |
+| `PATCH /admin/users/{user_id}` | Admin | `test_ops_i34.py` | working |
+| `POST /auth/login` | Public | `test_ops_i34.py`, `test_probe_p1_10.py`, `test_worker.py` | working |
+| `POST /auth/logout` | Signed in | `test_probe_p1_10.py` | working |
+| `GET /auth/me` | Public | `test_api.py`, `test_ops_i34.py` | working |
+| `POST /auth/password` | Signed in | `test_ops_i34.py` | working |
+| `GET /capabilities` | Viewer | `test_api_i27.py`, `test_host_rule_p1_07.py`, `test_studio_i29.py` | working |
+| `GET /chain/status` | Viewer | `test_api_i15.py`, `test_settings_keys.py` | working |
+| `GET /experiments` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
+| `GET /experiments/{experiment_id}/audit` | Viewer | `test_api.py`, `test_api_i14.py` | working |
+| `GET /experiments/{experiment_id}/clients/{client_id}/history` | Viewer | `test_api_i14.py` | working |
+| `GET /experiments/{experiment_id}/probes` | Viewer | `test_probe_p1_10.py` | working |
+| `POST /experiments/{experiment_id}/probes` | Operator | `test_probe_p1_10.py` | working |
+| `GET /experiments/{experiment_id}/rounds` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
+| `GET /experiments/{experiment_id}/rounds/{round_id}` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
+| `GET /experiments/{experiment_id}/rounds/{round_id}/clients` | Viewer | `test_api.py`, `test_api_i14.py`, `test_attacks_p5_08.py` | working |
+| `GET /experiments/{experiment_id}/rounds/{round_id}/evaluation` | Viewer | `test_api_i14.py`, `test_attacks_p5_08.py` | working |
+| `GET /experiments/{experiment_id}/rounds/{round_id}/projection` | Viewer | `test_api_i14.py` | working |
+| `GET /health` | Public | `test_api.py`, `test_ops_i34.py`, `test_settings_keys.py` | working |
+| `GET /healthz` | Public | `test_ops_i34.py` | working |
+| `GET /lab/jobs` | Viewer | `test_api_i15.py`, `test_host_rule_p1_07.py`, `test_probe_p1_10.py` | working |
+| `POST /lab/jobs` | Operator | `test_api_i15.py`, `test_host_rule_p1_07.py`, `test_probe_p1_10.py` | working |
+| `DELETE /lab/jobs/{job_id}` | Operator | `test_api_i15.py`, `test_host_rule_p1_07.py`, `test_probe_p1_10.py` | working |
+| `GET /lab/jobs/{job_id}` | Viewer | `test_api_i15.py`, `test_host_rule_p1_07.py`, `test_probe_p1_10.py` | working |
+| `POST /lab/jobs/{job_id}/retry` | Operator | `test_worker.py` | working |
+| `GET /me/preferences` | Viewer | `test_auth_i33.py` | working |
+| `PUT /me/preferences` | Analyst | `test_auth_i33.py` | working |
+| `GET /policies` | Admin | `test_api_i14.py` | working |
+| `GET /policies/{version}` | Admin | `test_api_i14.py` | working |
+| `GET /probes/{job_id}` | Viewer | `test_probe_p1_10.py` | working |
+| `GET /readyz` | Public | `test_ops_i34.py` | working |
+| `GET /results` | Viewer | `test_api_i14.py`, `test_api_i15.py` | working |
+| `GET /runs/{run_id}/attacks` | Viewer | `test_attacks_p5_08.py`, `test_studio_i29.py` | working |
+| `GET /studio/comparisons` | Viewer | `test_studio_i32.py` | working |
+| `POST /studio/comparisons` | Operator | `test_studio_i32.py` | working |
+| `GET /studio/comparisons/{comparison_id}` | Viewer | `test_studio_i32.py` | working |
+| `POST /studio/comparisons/{comparison_id}/stop` | Operator | `test_studio_i29.py` | working |
+| `GET /studio/presets` | Viewer | `test_studio_i29.py`, `test_studio_i32.py`, `test_worker.py` | working |
+| `POST /studio/presets/{preset_id}/instantiate` | Operator | `test_studio_i29.py`, `test_studio_i32.py`, `test_worker.py` | working |
+| `GET /studio/scenarios` | Viewer | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/scenarios` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/scenarios/import` | Operator | `test_studio_i32.py` | working |
+| `DELETE /studio/scenarios/{scenario_id}` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `GET /studio/scenarios/{scenario_id}` | Viewer | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `PATCH /studio/scenarios/{scenario_id}` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/scenarios/{scenario_id}/duplicate` | Operator | `test_studio_i29.py` | working |
+| `GET /studio/scenarios/{scenario_id}/export` | Analyst | `test_studio_i32.py` | working |
+| `POST /studio/scenarios/{scenario_id}/import` | Operator | `test_studio_i32.py` | working |
+| `GET /studio/scenarios/{scenario_id}/nodes` | Viewer | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/scenarios/{scenario_id}/nodes` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/scenarios/{scenario_id}/nodes/bulk` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `DELETE /studio/scenarios/{scenario_id}/nodes/{node_id}` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `PATCH /studio/scenarios/{scenario_id}/nodes/{node_id}` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `GET /studio/sessions` | Viewer | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/sessions` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `GET /studio/sessions/{session_id}` | Viewer | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `GET /studio/sessions/{session_id}/export` | Analyst | `test_studio_i32.py` | working |
+| `POST /studio/sessions/{session_id}/nodes` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/sessions/{session_id}/nodes/bulk` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `DELETE /studio/sessions/{session_id}/nodes/{node_id}` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `PATCH /studio/sessions/{session_id}/nodes/{node_id}` | Operator | `test_host_rule_p1_07.py`, `test_ops_i34.py`, `test_studio_i29.py` | working |
+| `POST /studio/sessions/{session_id}/pause` | Operator | `test_studio_i29.py` | working |
+| `GET /studio/sessions/{session_id}/report` | Analyst | `test_studio_i32.py` | working |
+| `POST /studio/sessions/{session_id}/resume` | Operator | `test_studio_i29.py`, `test_studio_i32.py`, `test_worker.py` | working |
+| `GET /studio/sessions/{session_id}/rounds` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
+| `POST /studio/sessions/{session_id}/run` | Operator | `test_api.py`, `test_api_i15.py`, `test_attacks_p5_08.py` | working |
+| `GET /studio/sessions/{session_id}/scoreboard` | Viewer | `test_studio_i29.py`, `test_studio_i32.py` | working |
+| `POST /studio/sessions/{session_id}/step` | Operator | `test_studio_i29.py` | working |
+| `POST /studio/sessions/{session_id}/stop` | Operator | `test_studio_i29.py` | working |
+| `GET /studio/sessions/{session_id}/timeline` | Viewer | `test_studio_i29.py` | working |
+| `GET /system` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
+| `GET /metrics` | Public | `test_api.py`, `test_ops_i34.py` | working |
+
+## Live events
+
+One WebSocket, `/api/v1/ws/events`. Payload fields are in `surface.json`; what each event refreshes in
+the console is tested in `events.test.ts`.
+
+| Event | Sent by | Test | Status |
+|---|---|---|---|
+| `round.started`, `client.validated`, `stage1.completed`, `verdict.issued`, `round.completed` | runs folder watcher | `test_api_i15.py` | working |
+| `lab.job.progress`, `lab.job.finished` | worker | `test_api_i15.py`, `test_worker.py` | working |
+| `studio.session.started`, `studio.round.completed`, `studio.session.finished` | worker | `test_studio_i29.py` | working |
+| `studio.node.added`, `studio.node.changed`, `studio.node.removed` | API | `test_studio_i29.py` | working |
+| `resync` | API | `test_api_i15.py` | working |
+| `chain.status.changed` | nothing yet | `test_settings_keys.py` (payload) | waiting (W-1) |
+
+## Commands
+
+`tests/test_commands.py` runs `--help` of every Python command and parses every shell script.
+
+| Command (`python -m ...`) | What it does | Behaviour test |
+|---|---|---|
+| `delora_api` (serve, `openapi`, `db upgrade`, `db downgrade`, `db current`) | API server, API document, database migrations | `test_api_i15.py`, `test_worker.py`, `test_settings_keys.py` |
+| `delora_api.admin_cli` = `delora-admin` (`create-user`, `reset-password`, `unlock`, `list-users`, `backup`, `restore`, `import-run`) | administration | `test_auth_i33.py`, `test_ops_i34.py`, `test_import_run_p1_09.py` |
+| `delora_worker` = `delora-worker` | job worker | `test_worker.py` |
+| `delora_engine.firewall`, `delora_engine.firewall.round_result` | firewall on one round; write missing round results | `test_stage1.py`, `test_round_result.py` |
+| `delora_client.simulate`, `.train`, `.data.partition`, `.training.reference` | simulator, single client, partitions, class references | `test_training_tiny.py`, `test_roster.py`, `test_partition.py` |
+| `delora_common.config_reference` | configuration tables | `test_config_reference.py` |
+| `delora_lab.runner`, `.calibrate`, `.report`, `.bundle`, `.trust`, `.ablation`, `.aggregation_audit` | experiments, thresholds, RESULTS.md | `test_lab.py` and the `test_*_p2_*.py` files |
+| `delora_lab.backdoor_check`, `.scaling` | attack strength, Stage 1 time | `test_experiment_clis.py` (new in Phase 0) |
+| `delora_lab.federated`, `.v3_protocol`, `.attribution_fit`, `.attribution_eval`, `.stage2_fit`, `.stage2_eval`, `.adaptive_eval` | multi-round, attribution and Stage 2 protocols | `test_federated.py`, `test_v3_protocol_p2_07.py`, `test_attribution_eval.py`, `test_stage2_*_p3_05.py`, `test_adaptive_eval_p3_05.py` |
+| `scripts/lab_pc/*.sh` | training on this computer or the lab PC | `test_lab_pc_scripts.py` |
+| `scripts/demo_40.sh` | the live demo | none; run on 2026-12-22 from a clean clone on the i5-8250U with models cached: real training, 7 min 38 s, 4 of 4 attackers quarantined, no honest client flagged, both planted bad files REJECTed (P-8) |
+
+## Make targets
+
+`test_commands.py` expands every target and checks that the files and modules it names exist.
+
+| Targets | Evidence | Status |
+|---|---|---|
+| `help`, `lint`, `typecheck`, `test`, `docs-check`, `config-ref`, `openapi`, `report`, `db-upgrade`, `db-current`, `api-types`, `api-types-check`, `dashboard-lint`, `dashboard-test`, `dashboard-build`, `dashboard-e2e`, `contracts-test`, `contracts-lint`, `contracts-gas` | run on 2026-12-22; generated files came out unchanged | working |
+| `api`, `worker`, `dev`, `create-admin`, `backup`, `fixtures`, `backfill`, `format`, `setup`, `dashboard-install`, `clean`, `contracts-coverage`, `test-slow` | the command behind each is tested or runs in CI; the target itself was not run on that day | working |
+| `partitions`, `baseline`, `backdoor-check`, `vulnerability`, `e1`, `calibrate`, `holdout`, `e2`, `e3`, `e4`, `sanity`, `scaling`, `experiments`, `untargeted-dev`, `calibrate-norm-alignment`, `p2-03-heldout`, `attribution`, `attribution-fit`, `p2-05-heldout`, `p2-08-compare`, `p2-08-trust`, `p2-09-product`, `p2-10-ablation`, `aggregation-audit` | recorded runs with manifests in RESULTS.md. Not run again: they take minutes to hours, and held-out data is scored once. | working |
+| `simulate`, `demo` | see `scripts/demo_40.sh` above; both call the same simulator | working |
+| `p2-07-local` | one of eight seed-14 runs finished; paused by the team | working |
+| `p2-07-rescore`, `p3-05-dev-local`, `p3-05-stage2-fit`, `p3-05-stage2-heldout`, `p3-05-adaptive-collect`, `llm-run` | code tested on small models; no real run yet | waiting (W-3, W-5) |
+
+## Configuration keys
+
+Experiment and policy keys are described in [CONFIG_REFERENCE](../config/CONFIG_REFERENCE.md), which
+is generated from the code and checked by a test. Keys that no test named got one in Phase 0
+(`test_policy_keys.py`, `test_experiment_clis.py`, `test_settings_keys.py`). `top_k` and
+`alignment_trim` are tested through the functions that use them.
+
+| Section | Keys | Tests that name them |
+|---|---|---|
+| Experiment (top level) | `attack`, `data`, `global_model`, `lora`, `model`, `name`, `policy`, `reference`, `runs_dir`, `simulation`, `sweep`, `train` | `test_federated.py`, `test_experiment_clis.py`, `test_comparison_p2_08.py` |
+| Policy (top level) | `attribution`, `lora_r`, `model`, `stage0`, `stage1`, `stage2`, `version` | `test_common.py`, `test_norm_alignment_p2_03.py`, `test_stage2_fit_p3_05.py` |
+| attack | `adaptive_attack_every`, `adaptive_budget`, `adaptive_norm_match`, `adaptive_sleep_rounds`, `adaptive_strength`, `adaptive_target_cos`, `attacker_ratio`, `flip_scale`, `local_batch_size`, `local_epochs`, `name`, `noise_sigma`, `poison_fraction`, `poison_source`, `selection_seed`, `sybil_mode`, `target_label`, `trigger`, `trigger_placement` | `test_adaptive_p3_04.py`, `test_attacks.py`, `test_api_i27.py` |
+| data | `dataset`, `dirichlet_alpha`, `max_samples_per_client`, `min_samples`, `n_clients`, `pool_size`, `seed`, `test_samples` | `test_experiment_clis.py`, `test_causal_lm_federated.py`, `test_baseline_contract.py` |
+| global_model | `head_epochs`, `head_lr`, `head_train_samples`, `seed` | `test_experiment_clis.py`, `test_baseline_contract.py`, `test_api_i15.py` |
+| lora | `alpha`, `dropout`, `r` | `test_common.py`, `test_studio_i32.py`, `test_attribution_eval.py` |
+| policy.attribution | `backdoor_concentration`, `backdoor_eff_rank`, `backdoor_projected_peer`, `fitted_on`, `flip_cos_reference`, `flip_cos_trimmed`, `flip_norm_abs_z`, `noise_cos_abs`, `noise_eff_rank`, `noise_norm_z`, `ring_cos`, `scales`, `top_layers` | `test_attribution_eval.py`, `test_attribution_p2_04.py`, `test_stage2_p3_01.py` |
+| policy.stage0 | `allowed_dtypes`, `allowed_extensions`, `max_file_bytes`, `require_declared_hash` | `test_policy_keys.py`, `test_common.py`, `test_stage0.py` |
+| policy.stage1 | `alignment`, `alignment_trim`, `centring`, `decision_rule`, `enabled`, `min_clients`, `norm_bound`, `peer_neighbours`, `representation`, `sketch_dim`, `sketch_seed`, `tau_align_cohort`, `tau_align_reference`, `tau_norm_z`, `tau_peer`, `tau_projected_peer`, `tau_ratio`, `tau_spectral`, `top_k`, `w_peer`, `w_spectral` | `test_norm_alignment_p2_03.py`, `test_ablation_p2_10.py`, `test_calibrate_norm_alignment.py` (not named: alignment_trim, top_k) |
+| policy.stage2 | `beta`, `fitted_on`, `k`, `tau_persist` | `test_stage2_api_p3_01.py`, `test_stage2_p3_01.py`, `test_federated.py` |
+| reference | `reserved_data_seeds`, `samples_per_class`, `seed`, `seeds` | `test_adaptive_eval_p3_05.py`, `test_federated.py`, `test_causal_lm_federated.py` |
+| simulation | `aggregator`, `eval_trigger_samples`, `n_rounds`, `trimmed_beta` | `test_federated.py`, `test_studio_i32.py`, `test_product_p2_09.py` |
+| sweep | `aggregators`, `attacker_ratios`, `attacks`, `dirichlet_alphas`, `engine_variants`, `mode`, `rounds_from`, `seeds` | `test_lab.py`, `test_experiment_clis.py`, `test_api_i27.py` |
+| train | `batch_size`, `device`, `epochs`, `lr`, `max_length`, `max_samples`, `num_threads`, `seed` | `test_causal_lm_federated.py`, `test_training_tiny.py`, `test_experiment_clis.py` |
+
+Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
+
+`CHAIN_SIMULATED`, `DATABASE_URL`, `DELORA_API_ACTIVE_POLICY`, `DELORA_API_CHAIN_CONTRACTS`, 
+`DELORA_API_CHAIN_ID`, `DELORA_API_CHAIN_REPORTER`, `DELORA_API_CHAIN_RPC_URL`, 
+`DELORA_API_CHAIN_SIMULATED`, `DELORA_API_COOKIE_SECURE`, `DELORA_API_CORS_ORIGINS`, 
+`DELORA_API_DATABASE_URL`, `DELORA_API_EVENTS_POLL_S`, `DELORA_API_GATES_FILE`, 
+`DELORA_API_HOST`, `DELORA_API_IMPORT_MAX_BYTES`, `DELORA_API_IMPORT_MAX_FILES`, 
+`DELORA_API_IMPORT_MAX_FILE_BYTES`, `DELORA_API_INDEX_TTL_S`, `DELORA_API_JOB_EVENTS_POLL_S`, 
+`DELORA_API_JOB_HEARTBEAT_S`, `DELORA_API_JOB_STALE_S`, `DELORA_API_LAB_ENABLED`, 
+`DELORA_API_LAB_REAL_CONFIG`, `DELORA_API_LAB_SYNTHETIC_POLICY`, `DELORA_API_LOG_LEVEL`, 
+`DELORA_API_METRICS_TOKEN`, `DELORA_API_MODE`, `DELORA_API_POLICIES_DIR`, `DELORA_API_PORT`, 
+`DELORA_API_RUNS_DIR`, `DELORA_API_SECRET_KEY`, `DELORA_API_SESSION_IDLE_S`, 
+`DELORA_API_SHUTDOWN_GRACE_S`, `DELORA_API_WORKER_CONCURRENCY`, `DELORA_CHAIN_SIMULATED`, 
+`DELORA_COOKIE_SECURE`, `DELORA_DATABASE_URL`, `DELORA_LAB_ENABLED`, `DELORA_LOG_LEVEL`, 
+`DELORA_METRICS_TOKEN`, `DELORA_MODE`, `DELORA_SECRET_KEY`, `DELORA_SESSION_IDLE_S`, 
+`DELORA_SHUTDOWN_GRACE_S`, `DELORA_WORKER_CONCURRENCY`, `LAB_ENABLED`, `VITE_API_URL`, 
+`VITE_CHAIN_RPC_URL`
+
+## Written reasons for missing tests
+
+| Item | Reason |
+|---|---|
+| Research make targets | Hours of training; held-out data may be scored only once. The commands are tested on small models. |
+| TinyLlama on a GPU | No NVIDIA card available; refused on a CPU by design, which is tested. |
+| `chain.status.changed` being sent | The bridge does not exist yet. |
+| Printed A4 look of the session report | Its page rules are tested; the paper result is checked by eye. |
+
+## Changelog
+
+- 1.0.0 (2026-12-22): Phase 0 audit.

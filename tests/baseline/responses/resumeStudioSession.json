@@ -1,0 +1,78 @@
+{
+ "operation": "resumeStudioSession",
+ "status": 202,
+ "content_type": "application/json",
+ "body": {
+  "id": "c2461d52100e44e3",
+  "scenario_id": "331cc5c7f92144da",
+  "name": "Baseline 2",
+  "mode": "synthetic",
+  "seed": 5,
+  "status": "queued",
+  "rounds": 3,
+  "current_round": 2,
+  "target_round": 3,
+  "experiment_id": "studio--c2461d52100e44e3",
+  "comparison": null,
+  "job_id": "studio-c2461d52100e44e3-df7909",
+  "error": null,
+  "nodes": [
+   {
+    "node_id": "node-01",
+    "designated_role": "honest",
+    "join_round": 1,
+    "leave_round": null,
+    "profile": {
+     "sample_count": 200,
+     "data_profile": {
+      "kind": "iid",
+      "alpha": 0.5
+     },
+     "attack": null,
+     "attack_params": {},
+     "ring_id": null,
+     "start_round": 0,
+     "identity_rotation": false
+    }
+   },
+   {
+    "node_id": "node-02",
+    "designated_role": "honest",
+    "join_round": 0,
+    "leave_round": null,
+    "profile": {
+     "sample_count": 200,
+     "data_profile": {
+      "kind": "iid",
+      "alpha": 0.5
+     },
+     "attack": null,
+     "attack_params": {},
+     "ring_id": null,
+     "start_round": 0,
+     "identity_rotation": false
+    }
+   },
+   {
+    "node_id": "node-03",
+    "designated_role": "honest",
+    "join_round": 0,
+    "leave_round": null,
+    "profile": {
+     "sample_count": 200,
+     "data_profile": {
+      "kind": "iid",
+      "alpha": 0.5
+     },
+     "attack": null,
+     "attack_params": {},
+     "ring_id": null,
+     "start_round": 0,
+     "identity_rotation": false
+    }
+   }
+  ],
+  "created_utc": "2026-12-22T17:08:49Z",
+  "updated_utc": "2026-12-22T17:08:49Z"
+ }
+}

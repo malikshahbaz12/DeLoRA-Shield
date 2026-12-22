@@ -1,0 +1,50 @@
+{
+ "operation": "listUserActions",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "total": 4,
+  "limit": 100,
+  "offset": 0,
+  "actions": [
+   {
+    "id": 4,
+    "ts": "2026-12-22T17:08:50.578474Z",
+    "user": "root",
+    "action": "user.changed",
+    "target": "ann",
+    "detail": {
+     "role": [
+      "viewer",
+      "analyst"
+     ]
+    },
+    "ip": "testclient",
+    "request_id": "bc7f25182dae4ce7aef55180eccd63f3"
+   },
+   {
+    "id": 3,
+    "ts": "2026-12-22T17:08:50.566827Z",
+    "user": "root",
+    "action": "user.created",
+    "target": "ann",
+    "detail": {
+     "role": "viewer",
+     "by": "root"
+    },
+    "ip": "testclient",
+    "request_id": "487b16b0406d4bdcae630bfd72c504e7"
+   },
+   {
+    "id": 2,
+    "ts": "2026-12-22T17:08:50.479505Z",
+    "user": "root",
+    "action": "auth.login",
+    "target": "root",
+    "detail": {},
+    "ip": "testclient",
+    "request_id": "2a131e57a4974ec088c6a39d99884a75"
+   }
+  ]
+ }
+}

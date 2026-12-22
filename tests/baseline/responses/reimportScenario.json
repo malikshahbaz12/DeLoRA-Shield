@@ -1,0 +1,22 @@
+{
+ "operation": "reimportScenario",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "applied": false,
+  "diff": {
+   "settings": [
+    {
+     "field": "name",
+     "before": "Baseline 2",
+     "after": "Baseline 3"
+    }
+   ],
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "unchanged": 11
+  },
+  "scenario": null
+ }
+}

@@ -1,0 +1,91 @@
+{
+ "operation": "importScenario",
+ "status": 201,
+ "content_type": "application/json",
+ "body": {
+  "applied": true,
+  "diff": {
+   "settings": [],
+   "added": [
+    "node-01",
+    "node-02",
+    "node-03"
+   ],
+   "removed": [],
+   "changed": [],
+   "unchanged": 0
+  },
+  "scenario": {
+   "id": "8563d4ab0c1d4a73",
+   "name": "Baseline 2",
+   "description": "",
+   "mode": "synthetic",
+   "seed": 5,
+   "rounds": 3,
+   "n_nodes": 11,
+   "n_malicious": 2,
+   "rings": {
+    "r1": 2
+   },
+   "created_utc": "2026-12-22T17:08:49Z",
+   "updated_utc": "2026-12-22T17:08:49Z",
+   "nodes": [
+    {
+     "node_id": "node-01",
+     "designated_role": "honest",
+     "join_round": 1,
+     "leave_round": null,
+     "profile": {
+      "sample_count": 200,
+      "data_profile": {
+       "kind": "iid",
+       "alpha": 0.5
+      },
+      "attack": null,
+      "attack_params": {},
+      "ring_id": null,
+      "start_round": 0,
+      "identity_rotation": false
+     }
+    },
+    {
+     "node_id": "node-02",
+     "designated_role": "honest",
+     "join_round": 0,
+     "leave_round": null,
+     "profile": {
+      "sample_count": 200,
+      "data_profile": {
+       "kind": "iid",
+       "alpha": 0.5
+      },
+      "attack": null,
+      "attack_params": {},
+      "ring_id": null,
+      "start_round": 0,
+      "identity_rotation": false
+     }
+    },
+    {
+     "node_id": "node-03",
+     "designated_role": "honest",
+     "join_round": 0,
+     "leave_round": null,
+     "profile": {
+      "sample_count": 200,
+      "data_profile": {
+       "kind": "iid",
+       "alpha": 0.5
+      },
+      "attack": null,
+      "attack_params": {},
+      "ring_id": null,
+      "start_round": 0,
+      "identity_rotation": false
+     }
+    }
+   ],
+   "warnings": []
+  }
+ }
+}
