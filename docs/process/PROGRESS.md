@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.18.0
+version: 1.19.0
 last_updated: 2026-12-22
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -65,8 +65,8 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P3-01 | 2 | Shahbaz | 6 | partial | 2026-12-22 | ADR-019 1.1.0 design questions resolved (residual memory, founding cohort, state files, fit procedure); started before the P2 gate closed, with the user's approval (P2 waits only on runs in progress); stage2_temporal.py implemented (IMPLEMENTED = True), policy `stage2` block (hash unchanged while absent), pipeline `stage2_root`, history in `<run>/_stage2/`; tests test_stage2_p3_01.py (recurrence, BLOCK needs both, residual vs raw, reload and resume, pruning, tamper, persistent ring BLOCKed by round k, one-round outlier not), test_federated stage2 restart; waiting: BLOCK in a pre-registered run (P3-05) and the fitted parameters (ADR-019 accepted then) |
 | P3-02 | 2 | Shahbaz | 2 | done | 2026-12-22 | probation for identities after the founding cohort (k rounds QUARANTINE, `S2:PROBATION`); tests: founding exempt, fresh client_id cannot shed a blocked history, pipeline late joiner |
 | P3-03 | 2 | Waqar | 3 | partial | 2026-12-22 | federated runner merges ALLOWed updates only (since P1-07); Studio normal sessions now trimmed mean of ALLOW (worker); comparison against the baseline arm = P2-07 fw vs off (H5, waiting) |
-| P3-04 | 2 | Shahbaz | 5 | todo |  |  |
-| P3-05 | 2 | Waqar | 4 | waiting-user | 2026-12-22 | draft prereg p3-05-stage2 (fit on dev seeds 20-22, held-out = P2-07 fw runs re-scored once); 12 dev configs; delora_lab.stage2_fit, stage2_eval, report_p3 (guarded section); make p3-05-stage2-fit / -heldout; hand-over P3-05.md (GPU, after H5); adaptive part waits for P3-04 |
+| P3-04 | 2 | Shahbaz | 5 | done | 2026-12-22 | ADR-022 1.1.0; `adaptive_sybil` (decorrelation, norm matching, spreading and reduced strength, sleepers, relative-norm budget) in the simulator, the Studio (real and synthetic) and the capabilities catalogue; tests test_adaptive_p3_04.py (zero budget = plain backdoor, cosine reaches the target, budget never exceeded, norm match, dormant rounds = honest rounds, resume without retraining, round folder says nothing about the attack); its measurement is P3-05 |
+| P3-05 | 2 | Waqar | 4 | waiting-user | 2026-12-22 | draft prereg p3-05-stage2 (fit on dev seeds 20-22, held-out = P2-07 fw runs re-scored once); 12 dev configs; delora_lab.stage2_fit, stage2_eval, report_p3 (guarded section); make p3-05-stage2-fit / -heldout; hand-over P3-05.md (GPU, after H5); adaptive part prepared: draft prereg p3-05-adaptive 0.2.0, 39 run configs and a timing config, delora_lab.adaptive_eval, guarded section, make p3-05-adaptive-collect, notebook colab_p3_adaptive.ipynb, hand-over P3-05-adaptive.md (blocked on the Stage 2 fit) |
 | P3-06 | 2 | Shahbaz | 2 | done | 2026-12-22 | first_flagged_round from Stage 2 history, rounds_in_ring and persistent_partners (additive, only with Stage 2); console S2 reason sentences, Persistence score, Temporal flag not-run state; API temporal_flag and spectral_flag from reasons; tests in test_stage2_p3_01.py, test_attribution_p2_04.py, test_stage2_api_p3_01.py |
 
 ## P4. Contracts
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.19.0 (2026-12-22): P3-04 done; P3-05 adaptive part prepared.
 - 1.18.0 (2026-12-22): P3a started early (user approval; P2 waits only on runs in progress): P3-02 and P3-06 done, P3-01 and P3-03 partial, P3-05 prepared.
 - 1.17.0 (2026-12-17): P2-05 done; P2-07 section generator.
 - 1.16.0 (2026-12-17): P2-07 pre-registered and handed over (H5).
