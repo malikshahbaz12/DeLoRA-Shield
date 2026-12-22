@@ -2,9 +2,9 @@
 title: Interfaces
 status: accepted
 owner: Waqar
-version: 1.5.0
-last_updated: 2026-12-17
-applies_to: v0.4.0
+version: 1.6.0
+last_updated: 2026-12-22
+applies_to: v0.5.0-dev
 ---
 
 # Interfaces
@@ -36,10 +36,23 @@ manifest `declared_sha256`; from M5, the revealed on-chain artifact hash).
 
 `VerdictRecord`: `client_id`, `round_id`, `verdict` (ALLOW/QUARANTINE/BLOCK/REJECT), `stage`,
 `scores` {spectral, peer, combined; v2 adds projected_peer, class_energy; the ADR-021 checks add
-norm_z, align_reference, align_cohort when enabled}, `reasons` (reason codes, e.g.
-`S1:SKEW_PROJECTED_PEER`, `S1:NORM_BOUND`, `S1:REF_ALIGNMENT`, `S1:COHORT_ALIGNMENT`),
-`policy_version`, `policy_hash`, `evidence_hash`, `extra` {file_sha256, spectral_ratio, triggered,
-stage1_seconds, ..., attribution}. `evidence_hash` does not cover `extra`.
+norm_z, align_reference, align_cohort when enabled; Stage 2 adds persistence}, `reasons` (reason
+codes, e.g. `S1:SKEW_PROJECTED_PEER`, `S1:NORM_BOUND`, `S1:REF_ALIGNMENT`, `S1:COHORT_ALIGNMENT`,
+`S2:PERSISTENT`, `S2:PROBATION`), `policy_version`, `policy_hash`, `evidence_hash`, `extra`
+{file_sha256, spectral_ratio, triggered, stage1_seconds, ..., attribution, stage2}.
+`evidence_hash` does not cover `extra`.
+
+### Stage 2 fields (ADR-019)
+
+Present only when the policy has a `stage2` block. `scores.persistence` is
+`cos(H_i(t-1), x_i(t))` (0 in a client's first observed round). `extra.stage2` is
+`{"count": int, "rounds_seen": int, "founding": bool, "probation": bool}`. `stage` is `stage2` on
+a BLOCK and on a QUARANTINE that comes from probation alone, otherwise `stage1`. Reasons:
+
+- `S2:PERSISTENT cos=<p>><tau> count=<c>>=<k>` on BLOCK: Stage 1 QUARANTINEd the client this round
+  and its persistence exceeded `tau_persist` for `k` consecutive observed rounds.
+- `S2:PROBATION <j>/<k>`: an identity that joined after the founding cohort, in its j-th of k
+  probation rounds (QUARANTINE).
 
 ### extra.attribution (schema 1, ADR-017)
 
@@ -64,7 +77,11 @@ verdict: the record is otherwise identical with attribution on and off.
   is `ring-` plus the first 12 hex digits of sha256 of the sorted member ids; `ring_size` counts
   every member (flagged or not); `lone` has `ring_id` null and `ring_size` 1.
 - `first_flagged_round`: the earliest round with a QUARANTINE or BLOCK for this client under the
-  same `run_tag` in the audit log, or this round.
+  same `run_tag` in the audit log, or this round. With Stage 2 on it comes from the Stage 2
+  history (the first round Stage 1 flagged the client; probation alone does not count; P3-06).
+- With Stage 2 on, `coordination` also has `rounds_in_ring` (rounds in which attribution placed
+  the client in a ring, this one included) and `persistent_partners` (sorted ids linked with it
+  in at least two such rounds). Without Stage 2 these keys are absent.
 - `layers`: the `attribution.top_layers` layers with the largest share of the client's
   ||dW||^2, largest first; shares of all layers sum to 1.
 - `confidence`: the winning rule's score minus the next class's score (`unknown` scores 0), in
@@ -87,7 +104,7 @@ off, no `attribution` section), so published hashes never change (ADR-007).
 ```python
 delora_engine.firewall.pipeline.run(round_dir, policy, *, audit_log=None, run_tag=None,
                                     write_report=True, reference_dir=None, primary=True,
-                                    attribution=None) -> FirewallResult
+                                    attribution=None, stage2_root=None) -> FirewallResult
 ```
 
 Reads only `round_dir/updates/*`, `round_dir/manifest.json` (`declared_sha256`),
@@ -97,6 +114,12 @@ IF-CLIENT-3). `attribution=None` runs attribution exactly when the policy has an
 section; `True` without one is an error; `False` skips it. Attribution reads the audit log (for
 `first_flagged_round`) before appending this round. CLI:
 `python -m delora_engine.firewall --round ... --policy ... [--reference-dir ...]`.
+
+Stage 2 (ADR-019): a policy with a `stage2` block needs `stage2_root`, the run's history folder
+(`<run>/_stage2`; the federated runner and Studio sessions pass it). The state is
+`<stage2_root>/<version>-<hash8>/after-<round_id>.{json,npy}`. A round loads the newest state
+before it, where a missing earlier state of a run that has earlier rounds is an error. It writes
+its own state and deletes states older than the one it loaded, so rounds are scored in order.
 
 ## IF-ENGINE-2: aggregators
 
@@ -170,6 +193,7 @@ adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab
 
 ## Changelog
 
+- 1.6.0 (2026-12-22): Stage 2 record fields, reasons and `stage2_root` (P3-01, P3-02, ADR-019); attribution persistence fields (P3-06).
 - 1.5.0 (2026-12-17): IF-ENGINE-2 client-level baselines (`aggregate_round`, P2-08) and the product-mean SVD aggregator and factor-averaging audit (P2-09).
 - 1.4.0 (2026-12-17): `extra.attribution` schema 1 (P2-04, ADR-017); ADR-021 scores and reasons; pipeline `attribution` argument.
 - 1.3.0 (2026-12-17): IF-CLIENT-4 federated causal-LM runs and the behaviour probe (P1-07, P1-10).

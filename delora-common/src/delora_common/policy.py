@@ -215,6 +215,27 @@ class AttributionPolicy(_Strict):
         return self
 
 
+class Stage2Policy(_Strict):
+    """Stage 2 temporal memory (FR-7, ADR-019): fitted on development seeds only.
+
+    Memory ``H_i(t) = beta H_i(t-1) + (1 - beta) x_i(t)`` over the client's unit label-skew
+    residual; BLOCK when Stage 1 quarantined the client this round and
+    ``cos(H_i(t-1), x_i(t)) > tau_persist`` held for at least ``k`` consecutive observed rounds.
+    Identities that join after the founding cohort are on probation for their first ``k`` rounds.
+    """
+
+    beta: float = Field(..., gt=0.0, lt=1.0, description="Momentum of the direction memory.")
+    k: int = Field(..., ge=1, description="Persistent rounds needed for BLOCK; probation length.")
+    tau_persist: float = Field(
+        ...,
+        ge=-1.0,
+        le=1.0,
+        description="Persistence threshold on cos(H_i(t-1), x_i(t)); 1.0 never BLOCKs "
+        "(measurement policy).",
+    )
+    fitted_on: str = Field(..., description="Development data and procedure the values came from.")
+
+
 class FirewallPolicy(_Strict):
     """A complete, versioned firewall ruleset."""
 
@@ -226,6 +247,20 @@ class FirewallPolicy(_Strict):
     attribution: AttributionPolicy | None = Field(
         None, description="Attack-attribution rules (P2-04, ADR-017); None = no attribution."
     )
+    stage2: Stage2Policy | None = Field(
+        None, description="Stage 2 temporal memory (P3-01, ADR-019); None = off (no BLOCK)."
+    )
+
+    @model_validator(mode="after")
+    def _stage2_needs_v2(self) -> FirewallPolicy:
+        if self.stage2 is not None and (
+            not self.stage1.enabled or self.stage1.decision_rule != "v2"
+        ):
+            raise ValueError(
+                "stage2 needs stage1 enabled with decision_rule 'v2': its memory is the "
+                "label-skew-projected residual (ADR-019)"
+            )
+        return self
 
     def canonical(self) -> dict[str, Any]:
         """Canonical dict used for hashing (comments in the YAML do not change the hash).
@@ -239,8 +274,9 @@ class FirewallPolicy(_Strict):
         for key, legacy in _STAGE1_ADDED_FIELDS.items():
             if s1.get(key) == legacy:
                 s1.pop(key)
-        if data.get("attribution") is None:
-            data.pop("attribution", None)
+        for key in ("attribution", "stage2"):
+            if data.get(key) is None:
+                data.pop(key, None)
         return data
 
     def with_stage1(self, **updates: Any) -> FirewallPolicy:

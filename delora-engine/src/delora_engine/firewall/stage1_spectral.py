@@ -51,7 +51,7 @@ from __future__ import annotations
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -100,11 +100,15 @@ class Stage1Report:
     align_reference: dict[str, float] = field(default_factory=dict)
     align_cohort: dict[str, float] = field(default_factory=dict)
     sketch: dict[str, int] = field(default_factory=dict)
+    # Unit label-skew residual rows (decision rule v2), in ``client_ids`` order: Stage 2's memory
+    # input (ADR-019). In memory only; never serialised.
+    residuals: F64 | None = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialisable form. P2-03 fields are left out while empty, so reports of policies
         without the norm bound or alignment check are unchanged (ADR-021)."""
-        d = asdict(self)
+        d = asdict(replace(self, residuals=None))
+        d.pop("residuals")
         for k in (*_P2_03_FIELDS, "sketch"):
             if not d[k]:
                 d.pop(k)
@@ -539,6 +543,7 @@ def analyse(
     layers = spec.layer_keys()
 
     proj_peer: F64 | None = None
+    Rn: F64 | None = None
     proj_pcs: F64 | None = None
     energy: F64 | None = None
     raw_norms: F64 | None = None
@@ -659,6 +664,7 @@ def analyse(
         align_reference=_by_id(ids, align_ref),
         align_cohort=_by_id(ids, align_coh),
         sketch={"dim": sk[0], "seed": sk[1]} if sk is not None else {},
+        residuals=Rn,
     )
 
 

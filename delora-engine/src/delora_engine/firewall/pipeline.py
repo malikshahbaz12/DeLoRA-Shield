@@ -13,7 +13,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from delora_common.artifacts import TensorDict, load_artifact
 from delora_common.logging_utils import get_logger
@@ -106,6 +106,7 @@ def run(
     reference_dir: str | Path | None = None,
     primary: bool = True,
     attribution: bool | None = None,
+    stage2_root: str | Path | None = None,
 ) -> FirewallResult:
     """Run every stage on one round folder and append verdicts to the audit log.
 
@@ -120,6 +121,11 @@ def run(
         attribution: write ``extra["attribution"]`` for QUARANTINE and BLOCK verdicts (P2-04,
             ADR-017). None = on exactly when the policy has attribution rules. It never changes a
             verdict, score or reason.
+        stage2_root: the run's Stage 2 history folder (``<run>/_stage2``), required when the
+            policy has a ``stage2`` block (ADR-019). The state lives in
+            ``<stage2_root>/<policy tag>/``; this round starts from the state after the previous
+            round and writes its own. Only multi-round runs pass it, so independent single-round
+            conditions never share a history.
     """
     attr_pol = policy.attribution
     if attribution is None:
@@ -184,7 +190,31 @@ def run(
                 "stage 1 skipped: too few validated updates",
                 extra={"round": rid, "passed": len(passed), "min_clients": s1.min_clients},
             )
-    final = stage2_temporal.apply(decisions)
+    s2 = policy.stage2
+    steps: dict[str, stage2_temporal.ClientStep] = {}
+    s2_dir: Path | None = None
+    new_hist: stage2_temporal.History | None = None
+    loaded: str | None = None
+    if s2 is None:
+        final = stage2_temporal.apply(decisions)
+    else:
+        if stage2_root is None:
+            raise ValueError(
+                "policy has a stage2 block: pass stage2_root, the run's Stage 2 history folder "
+                "(ADR-019)"
+            )
+        s2_dir = Path(stage2_root) / policy_tag(policy)
+        earlier = sorted(
+            p.name
+            for p in rdir.parent.iterdir()
+            if p.is_dir() and p.name < rid and (p / "updates").is_dir()
+        )
+        hist = stage2_temporal.load_before(s2_dir, rid, earlier_rounds=earlier)
+        loaded = hist.after_round
+        residuals = None
+        if report is not None and report.residuals is not None:
+            residuals = {c: report.residuals[i] for i, c in enumerate(report.client_ids)}
+        final, new_hist, steps = stage2_temporal.step(decisions, residuals, hist, s2, rid)
     t_s1 = time.perf_counter() - t1
 
     audit_path = Path(audit_log) if audit_log else rdir.parent / "audit.jsonl"
@@ -206,13 +236,26 @@ def run(
                 trim=s1.alignment_trim,
                 peer_neighbours=s1.peer_neighbours,
             )
-            attributions = attribution_mod.attribute(
-                flagged,
-                rf,
-                attr_pol,
-                round_id=rid,
-                first_flagged=_first_flagged(audit_path, run_tag),
-            )
+            if new_hist is None:
+                attributions = attribution_mod.attribute(
+                    flagged,
+                    rf,
+                    attr_pol,
+                    round_id=rid,
+                    first_flagged=_first_flagged(audit_path, run_tag),
+                )
+            else:  # P3-06: first flag and rings over rounds from the Stage 2 history
+                attributions = attribution_mod.attribute(
+                    flagged,
+                    rf,
+                    attr_pol,
+                    round_id=rid,
+                    first_flagged=stage2_temporal.first_flagged(new_hist),
+                    ring_history={c: (m.ring_rounds, m.partners) for c, m in hist.clients.items()},
+                )
+                new_hist = stage2_temporal.record_rings(
+                    new_hist, attribution_mod.rings(rf, attr_pol.ring_cos)
+                )
 
     sha = {r.client_id: r.file_sha256 for r in passed}
     for cid in sorted(final):
@@ -243,12 +286,20 @@ def run(
             }
             if cid in attributions:
                 extra["attribution"] = attributions[cid]
+        stage: Literal["stage0", "stage1", "stage2"] = "stage1" if report is not None else "stage0"
+        if cid in steps:
+            st = steps[cid]
+            if st.persistence is not None:
+                scores["persistence"] = st.persistence
+            extra["stage2"] = st.extra()
+            if block or (st.probation and not decisions[cid][0]):
+                stage = "stage2"
         records.append(
             make_record(
                 client_id=cid,
                 round_id=rid,
                 verdict=verdict,
-                stage="stage1" if report is not None else "stage0",
+                stage=stage,
                 policy=policy,
                 file_sha256=sha[cid],
                 scores=scores,
@@ -261,6 +312,8 @@ def run(
     timing = {"stage0_s": t_s0, "stage1_2_s": t_s1, "total_s": time.perf_counter() - t0}
 
     AuditLog(audit_path).append(records, run_tag=run_tag)
+    if s2_dir is not None and new_hist is not None:
+        stage2_temporal.save(s2_dir, new_hist, prune_before=loaded)
     out_dir = None
     if write_report:
         folder = (run_tag or policy_tag(policy)).replace("/", "-").replace("|", "__")

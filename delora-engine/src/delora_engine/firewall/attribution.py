@@ -43,6 +43,7 @@ sorted member ids), otherwise the client is ``lone``.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -257,8 +258,16 @@ def attribute(
     *,
     round_id: str,
     first_flagged: dict[str, str] | None = None,
+    ring_history: Mapping[str, tuple[int, Mapping[str, int]]] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """The schema-1 attribution dictionary for each flagged client."""
+    """The schema-1 attribution dictionary for each flagged client.
+
+    Args:
+        ring_history: with Stage 2 on (P3-06), client -> (rounds in a ring, partner -> rounds
+            linked) before this round, from the Stage 2 history. ``coordination`` then also
+            carries ``rounds_in_ring`` and ``persistent_partners`` (partners linked in at least
+            two rounds, this one included). Without it the dictionary is unchanged.
+    """
     groups = rings(rf, pol.ring_cos)
     out: dict[str, dict[str, Any]] = {}
     for cid in sorted(flagged):
@@ -266,14 +275,24 @@ def attribute(
         payload, confidence = classify(f, pol)
         members = groups[cid]
         is_ring = len(members) >= 2
+        coordination: dict[str, Any] = {
+            "kind": "ring" if is_ring else "lone",
+            "ring_id": ring_id(members) if is_ring else None,
+            "ring_size": len(members) if is_ring else 1,
+        }
+        if ring_history is not None:
+            before_rounds, before = ring_history.get(cid, (0, {}))
+            linked = dict(before)
+            if is_ring:
+                for other in members:
+                    if other != cid:
+                        linked[other] = linked.get(other, 0) + 1
+            coordination["rounds_in_ring"] = before_rounds + (1 if is_ring else 0)
+            coordination["persistent_partners"] = sorted(p for p, n in linked.items() if n >= 2)
         out[cid] = {
             "schema": SCHEMA,
             "payload": payload,
-            "coordination": {
-                "kind": "ring" if is_ring else "lone",
-                "ring_id": ring_id(members) if is_ring else None,
-                "ring_size": len(members) if is_ring else 1,
-            },
+            "coordination": coordination,
             "first_flagged_round": min(round_id, (first_flagged or {}).get(cid, round_id)),
             "layers": [
                 {"layer": lay, "share": round(share, _ND)}

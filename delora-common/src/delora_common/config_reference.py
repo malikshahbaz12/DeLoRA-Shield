@@ -25,7 +25,13 @@ from delora_common.config import (
     SweepSettings,
     TrainSettings,
 )
-from delora_common.policy import AttributionPolicy, FirewallPolicy, Stage0Policy, Stage1Policy
+from delora_common.policy import (
+    AttributionPolicy,
+    FirewallPolicy,
+    Stage0Policy,
+    Stage1Policy,
+    Stage2Policy,
+)
 
 BEGIN = "<!-- BEGIN GENERATED: config_reference -->"
 END = "<!-- END GENERATED: config_reference -->"
@@ -44,6 +50,7 @@ SECTIONS: list[tuple[str, type[BaseModel]]] = [
     ("policy.stage0", Stage0Policy),
     ("policy.stage1", Stage1Policy),
     ("policy.attribution", AttributionPolicy),
+    ("policy.stage2", Stage2Policy),
 ]
 
 

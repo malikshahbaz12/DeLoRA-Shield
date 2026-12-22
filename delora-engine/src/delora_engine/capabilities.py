@@ -1,7 +1,8 @@
 """What this engine build can do (I-27), for ``GET /api/v1/capabilities``.
 
 Read-only metadata: it changes no firewall behaviour. A stage is reported available only when its
-module says it is implemented (Stage 2 is an interface stub until M4). Every aggregator listed is
+module says it is implemented (Stage 2 since P3-01, ADR-019; it runs when the policy has a
+``stage2`` block). Every aggregator listed is
 implemented (Multi-Krum, FoolsGold and FLTrust since P2-08; they run through
 ``aggregation.aggregate_round``).
 """

@@ -2,9 +2,9 @@
 title: Configuration and policy reference
 status: accepted
 owner: Shahbaz
-version: 1.5.0
-last_updated: 2026-12-17
-applies_to: v0.4.0
+version: 1.6.0
+last_updated: 2026-12-22
+applies_to: v0.5.0-dev
 ---
 
 # Configuration and policy reference
@@ -18,7 +18,8 @@ fails if they drift.
 Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 `delora_client.data`, `delora_client.simulation`; `attack` -> `delora_client.attacks`;
 `simulation`, `sweep` -> `delora_client.simulation`, `delora_lab.runner`; policy ->
-`delora_engine.firewall`. Milestone of every key: M1-M3 (40%), except Stage 2 keys (M4, not yet present).
+`delora_engine.firewall`. Milestone of every key: M1-M3 (40%), except the Stage 2 keys (`policy.stage2`, M4, P3-01,
+ADR-019; fitted on development runs, never set by hand).
 
 <!-- BEGIN GENERATED: config_reference -->
 
@@ -141,6 +142,7 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 | `stage0` | (nested) |  |  |
 | `stage1` | (nested) |  |  |
 | `attribution` | `None` |  | Attack-attribution rules (P2-04, ADR-017); None = no attribution. |
+| `stage2` | `None` |  | Stage 2 temporal memory (P3-01, ADR-019); None = off (no BLOCK). |
 
 ### policy.stage0
 
@@ -195,10 +197,20 @@ Readers: `lora`, `train`, `global_model` -> `delora_client.training`; `data` ->
 | `top_layers` | `3` | >= 1 | Layers reported, largest share first. |
 | `fitted_on` | **required** |  | Development data and procedure the values came from. |
 
+### policy.stage2
+
+| Key | Default | Allowed | Description |
+|---|---|---|---|
+| `beta` | **required** | > 0.0, < 1.0 | Momentum of the direction memory. |
+| `k` | **required** | >= 1 | Persistent rounds needed for BLOCK; probation length. |
+| `tau_persist` | **required** | >= -1.0, <= 1.0 | Persistence threshold on cos(H_i(t-1), x_i(t)); 1.0 never BLOCKs (measurement policy). |
+| `fitted_on` | **required** |  | Development data and procedure the values came from. |
+
 <!-- END GENERATED: config_reference -->
 
 ## Changelog
 
+- 1.6.0 (2026-12-22): policy `stage2` section (P3-01, ADR-019).
 - 1.5.0 (2026-12-17): sweep mode `comparison` and comparison arms in `sweep.aggregators` (P2-08).
 - 1.4.0 (2026-12-17): Stage 1 `sketch_dim`, `sketch_seed` (P2-02 random projection).
 - 1.3.0 (2026-12-17): policy `attribution` section (P2-04, ADR-017).

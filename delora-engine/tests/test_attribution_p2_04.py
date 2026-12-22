@@ -384,3 +384,19 @@ def test_attribution_rules_change_the_policy_hash_only_when_present() -> None:
     base = policy(decision_rule="v2")
     assert policy_hash(_policy_with_attribution()) != policy_hash(base)
     assert "attribution" not in base.canonical()
+
+
+def test_ring_history_adds_rounds_in_ring_and_persistent_partners() -> None:
+    """P3-06: with Stage 2 history, coordination also says how long a ring has persisted."""
+    ids, ups, labels = _round(21, "backdoor", 6)
+    rf = _features(ids, ups)
+    sybils = sorted(c for c in ids if labels[c] == "backdoor")
+    before = {sybils[0]: (1, {sybils[1]: 1, "client-00": 1})}
+    out = attribute([sybils[0], sybils[2]], rf, POLICY, round_id="round-001", ring_history=before)
+    c0 = out[sybils[0]]["coordination"]
+    # linked with sybils[1] in the earlier round and this one; client-00 only earlier
+    assert c0["rounds_in_ring"] == 2 and c0["persistent_partners"] == [sybils[1]]
+    c2 = out[sybils[2]]["coordination"]
+    assert c2["rounds_in_ring"] == 1 and c2["persistent_partners"] == []
+    plain = attribute([sybils[0]], rf, POLICY, round_id="round-001")
+    assert set(plain[sybils[0]]["coordination"]) == {"kind", "ring_id", "ring_size"}
