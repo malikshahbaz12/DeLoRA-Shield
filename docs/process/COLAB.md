@@ -2,7 +2,7 @@
 title: GPU workflow (lab PC, Colab fallback)
 status: accepted
 owner: Waqar
-version: 2.0.0
+version: 2.1.0
 last_updated: 2026-12-17
 applies_to: v0.5.0
 ---
@@ -59,8 +59,9 @@ adapter parameters, plus the safetensors header) and two global adapters per rou
 ## Colab (fallback), including Colab inside VS Code
 
 The notebooks `notebooks/colab_qlora_tinyllama.ipynb` (measurement) and
-`notebooks/colab_federated_tinyllama.ipynb` (federated runs) clone the repository at a pinned
-commit and call the scripts above.
+`notebooks/colab_federated_tinyllama.ipynb` (federated TinyLlama runs) and
+`notebooks/colab_v3_distilbert.ipynb` (the 40 P2-07 DistilBERT runs, hand-over H5; no Hugging Face
+login, no P1-01 dependency) clone the repository at a pinned commit and call the scripts above.
 
 1. Open the notebook in VS Code (or upload it to colab.research.google.com).
 2. **Select Kernel → Colab → New Colab Server → GPU (T4)**, and sign in with your Google account
@@ -83,7 +84,7 @@ commit and call the scripts above.
 
 - **Measurement (P1-01):** `measure.json` and `manifest.json` go to
   `docs/results/manifests/p1_01/`; the numbers are recorded below by the ingest session.
-- **Runs (P1-11):** `delora-admin import-run runs/_incoming/<run>.zip` (see
+- **Runs (P1-11, P2-06, P2-07):** `delora-admin import-run runs/_incoming/<run>.zip` (see
   [RUNBOOK](../ops/RUNBOOK.md)); the run appears with the Replay tag.
 
 ## Measured
@@ -98,6 +99,7 @@ machine: `uv sync --frozen --all-packages && make e2`. The simulator resumes per
 
 ## Changelog
 
+- 2.1.0 (2026-12-22): P2-07 notebook `colab_v3_distilbert.ipynb`.
 - 2.0.0 (2026-12-17): GPU workflow for the lab PC with `scripts/lab_pc` (P1-12): CUDA torch
   replacement, checklist, disk sizing, `--cpu-smoke`; Colab kept as the fallback, including the
   Colab extension in VS Code; results come back as bundles (P1-09).
