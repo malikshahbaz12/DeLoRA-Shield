@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.14.0
+version: 1.15.0
 last_updated: 2026-12-22
 applies_to: v0.5.0
 ---
@@ -112,6 +112,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-5 | `GET /experiments/{id}/rounds/{round}` | `RoundDetail` | `round_result.json`, sha256 of `manifest.json` |
 | IF-API-6 | `GET /experiments/{id}/rounds/{round}/clients` | `ClientList` | audit log lines of the round's primary run |
 | IF-API-7 | `GET /experiments/{id}/rounds/{round}/projection` | `Projection` | update files via `stage1_spectral.client_matrix()`; cache `projection.json` |
+| IF-API-21 | `GET /runs/{run_id}/attacks` | `RunAttacks` | the audit log of every round, joined with the simulator's labels or the Studio's designated roles |
 | IF-API-8 | `GET /experiments/{id}/clients/{client}/history` | `ClientHistory` | audit log, primary run of every round |
 | IF-API-9 | `GET /experiments/{id}/audit` | `AuditPage` | audit log lines (all runs of the entry) |
 | IF-API-10 | `GET /policies`, `GET /policies/{version}` | `PolicyList`, `PolicyDetail` | `POLICIES_DIR/*.yaml`; first audit use |
@@ -193,6 +194,23 @@ rather than choosing a side.
 | `scores`, `reasons` | as written by the engine (`projected_peer`, `class_energy`, `peer`, ...) |
 | `policy_version`, `policy_hash`, `evidence_hash`, `timestamp` | audit identity |
 | `attribution` | suspected attack of a flagged client, from `extra.attribution` (FR-14, ADR-017): `payload`, `coordination`, `ring_id`, `ring_size`, `first_flagged_round`, `confidence` (a margin between rule scores, not a probability), `layers`; null when the client was not flagged or the record's policy has no attribution rules. The raw features stay in the audit record. |
+
+### IF-API-21: attack monitor
+
+`run_id` is the experiment id. The API joins each round's verdicts and attribution with the ground
+truth; the engine never sees it (ADR-006). Role: Viewer, as for the evaluation overlay.
+
+| Field | Meaning |
+|---|---|
+| `truth` | `simulator_labels`, `studio_roles` (this database's Studio session) or `none` (not simulated, or unknown to this database) |
+| `definition` | how recall and honest FPR are counted; the two sources differ: Studio counts REJECT as caught and a sleeper as malicious in every round |
+| `attacks` | attack name and the settings it uses; for a Studio run only the settings all its nodes share |
+| `rounds[].recall`, `honest_fpr` | the numbers of `getEvaluation` or of the session's scoreboard, unchanged |
+| `rounds[].cta`, `asr` | from the run's `results.json` or the session's evaluation; null when not measured |
+| `rounds[].clients[]` | verdict, `actual` (`honest` or the attack name), `attacking`, `attribution`, `attribution_outcome` (`correct`, `incorrect`, `not_identified`, `false_alarm`) |
+| `first_detection_round`, `rounds_to_detection` | first round in which an attacking client was quarantined or blocked |
+
+A round no firewall judged is listed with no clients. Slashed stake joins with the bridge (P5-07).
 
 ### IF-API-7: projection
 
@@ -518,6 +536,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.15.0 (2026-12-22): IF-API-21 attack monitor (P5-08).
 - 1.14.0 (2026-12-22): `ClientRow.attribution` (P5-12).
 - 1.13.0 (2026-12-22): `adaptive_sybil` is implemented in the attack catalogue with its `adaptive_*` parameters; members of a ring must share them (P3-04, ADR-022).
 - 1.12.0 (2026-12-22): `temporal_flag` from Stage 2 records and `spectral_flag` from `S1:` reasons (P3-01); the Stage 2 preset needs an active policy with Stage 2; Studio sessions merge with the trimmed mean (P3-03).

@@ -10,7 +10,7 @@ without ground truth still lists its verdicts and suspected attacks.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -64,6 +64,7 @@ class StudioRoundTruth:
 class StudioTruth:
     definition: str
     rounds: Mapping[str, StudioRoundTruth]
+    settings: Sequence[Mapping[str, Any]] = ()  # each malicious node's AttackSettings
 
 
 @dataclass(frozen=True)
@@ -242,7 +243,19 @@ def _attacks(
         {c.actual for r in rounds for c in r.clients if c.actual not in (None, "honest")}
     )
     recorded: dict[str, AttackConfig] = {}
-    if studio is None and names:
+    if studio is not None:
+        # nodes may differ: keep only the settings every node running that attack shares
+        for node in studio.settings:
+            cfg = _config(node)
+            if cfg is None:
+                continue
+            seen = recorded.get(cfg.name)
+            shared = cfg.settings if seen is None else seen.settings
+            recorded[cfg.name] = AttackConfig(
+                name=cfg.name,
+                settings={k: v for k, v in cfg.settings.items() if k in shared and shared[k] == v},
+            )
+    elif names:
         for doc in detection.load_labels(entry.path).values():
             raw = doc.get("attack")
             cfg = _config(raw) if isinstance(raw, dict) else None

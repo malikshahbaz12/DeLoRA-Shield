@@ -14,6 +14,7 @@ const SHOTS = [
   ["overview", `/?${PINNED}`],
   ["spectral-2d", `/spectral?${PINNED}&view=2d`],
   ["clients", `/clients?${PINNED}`],
+  ["attacks", `/attacks?${PINNED}`],
   ["studio-quick", `/studio?${PINNED}&mode=quick`],
   ["benchmarks", `/benchmarks?${PINNED}`],
   ["audit", `/audit?${PINNED}`],

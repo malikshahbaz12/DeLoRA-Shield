@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.22.0
+version: 1.23.0
 last_updated: 2026-12-22
 applies_to: IMPLEMENTATION_PLAN 3.3.1
 ---
@@ -93,9 +93,9 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P5-05 | 2 | Waqar | 3 | todo |  |  |
 | P5-06 | 2 | Waqar | 1.5 | todo |  |  |
 | P5-07 | 2 | Shahbaz | 4 | todo |  |  |
-| P5-08 | 2 | Shahbaz | 3 | todo |  |  |
+| P5-08 | 2 | Shahbaz | 3 | partial | 2026-12-22 | Started before the P2 and P3 gates. Endpoint done and tested; slashed stake waits for the bridge tables (P5-02, P5-07). |
 | P5-09 | 2 | Shahbaz | 4 | todo |  |  |
-| P5-10 | 2 | Shahbaz | 6 | todo |  |  |
+| P5-10 | 2 | Shahbaz | 6 | partial | 2026-12-22 | Started before the P2 and P3 gates. Page done; numbers equal the Studio scoreboard and update live. Slashed stake per client waits for P5-07. |
 | P5-11 | 2 | Shahbaz | 4 | todo |  |  |
 | P5-12 | 2 | Shahbaz | 2 | done | 2026-12-22 | Started before the P2 and P3 gates (console only, no GPU). Attribution columns in Clients, detail in the drawer shared with Spectral; `ClientRow.attribution`. Shown only for policies with attribution rules, so not for the default policy 0.3.0. |
 | P5-13 | 2 | Waqar | 4 | todo |  |  |
@@ -134,6 +134,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.23.0 (2026-12-22): P5-08 and P5-10 done except the slashed stake.
 - 1.22.0 (2026-12-22): P5-12 done ahead of the P2 and P3 gates.
 - 1.21.0 (2026-12-22): P2-08, P2-09 and P2-10 run and recorded.
 - 1.20.0 (2026-12-22): P4 done except the supervisor review of P4-01.

@@ -9,6 +9,7 @@ export const PAGES = [
   ["/", "Overview"],
   ["/spectral", "Spectral"],
   ["/clients", "Clients"],
+  ["/attacks", "Attack monitor"],
   ["/studio", "Studio"],
   ["/benchmarks", "Benchmarks"],
   ["/audit", "Audit log"],

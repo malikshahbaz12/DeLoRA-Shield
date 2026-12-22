@@ -18,6 +18,7 @@ const PAGES = [
   ["overview", "/"],
   ["spectral", "/spectral"],
   ["clients", "/clients"],
+  ["attacks", "/attacks"],
   ["studio", "/studio"],
   ["benchmarks", "/benchmarks"],
   ["audit", "/audit"],

@@ -46,6 +46,10 @@ const { values } = parseArgs({
      * --api-no-lab: the 403 answer; with --api-no-worker: capabilities with no worker online).
      */
     "only-studio": { type: "boolean", default: false },
+    /** Keep the other fixtures and record only the attack monitor (P5-08). */
+    "only-attacks": { type: "boolean", default: false },
+    /** An API whose RUNS_DIR holds runs judged with policies/attribution.yaml. */
+    "api-attribution": { type: "string" },
     "api-no-worker": { type: "string" },
     /** Keep the other fixtures and record only capabilities (runs no job). */
     "only-capabilities": { type: "boolean", default: false },
@@ -157,6 +161,20 @@ async function recordOps() {
   }
 }
 
+/** P5-08: the attack monitor of the recorded run, and of a run whose policy names attacks. */
+async function recordAttacks(exp: string) {
+  await record("attacks", `/api/v1/runs/${encodeURIComponent(exp)}/attacks`);
+  const base = values["api-attribution"]?.replace(/\/+$/, "");
+  if (base === undefined) return;
+  const runs = (await (await fetch(`${base}/api/v1/experiments`)).json()) as {
+    items: { id: string }[];
+  };
+  for (const [i, run] of runs.items.entries()) {
+    const name = `attacks-attributed${i === 0 ? "" : `-${String(i + 1)}`}`;
+    await record(name, `/api/v1/runs/${encodeURIComponent(run.id)}/attacks`, {}, { base });
+  }
+}
+
 async function recordCapabilities() {
   await record("capabilities", "/api/v1/capabilities");
   if (values["api-no-worker"] !== undefined) {
@@ -174,6 +192,10 @@ async function main() {
   if (values["only-auth"]) {
     await record("auth-me", "/api/v1/auth/me");
     if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
+    return;
+  }
+  if (values["only-attacks"]) {
+    await recordAttacks(values.exp);
     return;
   }
   if (values["only-capabilities"]) {
@@ -227,6 +249,7 @@ async function main() {
   const clients = await record("clients", `/api/v1/experiments/${e}/rounds/${r}/clients`);
   await record("projection", `/api/v1/experiments/${e}/rounds/${r}/projection`);
   await record("evaluation", `/api/v1/experiments/${e}/rounds/${r}/evaluation`);
+  await recordAttacks(exp);
   const audit = await record("audit", `/api/v1/experiments/${e}/audit`);
   const next = field(audit.body, "next_cursor");
   if (typeof next === "number") {

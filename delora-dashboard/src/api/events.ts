@@ -93,7 +93,11 @@ export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
       const id = typeof event.payload.session_id === "string" ? event.payload.session_id : null;
       const out: (readonly unknown[])[] = [keys.sessions()];
       if (id !== null) out.push(keys.session(id));
-      if (event.type === "studio.round.completed") out.push(keys.experiments());
+      if (event.type === "studio.round.completed") {
+        out.push(keys.experiments());
+        // the attack monitor reads the designated roles, stored after the round's files
+        if (exp) out.push(keys.attacks(exp));
+      }
       return out;
     }
     case "resync":

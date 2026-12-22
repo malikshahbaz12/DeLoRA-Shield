@@ -64,6 +64,7 @@ describe("shortcut matcher", () => {
     ["t", "/lab"],
     ["b", "/benchmarks"],
     ["a", "/audit"],
+    ["m", "/attacks"],
   ];
   it.each(goTargets)("g %s goes to %s", (second, path) => {
     const match = createShortcutMatcher(() => false);
@@ -156,6 +157,7 @@ describe("shortcut matcher", () => {
       "g t",
       "g b",
       "g a",
+      "g m",
       "[",
       "]",
       "/",

@@ -21,6 +21,10 @@ export const prov = {
     endpoint: `${V1}/experiments/${exp}/rounds/${round}/evaluation`,
     artifact: "_labels (simulation ground truth)",
   }),
+  attacks: (exp: string): Provenance => ({
+    endpoint: `${V1}/runs/${exp}/attacks`,
+    artifact: "audit.jsonl, joined with the ground truth where the run has one",
+  }),
   history: (exp: string, client: string): Provenance => ({
     endpoint: `${V1}/experiments/${exp}/clients/${client}/history`,
     artifact: "round_result.json and audit.jsonl of every round",

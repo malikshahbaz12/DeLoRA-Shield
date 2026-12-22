@@ -543,6 +543,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/attacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attack monitor: verdicts, suspected and actual attacks per round (IF-API-21)
+         * @description ``run_id`` is the experiment id of the run list. Ground truth as in getEvaluation.
+         */
+        get: operations["getRunAttacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/studio/comparisons": {
         parameters: {
             query?: never;
@@ -1216,6 +1236,47 @@ export interface components {
             params: components["schemas"]["AttackParam"][];
         };
         /**
+         * AttackCell
+         * @description One client in one round: the verdict, next to the ground truth where it may be shown.
+         */
+        AttackCell: {
+            /**
+             * Actual
+             * @description `honest` or the attack name; null when the run has no ground truth.
+             */
+            actual: string | null;
+            /**
+             * Attacking
+             * @description Attacked in this round (false for a sleeper before its start round).
+             */
+            attacking: boolean | null;
+            /** @description As in the client list. */
+            attribution: components["schemas"]["ClientAttribution"] | null;
+            /**
+             * Attribution Outcome
+             * @description Suspected against actual attack; null when either is missing.
+             */
+            attribution_outcome: ("correct" | "incorrect" | "not_identified" | "false_alarm") | null;
+            /** Client Id */
+            client_id: string;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** AttackConfig */
+        AttackConfig: {
+            /**
+             * Name
+             * @description Attack name from the attack registry.
+             */
+            name: string;
+            /**
+             * Settings
+             * @description The settings this attack uses; empty when the run did not record them.
+             */
+            settings: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        /**
          * AttackParam
          * @description One AttackSettings field, as JSON schema (type, default, minimum/maximum or
          *     exclusiveMinimum, enum, minLength, anyOf for optional values).
@@ -1233,6 +1294,32 @@ export interface components {
             type?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** AttackRound */
+        AttackRound: {
+            /**
+             * Asr
+             * @description Attack success rate after the round, if measured.
+             */
+            asr: number | null;
+            /** Attackers */
+            attackers: number | null;
+            /**
+             * Clients
+             * @description Empty when no firewall judged the round.
+             */
+            clients: components["schemas"]["AttackCell"][];
+            /**
+             * Cta
+             * @description Clean test accuracy after the round, if measured.
+             */
+            cta: number | null;
+            /** Honest Fpr */
+            honest_fpr: number | null;
+            /** Recall */
+            recall: number | null;
+            /** Round Id */
+            round_id: string;
         };
         /** AttributionLayer */
         AttributionLayer: {
@@ -2761,6 +2848,35 @@ export interface components {
             verdict_counts: {
                 [key: string]: number;
             } | null;
+        };
+        /** RunAttacks */
+        RunAttacks: {
+            /** Attacks */
+            attacks: components["schemas"]["AttackConfig"][];
+            /**
+             * Definition
+             * @description How recall and honest FPR are counted.
+             */
+            definition: string | null;
+            /** Experiment Id */
+            experiment_id: string;
+            /**
+             * First Detection Round
+             * @description First round in which an attacking client was quarantined or blocked.
+             */
+            first_detection_round: string | null;
+            /** Rounds */
+            rounds: components["schemas"]["AttackRound"][];
+            /**
+             * Rounds To Detection
+             * @description Rounds from the first attack to that detection, both included.
+             */
+            rounds_to_detection: number | null;
+            /**
+             * Truth
+             * @enum {string}
+             */
+            truth: "simulator_labels" | "studio_roles" | "none";
         };
         /** RunIn */
         RunIn: {
@@ -4824,6 +4940,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Results"];
+                };
+            };
+        };
+    };
+    getRunAttacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunAttacks"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

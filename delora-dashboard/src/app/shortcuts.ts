@@ -56,6 +56,7 @@ export function shortcutTable(hasStudio: boolean): ShortcutSpec[] {
     },
     { keys: ["g", "b"], label: "Go to Benchmarks", action: { type: "go", path: "/benchmarks" } },
     { keys: ["g", "a"], label: "Go to Audit log", action: { type: "go", path: "/audit" } },
+    { keys: ["g", "m"], label: "Go to Attack monitor", action: { type: "go", path: "/attacks" } },
     { keys: ["["], label: "Previous round", action: { type: "round", step: -1 } },
     { keys: ["]"], label: "Next round", action: { type: "round", step: 1 } },
     { keys: ["/"], label: "Focus the table search", action: { type: "search" } },

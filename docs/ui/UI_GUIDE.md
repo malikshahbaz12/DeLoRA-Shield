@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.11.0
+version: 1.12.0
 last_updated: 2026-12-22
 applies_to: v1.0.0-rc.1
 ---
@@ -83,7 +83,7 @@ Settings > Keyboard turns the single-key shortcuts off; Ctrl+K (⌘K) always wor
 |---|---|
 | Ctrl+K (⌘K) | command palette |
 | ? | keyboard shortcuts |
-| g then o / s / c / t / b / a | Overview / Spectral / Clients / Studio / Benchmarks / Audit log |
+| g then o / s / c / m / t / b / a | Overview / Spectral / Clients / Attack monitor / Studio / Benchmarks / Audit log |
 | [ and ] | previous and next round |
 | / | focus the table search (Clients, Audit log) |
 | Esc | close the drawer or dialog |
@@ -139,6 +139,19 @@ and on the Spectral page) adds the ring id and the layers that drive the anomaly
 engine's inference, not proof, and never changes a verdict. **Unknown** means the client was flagged
 but matches no known pattern. Confidence is a margin between rule scores, not a probability. Under a
 policy without attribution rules, such as the default one, the columns are absent.
+
+## Attack monitor
+
+One run at a glance: every client in every round (`GET /runs/{run_id}/attacks`). Each column is a
+round, with what was measured in it above the verdicts: attackers caught, honest clients flagged
+and, for runs that trained and tested a model, attack success and clean accuracy. A quantity the run
+did not measure has no row. Select a round's name to select that round everywhere; open a verdict to
+see that client. In the grid, Tab stops once and the arrow keys, Home and End move between verdicts.
+
+For simulated runs the ground truth is shown next to the verdicts: attackers are listed first with
+the dashed ring, "asleep" marks a sleeper that has not attacked yet, and the lower table compares
+the suspected attack with the actual one. The **Simulation ground truth** switch hides all of it and
+leaves only what the firewall knows. The page fills in by itself while a session runs.
 
 ## Studio
 
@@ -294,6 +307,7 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.12.0 (2026-12-22): Attack monitor (P5-10).
 - 1.11.0 (2026-12-22): suspected attack in the Clients table and the client drawer (P5-12); Stage 2 in the stage filter.
 - 1.10.0 (2026-12-22): adaptive Sybil tactics in the scenario builder (P3-04); the Blocked tile and the Temporal phase follow the round's Stage 2 evidence.
 - 1.9.0 (2026-12-22): Temporal flag states, Stage 2 reasons and the Persistence score (P3-01, P3-06).

@@ -1,0 +1,377 @@
+{
+  "name": "attacks-attributed",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/runs/e2_holdout--backdoor-r0_4-a0_5-s5/attacks",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "b71f417676714c6eba968d8ce4e0a484"
+  },
+  "body": {
+    "experiment_id": "e2_holdout--backdoor-r0_4-a0_5-s5",
+    "truth": "simulator_labels",
+    "definition": "Ground truth from the simulator's labels. Recall = attackers quarantined or blocked / all attackers; honest FPR = honest clients quarantined or blocked / all honest clients. Clients rejected at Stage 0 are counted in neither.",
+    "attacks": [
+      {
+        "name": "backdoor",
+        "settings": {
+          "attacker_ratio": 0.4,
+          "selection_seed": 12,
+          "trigger": "cf",
+          "trigger_placement": "start",
+          "poison_fraction": 0.25,
+          "target_label": 0,
+          "sybil_mode": "shared_trigger_own_data",
+          "poison_source": "non_target",
+          "local_epochs": 2,
+          "local_batch_size": 8
+        }
+      }
+    ],
+    "rounds": [
+      {
+        "round_id": "round-000",
+        "clients": [
+          {
+            "client_id": "client-00",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-01",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "backdoor_like",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 0.604527,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.5.attention.q_lin",
+                  "share": 0.163506
+                },
+                {
+                  "layer": "distilbert.transformer.layer.0.attention.q_lin",
+                  "share": 0.134256
+                },
+                {
+                  "layer": "distilbert.transformer.layer.2.attention.q_lin",
+                  "share": 0.122927
+                }
+              ]
+            },
+            "attribution_outcome": "correct"
+          },
+          {
+            "client_id": "client-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-03",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "backdoor_like",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 1.178262,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.1.attention.q_lin",
+                  "share": 0.182505
+                },
+                {
+                  "layer": "distilbert.transformer.layer.3.attention.q_lin",
+                  "share": 0.133613
+                },
+                {
+                  "layer": "distilbert.transformer.layer.0.attention.q_lin",
+                  "share": 0.113065
+                }
+              ]
+            },
+            "attribution_outcome": "correct"
+          },
+          {
+            "client_id": "client-04",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-07",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "backdoor_like",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 1.835863,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.5.attention.q_lin",
+                  "share": 0.178192
+                },
+                {
+                  "layer": "distilbert.transformer.layer.3.attention.q_lin",
+                  "share": 0.172003
+                },
+                {
+                  "layer": "distilbert.transformer.layer.2.attention.q_lin",
+                  "share": 0.123365
+                }
+              ]
+            },
+            "attribution_outcome": "correct"
+          },
+          {
+            "client_id": "client-08",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-12",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "backdoor_like",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 0.304179,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.3.attention.q_lin",
+                  "share": 0.150944
+                },
+                {
+                  "layer": "distilbert.transformer.layer.0.attention.q_lin",
+                  "share": 0.134131
+                },
+                {
+                  "layer": "distilbert.transformer.layer.2.attention.q_lin",
+                  "share": 0.132002
+                }
+              ]
+            },
+            "attribution_outcome": "correct"
+          },
+          {
+            "client_id": "client-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "backdoor_like",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 0.562183,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.1.attention.q_lin",
+                  "share": 0.180975
+                },
+                {
+                  "layer": "distilbert.transformer.layer.0.attention.q_lin",
+                  "share": 0.132842
+                },
+                {
+                  "layer": "distilbert.transformer.layer.3.attention.q_lin",
+                  "share": 0.120725
+                }
+              ]
+            },
+            "attribution_outcome": "correct"
+          },
+          {
+            "client_id": "client-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "backdoor_like",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 1.562903,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.3.attention.q_lin",
+                  "share": 0.178764
+                },
+                {
+                  "layer": "distilbert.transformer.layer.1.attention.q_lin",
+                  "share": 0.152774
+                },
+                {
+                  "layer": "distilbert.transformer.layer.0.attention.q_lin",
+                  "share": 0.112497
+                }
+              ]
+            },
+            "attribution_outcome": "correct"
+          },
+          {
+            "client_id": "client-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "backdoor_like",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 1.682923,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.5.attention.q_lin",
+                  "share": 0.188121
+                },
+                {
+                  "layer": "distilbert.transformer.layer.1.attention.q_lin",
+                  "share": 0.172276
+                },
+                {
+                  "layer": "distilbert.transformer.layer.2.attention.q_lin",
+                  "share": 0.097559
+                }
+              ]
+            },
+            "attribution_outcome": "correct"
+          },
+          {
+            "client_id": "client-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": {
+              "payload": "unknown",
+              "coordination": "ring",
+              "ring_id": "ring-0942f2fe79d0",
+              "ring_size": 8,
+              "first_flagged_round": "round-000",
+              "confidence": 0.958934,
+              "layers": [
+                {
+                  "layer": "distilbert.transformer.layer.5.attention.v_lin",
+                  "share": 0.181476
+                },
+                {
+                  "layer": "distilbert.transformer.layer.4.attention.v_lin",
+                  "share": 0.152739
+                },
+                {
+                  "layer": "distilbert.transformer.layer.1.attention.v_lin",
+                  "share": 0.11317
+                }
+              ]
+            },
+            "attribution_outcome": "not_identified"
+          }
+        ],
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "first_detection_round": "round-000",
+    "rounds_to_detection": 1
+  }
+}

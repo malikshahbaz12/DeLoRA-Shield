@@ -438,6 +438,8 @@ def test_scripted_session_end_to_end(tmp_path: Path) -> None:
             r["honest_fpr"] for r in board["rounds"]
         ]
         assert [a["name"] for a in mon["attacks"]] == ["backdoor"]
+        shown_settings = mon["attacks"][0]["settings"]
+        assert shown_settings["trigger"] and "attacker_ratio" not in shown_settings
         for shown, r in zip(mon["rounds"], rounds, strict=True):
             assert {
                 (x["client_id"], x["actual"] != "honest", x["verdict"]) for x in shown["clients"]
@@ -445,6 +447,20 @@ def test_scripted_session_end_to_end(tmp_path: Path) -> None:
                 (n["submitted_id"], n["designated_role"] == "malicious", n["verdict"])
                 for n in r["nodes"]
             }
+
+        # a round that lands while the monitor is being read is left for the next request
+        studio = app.state.studio
+        read, calls = studio._rounds, []
+
+        def growing(s_id: str) -> Any:
+            calls.append(s_id)
+            return read(s_id)[: 1 + len(calls)]
+
+        studio._rounds = growing
+        try:
+            assert list(studio.attack_truth(f"studio--{sid}").rounds) == ["round-000", "round-001"]
+        finally:
+            studio._rounds = read
 
         tl = c.get(f"{S}/sessions/{sid}/timeline").json()
         assert tl["rounds"][1]["added"] == ["late-01", "late-02", "late-03"]

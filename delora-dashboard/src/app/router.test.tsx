@@ -15,6 +15,7 @@ describe("routes", () => {
       "/",
       "/spectral",
       "/clients",
+      "/attacks",
       "/studio",
       "/benchmarks",
       "/audit",

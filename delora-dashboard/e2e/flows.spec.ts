@@ -32,7 +32,8 @@ test("Spectral renders the 3D view with WebGL and selecting a client opens the d
   const errors = collectErrors(page);
   await page.goto(`/spectral?${PINNED}`);
   const canvas = page.getByTestId("cluster-3d");
-  await expect(canvas.locator("canvas")).toBeVisible();
+  // the projection may be computed now, beside the other tests' sessions (perf.spec.ts times it)
+  await expect(canvas.locator("canvas")).toBeVisible({ timeout: 15_000 });
   await canvas.focus();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("+");

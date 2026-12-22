@@ -1,0 +1,209 @@
+{
+  "name": "attacks",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/runs/e2_detection--backdoor-r0_4-a0_5-s0/attacks",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "cad0c6cd9b3b4ec78461eb07c21974df"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "truth": "simulator_labels",
+    "definition": "Ground truth from the simulator's labels. Recall = attackers quarantined or blocked / all attackers; honest FPR = honest clients quarantined or blocked / all honest clients. Clients rejected at Stage 0 are counted in neither.",
+    "attacks": [
+      {
+        "name": "backdoor",
+        "settings": {
+          "attacker_ratio": 0.4,
+          "selection_seed": 7,
+          "trigger": "cf",
+          "trigger_placement": "start",
+          "poison_fraction": 0.25,
+          "target_label": 0,
+          "sybil_mode": "shared_trigger_own_data",
+          "poison_source": "non_target",
+          "local_epochs": 2,
+          "local_batch_size": 8
+        }
+      }
+    ],
+    "rounds": [
+      {
+        "round_id": "round-000",
+        "clients": [
+          {
+            "client_id": "client-00",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-09",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-10",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-13",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-15",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-17",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-18",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          },
+          {
+            "client_id": "client-19",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null
+          }
+        ],
+        "attackers": 8,
+        "recall": 0.875,
+        "honest_fpr": 0,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "first_detection_round": "round-000",
+    "rounds_to_detection": 1
+  }
+}

@@ -8,6 +8,7 @@ import {
   ScrollText,
   Server,
   Settings,
+  ShieldAlert,
   SlidersHorizontal,
   UserCog,
   Users,
@@ -61,6 +62,14 @@ export const ROUTES: readonly RouteSpec[] = [
     icon: Users,
     description: "Every client in the round, with its verdict and scores.",
     load: () => import("../pages/ClientsPage"),
+  },
+  {
+    path: "/attacks",
+    title: "Attack monitor",
+    icon: ShieldAlert,
+    description: "What was attempted in the run, and what the firewall saw.",
+    load: () => import("../pages/AttacksPage"),
+    need: "getRunAttacks",
   },
   {
     path: "/studio",

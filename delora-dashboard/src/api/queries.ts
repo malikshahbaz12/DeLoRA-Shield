@@ -17,6 +17,7 @@
  * | useAudit                |       10 s | the audit log is append-only                         |
  * | useProjection           |      5 min | a finished round's projection never changes          |
  * | useEvaluation           |      5 min | labels of a finished simulated round never change    |
+ * | useRunAttacks           |       10 s | a running session adds a round at a time             |
  * | useResults              |      5 min | aggregates of finished experiments                   |
  * | usePolicies / usePolicy |      5 min | policy files are versioned and immutable             |
  * | useLabJobs / useLabJob  |        2 s | job progress; the events stream also invalidates it  |
@@ -47,6 +48,7 @@ export const STALE = {
   experiments: 10 * SECOND,
   rounds: 10 * SECOND,
   clients: 10 * SECOND,
+  attacks: 10 * SECOND,
   history: 10 * SECOND,
   audit: 10 * SECOND,
   projection: 5 * MINUTE,
@@ -80,6 +82,7 @@ export const keys = {
     ["experiment", exp, "round", round, "projection"] as const,
   evaluation: (exp: string, round: string) =>
     ["experiment", exp, "round", round, "evaluation"] as const,
+  attacks: (exp: string) => ["experiment", exp, "attacks"] as const,
   history: (exp: string, client: string) => ["experiment", exp, "history", client] as const,
   audit: (exp: string, query: AuditQuery) => ["experiment", exp, "audit", query] as const,
   results: () => ["results"] as const,
@@ -277,6 +280,22 @@ export function useEvaluation(
     staleTime: STALE.evaluation,
     enabled: enabledFor(exp, round) && (options.enabled ?? true),
     retry: (count, error) => error.status !== 404 && count < 2,
+  });
+}
+
+/** The attack monitor's data for a whole run (IF-API-21). */
+export function useRunAttacks(exp: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.attacks(exp ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/runs/{run_id}/attacks", {
+          params: { path: { run_id: exp ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.attacks,
+    enabled: enabledFor(exp),
   });
 }
 

@@ -871,13 +871,22 @@ class StudioService:
         with self.db.session() as s:
             if s.get(StudioSession, sid) is None:
                 return None
-        raw = {r.round_index: r for r in self._rounds(sid)}
+        # A running session adds rounds between these reads and never removes one, so each later
+        # read holds at least the rounds of the first.
+        items = self.rounds(sid).items
         scores = {r.round_index: r for r in self.scoreboard(sid).rounds}
+        raw = {r.round_index: r for r in self._rounds(sid)}
         out = {}
-        for r in self.rounds(sid).items:
+        settings: dict[str, dict[str, Any]] = {}
+        for r in items:
             roster = {n["node_id"]: n for n in raw[r.round_index].roster}
             ev = (raw[r.round_index].result or {}).get("evaluation") or {}
             bad = [n for n in r.nodes if n.designated_role == "malicious"]
+            for n in bad:
+                node = RosterNode.model_validate(roster[n.node_id])
+                settings[n.node_id] = node.attack_settings().model_dump(
+                    mode="json", exclude={"attacker_ratio", "selection_seed"}
+                )  # the roster decides who attacks, not a ratio
             out[r.round_id] = StudioRoundTruth(
                 attackers={n.submitted_id: roster[n.node_id]["profile"]["attack"] for n in bad},
                 attacking=frozenset(n.submitted_id for n in bad if n.attacking),
@@ -886,7 +895,7 @@ class StudioService:
                 cta=ev.get("cta"),
                 asr=ev.get("asr"),
             )
-        return StudioTruth(definition=DEFINITION, rounds=out)
+        return StudioTruth(definition=DEFINITION, rounds=out, settings=list(settings.values()))
 
     def timeline(self, sid: str) -> sm.Timeline:
         items = self.rounds(sid).items
