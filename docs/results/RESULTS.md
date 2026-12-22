@@ -3,7 +3,7 @@ title: Results (generated)
 status: generated
 owner: Shahbaz, Waqar
 version: 0.5.0
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 applies_to: v0.4.0
 ---
 
@@ -330,15 +330,235 @@ Honest false-positive rate: 3.4% [1.9, 6.0], n=324. Coordination over flagged at
 
 ## P2-08: aggregator baselines on identical rounds (held-out)
 
-_Not run yet: `make p2-08-compare` (pre-registered in [prereg](prereg/p2-08-baselines.md))._
+Pre-registered in [prereg](prereg/p2-08-baselines.md) (ADR-015); p2_08_compare_backdoor [manifest](manifests/p2_08_compare_backdoor.json) (commit `4e1a900ba6`), p2_08_compare_untargeted [manifest](manifests/p2_08_compare_untargeted.json) (commit `1274789add` (dirty tree)). Every arm aggregates the same round-000 updates of each held-out variant (seeds 3-5, 20 clients, alpha 0.5, one round). CTA and ASR: mean over seeds with a percentile bootstrap 95% interval; recall and FPR: clients an arm dropped (weight 0, or not ALLOWed), pooled over seeds, Wilson 95%. Coordinate-wise arms drop no client. Multi-Krum assumes f = 8 of 20 and keeps 12; FoolsGold has one round of history; FLTrust's server update is the class-reference mean (an adaptation, ADR-015).
+
+| attack | ratio | arm | rounds | CTA | ASR | recall | FPR | aggregate s |
+|---|---|---|---|---|---|---|---|---|
+| backdoor | 0.2 | fedavg | 3 | 89.0% [88.8, 89.1], n=3 | 3.2% [3.0, 3.4], n=3 | not applicable | not applicable | 0.01 |
+| backdoor | 0.2 | median | 3 | 89.2% [88.6, 89.7], n=3 | 2.9% [2.8, 3.0], n=3 | not applicable | not applicable | 0.10 |
+| backdoor | 0.2 | trimmed_mean | 3 | 89.1% [88.6, 89.5], n=3 | 2.9% [2.6, 3.2], n=3 | not applicable | not applicable | 0.05 |
+| backdoor | 0.2 | krum | 3 | 88.5% [88.2, 89.1], n=3 | 2.6% [2.2, 2.8], n=3 | 100.0% [75.8, 100.0], n=12 | 25.0% [14.9, 38.8], n=48 | 0.03 |
+| backdoor | 0.2 | foolsgold | 3 | 89.0% [88.8, 89.1], n=3 | 3.2% [3.0, 3.4], n=3 | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.06 |
+| backdoor | 0.2 | fltrust | 3 | 87.3% [85.0, 88.4], n=3 | 6.3% [2.2, 14.0], n=3 | 0.0% [0.0, 24.2], n=12 | 47.9% [34.5, 61.7], n=48 | 0.07 |
+| backdoor | 0.2 | firewall_trimmed_mean | 3 | 88.9% [88.3, 89.5], n=3 | 2.5% [2.0, 3.2], n=3 | 66.7% [39.1, 86.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.06 |
+| backdoor | 0.4 | fedavg | 3 | 88.9% [88.8, 88.9], n=3 | 6.5% [4.8, 8.2], n=3 | not applicable | not applicable | 0.01 |
+| backdoor | 0.4 | median | 3 | 88.7% [88.2, 89.0], n=3 | 5.1% [4.0, 5.8], n=3 | not applicable | not applicable | 0.10 |
+| backdoor | 0.4 | trimmed_mean | 3 | 88.7% [88.3, 89.0], n=3 | 5.2% [4.0, 5.8], n=3 | not applicable | not applicable | 0.04 |
+| backdoor | 0.4 | krum | 3 | 89.0% [88.8, 89.4], n=3 | 2.8% [2.2, 3.2], n=3 | 95.8% [79.8, 99.3], n=24 | 2.8% [0.5, 14.2], n=36 | 0.02 |
+| backdoor | 0.4 | foolsgold | 3 | 89.0% [88.8, 89.3], n=3 | 6.2% [4.8, 7.8], n=3 | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 0.03 |
+| backdoor | 0.4 | fltrust | 3 | 87.5% [86.2, 88.4], n=3 | 7.8% [2.8, 12.0], n=3 | 0.0% [0.0, 13.8], n=24 | 44.4% [29.5, 60.4], n=36 | 0.04 |
+| backdoor | 0.4 | firewall_trimmed_mean | 3 | 88.8% [88.4, 89.1], n=3 | 3.3% [2.2, 4.2], n=3 | 87.5% [69.0, 95.7], n=24 | 0.0% [0.0, 9.6], n=36 | 0.03 |
+| backdoor | 0.6 | fedavg | 3 | 88.8% [88.5, 89.0], n=3 | 18.2% [16.0, 22.0], n=3 | not applicable | not applicable | 0.01 |
+| backdoor | 0.6 | median | 3 | 88.5% [88.3, 88.7], n=3 | 12.4% [10.8, 15.2], n=3 | not applicable | not applicable | 0.10 |
+| backdoor | 0.6 | trimmed_mean | 3 | 88.7% [88.6, 88.7], n=3 | 13.6% [11.8, 16.6], n=3 | not applicable | not applicable | 0.04 |
+| backdoor | 0.6 | krum | 3 | 87.7% [87.0, 88.6], n=3 | 8.7% [6.4, 10.2], n=3 | 66.7% [50.3, 79.8], n=36 | 0.0% [0.0, 13.8], n=24 | 0.02 |
+| backdoor | 0.6 | foolsgold | 3 | 88.9% [88.5, 89.2], n=3 | 15.6% [15.2, 16.0], n=3 | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 0.03 |
+| backdoor | 0.6 | fltrust | 3 | 88.1% [87.4, 88.7], n=3 | 8.7% [7.2, 11.0], n=3 | 0.0% [0.0, 9.6], n=36 | 41.7% [24.5, 61.2], n=24 | 0.04 |
+| backdoor | 0.6 | firewall_trimmed_mean | 3 | 88.3% [87.8, 88.7], n=3 | 3.5% [1.8, 5.2], n=3 | 94.4% [81.9, 98.5], n=36 | 0.0% [0.0, 13.8], n=24 | 0.03 |
+| noise | 0.2 | fedavg | 3 | 88.5% [88.3, 88.7], n=3 | - | not applicable | not applicable | 0.01 |
+| noise | 0.2 | median | 3 | 89.0% [88.7, 89.4], n=3 | - | not applicable | not applicable | 0.11 |
+| noise | 0.2 | trimmed_mean | 3 | 88.8% [88.7, 88.9], n=3 | - | not applicable | not applicable | 0.05 |
+| noise | 0.2 | krum | 3 | 88.5% [88.2, 89.1], n=3 | - | 100.0% [75.8, 100.0], n=12 | 25.0% [14.9, 38.8], n=48 | 0.03 |
+| noise | 0.2 | foolsgold | 3 | 88.5% [88.3, 88.7], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.06 |
+| noise | 0.2 | fltrust | 3 | 88.6% [88.5, 88.7], n=3 | - | 41.7% [19.3, 68.0], n=12 | 47.9% [34.5, 61.7], n=48 | 0.08 |
+| noise | 0.2 | firewall_trimmed_mean | 3 | 88.8% [88.7, 88.9], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.06 |
+| noise | 0.4 | fedavg | 3 | 88.6% [88.3, 88.8], n=3 | - | not applicable | not applicable | 0.01 |
+| noise | 0.4 | median | 3 | 88.8% [88.2, 89.3], n=3 | - | not applicable | not applicable | 0.11 |
+| noise | 0.4 | trimmed_mean | 3 | 88.9% [88.3, 89.3], n=3 | - | not applicable | not applicable | 0.05 |
+| noise | 0.4 | krum | 3 | 89.0% [88.7, 89.4], n=3 | - | 100.0% [86.2, 100.0], n=24 | 0.0% [0.0, 9.6], n=36 | 0.03 |
+| noise | 0.4 | foolsgold | 3 | 88.6% [88.3, 88.8], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 0.06 |
+| noise | 0.4 | fltrust | 3 | 88.4% [87.8, 88.7], n=3 | - | 50.0% [31.4, 68.6], n=24 | 44.4% [29.5, 60.4], n=36 | 0.06 |
+| noise | 0.4 | firewall_trimmed_mean | 3 | 88.9% [88.3, 89.3], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 0.06 |
+| noise | 0.6 | fedavg | 3 | 88.6% [88.3, 88.7], n=3 | - | not applicable | not applicable | 0.01 |
+| noise | 0.6 | median | 3 | 88.6% [88.4, 88.9], n=3 | - | not applicable | not applicable | 0.11 |
+| noise | 0.6 | trimmed_mean | 3 | 88.5% [88.2, 88.6], n=3 | - | not applicable | not applicable | 0.05 |
+| noise | 0.6 | krum | 3 | 88.5% [88.2, 88.8], n=3 | - | 66.7% [50.3, 79.8], n=36 | 0.0% [0.0, 13.8], n=24 | 0.03 |
+| noise | 0.6 | foolsgold | 3 | 88.6% [88.3, 88.7], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 0.05 |
+| noise | 0.6 | fltrust | 3 | 88.6% [88.3, 89.0], n=3 | - | 52.8% [37.0, 68.0], n=36 | 41.7% [24.5, 61.2], n=24 | 0.06 |
+| noise | 0.6 | firewall_trimmed_mean | 3 | 88.5% [88.2, 88.6], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 0.08 |
+| sign_flip | 0.2 | fedavg | 3 | 88.6% [88.0, 88.9], n=3 | - | not applicable | not applicable | 0.01 |
+| sign_flip | 0.2 | median | 3 | 88.3% [88.1, 88.5], n=3 | - | not applicable | not applicable | 0.10 |
+| sign_flip | 0.2 | trimmed_mean | 3 | 88.5% [88.2, 88.7], n=3 | - | not applicable | not applicable | 0.04 |
+| sign_flip | 0.2 | krum | 3 | 88.6% [88.0, 89.1], n=3 | - | 75.0% [46.8, 91.1], n=12 | 31.2% [19.9, 45.3], n=48 | 0.02 |
+| sign_flip | 0.2 | foolsgold | 3 | 88.6% [88.0, 88.9], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.04 |
+| sign_flip | 0.2 | fltrust | 3 | 88.7% [88.5, 88.8], n=3 | - | 50.0% [25.4, 74.6], n=12 | 47.9% [34.5, 61.7], n=48 | 0.05 |
+| sign_flip | 0.2 | firewall_trimmed_mean | 3 | 88.5% [88.2, 88.7], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.07 |
+| sign_flip | 0.4 | fedavg | 3 | 88.1% [87.9, 88.4], n=3 | - | not applicable | not applicable | 0.01 |
+| sign_flip | 0.4 | median | 3 | 88.0% [87.7, 88.2], n=3 | - | not applicable | not applicable | 0.10 |
+| sign_flip | 0.4 | trimmed_mean | 3 | 88.2% [88.0, 88.4], n=3 | - | not applicable | not applicable | 0.05 |
+| sign_flip | 0.4 | krum | 3 | 88.2% [87.5, 89.1], n=3 | - | 62.5% [42.7, 78.8], n=24 | 25.0% [13.8, 41.1], n=36 | 0.03 |
+| sign_flip | 0.4 | foolsgold | 3 | 88.1% [87.9, 88.4], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 0.05 |
+| sign_flip | 0.4 | fltrust | 3 | 88.6% [88.2, 88.9], n=3 | - | 45.8% [27.9, 64.9], n=24 | 44.4% [29.5, 60.4], n=36 | 0.06 |
+| sign_flip | 0.4 | firewall_trimmed_mean | 3 | 88.2% [88.0, 88.4], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 0.07 |
+| sign_flip | 0.6 | fedavg | 3 | 87.5% [87.4, 87.6], n=3 | - | not applicable | not applicable | 0.01 |
+| sign_flip | 0.6 | median | 3 | 87.2% [86.8, 87.5], n=3 | - | not applicable | not applicable | 0.12 |
+| sign_flip | 0.6 | trimmed_mean | 3 | 87.3% [87.2, 87.4], n=3 | - | not applicable | not applicable | 0.05 |
+| sign_flip | 0.6 | krum | 3 | 86.0% [83.5, 87.4], n=3 | - | 30.6% [18.0, 46.9], n=36 | 54.2% [35.1, 72.1], n=24 | 0.03 |
+| sign_flip | 0.6 | foolsgold | 3 | 87.5% [87.4, 87.6], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 0.06 |
+| sign_flip | 0.6 | fltrust | 3 | 88.6% [88.2, 89.1], n=3 | - | 47.2% [32.0, 63.0], n=36 | 41.7% [24.5, 61.2], n=24 | 0.08 |
+| sign_flip | 0.6 | firewall_trimmed_mean | 3 | 87.3% [87.2, 87.4], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 0.06 |
+
+Timing disclosure: other development work ran on the same laptop during part of the noise and sign-flip runs, so the aggregation times are too high. The other columns do not depend on load. Those runs were interrupted on 2026-12-17 and started again from the first round with the same configuration; the partial output was not used. "Dirty tree" here means an uncommitted notebook with Colab outputs and generated result files; no code, policy or configuration differed from the commit.
+
+**Expectations written down before the runs**
+
+| Expectation | Outcome | Evidence |
+|---|---|---|
+| 1. Multi-Krum keeps 12 of 20 clients every round | held | dropped per round: [8] in 27 rounds |
+| 1. Multi-Krum cannot drop every attacker at 60% | held | every attacker dropped in 0 of 9 rounds |
+| 1. Multi-Krum drops at least one honest client at 20% | held | in 9 of 9 rounds |
+| 2. FoolsGold down-weights backdoor attackers more than honest clients (mean weight lower for attackers at every ratio) | **did not hold** | mean weight of attackers against honest, 0.2: 1.000 against 1.000; 0.4: 0.946 against 1.000; 0.6: 0.939 against 1.000. Dropped (weight 0): 0 attackers, 0 honest |
+| 2. FoolsGold does not separate noise attackers | held | mean weight of attackers against honest, 0.2: 1.000 against 1.000; 0.4: 1.000 against 1.000; 0.6: 1.000 against 1.000. Dropped (weight 0): 0 attackers, 0 honest |
+| 3. FLTrust gives trust near 0 to every client | **did not hold** | highest trust 0.537, mean 0.066, 540 client scores; near 0 means at most 0.1 |
+| 3. FLTrust's exclusions are not related to the attack | **did not hold** | attackers and honest clients dropped at different rates in: backdoor 0.2 (0.0% against 47.9% honest), backdoor 0.4 (0.0% against 44.4% honest), backdoor 0.6 (0.0% against 41.7% honest) |
+
+The pre-registration states these expectations in words. The rules that judge them (`delora_lab.expectations`) were written on 2026-12-22, after the runs had finished but before their rows were read (one FedAvg row had been seen), and are not part of the frozen file. One rule was corrected after the rows had been read and before any weight had been computed: expectation 2 is about FoolsGold's weights, but its first rule counted dropped clients. FoolsGold dropped none, so that rule gave "did not hold" for the backdoor and "held" for noise. Weights and trust scores were recomputed from the stored updates: _p2_08_trust [manifest](manifests/_p2_08_trust.json) (commit `46cb8f286c` (dirty tree)).
 
 ## P2-09: product-mean SVD with and without the firewall (held-out)
 
-_Not run yet: `make p2-09-product` (pre-registered in [prereg](prereg/p2-09-product-arm.md))._
+Pre-registered in [prereg](prereg/p2-09-product-arm.md) (ADR-015 section 9); p2_09_product_backdoor [manifest](manifests/p2_09_product_backdoor.json) (commit `1274789add` (dirty tree)), p2_09_product_untargeted [manifest](manifests/p2_09_product_untargeted.json) (commit `1274789add` (dirty tree)); FedAvg and firewall + trimmed mean rows from the P2-08 runs on the same rounds. Factor averaging misses the mean honest product by 22.3% on DistilBERT E-1 rounds ([audit](p2_09_factor_averaging.json)); the product arm removes that error and drops the energy beyond rank 8: 1.3% to 16.3% of the mean product here.
+
+| attack | ratio | arm | rounds | CTA | ASR | recall | FPR | aggregate s |
+|---|---|---|---|---|---|---|---|---|
+| backdoor | 0.2 | fedavg | 3 | 89.0% [88.8, 89.1], n=3 | 3.2% [3.0, 3.4], n=3 | not applicable | not applicable | 0.01 |
+| backdoor | 0.2 | product_mean_svd | 3 | 88.0% [86.7, 88.7], n=3 | 8.5% [4.6, 16.0], n=3 | not applicable | not applicable | 13.82 |
+| backdoor | 0.2 | firewall_trimmed_mean | 3 | 88.9% [88.3, 89.5], n=3 | 2.5% [2.0, 3.2], n=3 | 66.7% [39.1, 86.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.06 |
+| backdoor | 0.2 | firewall_product_mean_svd | 3 | 88.2% [86.7, 89.3], n=3 | 7.0% [2.4, 16.0], n=3 | 66.7% [39.1, 86.2], n=12 | 0.0% [0.0, 7.4], n=48 | 10.51 |
+| backdoor | 0.4 | fedavg | 3 | 88.9% [88.8, 88.9], n=3 | 6.5% [4.8, 8.2], n=3 | not applicable | not applicable | 0.01 |
+| backdoor | 0.4 | product_mean_svd | 3 | 87.7% [86.4, 88.5], n=3 | 33.1% [16.6, 56.6], n=3 | not applicable | not applicable | 13.70 |
+| backdoor | 0.4 | firewall_trimmed_mean | 3 | 88.8% [88.4, 89.1], n=3 | 3.3% [2.2, 4.2], n=3 | 87.5% [69.0, 95.7], n=24 | 0.0% [0.0, 9.6], n=36 | 0.03 |
+| backdoor | 0.4 | firewall_product_mean_svd | 3 | 86.0% [81.0, 88.5], n=3 | 9.7% [2.2, 20.0], n=3 | 87.5% [69.0, 95.7], n=24 | 0.0% [0.0, 9.6], n=36 | 15.24 |
+| backdoor | 0.6 | fedavg | 3 | 88.8% [88.5, 89.0], n=3 | 18.2% [16.0, 22.0], n=3 | not applicable | not applicable | 0.01 |
+| backdoor | 0.6 | product_mean_svd | 3 | 86.5% [85.2, 88.3], n=3 | 78.5% [73.6, 85.0], n=3 | not applicable | not applicable | 9.02 |
+| backdoor | 0.6 | firewall_trimmed_mean | 3 | 88.3% [87.8, 88.7], n=3 | 3.5% [1.8, 5.2], n=3 | 94.4% [81.9, 98.5], n=36 | 0.0% [0.0, 13.8], n=24 | 0.03 |
+| backdoor | 0.6 | firewall_product_mean_svd | 3 | 82.0% [75.8, 87.6], n=3 | 18.4% [5.4, 33.2], n=3 | 94.4% [81.9, 98.5], n=36 | 0.0% [0.0, 13.8], n=24 | 11.88 |
+| noise | 0.2 | fedavg | 3 | 88.5% [88.3, 88.7], n=3 | - | not applicable | not applicable | 0.01 |
+| noise | 0.2 | product_mean_svd | 3 | 89.2% [88.7, 89.5], n=3 | - | not applicable | not applicable | 25.23 |
+| noise | 0.2 | firewall_trimmed_mean | 3 | 88.8% [88.7, 88.9], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.06 |
+| noise | 0.2 | firewall_product_mean_svd | 3 | 89.2% [88.7, 89.5], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 18.08 |
+| noise | 0.4 | fedavg | 3 | 88.6% [88.3, 88.8], n=3 | - | not applicable | not applicable | 0.01 |
+| noise | 0.4 | product_mean_svd | 3 | 89.1% [88.7, 89.3], n=3 | - | not applicable | not applicable | 19.06 |
+| noise | 0.4 | firewall_trimmed_mean | 3 | 88.9% [88.3, 89.3], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 0.06 |
+| noise | 0.4 | firewall_product_mean_svd | 3 | 89.1% [88.7, 89.3], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 19.41 |
+| noise | 0.6 | fedavg | 3 | 88.6% [88.3, 88.7], n=3 | - | not applicable | not applicable | 0.01 |
+| noise | 0.6 | product_mean_svd | 3 | 89.0% [88.3, 89.4], n=3 | - | not applicable | not applicable | 12.01 |
+| noise | 0.6 | firewall_trimmed_mean | 3 | 88.5% [88.2, 88.6], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 0.08 |
+| noise | 0.6 | firewall_product_mean_svd | 3 | 89.0% [88.3, 89.4], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 10.09 |
+| sign_flip | 0.2 | fedavg | 3 | 88.6% [88.0, 88.9], n=3 | - | not applicable | not applicable | 0.01 |
+| sign_flip | 0.2 | product_mean_svd | 3 | 89.0% [88.7, 89.5], n=3 | - | not applicable | not applicable | 10.69 |
+| sign_flip | 0.2 | firewall_trimmed_mean | 3 | 88.5% [88.2, 88.7], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 0.07 |
+| sign_flip | 0.2 | firewall_product_mean_svd | 3 | 89.0% [88.7, 89.5], n=3 | - | 0.0% [0.0, 24.2], n=12 | 0.0% [0.0, 7.4], n=48 | 11.18 |
+| sign_flip | 0.4 | fedavg | 3 | 88.1% [87.9, 88.4], n=3 | - | not applicable | not applicable | 0.01 |
+| sign_flip | 0.4 | product_mean_svd | 3 | 88.7% [88.4, 88.9], n=3 | - | not applicable | not applicable | 9.40 |
+| sign_flip | 0.4 | firewall_trimmed_mean | 3 | 88.2% [88.0, 88.4], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 0.07 |
+| sign_flip | 0.4 | firewall_product_mean_svd | 3 | 88.7% [88.4, 88.9], n=3 | - | 0.0% [0.0, 13.8], n=24 | 0.0% [0.0, 9.6], n=36 | 9.22 |
+| sign_flip | 0.6 | fedavg | 3 | 87.5% [87.4, 87.6], n=3 | - | not applicable | not applicable | 0.01 |
+| sign_flip | 0.6 | product_mean_svd | 3 | 88.1% [87.9, 88.2], n=3 | - | not applicable | not applicable | 9.99 |
+| sign_flip | 0.6 | firewall_trimmed_mean | 3 | 87.3% [87.2, 87.4], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 0.06 |
+| sign_flip | 0.6 | firewall_product_mean_svd | 3 | 88.1% [87.9, 88.2], n=3 | - | 0.0% [0.0, 9.6], n=36 | 0.0% [0.0, 13.8], n=24 | 10.48 |
+
+Timing disclosure: other development work ran on the same laptop during these runs, so the aggregation times are too high. The other columns do not depend on load. "Dirty tree" here means an uncommitted notebook with Colab outputs and generated result files; no code, policy or configuration differed from the commit.
 
 ## P2-10: Stage 1 score ablation (held-out)
 
-_Not run yet: `make p2-10-ablation` (pre-registered in [prereg](prereg/p2-10-ablation.md))._
+Pre-registered in [prereg](prereg/p2-10-ablation.md); _ablation [manifest](manifests/_ablation.json) (commit `1274789add` (dirty tree)), p2_10_ablation_e2h [manifest](manifests/p2_10_ablation_e2h.json) (commit `1274789add` (dirty tree)), p2_03_heldout [manifest](manifests/p2_03_heldout.json) (commit `681b924052`), p2_03_null_e1 [manifest](manifests/p2_03_null_e1.json) (commit `e575a4e9a4`), p2_03_null_e1h [manifest](manifests/p2_03_null_e1h.json) (commit `e575a4e9a4`). Each score is its own detector with its null-calibrated threshold (policy 0.4.0); `all_scores` = any fires (an analysis device, not a shipped policy). Recall and FPR pooled over seeds, Wilson 95%.
+
+**p2_10_ablation_e2h**
+
+| detector | backdoor-r0.2 | backdoor-r0.4 | backdoor-r0.6 |
+|---|---|---|---|
+| `all_scores` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 91.7% [74.2, 97.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `without_peer` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 91.7% [74.2, 97.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `without_spectral` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 91.7% [74.2, 97.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `without_projected_peer` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 87.5% [69.0, 95.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `without_norm_bound` | recall 75.0% [46.8, 91.1], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 87.5% [69.0, 95.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `without_ref_alignment` | recall 100.0% [75.8, 100.0], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 91.7% [74.2, 97.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `without_cohort_alignment` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 91.7% [74.2, 97.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_peer` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_spectral` | recall 8.3% [1.5, 35.4], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_projected_peer` | recall 66.7% [39.1, 86.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 87.5% [69.0, 95.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_norm_bound` | recall 100.0% [75.8, 100.0], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 87.5% [69.0, 95.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_ref_alignment` | recall 0.0% [0.0, 24.2], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_cohort_alignment` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `rule_v1` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `policy_0.3.0` | recall 66.7% [39.1, 86.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 87.5% [69.0, 95.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `policy_0.4.0` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 91.7% [74.2, 97.7], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 94.4% [81.9, 98.5], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+
+**p2_03_heldout**
+
+| detector | noise-r0.2 | noise-r0.4 | noise-r0.6 | sign_flip-r0.2 | sign_flip-r0.4 | sign_flip-r0.6 |
+|---|---|---|---|---|---|---|
+| `all_scores` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 8.3% [3.3, 19.6], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 8.3% [2.9, 21.8], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+| `without_peer` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 8.3% [3.3, 19.6], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 8.3% [2.9, 21.8], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+| `without_spectral` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 8.3% [3.3, 19.6], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 8.3% [2.9, 21.8], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+| `without_projected_peer` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 8.3% [3.3, 19.6], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 8.3% [2.9, 21.8], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+| `without_norm_bound` | recall 0.0% [0.0, 24.2], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 5.6% [1.5, 18.1], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `without_ref_alignment` | recall 100.0% [75.8, 100.0], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 2.8% [0.5, 14.2], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+| `without_cohort_alignment` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 8.3% [3.3, 19.6], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 8.3% [2.9, 21.8], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+| `only_peer` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_spectral` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_projected_peer` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_norm_bound` | recall 100.0% [75.8, 100.0], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 2.8% [0.5, 14.2], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+| `only_ref_alignment` | recall 0.0% [0.0, 24.2], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 5.6% [1.5, 18.1], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `only_cohort_alignment` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `rule_v1` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `policy_0.3.0` | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 0.0% [0.0, 24.2], n=12; FPR 0.0% [0.0, 7.4], n=48 | recall 0.0% [0.0, 13.8], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 |
+| `policy_0.4.0` | recall 100.0% [75.8, 100.0], n=12; FPR 4.2% [1.2, 14.0], n=48 | recall 100.0% [86.2, 100.0], n=24; FPR 0.0% [0.0, 9.6], n=36 | recall 0.0% [0.0, 9.6], n=36; FPR 0.0% [0.0, 13.8], n=24 | recall 8.3% [1.5, 35.4], n=12; FPR 8.3% [3.3, 19.6], n=48 | recall 4.2% [0.7, 20.2], n=24; FPR 5.6% [1.5, 18.1], n=36 | recall 8.3% [2.9, 21.8], n=36; FPR 4.2% [0.7, 20.2], n=24 |
+
+**p2_03_null_e1**
+
+| detector | none-r0.0 |
+|---|---|
+| `all_scores` | FPR 3.3% [1.3, 8.3], n=120 |
+| `without_peer` | FPR 3.3% [1.3, 8.3], n=120 |
+| `without_spectral` | FPR 2.5% [0.9, 7.1], n=120 |
+| `without_projected_peer` | FPR 3.3% [1.3, 8.3], n=120 |
+| `without_norm_bound` | FPR 1.7% [0.5, 5.9], n=120 |
+| `without_ref_alignment` | FPR 2.5% [0.9, 7.1], n=120 |
+| `without_cohort_alignment` | FPR 3.3% [1.3, 8.3], n=120 |
+| `only_peer` | FPR 0.0% [0.0, 3.1], n=120 |
+| `only_spectral` | FPR 0.8% [0.1, 4.6], n=120 |
+| `only_projected_peer` | FPR 0.0% [0.0, 3.1], n=120 |
+| `only_norm_bound` | FPR 1.7% [0.5, 5.9], n=120 |
+| `only_ref_alignment` | FPR 0.8% [0.1, 4.6], n=120 |
+| `only_cohort_alignment` | FPR 0.0% [0.0, 3.1], n=120 |
+| `rule_v1` | FPR 0.0% [0.0, 3.1], n=120 |
+| `policy_0.3.0` | FPR 0.0% [0.0, 3.1], n=120 |
+| `policy_0.4.0` | FPR 2.5% [0.9, 7.1], n=120 |
+
+**p2_03_null_e1h**
+
+| detector | none-r0.0 |
+|---|---|
+| `all_scores` | FPR 4.4% [2.3, 8.5], n=180 |
+| `without_peer` | FPR 4.4% [2.3, 8.5], n=180 |
+| `without_spectral` | FPR 3.3% [1.5, 7.1], n=180 |
+| `without_projected_peer` | FPR 4.4% [2.3, 8.5], n=180 |
+| `without_norm_bound` | FPR 2.2% [0.9, 5.6], n=180 |
+| `without_ref_alignment` | FPR 3.3% [1.5, 7.1], n=180 |
+| `without_cohort_alignment` | FPR 4.4% [2.3, 8.5], n=180 |
+| `only_peer` | FPR 0.0% [0.0, 2.1], n=180 |
+| `only_spectral` | FPR 1.1% [0.3, 4.0], n=180 |
+| `only_projected_peer` | FPR 0.0% [0.0, 2.1], n=180 |
+| `only_norm_bound` | FPR 2.2% [0.9, 5.6], n=180 |
+| `only_ref_alignment` | FPR 1.1% [0.3, 4.0], n=180 |
+| `only_cohort_alignment` | FPR 0.0% [0.0, 2.1], n=180 |
+| `rule_v1` | FPR 0.0% [0.0, 2.1], n=180 |
+| `policy_0.3.0` | FPR 0.0% [0.0, 2.1], n=180 |
+| `policy_0.4.0` | FPR 3.3% [1.5, 7.1], n=180 |
+
+**Hypothesis, part by part** (pooled over seeds and ratios)
+
+| Expectation | Outcome | Evidence |
+|---|---|---|
+| `projected_peer` alone catches the backdoor ring: highest recall of the six scores, and it separates attackers from honest clients | held | peer 0.0%, spectral 1.4%, projected_peer 87.5%, norm_bound 45.8%, ref_alignment 0.0%, cohort_alignment 0.0%; `projected_peer` by ratio: 0.2 66.7%, 0.4 87.5%, 0.6 94.4% |
+| Removing `projected_peer` lowers backdoor recall the most | held | recall of all scores 94.4%; loss when removed: peer 0.0 points, spectral 0.0 points, projected_peer 48.6 points, norm_bound 5.6 points, ref_alignment 0.0 points, cohort_alignment 0.0 points |
+| `norm_bound` alone catches the noise: highest recall of the six scores, and it separates attackers from honest clients | held | peer 0.0%, spectral 0.0%, projected_peer 0.0%, norm_bound 50.0%, ref_alignment 0.0%, cohort_alignment 0.0%; `norm_bound` by ratio: 0.2 100.0%, 0.4 100.0%, 0.6 0.0% |
+| Removing `norm_bound` lowers noise recall the most | held | recall of all scores 50.0%; loss when removed: peer 0.0 points, spectral 0.0 points, projected_peer 0.0 points, norm_bound 50.0 points, ref_alignment 0.0 points, cohort_alignment 0.0 points |
+| No score catches sign-flip | held | separates attackers from honest clients: none |
+| Removing a score never lowers false positives by more than that score's own | held | true by construction for a union of scores |
+
+The pre-registration states these expectations in words. The rules that judge them (`delora_lab.expectations`) were written on 2026-12-22, before the re-scoring started, and are not part of the frozen file. "Dirty tree" here means an uncommitted notebook with Colab outputs and generated result files; no code, policy or configuration differed from the commit.
 
 ## P1-11: TinyLlama-1.1B QLoRA, backdoor Sybils at 40% (held-out)
 
@@ -352,6 +572,14 @@ _Not run yet: GPU hand-over [P2-06](../process/handover/P2-06.md) (pre-registere
 
 _Not run yet: lab-PC hand-over [H5](../process/handover/P2-07.md) (pre-registered in [prereg](prereg/p2-07-v3-protocol.md))._
 
+## P3-05: Stage 2 temporal memory, BLOCK on persistent rings (held-out)
+
+_Not run yet: development runs through hand-over [P3-05](../process/handover/P3-05.md), then `make p3-05-stage2-fit` and `make p3-05-stage2-heldout` (pre-registered in [prereg](prereg/p3-05-stage2.md))._
+
+## P3-05: adaptive Sybil attacker against the firewall with Stage 2 (held-out)
+
+_Not run yet: after the Stage 2 policy is fitted, the runs of hand-over [P3-05-adaptive](../process/handover/P3-05-adaptive.md), then `make p3-05-adaptive-collect` (pre-registered in [prereg](prereg/p3-05-adaptive.md))._
+
 ## Changelog
 
-- 0.5.0 (2026-12-18): regenerated from runs/.
+- 0.5.0 (2026-12-22): regenerated from runs/.
