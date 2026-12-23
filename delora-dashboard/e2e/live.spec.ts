@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
 
 import { API_URL, collectErrors } from "./helpers.js";
 
@@ -188,6 +188,122 @@ test("pause holds the page still; continue catches up", async ({ page }) => {
     await page.getByRole("button", { name: "Continue live updates" }).click();
     await expect(rows.nth(1)).toContainText(id(2), { timeout: SOON });
   } finally {
+    run.remove();
+  }
+});
+
+/**
+ * What stands between the page and the API: a cable that can be pulled, and a server that restarts.
+ * The API behind it is the real one and keeps running, so the tests beside this one do not notice.
+ */
+async function wire(page: Page) {
+  let connected = true;
+  let deaf = false;
+  let restarted = false;
+  const sockets = new Set<WebSocketRoute>();
+  await page.routeWebSocket(/\/api\/v1\/ws\/events/, (socket) => {
+    if (!connected) {
+      void socket.close();
+      return;
+    }
+    sockets.add(socket);
+    if (restarted) {
+      // An API that has just started has forgotten the events and counts from the beginning.
+      socket.send(
+        JSON.stringify({
+          schema_version: "1.0",
+          type: "resync",
+          seq: 0,
+          ts: new Date().toISOString(),
+          experiment: null,
+          round: null,
+          payload: { reason: "since_seq is outside the replay buffer; refetch", latest_seq: 0 },
+        }),
+      );
+      return;
+    }
+    socket.connectToServer().onMessage((message) => {
+      if (!deaf) socket.send(message);
+    });
+  });
+  await page.route("**/api/v1/**", (route) =>
+    connected ? route.continue() : route.abort("connectionrefused"),
+  );
+  return {
+    pull() {
+      connected = false;
+      for (const socket of sockets) void socket.close();
+      sockets.clear();
+    },
+    plugIn(after: "cut" | "restart") {
+      restarted = after === "restart";
+      connected = true;
+    },
+    /** The socket stays open, but its events are lost. */
+    lose(events: boolean) {
+      deaf = events;
+    },
+  };
+}
+
+for (const after of ["cut", "restart"] as const) {
+  const what = after === "cut" ? "a cut connection" : "a restart of the API";
+  test(`${what}: the page keeps what it shows, says so, and catches up`, async ({ page }) => {
+    const run = new Replay(`e2e_live_${after}`);
+    try {
+      const cable = await wire(page);
+      run.write(0);
+      await listed(page, run.exp);
+      await open(page, "/", run.exp, id(0));
+      const round = page.getByRole("combobox", { name: "Round" });
+      const quarantined = page.getByRole("button", { name: /^Quarantined ?7\b/ });
+
+      cable.pull();
+      await expect(
+        page.getByRole("status", { name: /^Live events: (Reconnecting|Offline)$/ }),
+      ).toBeVisible();
+      run.write(1);
+      run.write(2);
+      await page.waitForTimeout(6_000); // longer than the page waits before it asks again
+      await expect(round).toHaveText(id(0));
+      await expect(quarantined).toBeVisible();
+
+      const back = Date.now();
+      cable.plugIn(after);
+      await expect(page.getByRole("status", { name: "Live events: Live" })).toBeVisible({
+        timeout: 35_000, // the longest pause between two attempts is 30 s
+      });
+      await expect(round).toHaveText(id(2), { timeout: SOON });
+      await expect(quarantined).toBeVisible();
+      note(`after-${after}`, Date.now() - back);
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      run.remove();
+    }
+  });
+}
+
+test("events that never arrived are made up for by the next one", async ({ page }) => {
+  const run = new Replay("e2e_live_missed");
+  try {
+    const cable = await wire(page);
+    run.write(0);
+    await listed(page, run.exp);
+    await open(page, "/", run.exp, id(0));
+    const round = page.getByRole("combobox", { name: "Round" });
+
+    cable.lose(true);
+    run.write(1);
+    await page.waitForTimeout(3_000);
+    await expect(round).toHaveText(id(0)); // it cannot know yet
+
+    cable.lose(false);
+    run.write(2);
+    await expect(round).toHaveText(id(2), { timeout: SOON });
+    await round.click();
+    await expect(page.getByRole("option", { name: id(1) })).toBeVisible();
+  } finally {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     run.remove();
   }
 });
