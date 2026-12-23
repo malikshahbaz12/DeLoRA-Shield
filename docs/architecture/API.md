@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.17.0
+version: 1.17.1
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -40,7 +40,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | `CHAIN_RPC_URL`, `CHAIN_ID`, `CHAIN_CONTRACTS`, `CHAIN_REPORTER` | unset | chain tier (M5) |
 | `CHAIN_SIMULATED` | `false` | also `DELORA_CHAIN_SIMULATED` |
 | `GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions (IF-API-11) |
-| `INDEX_TTL_S` | `2.0` | seconds a RUNS_DIR scan is reused |
+| `INDEX_TTL_S` | `2.0` | seconds a RUNS_DIR scan is reused, together with the run list, results, run mode and ground truth worked out from it; every event ends it early |
 | `MODE` | `local` | `local`: migrations applied at start; `server`: the API and worker refuse an outdated schema (503 `schema-outdated`) until `python -m delora_api db upgrade` (I-27) |
 | `DATABASE_URL` | `sqlite:///data/delora.db` | job queue and studio database; `postgresql://…` is supported (I-27) |
 | `WORKER_CONCURRENCY` | `1` | jobs one worker runs at once, 1 to 16 (I-27) |
@@ -544,6 +544,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.17.1 (2026-12-23): answers many pages ask for are worked out once per scan; no answer changed.
 - 1.17.0 (2026-12-23): audit `order`; quick-run progress never falls; closed and slow event sockets are noticed.
 - 1.16.0 (2026-12-22): `Results.comparisons` (P2-08).
 - 1.15.0 (2026-12-22): IF-API-21 attack monitor (P5-08).

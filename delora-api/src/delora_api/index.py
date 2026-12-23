@@ -9,23 +9,27 @@ folder or under one sweep variant folder. Each such folder set gets an id:
 
 Requests name ids, never paths: an id is checked against ``ID_RE`` and then looked up in the
 index; unknown ids are 404. Folders starting with ``_`` or ``.`` (``_labels``, ``_shared``,
-``_logs``) and symbolic links are never indexed, and every indexed path is checked to sit
-inside RUNS_DIR.
+``_logs``) and symbolic links are never indexed: from the resolved RUNS_DIR down, only real
+folders are entered, so every indexed path sits inside it.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 import re
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, TypeVar
 
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ROUND_RE = re.compile(r"^round-\d{3,6}$")
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 log = logging.getLogger("delora.api")
+T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -40,27 +44,28 @@ class RunEntry:
         return self.path / round_id if round_id in self.rounds else None
 
 
-def _visible_dirs(folder: Path) -> list[Path]:
-    out = []
-    for p in sorted(folder.iterdir()):
-        if p.name.startswith(("_", ".")) or p.is_symlink() or not p.is_dir():
-            continue
-        out.append(p)
-    return out
+def _folders(folder: Path) -> list[str]:
+    """Names of the real folders in ``folder``, sorted; hidden ones and links are left out. The
+    listing itself says what each entry is, so a scan costs one system call per folder."""
+    try:
+        with os.scandir(folder) as entries:
+            return sorted(
+                e.name
+                for e in entries
+                if not e.name.startswith(("_", ".")) and e.is_dir(follow_symlinks=False)
+            )
+    except (FileNotFoundError, NotADirectoryError):
+        return []  # deleted since its parent was listed (a cancelled run)
 
 
-def _rounds(folder: Path) -> tuple[str, ...]:
-    return tuple(p.name for p in _visible_dirs(folder) if ROUND_RE.match(p.name))
-
-
-def _inside(root: Path, p: Path) -> bool:
-    return p.resolve().is_relative_to(root)
+def _rounds(names: list[str]) -> tuple[str, ...]:
+    return tuple(n for n in names if ROUND_RE.match(n))
 
 
 def scan(runs_root: Path) -> dict[str, RunEntry]:
     """Index every experiment/variant folder that holds rounds."""
     index: dict[str, RunEntry] = {}
-    if not runs_root.is_dir():
+    if not runs_root.is_dir() or runs_root.resolve() != runs_root:
         return index
 
     def add(entry: RunEntry) -> None:
@@ -68,18 +73,22 @@ def scan(runs_root: Path) -> dict[str, RunEntry]:
             log.warning("run id skipped (invalid)", extra={"run_id": entry.id[:80]})
         elif entry.id in index:
             log.warning("run id skipped (duplicate)", extra={"run_id": entry.id})
-        elif _inside(runs_root, entry.path):
+        else:
             index[entry.id] = entry
 
-    for exp_dir in _visible_dirs(runs_root):
-        direct = _rounds(exp_dir)
+    for exp in _folders(runs_root):
+        exp_dir = runs_root / exp
+        inner = _folders(exp_dir)
+        direct = _rounds(inner)
         if direct:
-            add(RunEntry(exp_dir.name, exp_dir.name, None, exp_dir, direct))
-        for var_dir in _visible_dirs(exp_dir):
-            rounds = _rounds(var_dir)
-            if rounds and not ROUND_RE.match(var_dir.name):
-                rid = f"{exp_dir.name}--{_UNSAFE.sub('_', var_dir.name)}"
-                add(RunEntry(rid, exp_dir.name, var_dir.name, var_dir, rounds))
+            add(RunEntry(exp, exp, None, exp_dir, direct))
+        for var in inner:
+            if ROUND_RE.match(var):
+                continue
+            rounds = _rounds(_folders(exp_dir / var))
+            if rounds:
+                rid = f"{exp}--{_UNSAFE.sub('_', var)}"
+                add(RunEntry(rid, exp, var, exp_dir / var, rounds))
     return index
 
 
@@ -92,6 +101,9 @@ class RunIndex:
         self._lock = threading.Lock()
         self._at = -float("inf")
         self._index: dict[str, RunEntry] = {}
+        self._building = threading.RLock()  # a shared value may be built from another one
+        self._built_from: dict[str, RunEntry] | None = None
+        self._built: dict[str, Any] = {}
 
     def entries(self) -> dict[str, RunEntry]:
         with self._lock:
@@ -102,9 +114,24 @@ class RunIndex:
             return self._index
 
     def invalidate(self) -> None:
-        """Rescan on the next read: a writer in this process (the Detection Lab) changed runs/."""
+        """Rescan on the next read, because runs/ has changed. Called before an event is sent, so
+        that what a page asks for because of it is read after the change."""
         with self._lock:
             self._at = -float("inf")
+
+    def shared(self, name: str, build: Callable[[dict[str, RunEntry]], T]) -> T:
+        """A value built from the present scan, once for every request until the next scan. When an
+        event arrives, all open pages ask for the same thing at the same moment; the first one
+        builds it and the others wait for that. Callers do not change what they get."""
+        with self._building:
+            entries = self.entries()
+            if self._built_from is not entries:
+                self._built_from, self._built = entries, {}
+            built = self._built  # of this scan, even if a new one starts while building
+            if name not in built:
+                built[name] = build(entries)
+            value: T = built[name]
+            return value
 
     def get(self, run_id: str) -> RunEntry | None:
         if not ID_RE.match(run_id):

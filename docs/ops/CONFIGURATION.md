@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.9.0
-last_updated: 2026-12-22
+version: 1.10.0
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -95,7 +95,7 @@ cookie, authorization, csrf): they are written as `[redacted]`.
 | `DELORA_API_POLICIES_DIR` | `policies` | firewall policy files |
 | `DELORA_API_ACTIVE_POLICY` | `default.yaml` | the policy `/system` reports |
 | `DELORA_API_GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions |
-| `DELORA_API_INDEX_TTL_S` | `2.0` | seconds a `RUNS_DIR` scan is reused |
+| `DELORA_API_INDEX_TTL_S` | `2.0` | seconds a `RUNS_DIR` scan is reused, together with the answers worked out from it; every event ends it early |
 | `DELORA_API_EVENTS_POLL_S` | `1.0` | artifact tailer interval for the events WebSocket |
 
 ## Detection Lab
@@ -188,6 +188,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 |---|---|
 | `DELORA_TEST_BACKEND=postgres` with `DELORA_TEST_POSTGRES_URL` | run the API and worker tests on PostgreSQL: each test gets its own database, created and dropped through that server URL (CI uses PostgreSQL 16) |
 | `DELORA_TEST_POSTGRES_URL` alone | also run the PostgreSQL migration and claim tests; the rest stay on SQLite |
+| `PAGES`, `ROUNDS`, `EVERY` | `make watch-load`: open pages (10), rounds (10) and seconds between two rounds (2) |
 | `CI` | Playwright: no reuse of running servers, retries, `forbidOnly` |
 | `DELORA_PROXY_API` | `vite preview` forwards `/api` (and the events WebSocket) to this API, so a server-mode API is on the console's origin; Playwright then starts no servers of its own (I-33) |
 | `E2E_ADMIN_USER`, `E2E_ADMIN_PASSWORD` | an Admin of that server-mode API, for `e2e/auth.spec.ts` (skipped without them) |
@@ -195,6 +196,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 
 ## Changelog
 
+- 1.10.0 (2026-12-23): `make watch-load`; what `INDEX_TTL_S` covers.
 - 1.9.0 (2026-12-22): `p2-07-local`, `p3-05-dev-local` (runs without Colab).
 - 1.8.0 (2026-12-22): contract deployment variables (P4-07).
 - 1.7.0 (2026-12-22): `p3-05-adaptive-collect` (P3-05).

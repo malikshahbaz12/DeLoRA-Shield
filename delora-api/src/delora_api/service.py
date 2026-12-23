@@ -9,10 +9,8 @@ Sources, per response (ADR-008):
 
 from __future__ import annotations
 
-import json
 import math
 import re
-from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -20,7 +18,15 @@ from delora_api import __version__, chain
 from delora_api.index import ID_RE, RunEntry, RunIndex
 from delora_api.ops.import_run import read_import
 from delora_api.problems import ProblemError
-from delora_api.readers import audit_lines, audit_table, file_sha256, read_json
+from delora_api.readers import (
+    audit_lines,
+    audit_table,
+    file_sha256,
+    read_json,
+    read_model,
+    read_policy,
+    second_look,
+)
 from delora_api.schemas import (
     AggregateInfo,
     AttributionLayer,
@@ -50,7 +56,7 @@ from delora_api.schemas import (
     SystemInfo,
 )
 from delora_api.settings import Settings
-from delora_common.policy import FirewallPolicy, load_policy, policy_hash
+from delora_common.policy import FirewallPolicy, policy_hash
 from delora_common.schemas import ROUND_RESULT_SCHEMA_VERSION, RoundResult
 from delora_engine.evaluation import detection
 from delora_engine.firewall.round_result import FILE_NAME, simulated_flag
@@ -64,8 +70,7 @@ def _manifest(rdir: Path) -> dict[str, Any]:
 
 
 def _round_result(rdir: Path) -> RoundResult | None:
-    data = read_json(rdir / FILE_NAME)
-    return RoundResult.model_validate(data) if data is not None else None
+    return read_model(rdir / FILE_NAME, RoundResult)
 
 
 def _entry(index: RunIndex, run_id: str) -> RunEntry:
@@ -87,16 +92,13 @@ def _round_dir(entry: RunEntry, round_id: str) -> Path:
 # ---------------------------------------------------------------- system
 
 
-def _all_round_dirs(index: RunIndex) -> Iterable[Path]:
-    for entry in index.entries().values():
-        for rid in entry.rounds:
-            yield entry.path / rid
-
-
-def system_info(settings: Settings, index: RunIndex) -> SystemInfo:
+def _run_mode(
+    entries: dict[str, RunEntry],
+) -> tuple[RunMode, RunModeEvidence, HostStamp | None]:
+    """What the manifests of all rounds say about how they were produced."""
     scanned = simulated = 0
     hosts: dict[tuple[str, str, str], None] = {}
-    for rdir in _all_round_dirs(index):
+    for rdir in (entry.path / rid for entry in entries.values() for rid in entry.rounds):
         m = _manifest(rdir)
         if not m:
             continue
@@ -115,13 +117,19 @@ def system_info(settings: Settings, index: RunIndex) -> SystemInfo:
     if len(hosts) == 1:
         platform, processor, python = next(iter(hosts))
         host = HostStamp(platform=platform, processor=processor, python=python)
+    evidence = RunModeEvidence(
+        rounds_scanned=scanned, simulated_rounds=simulated, distinct_hosts=len(hosts)
+    )
+    return mode, evidence, host
+
+
+def system_info(settings: Settings, index: RunIndex) -> SystemInfo:
+    mode, evidence, host = index.shared("run mode", _run_mode)
     return SystemInfo(
         api_version=__version__,
         round_result_schema=ROUND_RESULT_SCHEMA_VERSION,
         run_mode=mode,
-        run_mode_evidence=RunModeEvidence(
-            rounds_scanned=scanned, simulated_rounds=simulated, distinct_hosts=len(hosts)
-        ),
+        run_mode_evidence=evidence,
         host=host,
         active_policy=active_policy(settings),
         lab_enabled=settings.LAB_ENABLED,
@@ -134,7 +142,7 @@ def active_policy(settings: Settings) -> PolicyStamp | None:
     path = (root / settings.ACTIVE_POLICY).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         return None
-    pol = load_policy(path)
+    pol = read_policy(path)
     return PolicyStamp(
         file=path.relative_to(root).as_posix(),
         version=pol.version,
@@ -164,9 +172,8 @@ def _round_summary(rdir: Path) -> RoundSummary:
     )
 
 
-def _lab_mode(entry: RunEntry) -> Literal["synthetic", "real"] | None:
-    for r in entry.rounds:
-        m = _manifest(entry.path / r)
+def _lab_mode(manifests: list[dict[str, Any]]) -> Literal["synthetic", "real"] | None:
+    for m in manifests:
         if m.get("lab") is True and m.get("mode") in ("synthetic", "real"):
             return cast(Literal["synthetic", "real"], m["mode"])
     return None
@@ -178,7 +185,7 @@ def _probe_available(run_dir: Path) -> bool:
     from delora_common.registry import get_spec
 
     try:
-        model = json.loads((run_dir / "manifest.json").read_text("utf-8"))["config"]["model"]
+        model = (read_json(run_dir / "manifest.json") or {})["config"]["model"]
         if get_spec(str(model)).task != "causal-lm":
             return False
     except (OSError, ValueError, KeyError, TypeError):
@@ -187,22 +194,31 @@ def _probe_available(run_dir: Path) -> bool:
 
 
 def experiments(index: RunIndex) -> ExperimentList:
+    return index.shared("experiments", _experiments)
+
+
+def _experiments(entries: dict[str, RunEntry]) -> ExperimentList:
     items = []
-    for entry in index.entries().values():
-        rounds = [_round_summary(entry.path / r) for r in entry.rounds]
-        times = [r.created_utc for r in rounds if r.created_utc]
+    for entry in entries.values():
+        manifests = [_manifest(entry.path / r) for r in entry.rounds]
+        results = [_round_result(entry.path / r) for r in entry.rounds]
+        times = [m["created_utc"] for m in manifests if m.get("created_utc")]
+        simulated = [
+            rr.simulated if rr else simulated_flag(m)[0]
+            for m, rr in zip(manifests, results, strict=True)
+        ]
         imp = read_import(entry.path, variant=entry.variant is not None)
         items.append(
             ExperimentSummary(
                 id=entry.id,
                 experiment=entry.experiment,
                 variant=entry.variant,
-                round_count=len(rounds),
-                rounds_with_result=sum(r.result_available for r in rounds),
+                round_count=len(entry.rounds),
+                rounds_with_result=sum(rr is not None for rr in results),
                 last_run_utc=max(times) if times else None,
-                simulated=any(r.simulated for r in rounds),
-                lab=any(_manifest(entry.path / r).get("lab") is True for r in entry.rounds),
-                lab_mode=_lab_mode(entry),
+                simulated=any(simulated),
+                lab=any(m.get("lab") is True for m in manifests),
+                lab_mode=_lab_mode(manifests),
                 source="imported" if imp else "local",
                 imported_utc=str(imp["imported_utc"]) if imp and imp.get("imported_utc") else None,
                 probe_available=_probe_available(entry.path),
@@ -527,7 +543,7 @@ def _policies(settings: Settings) -> list[tuple[str, Path, FirewallPolicy]]:
     for p in sorted(root.glob("*.yaml")):
         if p.is_symlink() or not p.resolve().is_relative_to(root):
             continue
-        pol = load_policy(p)
+        pol = read_policy(p)
         if pol.version in seen:
             continue  # one entry per version; the first file name wins (sorted)
         seen.add(pol.version)
@@ -555,7 +571,7 @@ def _semver_key(v: str) -> tuple[int, ...]:
 
 
 def policies(settings: Settings, index: RunIndex) -> PolicyList:
-    first = _first_use(index)
+    first = index.shared("first use", lambda _: _first_use(index))
     items = [_policy_summary(settings, p, pol, first) for _, p, pol in _policies(settings)]
     return PolicyList(items=sorted(items, key=lambda s: _semver_key(s.version), reverse=True))
 
@@ -564,7 +580,8 @@ def policy_detail(settings: Settings, index: RunIndex, version: str) -> PolicyDe
     if _SEMVER.match(version):
         for v, p, pol in _policies(settings):
             if v == version:
-                s = _policy_summary(settings, p, pol, _first_use(index))
+                first = index.shared("first use", lambda _: _first_use(index))
+                s = _policy_summary(settings, p, pol, first)
                 return PolicyDetail(**s.model_dump(), content=pol.model_dump(mode="json"))
     raise ProblemError(404, "unknown-policy", f"no policy with version '{version[:32]}'")
 
@@ -583,6 +600,12 @@ def evaluation(index: RunIndex, run_id: str, round_id: str) -> RoundEvaluation:
     module, and only for rounds whose manifest says simulated (ADR-006)."""
     entry = _entry(index, run_id)
     rdir = _round_dir(entry, round_id)
+    return index.shared(
+        f"evaluation of {entry.id} {rdir.name}", lambda _: _evaluation(index, entry, rdir)
+    )
+
+
+def _evaluation(index: RunIndex, entry: RunEntry, rdir: Path) -> RoundEvaluation:
     # simulated: the manifest's own flag, or a simulator manifest written before the flag
     # existed (IF-ENGINE-4). Anything else, including a missing manifest, is never overlaid.
     sim, _source = simulated_flag(_manifest(rdir))
@@ -592,7 +615,7 @@ def evaluation(index: RunIndex, run_id: str, round_id: str) -> RoundEvaluation:
             "evaluation-unavailable",
             "ground truth is served only for rounds whose manifest says simulated=true",
         )
-    rows = clients(index, run_id, round_id)
+    rows = clients(index, entry.id, rdir.name)
     labels_doc = detection.load_labels(entry.path).get(rdir.name)
     if labels_doc is None:
         raise ProblemError(404, "evaluation-unavailable", "no ground truth for this round")
@@ -600,8 +623,10 @@ def evaluation(index: RunIndex, run_id: str, round_id: str) -> RoundEvaluation:
     audit_path = next(
         p for p in _audit_candidates(index, entry, rdir) if index.relative(p) == rows.audit_log
     )
-    ev = detection.evaluate_experiment(
-        entry.path, audit_path=audit_path, run_tag=rows.run_tag, rounds=[rdir.name]
+    ev = second_look(
+        lambda: detection.evaluate_experiment(
+            entry.path, audit_path=audit_path, run_tag=rows.run_tag, rounds=[rdir.name]
+        )
     )
     m = ev["per_round"][rdir.name]
     verdicts = {r.client_id: r.verdict for r in rows.items}

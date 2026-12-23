@@ -13,9 +13,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-from delora_api.readers import file_sha256, read_json
+from delora_api.readers import file_sha256, read_json, read_policy, read_yaml
 from delora_api.schemas import (
     ComparisonCell,
     Gate,
@@ -26,7 +24,7 @@ from delora_api.schemas import (
     Spread,
 )
 from delora_api.studio.compare import ARM_BY_ID, ARMS
-from delora_common.policy import load_policy, policy_hash
+from delora_common.policy import policy_hash
 
 DETECTION_SERIES_EXPERIMENTS = ("e2_detection", "e2_holdout")
 STAGE1_TIME_EXPERIMENTS = (
@@ -171,10 +169,10 @@ def _measure(
 
 
 def gates(gates_file: Path, policies_root: Path, runs: _Runs) -> list[Gate]:
-    if not gates_file.is_file():
+    doc = read_yaml(gates_file)
+    if not doc:
         return []
-    doc = yaml.safe_load(gates_file.read_text(encoding="utf-8")) or {}
-    phash = policy_hash(load_policy(policies_root / str(doc.get("policy", "default.yaml"))))
+    phash = policy_hash(read_policy(policies_root / str(doc.get("policy", "default.yaml"))))
     out = []
     for g in doc.get("gates", []):
         measured, src = _measure(g.get("measure", {}), runs, phash)
@@ -335,10 +333,8 @@ def _comparisons(runs: _Runs) -> list[ComparisonCell]:
 
 def results(runs_root: Path, policies_root: Path, gates_file: Path) -> Results:
     runs = _Runs(runs_root)
-    doc_policy = "default.yaml"
-    if gates_file.is_file():
-        doc_policy = str((yaml.safe_load(gates_file.read_text()) or {}).get("policy", doc_policy))
-    phash = policy_hash(load_policy(policies_root / doc_policy))
+    doc_policy = str((read_yaml(gates_file) or {}).get("policy", "default.yaml"))
+    phash = policy_hash(read_policy(policies_root / doc_policy))
     return Results(
         gates=gates(gates_file, policies_root, runs),
         series=[

@@ -23,6 +23,7 @@ from typing import Any
 
 from delora_api.events.broadcaster import Broadcaster, EventType
 from delora_api.index import RunEntry, RunIndex
+from delora_api.readers import read_json
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 MERGED = "global_out.safetensors"
@@ -90,8 +91,10 @@ class Tailer:
 
     def _result_events(self, exp: str, rid: str, path: Path) -> Pending:
         try:
-            doc = json.loads(path.read_text())
+            doc = read_json(path)
         except (OSError, ValueError):
+            return []
+        if not isinstance(doc, dict):
             return []
         thr = doc.get("threshold") or {}
         return [
@@ -170,6 +173,10 @@ async def run(tailer: Tailer, events: Broadcaster, interval_s: float) -> None:
             pending = await asyncio.to_thread(tailer.scan)
         except Exception:  # a half-written file must never stop the stream
             pending = []
+        if pending:
+            # A file may have been written after this pass listed the folder: what a page asks for
+            # because of an event has to be read after the event.
+            tailer.index.invalidate()
         for type_, exp, rid, payload in pending:
             events.publish(type_, experiment=exp, round_id=rid, payload=payload)
         await asyncio.sleep(interval_s)

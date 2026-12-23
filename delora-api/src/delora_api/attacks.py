@@ -9,15 +9,14 @@ without ground truth still lists its verdicts and suspected attacks.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from delora_api import service
 from delora_api.index import RunEntry, RunIndex
 from delora_api.problems import ProblemError
+from delora_api.readers import read_json
 from delora_api.schemas import (
     AttackCell,
     AttackConfig,
@@ -114,9 +113,8 @@ def _outcome(row: ClientRow, role: str | None) -> AttributionOutcome | None:
 
 def _lab_metrics(entry: RunEntry) -> dict[str, tuple[float | None, float | None]]:
     """round_id -> (cta, asr) from the run's own ``results.json`` (federated runs)."""
-    path = entry.path / "results.json"
     try:
-        rows = json.loads(Path(path).read_text(encoding="utf-8"))
+        rows = read_json(entry.path / "results.json")
     except (OSError, ValueError):
         return {}
     if not isinstance(rows, list):

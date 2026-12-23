@@ -75,6 +75,9 @@ def main(argv: list[str] | None = None) -> None:
         # SIGTERM: stop accepting, let open requests finish for up to SHUTDOWN_GRACE_S (event
         # WebSockets are closed with 1012 and the console reconnects), then stop (I-34).
         timeout_graceful_shutdown=int(settings.SHUTDOWN_GRACE_S) or None,
+        # events are a few hundred bytes each: compressing every one for every open page costs
+        # more than it saves
+        ws_per_message_deflate=False,
         # client address from X-Forwarded-For only when the peer is in uvicorn's
         # FORWARDED_ALLOW_IPS (default 127.0.0.1: a proxy on the same host)
         proxy_headers=True,

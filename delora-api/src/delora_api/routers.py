@@ -195,7 +195,10 @@ def get_policy(request: Request, version: str) -> PolicyDetail:
 @results.get("/results", response_model=Results, operation_id="getResults")
 def get_results(request: Request) -> Results:
     s = _settings(request)
-    return results_mod.results(s.runs_root(), s.policies_root(), s.gates_file())
+    return _index(request).shared(
+        "results",
+        lambda _: results_mod.results(s.runs_root(), s.policies_root(), s.gates_file()),
+    )
 
 
 @evaluation.get(

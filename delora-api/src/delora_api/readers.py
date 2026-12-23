@@ -7,57 +7,77 @@ appear without restarting the API. Nothing here writes, and nothing here opens `
 from __future__ import annotations
 
 import json
+import time
 from collections import OrderedDict
 from collections.abc import Callable
 from pathlib import Path
 from threading import Lock
 from typing import Any, TypeVar
 
+import yaml
+from pydantic import BaseModel
+
 from delora_common.hashing import sha256_file
+from delora_common.policy import FirewallPolicy, load_policy
 
 T = TypeVar("T")
+M = TypeVar("M", bound=BaseModel)
+_ABSENT = (FileNotFoundError, NotADirectoryError, IsADirectoryError)
+#: Runs write their files in place. One caught in the middle is read again after this.
+SECOND_LOOK_S = 0.02
+
+
+def second_look(read: Callable[[], T]) -> T:
+    """``read()``, and once more a moment later if it met a file that is still being written."""
+    try:
+        return read()
+    except ValueError:
+        time.sleep(SECOND_LOOK_S)
+        return read()
 
 
 class _FileCache:
-    """Small LRU keyed by (path, mtime_ns, size)."""
+    """LRU of what was read from a file, per path and kind. Only the newest version of a file (by
+    mtime and size) is kept: an audit log that grows for hours takes the room of one."""
 
     def __init__(self, capacity: int) -> None:
         self.capacity = capacity
-        self._data: OrderedDict[tuple[str, int, int, str], Any] = OrderedDict()
+        self._data: OrderedDict[tuple[str, str], tuple[tuple[int, int], Any]] = OrderedDict()
         self._lock = Lock()
 
     def get(self, path: Path, kind: str, load: Callable[[Path], T]) -> T:
         st = path.stat()
-        key = (str(path), st.st_mtime_ns, st.st_size, kind)
+        key, version = (str(path), kind), (st.st_mtime_ns, st.st_size)
         with self._lock:
-            if key in self._data:
+            kept = self._data.get(key)
+            if kept is not None and kept[0] == version:
                 self._data.move_to_end(key)
-                return self._data[key]  # type: ignore[no-any-return]
+                return kept[1]  # type: ignore[no-any-return]
         value = load(path)
         with self._lock:
-            self._data[key] = value
+            self._data[key] = (version, value)
+            self._data.move_to_end(key)
             while len(self._data) > self.capacity:
                 self._data.popitem(last=False)
         return value
 
 
-_cache = _FileCache(capacity=4096)
+# The run list reads two files of every round. If they did not all fit, each list would read every
+# file again; this has room for about 16,000 rounds, at a few kB each.
+_cache = _FileCache(capacity=32_768)
 
 # (run_tag, round_id) -> client_id -> audit line; the last line per client wins (re-runs append).
 AuditTable = dict[tuple[str | None, str], dict[str, dict[str, Any]]]
 
 
 def _load_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return second_look(lambda: json.loads(path.read_text(encoding="utf-8")))
 
 
 def _load_audit(path: Path) -> AuditTable:
     table: AuditTable = {}
-    with path.open(encoding="utf-8") as fh:
-        for line in fh:
-            if not line.strip():
-                continue
-            rec = json.loads(line)
+    for rec in audit_lines(path):
+        if rec:
             key = (rec.get("run_tag"), str(rec.get("round_id")))
             table.setdefault(key, {})[str(rec.get("client_id"))] = rec
     return table
@@ -65,9 +85,41 @@ def _load_audit(path: Path) -> AuditTable:
 
 def read_json(path: Path) -> Any | None:
     """Parsed JSON, or None if the file does not exist."""
-    if not path.is_file():
+    try:
+        return _cache.get(path, "json", _load_json)
+    except _ABSENT:
         return None
-    return _cache.get(path, "json", _load_json)
+
+
+def read_model(path: Path, model: type[M]) -> M | None:
+    """A validated artifact, or None if the file does not exist. It is shared between requests, so
+    callers do not change it."""
+
+    def load(p: Path) -> M | None:
+        data = _load_json(p)
+        return None if data is None else model.model_validate(data)
+
+    try:
+        return _cache.get(path, model.__name__, load)
+    except _ABSENT:
+        return None
+
+
+def _load_yaml(path: Path) -> Any:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def read_yaml(path: Path) -> Any | None:
+    """Parsed YAML, or None if the file does not exist."""
+    try:
+        return _cache.get(path, "yaml", _load_yaml)
+    except _ABSENT:
+        return None
+
+
+def read_policy(path: Path) -> FirewallPolicy:
+    """A validated policy file. Shared between requests, so callers do not change it."""
+    return _cache.get(path, "policy", load_policy)
 
 
 def file_sha256(path: Path) -> str:
@@ -80,8 +132,11 @@ def audit_table(path: Path) -> AuditTable:
 
 
 def _load_lines(path: Path) -> list[dict[str, Any]]:
-    with path.open(encoding="utf-8") as fh:
-        return [json.loads(line) if line.strip() else {} for line in fh]
+    def read() -> list[dict[str, Any]]:
+        with path.open(encoding="utf-8") as fh:
+            return [json.loads(line) if line.strip() else {} for line in fh]
+
+    return second_look(read)
 
 
 def audit_lines(path: Path) -> list[dict[str, Any]]:
