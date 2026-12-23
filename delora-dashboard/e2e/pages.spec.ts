@@ -189,3 +189,34 @@ test.describe("Attack monitor of a run with twenty rounds", () => {
     await expect(matrix(page).locator("tr[data-pointed]")).toHaveCount(1);
   });
 });
+
+test.describe("Benchmarks", () => {
+  for (const width of [1440, 1280]) {
+    test(`gates and methods fit at ${String(width)} px, each range on one line`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/benchmarks");
+      const gates = page.getByRole("grid", { name: "Benchmark gates" });
+      await expect(gates.getByRole("row").nth(1)).toBeVisible();
+      for (const tab of ["Attack success", "Attackers left out", "Honest clients left out"]) {
+        await page.getByRole("tab", { name: tab, exact: true }).click();
+        await expect(page.getByRole("table", { name: new RegExp(`^${tab} by`) })).toBeVisible();
+        expect(await cutOff(page)).toEqual([]);
+        const broken = await page.evaluate(() =>
+          Array.from(document.querySelectorAll<HTMLElement>("main span"))
+            .filter((el) => /^\d+\.\d% to \d+\.\d%$/.test(el.textContent) && el.offsetHeight > 20)
+            .map((el) => el.textContent),
+        );
+        expect(broken).toEqual([]);
+      }
+    });
+  }
+
+  test("every line is named at its end, also on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/benchmarks");
+    await expect(page.getByTestId("series-chart")).toHaveCount(6);
+    await expect(page.getByRole("list", { name: /legend$/ })).toHaveCount(0);
+  });
+});

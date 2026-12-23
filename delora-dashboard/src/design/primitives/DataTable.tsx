@@ -134,6 +134,8 @@ export interface DataTableProps<T> {
   /** Rows of less weight (an earlier scoring): their text is muted, verdicts keep their colour. */
   isQuiet?: (row: T) => boolean;
   handle?: Ref<TableHandle>;
+  /** Rows of several lines start at the top, so the first lines of all cells stand level. */
+  tall?: boolean;
 }
 
 const ROW_PX: Record<Density, number> = { comfortable: 36, compact: 28 };
@@ -165,6 +167,7 @@ export function DataTable<T>({
   groupOf,
   isQuiet,
   handle,
+  tall = false,
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [active, setActive] = useState(0);
@@ -383,6 +386,7 @@ export function DataTable<T>({
               className={cn(
                 pad,
                 "whitespace-nowrap first:pl-4 last:pr-4",
+                tall && "py-2 align-top",
                 density === "compact" ? "text-sm" : "text-base",
                 meta?.numeric && "text-right font-mono text-sm tabular",
                 meta?.mono && "font-mono text-sm",

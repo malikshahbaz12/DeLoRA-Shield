@@ -7,7 +7,13 @@ import { Select } from "../../design/primitives/Select";
 import { TabPanel, Tabs } from "../../design/primitives/Tabs";
 import { attackLabel } from "../attacks/attackModel";
 import { EmptyState } from "../shared/EmptyState";
-import { ComparisonTable, type ComparisonCell, type ComparisonMetric } from "./ComparisonTable";
+import {
+  ComparisonTable,
+  countOf,
+  type ComparisonCell,
+  type ComparisonMetric,
+} from "./ComparisonTable";
+import { CONFIDENCE } from "./gates";
 
 const METRICS: { value: ComparisonMetric; label: string; better: "Lower" | "Higher" }[] = [
   { value: "asr", label: "Attack success", better: "Lower" },
@@ -69,9 +75,11 @@ export function ComparisonPanel({ cells }: { cells: readonly ComparisonCell[] })
             ))}
           </Tabs>
           <p className="mt-3 text-xs text-ink-muted">
-            {metrics.find((m) => m.value === active)?.better} is better. The dot is the mean over
-            the seeds and the line runs from the lowest to the highest seed. One round per seed, so
-            small differences are not evidence that one method is better.
+            {metrics.find((m) => m.value === active)?.better} is better.{" "}
+            {shown.some((c) => countOf(c, active) !== null)
+              ? `The dot is the mean over the seeds, the thick line runs from the lowest to the highest seed, and the thin line is the ${CONFIDENCE} interval of the clients counted over all rounds.`
+              : "The dot is the mean over the seeds and the line runs from the lowest to the highest seed."}{" "}
+            One round per seed, so small differences are not evidence that one method is better.
           </p>
         </>
       )}

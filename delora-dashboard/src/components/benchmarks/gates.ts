@@ -1,9 +1,19 @@
 /** Benchmark gate helpers (I-22): units, comparators and status words for /results gates. */
 import type { Schemas } from "../../api/client";
-import { formatDurationS, formatNumber, formatRate } from "../../lib/format";
+import {
+  formatDurationS,
+  formatNumber,
+  formatOf,
+  formatRate,
+  formatShare,
+  plural,
+} from "../../lib/format";
 
 export type Gate = Schemas["Gate"];
 export type ResultSeries = Schemas["Series"];
+
+/** How sure the interval of a counted rate is (`RateCount.low` and `.high`, Wilson). */
+export const CONFIDENCE = "95%";
 
 const COMPARATOR: Record<Gate["comparison"], string> = { lt: "<", le: "≤", gt: ">", ge: "≥" };
 
@@ -22,6 +32,48 @@ export function formatInUnit(value: number | null | undefined, unit: string): st
 
 export function formatTarget(gate: Gate): string {
   return `${COMPARATOR[gate.comparison]} ${formatInUnit(gate.target, gate.unit)}`;
+}
+
+/** Of whom a rate is counted, so that "8 of 12" says 12 what. */
+const COUNTED: Record<string, string> = {
+  recall: "attacker",
+  precision: "flagged client",
+  honest_fpr: "honest client",
+};
+
+/** The two ends of a range of rates: "39.1% to 86.2%". */
+export function formatRange(range: { low: number; high: number }): string {
+  return `${formatRate(range.low)} to ${formatRate(range.high)}`;
+}
+
+/** The sample behind a measurement: "8 of 12 attackers"; null while nobody has measured it. */
+export function gateNote(gate: Gate): string | null {
+  if (gate.measured === null) return null;
+  if (gate.count !== null) return formatOf(gate.count, COUNTED[gate.metric ?? ""]);
+  if (gate.metric === "stage1_seconds")
+    return gate.rounds === null ? null : `slowest of ${plural(gate.rounds, "round")}`;
+  return "sample size not recorded";
+}
+
+/** The rounds a measurement was taken over: "3 rounds, 20% attackers". */
+export function gateScope(gate: Gate): string | null {
+  const parts = [
+    // a time already names its rounds in its note
+    gate.rounds !== null && gate.metric !== "stage1_seconds" ? plural(gate.rounds, "round") : null,
+    gate.ratio !== null ? `${formatShare(gate.ratio)} attackers` : null,
+  ].filter((part) => part !== null);
+  return parts.length === 0 ? null : parts.join(", ");
+}
+
+/** The gates of one status by name: the first, and how many more there are. */
+export function namesOf(gates: readonly Gate[], status: Gate["status"]): string | null {
+  const names = gates.filter((g) => g.status === status).map((g) => g.name);
+  const more = names.length - 1;
+  return names[0] === undefined
+    ? null
+    : more === 0
+      ? names[0]
+      : `${names[0]} and ${String(more)} more`;
 }
 
 export function gateCounts(gates: readonly Gate[]): Record<Gate["status"], number> {

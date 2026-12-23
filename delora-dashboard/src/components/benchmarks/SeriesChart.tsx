@@ -2,16 +2,22 @@
  * SeriesChart (I-22): one or more /results series on one axis. Every line is named at its end
  * when there is room, otherwise by a legend; identity is never a colour. `ordinal` series (e.g.
  * Sybil ratio 0..60%) grow heavier and darker with their value; otherwise a fixed order of dash
- * patterns. With a readout, a table view and the source line.
+ * patterns. A counted rate carries its 95% interval at every point; the points of one ratio then
+ * stand a little apart, so that their intervals do not cover each other. `others` are single
+ * measurements of other runs, drawn as rings. With a readout, a table view and the source line.
  */
-import { formatNumber } from "../../lib/format";
+import type { Schemas } from "../../api/client";
+import { formatNumber, formatOf, formatShare } from "../../lib/format";
 import { ChartTable } from "../charts/ChartTable";
+import { IntervalBar } from "../charts/Interval";
 import { axisFor, fittingLabels, linear, spreadLabels } from "../charts/plot";
 import { Readout, ReadoutRow, ScaleLine, ThresholdLine, YScale } from "../charts/PlotParts";
 import { useCursor } from "../charts/useCursor";
 import { useWidth } from "../charts/useWidth";
 import { ChartFrame, type ChartPlacement } from "../shared/ChartFrame";
-import { formatInUnit, type ResultSeries } from "./gates";
+import { CONFIDENCE, formatInUnit, formatRange, type ResultSeries } from "./gates";
+
+type Point = Schemas["SeriesPoint"];
 
 export interface SeriesStyle {
   stroke: string;
@@ -65,7 +71,11 @@ function tickLabel(value: number, decimals: number, unit: string): string {
 
 export interface SeriesChartProps extends ChartPlacement {
   title: string;
+  /** What is drawn by what; read from the series when it is not given. */
+  units?: string;
   series: readonly ResultSeries[];
+  /** Series of one point each, from other runs. */
+  others?: readonly ResultSeries[];
   ordinal?: boolean;
   reference?: { y: number; label: string } | undefined;
   yDomain?: [number, number] | undefined;
@@ -74,9 +84,40 @@ export interface SeriesChartProps extends ChartPlacement {
   scatter?: boolean;
 }
 
+/** The values as rows of their own, with the count and the interval: for counted rates, and when
+ *  other runs stand beside the line. */
+function longRows(
+  series: readonly ResultSeries[],
+  others: readonly ResultSeries[],
+  fx: (v: number) => string,
+  fy: (v: number | null) => string,
+) {
+  return [...series, ...others]
+    .flatMap((s, i) => s.points.map((p) => ({ s, p, i })))
+    .sort((a, b) => a.p.x - b.p.x || a.i - b.i)
+    .map(({ s, p }) => ({
+      key: `${s.id}:${String(p.x)}`,
+      cells: [
+        fx(p.x),
+        s.label,
+        fy(p.y),
+        p.count === null ? (
+          "—"
+        ) : (
+          <span className="block py-0.5 text-xs leading-4">
+            <span className="block">{formatOf(p.count)}</span>
+            <span className="block text-ink-muted">{formatRange(p.count)}</span>
+          </span>
+        ),
+      ],
+    }));
+}
+
 export function SeriesChart({
   title,
+  units,
   series,
+  others = [],
   ordinal = false,
   reference,
   yDomain,
@@ -88,34 +129,60 @@ export function SeriesChart({
   const first = series[0];
   if (!first) return null;
   const rows = seriesRows(series);
-  const fx = (v: number) =>
-    first.x_unit === "ratio" ? formatInUnit(v, "ratio") : formatNumber(v, 0);
+  // a share of attackers is a setting of the run, not a measurement
+  const fx = (v: number) => (first.x_unit === "ratio" ? formatShare(v) : formatNumber(v, 0));
   const fy = (v: number | null) => formatInUnit(v, first.y_unit);
-  const sources = [...new Set(series.map((s) => s.source.results_file))];
+  const sources = [...new Set([...series, ...others].map((s) => s.source.results_file))];
+  const counted = series.some((s) => s.points.some((p) => p.count !== null));
+  const long = counted || others.length > 0;
   return (
     <ChartFrame
       {...placement}
       title={title}
-      units={`${series.every((x) => x.y_label === first.y_label) ? first.y_label : first.y_unit === "ratio" ? "Rate" : "Value"} by ${first.x_label.toLowerCase()}`}
-      source={{ endpoint: "GET /api/v1/results", artifact: sources.join(", ") }}
+      units={
+        units ??
+        `${series.every((x) => x.y_label === first.y_label) ? first.y_label : first.y_unit === "ratio" ? "Rate" : "Value"} by ${first.x_label.toLowerCase()}`
+      }
+      source={{
+        endpoint: "GET /api/v1/results",
+        artifact:
+          others.length > 0 ? `${first.source.results_file} and others` : sources.join(", "),
+      }}
       {...(caption !== undefined ? { caption } : {})}
       table={
-        <ChartTable
-          caption={title}
-          columns={[
-            { key: "x", label: first.x_label, mono: true },
-            ...series.map((s) => ({ key: s.id, label: s.label, numeric: true })),
-          ]}
-          rows={rows.map((r) => ({
-            key: String(r.x),
-            cells: [fx(r.x ?? 0), ...series.map((s) => fy(r[s.id] ?? null))],
-          }))}
-        />
+        long ? (
+          <ChartTable
+            caption={title}
+            columns={[
+              { key: "x", label: first.x_label, mono: true },
+              { key: "name", label: counted ? "Measure" : "Run", mono: !counted },
+              { key: "y", label: counted ? "Rate" : "Time", numeric: true },
+              ...(counted
+                ? [{ key: "interval", label: `Count, ${CONFIDENCE} interval`, numeric: true }]
+                : []),
+            ]}
+            rows={longRows(series, others, fx, fy)}
+          />
+        ) : (
+          <ChartTable
+            caption={title}
+            columns={[
+              { key: "x", label: first.x_label, mono: true },
+              ...series.map((s) => ({ key: s.id, label: s.label, numeric: true })),
+            ]}
+            rows={rows.map((r) => ({
+              key: String(r.x),
+              cells: [fx(r.x ?? 0), ...series.map((s) => fy(r[s.id] ?? null))],
+            }))}
+          />
+        )
       }
     >
       <LinePlot
         title={title}
         series={series}
+        others={others}
+        counted={counted}
         styles={seriesStyles(series.length, ordinal)}
         rows={rows}
         reference={reference}
@@ -134,10 +201,14 @@ const TOP = 16;
 const FOOT = 28;
 /** Average width of one 12 px character of the interface typeface. */
 const CHAR_PX = 6.4;
+/** How far the points of one x stand apart when each carries an interval. */
+const APART = 9;
 
 function LinePlot({
   title,
   series,
+  others,
+  counted,
   styles,
   rows,
   reference,
@@ -149,6 +220,8 @@ function LinePlot({
 }: {
   title: string;
   series: readonly ResultSeries[];
+  others: readonly ResultSeries[];
+  counted: boolean;
   styles: readonly SeriesStyle[];
   rows: readonly Record<string, number | null>[];
   reference: { y: number; label: string } | undefined;
@@ -167,7 +240,14 @@ function LinePlot({
       return typeof v === "number" ? [v] : [];
     }),
   );
-  const axis = axisFor(values, {
+  const rings = others.flatMap((s) => s.points.flatMap((p) => (p.y === null ? [] : [{ s, p }])));
+  const top = rings.reduce<{ s: ResultSeries; p: Point } | null>(
+    (most, r) => (most === null || (r.p.y ?? 0) > (most.p.y ?? 0) ? r : most),
+    null,
+  );
+  const spread = counted && series.length > 1 ? APART : 0;
+  const shift = (i: number) => (i - (series.length - 1) / 2) * spread;
+  const axis = axisFor([...values, ...rings.map((r) => r.p.y ?? 0)], {
     include: reference === undefined ? [0] : [0, reference.y],
     ...(yDomain === undefined ? {} : { domain: yDomain }),
   });
@@ -185,8 +265,8 @@ function LinePlot({
   const xValues = rows.map((r) => r.x ?? 0);
   const x = linear(
     { min: Math.min(...xValues), max: Math.max(...xValues) },
-    LEFT + 12,
-    right - (placed === null ? 12 : 4),
+    LEFT + 12 + spread,
+    right - (placed === null ? 12 : 4) - spread,
   );
   const xs = xValues.map((v) => (xValues.length > 1 ? x(v) : (LEFT + right) / 2));
   const cursor = useCursor(xs);
@@ -197,6 +277,7 @@ function LinePlot({
     xValues.map((_, i) => i === 0 || i === xValues.length - 1),
   );
   const row = at === null ? undefined : rows[at];
+  const beside = row === undefined ? [] : rings.filter((r) => r.p.x === row.x);
   return (
     <>
       {series.length > 1 && placed === null && (
@@ -251,10 +332,23 @@ function LinePlot({
             const style = styles[i];
             const points = rows.flatMap((r, j) => {
               const v = r[s.id];
-              return typeof v === "number" ? [[xs[j] ?? 0, y(v)] as const] : [];
+              return typeof v === "number" ? [[(xs[j] ?? 0) + shift(i), y(v)] as const] : [];
             });
             return (
               <g key={s.id} data-series-id={s.id}>
+                {s.points.map((p) =>
+                  p.count === null ? null : (
+                    <IntervalBar
+                      key={p.x}
+                      x={(xs[xValues.indexOf(p.x)] ?? 0) + shift(i)}
+                      y={y}
+                      low={p.count.low}
+                      high={p.count.high}
+                      stroke={style?.stroke ?? "var(--ds-ink)"}
+                      series={s.id}
+                    />
+                  ),
+                )}
                 {!scatter && (
                   <polyline
                     points={points.map((p) => p.join(",")).join(" ")}
@@ -293,6 +387,27 @@ function LinePlot({
               </g>
             );
           })}
+          {rings.map(({ s, p }) => (
+            <circle
+              key={s.id}
+              data-testid="other-run"
+              cx={x(p.x)}
+              cy={y(p.y ?? 0)}
+              r={3.5}
+              strokeWidth={1.5}
+              className="fill-surface stroke-ink-muted"
+            />
+          ))}
+          {top !== null && (
+            <text
+              x={x(top.p.x) + 9}
+              y={y(top.p.y ?? 0)}
+              dy="0.32em"
+              className="tabular fill-ink text-xs"
+            >
+              {fy(top.p.y)}, {top.s.label}
+            </text>
+          )}
           {reference !== undefined && (
             <ThresholdLine
               y={y(reference.y)}
@@ -321,8 +436,27 @@ function LinePlot({
             <span className="mb-1 block text-xs font-medium">
               {series[0]?.x_label} {fx(row.x ?? 0)}
             </span>
-            {series.map((s) => (
-              <ReadoutRow key={s.id} name={s.label} value={fy(row[s.id] ?? null)} />
+            {series.map((s) => {
+              const count = s.points.find((p) => p.x === row.x)?.count ?? null;
+              return (
+                <ReadoutRow
+                  key={s.id}
+                  name={s.label}
+                  value={
+                    <>
+                      {fy(row[s.id] ?? null)}
+                      {count !== null && (
+                        <span className="ml-3 inline-block w-14 text-right text-xs text-ink-muted">
+                          {formatOf(count)}
+                        </span>
+                      )}
+                    </>
+                  }
+                />
+              );
+            })}
+            {beside.map(({ s, p }) => (
+              <ReadoutRow key={s.id} name={s.label} value={fy(p.y)} />
             ))}
           </Readout>
         )}

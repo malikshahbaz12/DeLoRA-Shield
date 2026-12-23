@@ -5,21 +5,26 @@
  */
 import { createColumnHelper } from "@tanstack/react-table";
 import { CircleCheck, CircleDashed, CircleX, Gauge } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useResults } from "../api/queries";
 import { prov } from "../app/provenance";
 import {
   byGroup,
+  CONFIDENCE,
   formatInUnit,
+  formatRange,
   formatTarget,
   GATE_STATUS,
   gateCounts,
+  gateNote,
+  gateScope,
+  namesOf,
   seriesGroups,
   type Gate,
 } from "../components/benchmarks/gates";
 import { ComparisonPanel } from "../components/benchmarks/ComparisonPanel";
-import { GateScale } from "../components/benchmarks/GateScale";
+import { GateMarks, GateScale } from "../components/benchmarks/GateScale";
 import { SeriesChart } from "../components/benchmarks/SeriesChart";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -31,7 +36,7 @@ import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Tabs, TabPanel } from "../design/primitives/Tabs";
 import { cn } from "../lib/cn";
-import { formatCount, formatHash } from "../lib/format";
+import { formatCount, formatHash, plural } from "../lib/format";
 
 const STATUS_ICON = { pass: CircleCheck, missed: CircleX, not_measured: CircleDashed } as const;
 const STATUS_CLASS = {
@@ -62,14 +67,29 @@ export function GateStatus({ status }: { status: Gate["status"] }) {
   );
 }
 
+/** A cell of two lines: the value, and what stands behind it. */
+function Lines({ children, note }: { children: ReactNode; note?: ReactNode }) {
+  return (
+    <>
+      <span className="block leading-5">{children}</span>
+      <span className="block font-sans text-xs text-ink-muted tabular">{note}</span>
+    </>
+  );
+}
+
 const col = createColumnHelper<Gate>();
 const columns = [
   col.accessor("name", {
     header: "Gate",
     cell: (c) => (
-      <span className="block py-1 whitespace-normal">
-        <span className="block">{c.getValue()}</span>
-        <span className="block text-xs text-ink-muted">{c.row.original.target_origin}</span>
+      <span className="block whitespace-normal">
+        <Lines note={<span className="max-sm:hidden">{c.row.original.target_origin}</span>}>
+          {c.getValue()}
+        </Lines>
+        {/* On a phone the columns at the right are off screen, and the status is the answer. */}
+        <span className="block sm:hidden">
+          <GateStatus status={c.row.original.status} />
+        </span>
       </span>
     ),
   }),
@@ -87,28 +107,37 @@ const columns = [
       if (g.measured === null || g.source === null)
         return <span className="text-ink-muted">—</span>;
       return (
-        <ProvenanceTooltip
-          source={{
-            endpoint: "GET /api/v1/results",
-            artifact: `${g.source.results_file}${g.source.manifest_sha256 ? `, manifest ${formatHash(g.source.manifest_sha256)}` : ""}`,
-          }}
-        >
-          {formatInUnit(g.measured, g.unit)}
-        </ProvenanceTooltip>
+        <Lines note={gateNote(g)}>
+          <ProvenanceTooltip
+            source={{
+              endpoint: "GET /api/v1/results",
+              artifact: `${g.source.results_file}${g.source.manifest_sha256 ? `, manifest ${formatHash(g.source.manifest_sha256)}` : ""}`,
+            }}
+          >
+            {formatInUnit(g.measured, g.unit)}
+          </ProvenanceTooltip>
+        </Lines>
       );
     },
   }),
   col.display({
     id: "scale",
     header: "Against the target",
-    cell: (c) => <GateScale gate={c.row.original} />,
+    cell: (c) => {
+      const { count } = c.row.original;
+      return (
+        <Lines note={count !== null && `${CONFIDENCE} interval ${formatRange(count)}`}>
+          <GateScale gate={c.row.original} />
+        </Lines>
+      );
+    },
   }),
   col.accessor("status", { header: "Status", cell: (c) => <GateStatus status={c.getValue()} /> }),
   col.accessor((g) => g.source?.experiment ?? "", {
     id: "experiment",
     header: "Run",
     meta: { mono: true },
-    cell: (c) => c.getValue() || "—",
+    cell: (c) => <Lines note={gateScope(c.row.original)}>{c.getValue() || "—"}</Lines>,
   }),
 ];
 
@@ -144,6 +173,8 @@ export default function BenchmarksPage() {
           const g = seriesGroups(d.series);
           const timeGate = d.gates.find((x) => x.id === "stage1_time");
           const scaling = g.stage1.filter((s) => s.source.experiment === "e5_scaling");
+          const others = g.stage1.filter((s) => s.source.experiment !== "e5_scaling");
+          const sizes = [...new Set(others.flatMap((s) => s.points.map((p) => p.x)))];
           return (
             <>
               <StatStrip label="Gates by status">
@@ -153,6 +184,7 @@ export default function BenchmarksPage() {
                   tone="allow"
                   value={formatCount(counts.pass)}
                   source={prov.results()}
+                  footnote={`of ${plural(d.gates.length, "gate")}`}
                 />
                 <StatTile
                   label="Missed"
@@ -160,31 +192,31 @@ export default function BenchmarksPage() {
                   tone="block"
                   value={formatCount(counts.missed)}
                   source={prov.results()}
+                  footnote={namesOf(d.gates, "missed") ?? "No gate is missed"}
                 />
                 <StatTile
                   label="Not measured"
                   icon={CircleDashed}
                   value={formatCount(counts.not_measured)}
                   source={prov.results()}
-                  footnote="No run measures these yet."
+                  footnote={namesOf(d.gates, "not_measured") ?? "Every gate is measured"}
                 />
               </StatStrip>
               <Panel title="Gates" bodyClassName="p-0">
-                <div className="p-4 pt-2">
-                  <DataTable
-                    className="-mx-4"
-                    label="Benchmark gates"
-                    data={d.gates}
-                    columns={columns}
-                    getRowId={(x) => x.id}
-                  />
-                </div>
+                <DataTable
+                  tall
+                  label="Benchmark gates"
+                  data={d.gates}
+                  columns={columns}
+                  getRowId={(x) => x.id}
+                />
+                <GateMarks />
               </Panel>
               <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
                 <Panel
                   className="min-w-0 xl:col-span-8"
                   title="Detection vs attacker ratio"
-                  description="Backdoor Sybil ring, alpha 0.5, firewall policy in gates.yaml."
+                  description={`Backdoor Sybil ring, alpha 0.5, policy ${d.policy_version}. The thin lines are ${CONFIDENCE} intervals.`}
                 >
                   {g.detection.length === 0 ? (
                     <EmptyState icon={Gauge} message="Not measured yet." command="make e2" />
@@ -214,7 +246,9 @@ export default function BenchmarksPage() {
                     <SeriesChart
                       panel
                       title="Stage 1 time vs clients per round"
+                      units="Slowest round per client count"
                       series={scaling}
+                      others={others}
                       reference={
                         timeGate
                           ? {
@@ -223,11 +257,11 @@ export default function BenchmarksPage() {
                             }
                           : undefined
                       }
-                      caption={`Slowest Stage 1 run per client count.${
-                        timeGate?.measured != null
-                          ? ` 20-client gate: slowest Stage 1 over ${formatCount(g.stage1.length)} experiments is ${formatInUnit(timeGate.measured, "s")}.`
-                          : ""
-                      }`}
+                      caption={
+                        others.length === 0
+                          ? "The line is the slowest round per client count."
+                          : `The line is the slowest round per client count. The rings are the slowest rounds of ${plural(others.length, "other experiment")}${sizes.length === 1 ? `, all with ${formatCount(sizes[0])} clients` : ""}; the gate takes the slowest of all.`
+                      }
                     />
                   )}
                 </div>
