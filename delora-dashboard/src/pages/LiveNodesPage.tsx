@@ -21,9 +21,11 @@ import {
   type LiveRunDetail,
 } from "../api/live";
 import { useCan } from "../api/account";
+import { useClients } from "../api/queries";
 import { Can } from "../components/account/Can";
 import { AddLiveNode, NewLiveRun, StopLiveRun } from "../components/live/LiveDialogs";
 import {
+  judgedRound,
   LIVE_STATUS,
   MODEL_NAME,
   NODE_STATE,
@@ -38,13 +40,21 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
 import { StatStrip, StatTile } from "../components/shared/StatTile";
+import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { PageHeader } from "../components/shell/PageHeader";
 import { RoundTicks } from "../components/studio/RoundTicks";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
-import { formatCount, formatDurationS, formatTime, plural } from "../lib/format";
+import {
+  formatClock,
+  formatCount,
+  formatDurationS,
+  formatMoment,
+  formatTime,
+  plural,
+} from "../lib/format";
 
 /** Read anew this often, so that "not heard from" turns true by itself. */
 const CLOCK_MS = 15_000;
@@ -66,6 +76,16 @@ function When({ iso }: { iso: string | null }) {
   if (iso === null) return <span className="text-ink-muted">—</span>;
   const t = formatTime(iso);
   return <span title={t.utc}>{t.local}</span>;
+}
+
+/** Today's times without the date, so that the nodes' table keeps its button in view. */
+function Clock({ iso, now }: { iso: string | null; now: number }) {
+  if (iso === null) return <span className="text-ink-muted">—</span>;
+  const at = new Date(iso);
+  const today = at.toDateString() === new Date(now).toDateString();
+  return (
+    <span title={formatTime(iso).utc}>{today ? formatClock(at.getTime()) : formatMoment(iso)}</span>
+  );
 }
 
 const rc = createColumnHelper<LiveRun>();
@@ -94,10 +114,47 @@ const runColumns = [
   rc.accessor("created_utc", { header: "Created", cell: (c) => <When iso={c.getValue()} /> }),
 ];
 
+/** What the firewall decided about each node in the last round it judged. */
+interface Judged {
+  exp: string;
+  round: string;
+  verdicts: ReadonlyMap<string, string>;
+}
+
 const nc = createColumnHelper<LiveNode>();
-function nodeColumns(now: number, withdraw: ((id: string) => void) | null) {
+
+function verdictColumn({ exp, round, verdicts }: Judged) {
+  return nc.accessor((n) => verdicts.get(n.node_id) ?? "", {
+    id: "verdict",
+    header: "Last verdict",
+    cell: (c) => {
+      const verdict = c.getValue();
+      const client = c.row.original.node_id;
+      if (verdict === "")
+        return (
+          <span className="text-ink-muted" title={`Sent nothing in ${round}`}>
+            —
+          </span>
+        );
+      return (
+        <Link
+          to={{
+            pathname: "/clients",
+            search: `?${new URLSearchParams({ exp, round, client }).toString()}`,
+          }}
+          title={`${client} in ${round}`}
+          className="no-underline"
+        >
+          <VerdictBadge verdict={verdict} size="sm" quiet />
+        </Link>
+      );
+    },
+  });
+}
+
+/** What the node did in the round that is open. Empty once a run is over, so it is left out there. */
+function openRoundColumns(now: number) {
   return [
-    nc.accessor("node_id", { header: "Node", meta: { mono: true } }),
     nc.accessor((n) => NODE_STATE[nodeState(n, now)], {
       id: "state",
       header: "This round",
@@ -110,7 +167,10 @@ function nodeColumns(now: number, withdraw: ((id: string) => void) | null) {
         );
       },
     }),
-    nc.accessor("received_utc", { header: "Arrived", cell: (c) => <When iso={c.getValue()} /> }),
+    nc.accessor("received_utc", {
+      header: "Arrived",
+      cell: (c) => <Clock iso={c.getValue()} now={now} />,
+    }),
     nc.accessor("n_samples", {
       header: "Examples",
       meta: { numeric: true },
@@ -135,10 +195,23 @@ function nodeColumns(now: number, withdraw: ((id: string) => void) | null) {
         );
       },
     }),
+  ];
+}
+
+function nodeColumns(
+  open: boolean,
+  now: number,
+  judged: Judged | null,
+  withdraw: ((id: string) => void) | null,
+) {
+  return [
+    nc.accessor("node_id", { header: "Node", meta: { mono: true } }),
+    ...(open ? openRoundColumns(now) : []),
+    ...(judged === null ? [] : [verdictColumn(judged)]),
     nc.accessor("rounds_sent", { header: "Rounds sent", meta: { numeric: true } }),
     nc.accessor("last_seen_utc", {
       header: "Last heard",
-      cell: (c) => <When iso={c.getValue()} />,
+      cell: (c) => <Clock iso={c.getValue()} now={now} />,
     }),
     ...(withdraw === null
       ? []
@@ -213,6 +286,8 @@ export default function LiveNodesPage() {
               other computers also need server mode with an https:// address.
             </p>
             <CopyCommand command="DELORA_LIVE_ENABLED=1 make dev" />
+            <p>In containers, add this line to deploy/.env and start them again (INSTALL.md).</p>
+            <CopyCommand command="DELORA_LIVE_ENABLED=1" />
           </div>
         </Panel>
       ) : (
@@ -286,11 +361,26 @@ function RunView({ run }: { run: LiveRunDetail }) {
   const revoke = useRevokeLiveNode(run.id);
   const [adding, setAdding] = useState(false);
   const [stopping, setStopping] = useState(false);
-  const mayWithdraw = can("revokeLiveNode") && isRunning(run);
+  const running = isRunning(run);
+  const mayWithdraw = can("revokeLiveNode") && running;
   const { mutate: withdraw } = revoke;
+  const last = judgedRound(run);
+  const clients = useClients(last === null ? null : run.experiment_id, last).data;
+  const judged = useMemo<Judged | null>(
+    () =>
+      last === null || clients?.round_id !== last
+        ? null
+        : {
+            exp: run.experiment_id,
+            round: last,
+            verdicts: new Map(clients.items.map((c) => [c.client_id, c.verdict])),
+          },
+    [last, clients, run.experiment_id],
+  );
+  const allowed = [...(judged?.verdicts.values() ?? [])].filter((v) => v === "ALLOW").length;
   const columns = useMemo(
-    () => nodeColumns(now, mayWithdraw ? withdraw : null),
-    [now, mayWithdraw, withdraw],
+    () => nodeColumns(running, now, judged, mayWithdraw ? withdraw : null),
+    [running, now, judged, mayWithdraw, withdraw],
   );
   const round = shownRound(run);
   const search = new URLSearchParams({
@@ -321,12 +411,24 @@ function RunView({ run }: { run: LiveRunDetail }) {
           source={source}
           footnote={MODEL_NAME[run.model]}
         />
-        <StatTile
-          label="Updates arrived"
-          value={`${formatCount(run.sent)} / ${formatCount(run.nodes)}`}
-          source={source}
-          footnote="In the round that is open"
-        />
+        {running || judged === null ? (
+          <StatTile
+            label="Updates arrived"
+            value={`${formatCount(run.sent)} / ${formatCount(run.nodes)}`}
+            source={source}
+            footnote={running ? "In the round that is open" : "No round is open"}
+          />
+        ) : (
+          <StatTile
+            label="Allowed"
+            value={`${formatCount(allowed)} / ${formatCount(judged.verdicts.size)}`}
+            unit="updates"
+            source={{
+              endpoint: `GET /api/v1/experiments/${judged.exp}/rounds/${judged.round}/clients`,
+            }}
+            footnote="In the last round, merged into the model"
+          />
+        )}
         <StatTile
           label="Needed to judge"
           value={formatCount(run.min_nodes)}
@@ -346,7 +448,7 @@ function RunView({ run }: { run: LiveRunDetail }) {
         description={standing(run)}
         bodyClassName="p-0"
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             {round !== null && (
               <Link
                 to={{ pathname: "/model", search: `?${search}` }}
@@ -355,7 +457,7 @@ function RunView({ run }: { run: LiveRunDetail }) {
                 How the model was made
               </Link>
             )}
-            {isRunning(run) && (
+            {running && (
               <>
                 <Can op="stopLiveRun">
                   <Button
@@ -393,7 +495,7 @@ function RunView({ run }: { run: LiveRunDetail }) {
                 </Can>
               </>
             )}
-          </>
+          </div>
         }
       >
         {(close.error ?? revoke.error) !== null && (
@@ -415,9 +517,11 @@ function RunView({ run }: { run: LiveRunDetail }) {
         )}
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-border px-4 py-3">
           <SourceLine source={source} />
-          <p className="text-xs text-ink-muted">
-            Examples and training time are what each node says.
-          </p>
+          {running && (
+            <p className="text-xs text-ink-muted">
+              Examples and training time are what each node says.
+            </p>
+          )}
         </div>
       </Panel>
       <AddLiveNode runId={run.id} open={adding} onOpenChange={setAdding} />

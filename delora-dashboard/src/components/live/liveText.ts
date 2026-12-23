@@ -18,10 +18,14 @@ export const MODEL_NAME: Record<LiveRun["model"], string> = {
 
 export const roundId = (index: number) => `round-${String(index).padStart(3, "0")}`;
 
+/** The last round that the firewall judged. */
+export const judgedRound = (run: Pick<LiveRun, "current_round">): string | null =>
+  run.current_round > 0 ? roundId(run.current_round - 1) : null;
+
 /** The round to look at: the open one, or the last one that was judged. */
 export function shownRound(run: LiveRun): string | null {
   if (run.status === "open" || run.status === "judging") return roundId(run.current_round);
-  return run.current_round > 0 ? roundId(run.current_round - 1) : null;
+  return judgedRound(run);
 }
 
 const ofRounds = (run: LiveRun) =>
@@ -35,7 +39,9 @@ export function standing(run: LiveRun): string {
     case "judging":
       return `${ofRounds(run)} is closed. The firewall is judging ${plural(run.sent, "update")}; then the allowed ones are merged and the next round opens.`;
     case "finished":
-      return `All ${plural(run.rounds, "round")} are judged.`;
+      return run.rounds === 1
+        ? "The round is judged."
+        : `All ${plural(run.rounds, "round")} are judged.`;
     case "stopped":
       return `Stopped after ${plural(run.current_round, "judged round")}.`;
     case "failed":
