@@ -14,7 +14,7 @@
  * multi-select from the keyboard and the selection's evidence hashes can be copied. The log can be
  * exported with the filters, the order and the columns on screen (IF-API-23).
  */
-import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -42,7 +42,7 @@ import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
-import { formatCount } from "../lib/format";
+import { formatCount, plural } from "../lib/format";
 import { KNOWN_REASON_CODES, reasonLabel } from "../lib/reasons";
 import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
@@ -110,6 +110,26 @@ function EarlierScorings({
       >
         Show only the current scoring
       </button>
+    </p>
+  );
+}
+
+/** Line numbers named in the note; the rest is counted. */
+const NAMED = 5;
+
+/** Lines of the file that are no record. An evidence log says so instead of leaving them out. */
+function UnreadableLines({ lines }: { lines: readonly number[] }) {
+  if (lines.length === 0) return null;
+  const more = lines.length - NAMED;
+  const named =
+    lines.slice(0, NAMED).join(", ") + (more > 0 ? ` and ${formatCount(more)} more` : "");
+  return (
+    <p className="border-b border-border px-4 py-2 text-sm">
+      <CircleAlert aria-hidden className="mr-2 inline size-4 align-text-bottom text-quarantine" />
+      {plural(lines.length, "line")} of this log cannot be read: {named}.{" "}
+      <span className="text-ink-muted">
+        A run that is cut off can leave half a line; the other records are complete.
+      </span>
     </p>
   );
 }
@@ -296,6 +316,7 @@ export default function AuditPage() {
             }}
           />
         )}
+        {audit.data !== undefined && <UnreadableLines lines={audit.data.unreadable} />}
         <div className="p-4 pt-2">
           <QueryState
             query={audit}

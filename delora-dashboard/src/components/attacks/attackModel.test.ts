@@ -125,6 +125,10 @@ describe("the words of the monitor", () => {
     expect(v1 && tapeSentence(v1)).toBe(
       "round-002: 8 of 20 clients flagged; the threshold is on the whole round",
     );
+    // the policy of a calibration run: the score is there, the threshold is not
+    expect(round && tapeSentence({ ...round, threshold: null })).toBe(
+      "round-000: 20 clients, only measured: the policy sets no threshold",
+    );
     const few = small.rounds[0];
     expect(few && tapeSentence(few)).toBe("round-000: Stage 1 did not run");
     const none = unscreened.rounds[0];

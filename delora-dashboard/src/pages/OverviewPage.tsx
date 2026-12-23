@@ -23,7 +23,7 @@ import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { LiveEventList } from "../components/round/LiveEventList";
 import { ProbePanel } from "../components/round/ProbePanel";
 import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStepper";
-import { FormatCheckNotice, NotCompared, ranStage1 } from "../components/round/FormatCheckNotice";
+import { RoundNotice, NotCompared, ranStage1 } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
@@ -160,7 +160,7 @@ export default function OverviewPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
-      <FormatCheckNotice result={round.data?.result} />
+      <RoundNotice result={round.data?.result} />
 
       <StaleNote query={round} />
       {failed ? (

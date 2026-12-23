@@ -24,7 +24,7 @@ import { ScoreCell } from "../components/charts/ScoreScale";
 import { leadScore, type LeadScore } from "../components/charts/statistic";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
-import { FormatCheckNotice } from "../components/round/FormatCheckNotice";
+import { RoundNotice } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
@@ -321,7 +321,7 @@ export default function ClientsPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
-      <FormatCheckNotice result={round.data?.result} />
+      <RoundNotice result={round.data?.result} />
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <Select

@@ -21,7 +21,7 @@ import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
-import { FormatCheckNotice, NotCompared, ranStage1 } from "../components/round/FormatCheckNotice";
+import { RoundNotice, NotCompared, ranStage1 } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
@@ -184,7 +184,7 @@ export default function SpectralPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
-      <FormatCheckNotice result={round.data?.result} />
+      <RoundNotice result={round.data?.result} />
       <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
 
       <QueryState

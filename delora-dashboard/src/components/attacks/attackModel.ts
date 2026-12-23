@@ -166,6 +166,8 @@ export function tapeSentence(round: AttackRound): string {
   const at = round.round_id;
   if (round.clients.length === 0) return `${at}: no verdicts`;
   if (round.score_key === null) return `${at}: Stage 1 did not run`;
+  if (round.threshold === null)
+    return `${at}: ${formatCount(round.clients.length)} clients, only measured: the policy sets no threshold`;
   const threshold = scoreThreshold(round);
   if (threshold === null)
     return `${at}: ${formatCount(flaggedIn(round).length)} of ${formatCount(round.clients.length)} clients flagged; the threshold is on the whole round`;

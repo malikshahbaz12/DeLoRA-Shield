@@ -16,7 +16,7 @@ import { matrixRows, type RunAttacks } from "../components/attacks/attackModel";
 import { AttackMatrix } from "../components/attacks/AttackMatrix";
 import { AttackConfigList, SuspectedVersusActual } from "../components/attacks/AttackPanels";
 import { AttackReadings, wasJudged } from "../components/attacks/AttackReadings";
-import { FormatCheckNotice } from "../components/round/FormatCheckNotice";
+import { RoundNotice } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
@@ -78,8 +78,12 @@ function Monitor({
   const source = prov.attacks(exp);
   const rows = useMemo(() => matrixRows(data.rounds, showTruth), [data.rounds, showTruth]);
   const shown = data.rounds.find((r) => r.round_id === round) ?? data.rounds.at(-1);
-  const onlyFormat = shown !== undefined && shown.clients.length > 0 && shown.score_key === null;
-  const checked = useRound(exp, onlyFormat ? shown.round_id : null).data;
+  // Not compared with a threshold: the round's own record says why.
+  const unjudged =
+    shown !== undefined &&
+    shown.clients.length > 0 &&
+    (shown.score_key === null || shown.threshold === null);
+  const record = useRound(exp, unjudged ? shown.round_id : null).data;
   const clientHref = useCallback(
     (roundId: string, clientId: string) =>
       `/clients?${new URLSearchParams({ exp, round: roundId, client: clientId }).toString()}`,
@@ -96,7 +100,7 @@ function Monitor({
 
   return (
     <>
-      {onlyFormat && <FormatCheckNotice result={checked?.result} />}
+      {unjudged && <RoundNotice result={record?.result} />}
       <AttackReadings
         data={data}
         shown={shown}

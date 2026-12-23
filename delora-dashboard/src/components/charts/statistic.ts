@@ -18,16 +18,26 @@ const scoreOf = (c: ClientRow, key: string): number | null => {
   return typeof v === "number" ? v : null;
 };
 
-/** Which per-client score to plot, and whether the recorded threshold applies to it. */
+/**
+ * Which per-client score to plot, and whether the policy compares each client by it. A policy that
+ * only measures names its score too, without a threshold.
+ */
 export function statisticFor(
   result: RoundResult,
   clients: readonly ClientRow[],
 ): { key: string | null; perClient: boolean } {
-  const stat = result.threshold?.statistic;
+  const stat = result.threshold?.statistic ?? result.measured_only;
   const has = (k: string) => clients.some((c) => scoreOf(c, k) !== null);
-  if (stat !== undefined && has(stat)) return { key: stat, perClient: true };
+  if (stat != null && has(stat)) return { key: stat, perClient: true };
   for (const k of ["spectral", "combined", "peer"]) if (has(k)) return { key: k, perClient: false };
   return { key: null, perClient: false };
+}
+
+/** Why a round has no threshold, for the sentence under a figure. */
+export function noThreshold(result: RoundResult): string {
+  return result.measured_only == null
+    ? "No threshold recorded."
+    : `Policy ${result.policy_version} only measures: it sets no threshold.`;
 }
 
 /** Clients that have the score, highest first. */

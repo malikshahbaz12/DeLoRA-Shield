@@ -14,7 +14,7 @@ import { Tooltip } from "../../design/primitives/Tooltip";
 import { cn } from "../../lib/cn";
 import { formatCount, formatDurationMs } from "../../lib/format";
 import { arrivesIn, MILESTONES, type Feature } from "../../lib/milestones";
-import { ranStage1 } from "./FormatCheckNotice";
+import { ranStage1 } from "./RoundNotice";
 
 type RoundDetail = Schemas["RoundDetail"];
 type StageCapability = Schemas["StageCapability"];

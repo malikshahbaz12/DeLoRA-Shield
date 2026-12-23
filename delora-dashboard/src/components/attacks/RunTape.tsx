@@ -60,9 +60,11 @@ export function TapeScale({
       <span className="absolute top-2 right-16 left-4">
         <span className="block font-medium text-ink">{scoreField(score.key).label}</span>
         <span className="block text-ink-muted">
-          {threshold === null
-            ? "threshold on the whole round"
-            : `threshold ${formatScore(threshold)}`}
+          {threshold !== null
+            ? `threshold ${formatScore(threshold)}`
+            : round.threshold === null
+              ? "only measured, no threshold"
+              : "threshold on the whole round"}
         </span>
       </span>
       {pointed !== null && (

@@ -18,7 +18,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 
 import type { ClientRow, Schemas } from "../../api/client";
 import { formatNumber, formatScore } from "../../lib/format";
-import { scoreField } from "../../lib/scoreFields";
+import { scoreField, scoreName } from "../../lib/scoreFields";
 import { VERDICTS } from "../../lib/verdicts";
 import { ChartFrame, type ChartPlacement } from "../shared/ChartFrame";
 import type { Provenance } from "../shared/ProvenanceTooltip";
@@ -27,7 +27,7 @@ import { Mark2D } from "../spectral/Shapes2D";
 import { ChartTable } from "./ChartTable";
 import { axisFor, fittingLabels, linear, shortNames } from "./plot";
 import { GLIDE, placed, Readout, ReadoutRow, ScaleLine, ThresholdLine, YScale } from "./PlotParts";
-import { statisticFor, thresholdFacts, traceData, type TraceDatum } from "./statistic";
+import { noThreshold, statisticFor, thresholdFacts, traceData, type TraceDatum } from "./statistic";
 import { useWidth } from "./useWidth";
 
 type RoundResult = Schemas["RoundResult"];
@@ -59,9 +59,12 @@ export function traceSentence(
   perClient: boolean,
 ): string {
   const t = result.threshold;
-  if (t === null) return "No threshold recorded for this round.";
+  if (t === null)
+    return result.measured_only == null
+      ? "No threshold recorded for this round."
+      : noThreshold(result);
   if (!perClient)
-    return `The recorded threshold is on the ${scoreField(t.statistic).label.replaceAll("_", " ").toLowerCase()}, a statistic of the whole round, so no line is drawn per client.`;
+    return `The recorded threshold is on the ${scoreName(t.statistic)}, a statistic of the whole round, so no line is drawn per client.`;
   const f = thresholdFacts(data, t.value);
   const above = `${String(f.above)} of ${String(f.scored)} scored clients are above the threshold.`;
   return f.closest === null

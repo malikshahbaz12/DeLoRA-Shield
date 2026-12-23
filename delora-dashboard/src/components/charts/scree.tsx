@@ -5,6 +5,7 @@ import { formatNumber, formatRate } from "../../lib/format";
 import { ChartTable } from "./ChartTable";
 import { axisFor, fittingLabels, linear, logarithmic, logAxisFor } from "./plot";
 import { GLIDE, placed, Readout, ReadoutRow, ScaleLine, ThresholdLine, YScale } from "./PlotParts";
+import { noThreshold } from "./statistic";
 import { useCursor } from "./useCursor";
 import { useWidth } from "./useWidth";
 
@@ -40,7 +41,7 @@ export function lambdaThreshold(result: RoundResult): number | null {
 export function screeCaption(result: RoundResult): string {
   const facts = `Spectral ratio ${formatNumber(result.spectral_ratio, 3)}, gap ${formatNumber(result.gap, 3)}.`;
   const t = result.threshold;
-  if (t === null) return `${facts} No threshold recorded.`;
+  if (t === null) return `${facts} ${noThreshold(result)}`;
   return t.statistic === "spectral_ratio"
     ? `${facts} The round is flagged when the ratio passes ${formatNumber(t.value, 3)}.`
     : `${facts} This round's threshold is on each client's score, not on the spectrum.`;
@@ -49,7 +50,7 @@ export function screeCaption(result: RoundResult): string {
 /** The same for the small spectrum, whose first bar already carries its share. */
 export function screeNote(result: RoundResult): string {
   const t = result.threshold;
-  if (t === null) return "No threshold recorded.";
+  if (t === null) return noThreshold(result);
   return t.statistic === "spectral_ratio"
     ? `Flagged when the first passes ${formatRate(t.value)} of the total.`
     : "The threshold is on each client's score.";

@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "../api/client";
@@ -101,6 +102,37 @@ it("goes back to the start from a link to a later page", async () => {
   expect(router.state.location.search).not.toContain("cursor=");
   expect(await screen.findByText(/records from line 0/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+});
+
+describe("lines of the log that are no record", () => {
+  const broken = (unreadable: number[]) => {
+    server.use(
+      http.get("*/api/v1/experiments/:exp/audit", () => HttpResponse.json({ ...all, unreadable })),
+    );
+  };
+
+  it("are named above the records: an evidence log leaves nothing out in silence", async () => {
+    broken([1583]);
+    renderRoute("/audit" + RUN);
+    const note = await screen.findByText(/^1 line of this log cannot be read: 1583\./);
+    expect(note).toHaveTextContent("A run that is cut off can leave half a line");
+  });
+
+  it("are counted, and the first few named, where there are many", async () => {
+    broken([3, 10, 12, 20, 21, 40, 41]);
+    renderRoute("/audit" + RUN);
+    expect(
+      await screen.findByText(
+        /^7 lines of this log cannot be read: 3, 10, 12, 20, 21 and 2 more\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("are not mentioned where every line is a record", async () => {
+    renderRoute("/audit" + RUN);
+    await rows(all.items.length);
+    expect(screen.queryByText(/cannot be read/)).toBeNull();
+  });
 });
 
 describe("the log as a file", () => {
