@@ -328,7 +328,7 @@ export function TimelinePanel({
           </span>
         }
       >
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full table-fixed text-xs" aria-label="Verdicts per node and round">
             <thead>
               <tr>

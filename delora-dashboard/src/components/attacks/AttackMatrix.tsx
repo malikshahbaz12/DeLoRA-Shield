@@ -114,7 +114,7 @@ export function AttackMatrix({
       : [{ name: null, from: 0, rows }];
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table
         ref={table}
         role="grid"

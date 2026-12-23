@@ -29,7 +29,7 @@ export interface TabsProps {
 export function Tabs({ value, onValueChange, items, children, label, className }: TabsProps) {
   return (
     <R.Root value={value} onValueChange={onValueChange} className={className}>
-      <R.List aria-label={label} className="flex gap-4 border-b border-border">
+      <R.List aria-label={label} className="flex flex-wrap gap-x-4 border-b border-border">
         {items.map((item) => (
           <R.Trigger
             key={item.value}

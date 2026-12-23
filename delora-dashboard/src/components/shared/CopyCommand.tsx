@@ -16,8 +16,8 @@ export function CopyCommand({ command }: { command: string }) {
     };
   }, [copied]);
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-sunken pl-2">
-      <code className="font-mono text-sm">{command}</code>
+    <span className="inline-flex max-w-full items-center gap-1 rounded-sm border border-border bg-surface-sunken pl-2">
+      <code className="min-w-0 py-1 font-mono text-sm break-words">{command}</code>
       <button
         type="button"
         aria-label={copied ? "Command copied" : `Copy command ${command}`}
@@ -32,7 +32,7 @@ export function CopyCommand({ command }: { command: string }) {
             },
           );
         }}
-        className="inline-flex size-8 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
       >
         {copied ? (
           <Check aria-hidden className="size-4 text-allow" />

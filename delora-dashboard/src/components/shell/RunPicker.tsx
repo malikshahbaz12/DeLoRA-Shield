@@ -8,7 +8,16 @@
  * Enter opens. On a narrow screen one column is shown at a time.
  */
 import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import type { Schemas } from "../../api/client";
 import {
@@ -25,7 +34,6 @@ import { formatCount, formatDate, formatMoment, formatShare } from "../../lib/fo
 import { findRuns, groupRuns, runRows, type RunGroup, type RunRow } from "../../lib/runSearch";
 import { VERDICTS } from "../../lib/verdicts";
 import { TraceThumb } from "../charts/TraceThumb";
-import { roundName } from "../round/RoundStrip";
 import { ReplayTag } from "../shared/ReplayTag";
 import { SimulatedTag } from "../shared/SimulatedTag";
 import { VerdictBar, verdictParts } from "../shared/VerdictBar";
@@ -376,7 +384,6 @@ function Experiments({
           id={optionId(g.group)}
           role="option"
           aria-selected={g === active}
-          aria-label={`${g.group}, ${plural(g.rows.length, "run")}`}
           onMouseDown={(e) => {
             e.preventDefault();
           }}
@@ -393,11 +400,39 @@ function Experiments({
             {g.group}
           </span>
           <span className="shrink-0 text-xs font-normal text-ink-muted tabular">
+            <Say>, </Say>
             {formatCount(g.rows.length)}
+            <Say>{g.rows.length === 1 ? " run" : " runs"}</Say>
           </span>
         </div>
       ))}
     </div>
+  );
+}
+
+/** Read out but not shown: the heads of the columns say it to the eye. */
+const Say = ({ children }: { children: string }) => <span className="sr-only">{children}</span>;
+
+/** One setting of a run, under its column; read out with its name ("seed 3"). */
+function Cell({
+  value,
+  before = "",
+  after = "",
+}: {
+  value: ReactNode;
+  before?: string;
+  after?: string;
+}) {
+  return (
+    <span className={cn("text-right", WIDE)}>
+      {value !== null && value !== "" && (
+        <>
+          <Say>{`, ${before}`}</Say>
+          {value}
+          {after !== "" && <Say>{after}</Say>}
+        </>
+      )}
+    </span>
   );
 }
 
@@ -499,7 +534,6 @@ function Runs({
                   id={optionId(r.run.id)}
                   role="option"
                   aria-selected={r === active}
-                  aria-label={`${title(r)}, ${plural(r.run.round_count, "round")}, ${when(r)}${r.run.id === current ? ", on screen" : ""}`}
                   title={r.run.id}
                   {...pointing(r)}
                   onClick={() => {
@@ -521,19 +555,28 @@ function Runs({
                   </span>
                   {r.name.folder ? (
                     <>
-                      <span className={cn("text-right", WIDE)}>
-                        {r.name.attackers === null ? "" : formatShare(r.name.attackers)}
-                      </span>
-                      <span className={cn("text-right", WIDE)}>{r.name.alpha}</span>
-                      <span className={cn("text-right", WIDE)}>{r.name.seed}</span>
+                      <Cell
+                        value={r.name.attackers === null ? null : formatShare(r.name.attackers)}
+                        after=" attackers"
+                      />
+                      <Cell value={r.name.alpha} before="α " />
+                      <Cell value={r.name.seed} before="seed " />
                     </>
                   ) : (
                     <span className={cn("col-span-3 text-right text-ink-muted", WIDE)}>
+                      <Say>, </Say>
                       {modeText(r)}
                     </span>
                   )}
-                  <span className="text-right">{formatCount(r.run.round_count)}</span>
-                  <span className="text-right whitespace-nowrap text-ink-muted">{when(r)}</span>
+                  <span className="text-right">
+                    <Say>, </Say>
+                    {formatCount(r.run.round_count)}
+                    <Say>{r.run.round_count === 1 ? " round, " : " rounds, "}</Say>
+                  </span>
+                  <span className="text-right whitespace-nowrap text-ink-muted">
+                    {when(r)}
+                    {r.run.id === current && <Say>, on screen</Say>}
+                  </span>
                 </div>
               ))}
             </div>
@@ -642,7 +685,6 @@ function Rounds({
             id={optionId(r.round_id)}
             role="option"
             aria-selected={r === active}
-            aria-label={roundName(r)}
             {...pointing(r)}
             onClick={() => {
               onOpen(r);
@@ -653,13 +695,16 @@ function Rounds({
             )}
           >
             <span className="shrink-0 font-mono">{r.round_id}</span>
+            <Say>: </Say>
             {r.verdict_counts ? (
               <VerdictBar counts={r.verdict_counts} className="min-w-0 flex-1 bg-transparent" />
             ) : (
               <span className="flex-1 text-ink-muted">no result yet</span>
             )}
             <span className="w-8 shrink-0 text-right text-ink-muted tabular">
+              <Say>, </Say>
               {formatCount(r.n_clients)}
+              <Say> clients</Say>
             </span>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-subtle" />
           </div>

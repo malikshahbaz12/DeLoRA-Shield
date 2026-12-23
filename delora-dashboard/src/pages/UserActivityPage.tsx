@@ -158,7 +158,7 @@ export default function UserActivityPage() {
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
-                <div className="flex items-baseline gap-4">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
                   <span className="text-ink-muted" data-testid="actions-range">
                     {d.total === 0
                       ? "No actions"

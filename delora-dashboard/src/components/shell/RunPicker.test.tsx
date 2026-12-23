@@ -36,6 +36,12 @@ beforeEach(() => {
 const control = () => screen.getByRole("combobox", { name: "Experiment" });
 const search = () => screen.getByRole("combobox", { name: "Search runs" });
 const list = (name: string | RegExp) => screen.getByRole("listbox", { name });
+/** A spoken name that begins with `words`. Browsers keep the spaces between its parts; the DOM
+ *  library of the tests trims every part, so a space may be missing or stand elsewhere here. */
+const said = (words: string) =>
+  new RegExp(
+    "^" + words.replaceAll(".", String.raw`\.`).replaceAll(/(,?) /g, String.raw`\s*$1\s*`),
+  );
 /** The option the keyboard is on. */
 const active = () => {
   const option = document.getElementById(search().getAttribute("aria-activedescendant") ?? "");
@@ -58,13 +64,13 @@ describe("the run picker", () => {
   it("opens on the run on screen, among the runs of its experiment", async () => {
     await open();
     expect(search()).toHaveFocus();
-    expect(active()).toHaveAccessibleName(/^Backdoor, 40% attackers, α 0.5, seed 0/);
+    expect(active()).toHaveAccessibleName(said("Backdoor, 40% attackers, α 0.5, seed 0,"));
     expect(active()).toHaveAttribute("aria-selected", "true");
     const siblings = runs.filter((r) => r.experiment === "e2_detection");
     expect(within(list(/^Runs/)).getAllByRole("option")).toHaveLength(siblings.length);
     expect(
       within(list("Experiments")).getByRole("option", {
-        name: `e2_detection, ${String(siblings.length)} runs`,
+        name: said(`e2_detection, ${String(siblings.length)} runs$`),
       }),
     ).toHaveAttribute("aria-selected", "true");
     const names = new Set(runs.map((r) => r.experiment));
@@ -75,7 +81,7 @@ describe("the run picker", () => {
   it("finds a run by what it is and opens it at its newest round", async () => {
     const { user, at } = await open();
     await user.type(search(), "backdoor 60 seed 2");
-    expect(active()).toHaveAccessibleName(/^Backdoor, 60% attackers, α 0.5, seed 2/);
+    expect(active()).toHaveAccessibleName(said("Backdoor, 60% attackers, α 0.5, seed 2,"));
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(at().get("exp")).toBe("e2_detection--backdoor-r0_6-a0_5-s2");
@@ -88,18 +94,19 @@ describe("the run picker", () => {
   it("goes up and down the runs, left to the experiments and right to the rounds", async () => {
     const { user, at } = await open();
     await user.keyboard("{ArrowDown}");
-    expect(active()).toHaveAccessibleName(/^Backdoor, 40% attackers, α 0.5, seed 1/);
+    expect(active()).toHaveAccessibleName(said("Backdoor, 40% attackers, α 0.5, seed 1,"));
     await user.keyboard("{ArrowUp}{ArrowUp}");
-    expect(active()).toHaveAccessibleName(/^Backdoor, 20% attackers, α 0.5, seed 2/);
+    expect(active()).toHaveAccessibleName(said("Backdoor, 20% attackers, α 0.5, seed 2,"));
     await user.keyboard("{ArrowLeft}");
-    expect(active()).toHaveAccessibleName(/^e2_detection, \d+ runs/);
+    expect(active()).toHaveAccessibleName(said(String.raw`e2_detection, \d+ runs$`));
     await user.keyboard("{ArrowDown}");
-    const next = active().getAttribute("aria-label") ?? "";
-    expect(next).not.toContain("e2_detection,");
-    expect(list(/^Runs/)).toHaveAccessibleName(`Runs of ${next.split(",")[0] ?? ""}`);
+    const next = active().firstElementChild?.textContent ?? "";
+    expect(next).not.toBe("e2_detection");
+    expect(list(/^Runs/)).toHaveAccessibleName(`Runs of ${next}`);
     // Back in its own experiment the run on screen is the one that is offered again.
     await user.keyboard("{ArrowUp}{ArrowRight}");
-    expect(active()).toHaveAccessibleName(/^Backdoor, 40% attackers, α 0.5, seed 0.*on screen/);
+    expect(active()).toHaveAccessibleName(said("Backdoor, 40% attackers, α 0.5, seed 0,"));
+    expect(active()).toHaveAccessibleName(/on screen$/);
 
     // Into the rounds of another run, once they are there; the newest comes first to hand.
     await user.keyboard("{ArrowDown}");
@@ -109,9 +116,11 @@ describe("the run picker", () => {
       ).toHaveLength(2);
     });
     await user.keyboard("{ArrowRight}");
-    expect(active()).toHaveAccessibleName("round-001: 13 allowed, 7 quarantined");
+    expect(active()).toHaveAccessibleName(
+      said("round-001: 13 allowed, 7 quarantined, 20 clients$"),
+    );
     await user.keyboard("{ArrowUp}");
-    expect(active()).toHaveAccessibleName("round-000: 20 allowed");
+    expect(active()).toHaveAccessibleName(said("round-000: 20 allowed, 20 clients$"));
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(at().get("exp")).toBe("e2_detection--backdoor-r0_4-a0_5-s1");
@@ -160,7 +169,7 @@ describe("the run picker", () => {
     const { user, at } = await open();
     await user.click(
       within(list(/^Runs/)).getByRole("option", {
-        name: /^Backdoor, 20% attackers, α 0.5, seed 1/,
+        name: said("Backdoor, 20% attackers, α 0.5, seed 1,"),
       }),
     );
     await waitFor(() => {

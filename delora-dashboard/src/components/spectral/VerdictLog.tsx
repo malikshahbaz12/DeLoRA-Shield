@@ -3,6 +3,7 @@
  * with the reason in plain words. The full hash-chained record is the Audit log page.
  */
 import type { ClientRow } from "../../api/client";
+import { cn } from "../../lib/cn";
 import { reasonSentence } from "../../lib/reasons";
 import { VERDICT_ORDER } from "../../lib/verdicts";
 import { VerdictBadge } from "../shared/VerdictBadge";
@@ -21,13 +22,13 @@ export function VerdictLog({
   onSelect: (clientId: string) => void;
 }) {
   return (
-    <ul aria-label="Verdict log" className="divide-y divide-border">
+    <ul aria-label="Verdict log" className="@container divide-y divide-border">
       {logOrder(clients).map((c) => {
         const reason = c.stage0.rules[0] ?? c.reasons[0];
         return (
           <li
             key={c.client_id}
-            className="grid grid-cols-[minmax(6rem,auto)_8rem_1fr] items-start gap-3 py-1.5 text-sm"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 py-1.5 text-sm @md:grid-cols-[minmax(6rem,auto)_8rem_minmax(0,1fr)]"
           >
             <button
               type="button"
@@ -41,7 +42,13 @@ export function VerdictLog({
             <span>
               <VerdictBadge verdict={c.verdict} size="sm" quiet />
             </span>
-            <span className={reason === undefined ? "text-ink-muted" : "text-ink"}>
+            {/* In a narrow panel the reason stands under the client and its verdict. */}
+            <span
+              className={cn(
+                "col-span-full @md:col-span-1",
+                reason === undefined ? "text-ink-muted" : "text-ink",
+              )}
+            >
               {reason === undefined ? "No rule fired." : reasonSentence(reason)}
             </span>
           </li>

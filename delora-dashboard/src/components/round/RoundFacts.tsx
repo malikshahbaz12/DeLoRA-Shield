@@ -45,9 +45,9 @@ export function RoundFacts({ round }: { round: Schemas["RoundSummary"] | undefin
           ) : (
             policy
           )}
-          {round.decision_rule != null && `, rule ${round.decision_rule}`}
         </span>
       )}
+      {round.decision_rule != null && `Rule ${round.decision_rule}`}
       {!round.result_available && "Not scored yet"}
     </FactLine>
   );

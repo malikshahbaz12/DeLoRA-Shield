@@ -304,7 +304,7 @@ export default function ClientsPage() {
               Clear filters
             </Button>
           )}
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center gap-3">
             <p className="text-sm text-ink-muted" role="status" aria-live="polite">
               <ProvenanceTooltip source={source.clients}>
                 {formatCount(rows.length)} of {formatCount(items.length)} clients

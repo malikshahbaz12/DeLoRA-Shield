@@ -403,7 +403,8 @@ export function DataTable<T>({
   const grid = (
     <div
       ref={scrollRef}
-      className={cn("overflow-auto", !multiSelect && className)}
+      // Positioned, so the words for screen readers inside it scroll with it and never widen the page.
+      className={cn("relative overflow-auto", !multiSelect && className)}
       style={virtual ? { height: virtualHeight } : { maxHeight }}
     >
       <table

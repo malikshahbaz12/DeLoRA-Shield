@@ -44,7 +44,7 @@ describe("the page header", () => {
     expect(within(list).getByText("20 clients")).toBeInTheDocument();
     const policy = within(list).getByRole("link", { name: `Policy ${round.policy_version ?? ""}` });
     expect(policy).toHaveAttribute("href", `/policy${RUN}&version=${round.policy_version ?? ""}`);
-    expect(list).toHaveTextContent(`rule ${round.decision_rule ?? ""}`);
+    expect(list).toHaveTextContent(`Rule ${round.decision_rule ?? ""}`);
     // The reader's own time; the exact one in UTC stands behind it.
     expect(within(list).getByTitle(formatTime(round.created_utc).utc)).toBeInTheDocument();
   });

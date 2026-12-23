@@ -61,7 +61,7 @@ export function Panel({
               {description !== undefined && <p className="text-sm text-ink-muted">{description}</p>}
             </div>
             {actions !== undefined && (
-              <div className="flex min-h-8 shrink-0 items-center gap-2">{actions}</div>
+              <div className="flex min-h-8 max-w-full items-center gap-2">{actions}</div>
             )}
           </header>
         )}

@@ -75,11 +75,17 @@ describe("a page that fails", () => {
       </QueryClientProvider>,
     );
   }
+  /** React and the browser both report the throw; here it is meant to happen. */
+  const quiet = (e: ErrorEvent) => {
+    e.preventDefault();
+  };
   beforeEach(() => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined); // React reports the throw
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    window.addEventListener("error", quiet);
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    window.removeEventListener("error", quiet);
   });
 
   it("keeps the frame, says what happened and offers to reload or to go back", async () => {

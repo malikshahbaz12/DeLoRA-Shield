@@ -40,7 +40,7 @@ export function TableViewControls({
   const [name, setName] = useState("");
   const nameId = useId();
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Popover
         label="Saved views"
         align="end"

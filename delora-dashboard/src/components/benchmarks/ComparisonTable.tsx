@@ -73,7 +73,7 @@ export function ComparisonTable({
   const max = Math.min(1, axis.max);
   const end = `${formatNumber(max * 100, 0)}%`;
   return (
-    <div className="-mx-4 overflow-x-auto">
+    <div className="relative -mx-4 overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>

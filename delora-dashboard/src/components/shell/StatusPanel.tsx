@@ -115,9 +115,12 @@ function StatusFacts({ shell, onLeave }: { shell: ShellRun; onLeave: () => void 
         </Group>
       )}
       <Group title="Console">
-        {ready.isError ? (
-          <Fact name="API">Unreachable. Start it with make api.</Fact>
-        ) : (
+        <Fact name="API">
+          {ready.isError
+            ? "Unreachable. Start it with make api."
+            : `Answers${system.data ? `, version ${system.data.api_version}` : ""}`}
+        </Fact>
+        {!ready.isError &&
           Object.entries(ready.data?.checks ?? {}).map(([name, c]) => (
             <Fact key={name} name={CHECK_LABEL[name] ?? name}>
               <span className={cn(c.status === "fail" && "font-medium")}>
@@ -125,8 +128,7 @@ function StatusFacts({ shell, onLeave }: { shell: ShellRun; onLeave: () => void 
               </span>
               {c.detail != null && `, ${c.detail}`}
             </Fact>
-          ))
-        )}
+          ))}
         <Fact name="Live updates">
           {live.label}
           {live.clock !== "" && `, last answer ${live.clock}`}
@@ -158,7 +160,9 @@ function StatusFacts({ shell, onLeave }: { shell: ShellRun; onLeave: () => void 
             ) : (
               policy.version
             )}
-            , rule {policy.decision_rule}
+            <span className="block text-xs text-ink-muted">
+              Rule {policy.decision_rule}, {policy.file}
+            </span>
           </Fact>
         )}
         {chain.data && (

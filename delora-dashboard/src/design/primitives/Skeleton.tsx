@@ -49,8 +49,10 @@ export function TableSkeleton({
           className="flex h-row items-center gap-6 border-b border-border px-4 last:border-b-0"
         >
           {Array.from({ length: columns }, (_, c) => (
-            <span key={c} className="flex-1">
-              <Skeleton className={cn("h-3", CELL_WIDTHS[(r + c) % CELL_WIDTHS.length])} />
+            <span key={c} className="min-w-0 flex-1">
+              <Skeleton
+                className={cn("h-3 max-w-full", CELL_WIDTHS[(r + c) % CELL_WIDTHS.length])}
+              />
             </span>
           ))}
         </div>

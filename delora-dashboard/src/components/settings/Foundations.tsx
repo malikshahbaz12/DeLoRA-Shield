@@ -105,7 +105,7 @@ export function SpaceAndCorners() {
           </li>
         ))}
       </ul>
-      <ul aria-label="Corners" className="flex items-end gap-6">
+      <ul aria-label="Corners" className="flex flex-wrap items-end gap-6">
         {RADII.map((r) => (
           <li key={r.px} className="flex items-center gap-2.5">
             <span
