@@ -2,6 +2,7 @@ import {
   Blocks,
   FlaskConical,
   Gauge,
+  GitMerge,
   History,
   LayoutDashboard,
   Orbit,
@@ -82,6 +83,14 @@ export const ROUTES: readonly RouteSpec[] = [
     description: "What was attempted in the run, and what the firewall saw.",
     load: () => import("../pages/AttacksPage"),
     need: "getRunAttacks",
+  },
+  {
+    path: "/model",
+    title: "Model",
+    group: "Round",
+    icon: GitMerge,
+    description: "How this round's model was made: open-source model, nodes, new version.",
+    load: () => import("../pages/ModelPage"),
   },
   {
     path: "/studio",

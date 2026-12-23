@@ -38,6 +38,7 @@ describe("the page header", () => {
     ["/spectral", "Spectral"],
     ["/clients", "Clients"],
     ["/attacks", "Attack monitor"],
+    ["/model", "Model"],
   ])("%s names the facts of the round on screen", async (path, title) => {
     const el = await header(path + RUN, title);
     const list = await facts(el);

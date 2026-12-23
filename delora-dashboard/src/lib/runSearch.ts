@@ -1,6 +1,6 @@
 /**
  * Finding a run among hundreds by typing what it is: "backdoor 40 seed 3", "e2 0.4 s0", the name of
- * a Studio session, a day (2026-12-17) or a piece of the id. Every word has to be found; a whole
+ * a Studio session, the model, a day (2026-12-17) or a piece of the id. Every word has to be found; a whole
  * word counts more than a beginning, and the run's name more than its id, day or mode.
  */
 import type { Schemas } from "../api/client";
@@ -50,6 +50,7 @@ function rowOf(run: Run, sessions: ReadonlyMap<string, string>): RunRow {
       run.id.toLowerCase(),
       ...pieces(run.variant ?? ""),
       run.lab_mode ?? "",
+      ...(run.model != null ? pieces(run.model) : []),
       ...(run.source === "imported" ? ["imported", "replay"] : []),
       (run.last_run_utc ?? "").slice(0, 10),
     ].filter(known),

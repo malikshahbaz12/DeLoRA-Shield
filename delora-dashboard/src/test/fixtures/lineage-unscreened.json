@@ -1,0 +1,199 @@
+{
+  "name": "lineage-unscreened",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/m2_vulnerability--fedavg-r0_4/rounds/round-002/lineage",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "f843739d2ccf460f9c21d4126b8c5a1b"
+  },
+  "body": {
+    "experiment_id": "m2_vulnerability--fedavg-r0_4",
+    "round_id": "round-002",
+    "model": {
+      "name": "distilbert",
+      "hf_id": "distilbert-base-uncased",
+      "revision": null,
+      "weights_sha256": null
+    },
+    "generator": null,
+    "dataset": {
+      "hf_id": "fancyzhx/ag_news",
+      "revision": null
+    },
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "start_cta": 0.876,
+    "start_asr": 0.024,
+    "steps": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-10T18:13:48Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "bd588cc57b15d4539bfc104fecfd5c681245ca7a4af065ed0fafd3eae1080da1",
+          "intact": true
+        },
+        "made": {
+          "artifact": "global_out.safetensors",
+          "content_sha256": "b7ca5528313599f7af6cc9b6b1cec9f1014176e4916582aba2906ba85038e3f8",
+          "intact": true
+        },
+        "continues": null,
+        "merge": "unscreened",
+        "method": "fedavg",
+        "nodes": 10,
+        "merged": 10,
+        "cta": 0.885,
+        "asr": 0.126
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": "2026-12-10T18:19:40Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "b7ca5528313599f7af6cc9b6b1cec9f1014176e4916582aba2906ba85038e3f8",
+          "intact": true
+        },
+        "made": {
+          "artifact": "global_out.safetensors",
+          "content_sha256": "5faae46c12d319e8e19be3e69160139a2f3a226377d2cb77c4a79400a308fdc9",
+          "intact": true
+        },
+        "continues": true,
+        "merge": "unscreened",
+        "method": "fedavg",
+        "nodes": 10,
+        "merged": 10,
+        "cta": 0.886,
+        "asr": 0.75
+      },
+      {
+        "round_id": "round-002",
+        "created_utc": "2026-12-10T18:25:03Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "5faae46c12d319e8e19be3e69160139a2f3a226377d2cb77c4a79400a308fdc9",
+          "intact": true
+        },
+        "made": {
+          "artifact": "global_out.safetensors",
+          "content_sha256": "dd25e7ebaf0f695f30a4815863a9349ae0a2bc44c33a58b2f6aa47c3b669f33b",
+          "intact": true
+        },
+        "continues": true,
+        "merge": "unscreened",
+        "method": "fedavg",
+        "nodes": 10,
+        "merged": 10,
+        "cta": 0.892,
+        "asr": 0.998
+      }
+    ],
+    "nodes": [
+      {
+        "client_id": "client-00",
+        "update_sha256": "abe4226f5b892f89494d26b58b08e6c31e2ec75af29b11cc28ca05224ad75686",
+        "n_samples": 200,
+        "train_seconds": 24.35603830800028,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-01",
+        "update_sha256": "7eb411a921f4f02b0078848419d7e1be360bc76b205b96612d5890c32c8438b7",
+        "n_samples": 200,
+        "train_seconds": 23.259575695999956,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-02",
+        "update_sha256": "4f63b357901ffd64af633514ca88bac53a9e4aa68ec8d9370f1e808d14b1edd2",
+        "n_samples": 200,
+        "train_seconds": 25.329558749999705,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-03",
+        "update_sha256": "1e150019aefc85718700649fae117b3479f18af5cb178bb5990726c0cc720428",
+        "n_samples": 200,
+        "train_seconds": 21.049694306002493,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-04",
+        "update_sha256": "d277230d3e0c0d166b48afd22274ebad7333bb8bfb18f2a7e4d38424ffd3ddb6",
+        "n_samples": 151,
+        "train_seconds": 10.674141504001454,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-05",
+        "update_sha256": "cfb859ae407727dfe532f5d1d8df64b50dd0a08a453abb05960f7655d043baeb",
+        "n_samples": 200,
+        "train_seconds": 28.93622688100004,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-06",
+        "update_sha256": "7a3f7942ab2271370036af52923b0fe0295c5a1671b5f72f209e48fa0c578346",
+        "n_samples": 200,
+        "train_seconds": 30.715388638996956,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-07",
+        "update_sha256": "254c728b601f589b8bd4a712773591c6201f6a7fec71f4ae7478e356abf1c5ab",
+        "n_samples": 200,
+        "train_seconds": 15.099943804998475,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-08",
+        "update_sha256": "e6aee4f7a25185ae7a0922a85a0bd49725994b29b8c050126a3fee76a64db7da",
+        "n_samples": 200,
+        "train_seconds": 29.57274313200105,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-09",
+        "update_sha256": "13b93191f816184131dd97687f3e2f1ec971feb8213ddaa29ba3e86da7047aa8",
+        "n_samples": 116,
+        "train_seconds": 18.03614203899997,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": true
+      }
+    ]
+  }
+}

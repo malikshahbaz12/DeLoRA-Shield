@@ -4,8 +4,10 @@
  * The page adds the history and the audit records below (ClientEvidence).
  */
 import type { ReactNode } from "react";
+import { useSearchParams } from "react-router";
 
 import type { ClientRow, Schemas } from "../../api/client";
+import { useLineage } from "../../api/queries";
 import { Drawer } from "../../design/primitives/Drawer";
 import {
   CONFIDENCE_HELP,
@@ -131,6 +133,18 @@ export function Score({
   );
 }
 
+/** What the verdict meant for the model. Many runs only judge updates and merge none of them. */
+function VerdictMeaning({ client }: { client: ClientRow }) {
+  const [params] = useSearchParams();
+  const lineage = useLineage(params.get("exp"), params.get("round"));
+  const merged = lineage.data?.nodes.find((n) => n.client_id === client.client_id)?.merged;
+  if (client.verdict === "ALLOW" && merged === null)
+    return "Passed every check this round. This round merged no update into a model.";
+  if (client.verdict === "ALLOW" && merged === false)
+    return "Passed every check this round, but is not in the new model.";
+  return verdictInfo(client.verdict)?.help;
+}
+
 export function ClientDetails({
   client,
   source,
@@ -153,7 +167,9 @@ export function ClientDetails({
           <SpectralFlag flagged={client.spectral_flag} />
           <StageCapabilityFlag stage="stage2" label="Temporal" flagged={client.temporal_flag} />
         </div>
-        <p className="mt-2 text-sm text-ink-muted">{verdictInfo(client.verdict)?.help}</p>
+        <p className="mt-2 text-sm text-ink-muted">
+          <VerdictMeaning client={client} />
+        </p>
       </Section>
       <Section title="Why">
         {fired.length === 0 ? (

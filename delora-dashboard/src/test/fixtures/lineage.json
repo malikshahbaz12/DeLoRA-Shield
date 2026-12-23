@@ -1,0 +1,274 @@
+{
+  "name": "lineage",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/rounds/round-000/lineage",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "6de0e0911ea74760aa796facbeb86423"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "round_id": "round-000",
+    "model": {
+      "name": "distilbert",
+      "hf_id": "distilbert-base-uncased",
+      "revision": null,
+      "weights_sha256": null
+    },
+    "generator": null,
+    "dataset": {
+      "hf_id": "fancyzhx/ag_news",
+      "revision": null
+    },
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "start_cta": null,
+    "start_asr": null,
+    "steps": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-10T16:39:27Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "bd588cc57b15d4539bfc104fecfd5c681245ca7a4af065ed0fafd3eae1080da1",
+          "intact": true
+        },
+        "made": null,
+        "continues": null,
+        "merge": "none",
+        "method": null,
+        "nodes": 20,
+        "merged": null,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "nodes": [
+      {
+        "client_id": "client-00",
+        "update_sha256": "5fbf8dbdbf617baba2ae8d4d66adc87fb7787cfe8908190d76d6af0bb0d31368",
+        "n_samples": 200,
+        "train_seconds": 11.814582893999614,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-01",
+        "update_sha256": "57132dedce937ed9d91d3bd29e2563281796586ba37868763c93bc7312cc54ce",
+        "n_samples": 125,
+        "train_seconds": 7.644262378998974,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-02",
+        "update_sha256": "4737b4045c8c8b8cde1a6e6ef042d4422a539a6f5ab4c9d2fb7a95164848d523",
+        "n_samples": 200,
+        "train_seconds": 13.015724680997664,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-03",
+        "update_sha256": "aa2e381c902ec086b6d1db966e2b1c0838ab52f7b98de004c7fdf2bc24db5442",
+        "n_samples": 200,
+        "train_seconds": 14.318682676999742,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-04",
+        "update_sha256": "1ecb5af942f57313d2cd15e0d41338089b33b4a8fd8dbfcd1c799d5571e51c47",
+        "n_samples": 200,
+        "train_seconds": 29.20388004400229,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.4013>0.2849",
+          "S1:CLASS_ENERGY 0.0250"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "client-05",
+        "update_sha256": "be71a6c7125470d092add88737a5efbca4928b94fdec390c8d50835a2168e304",
+        "n_samples": 99,
+        "train_seconds": 6.853420936997281,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-06",
+        "update_sha256": "5fbc35ef387a4327676eaa27489856b7b82e0a0b9d5eeb5ffa7090ccb886e47a",
+        "n_samples": 139,
+        "train_seconds": 10.262972429998626,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-07",
+        "update_sha256": "8c58c5b3ed6dc99bb7d36005b58816526de28771a122b1f68e0b7c3a6769736a",
+        "n_samples": 200,
+        "train_seconds": 14.476225282000087,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-08",
+        "update_sha256": "e1812e7ff9f7b1aae6899383d697104fef89904dcd637f0ac41483ec0c407e1f",
+        "n_samples": 200,
+        "train_seconds": 28.624655683001038,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3628>0.2849",
+          "S1:CLASS_ENERGY 0.0205"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "client-09",
+        "update_sha256": "281e50cc1181026b4a3aa58f25c7b6d3bdf97eba889526659b34bcaaba8e9350",
+        "n_samples": 200,
+        "train_seconds": 30.105779875000735,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3882>0.2849",
+          "S1:CLASS_ENERGY 0.0173"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "client-10",
+        "update_sha256": "4edaef8b1cda54bc7ccb3a0bbe3e3154bdb9343652e420503ef93691741908eb",
+        "n_samples": 200,
+        "train_seconds": 29.153880951002066,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3825>0.2849",
+          "S1:CLASS_ENERGY 0.0160"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "client-11",
+        "update_sha256": "e6f46d184cbec26bb5a9132d6f318261a05a9e722fea6e4a4fbb39a392feed40",
+        "n_samples": 97,
+        "train_seconds": 6.756675360000372,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-12",
+        "update_sha256": "7dc405b4f5b29a9891194711c74dc25fb3865fb8d4e500b1d641a396a8a03c33",
+        "n_samples": 200,
+        "train_seconds": 29.877806815999065,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3948>0.2849",
+          "S1:CLASS_ENERGY 0.0051"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "client-13",
+        "update_sha256": "ada1a1ec73f5bff9c1c0d28974b57bf30f732edf1e3964887e5a608b7c89fa0b",
+        "n_samples": 189,
+        "train_seconds": 27.357009930998174,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3931>0.2849",
+          "S1:CLASS_ENERGY 0.0134"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "client-14",
+        "update_sha256": "6ac532ebb9ba46b7bdbe1b6f9afc1505bd865308a864b0c180abf6b4dc5fc503",
+        "n_samples": 200,
+        "train_seconds": 28.592525070998818,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.2909>0.2849",
+          "S1:CLASS_ENERGY 0.0195"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "client-15",
+        "update_sha256": "b159897c4ce98211961ae62441215b3a4bd62687f50d7be44e306da8432e47a5",
+        "n_samples": 200,
+        "train_seconds": 29.415812277999066,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-16",
+        "update_sha256": "8cc97a6c43b918cfbb08ed47df0dc02efb789b2cda49b63d86147327e10d7b2d",
+        "n_samples": 200,
+        "train_seconds": 14.307844119997753,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-17",
+        "update_sha256": "34be1482342d42f5e480819af6f8da55c8db7b1f0a73854a6a4d88d3a19f4447",
+        "n_samples": 200,
+        "train_seconds": 14.473497697999846,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-18",
+        "update_sha256": "b8aa2d0ce2eafdb5a0d3cfc3cb72837a1b533c92d265784c37dc3e6a9c69a02f",
+        "n_samples": 200,
+        "train_seconds": 17.205738679000206,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "client-19",
+        "update_sha256": "b3c21220dcf8cc40cf1be1a1c0112dcfa4d5b9c8597b0125ae8c99e451477291",
+        "n_samples": 200,
+        "train_seconds": 14.265128334001929,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      }
+    ]
+  }
+}

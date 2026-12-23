@@ -126,7 +126,7 @@ describe("the navigation", () => {
     renderRoute("/" + RUN);
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const group = (name: string) => paths(within(nav).getByRole("list", { name }));
-    expect(group("Round")).toEqual(["/", "/spectral", "/clients", "/attacks"]);
+    expect(group("Round")).toEqual(["/", "/spectral", "/clients", "/attacks", "/model"]);
     expect(group("Experiment")).toEqual(["/studio", "/benchmarks"]);
     expect(group("Evidence")).toEqual(["/audit", "/policy", "/chain"]);
     expect(group("Console")).toEqual(["/settings", "/admin/activity", "/admin/system"]);

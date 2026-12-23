@@ -23,6 +23,11 @@ export const prov = {
     endpoint: `${V1}/experiments/${exp}/rounds/${round}/projection`,
     artifact: `${round}/projection.json (PCA of the Stage 1 client matrix)`,
   }),
+  lineage: (exp: string, round: string): Provenance => ({
+    endpoint: `${V1}/experiments/${exp}/rounds/${round}/lineage`,
+    artifact: "round manifests, adapters and round_result.json",
+    note: "Hashes are worked out from the adapter files",
+  }),
   evaluation: (exp: string, round: string): Provenance => ({
     endpoint: `${V1}/experiments/${exp}/rounds/${round}/evaluation`,
     artifact: "_labels (simulation ground truth)",

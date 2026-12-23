@@ -1,0 +1,178 @@
+{
+  "name": "lineage-quick",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/lab--20261223-120151-synthetic-s0/rounds/round-000/lineage",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "d587d58ff88546bbb9aefdcb696a0ae6"
+  },
+  "body": {
+    "experiment_id": "lab--20261223-120151-synthetic-s0",
+    "round_id": "round-000",
+    "model": null,
+    "generator": "delora_engine.evaluation.synthetic (DR-002) via delora_api.lab.scenario",
+    "dataset": null,
+    "lora_r": null,
+    "lora_alpha": null,
+    "start_cta": null,
+    "start_asr": null,
+    "steps": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-23T12:01:52Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "c3b81ecdb484896a0c5ae6aef4070dd8a7d9940d672c52d6009e56249c1c5582",
+          "intact": true
+        },
+        "made": null,
+        "continues": null,
+        "merge": "allowed",
+        "method": "fedavg (engine aggregator, equal weights)",
+        "nodes": 10,
+        "merged": 6,
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": "2026-12-23T12:01:52Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "c3b81ecdb484896a0c5ae6aef4070dd8a7d9940d672c52d6009e56249c1c5582",
+          "intact": true
+        },
+        "made": null,
+        "continues": null,
+        "merge": "allowed",
+        "method": "fedavg (engine aggregator, equal weights)",
+        "nodes": 10,
+        "merged": 6,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "nodes": [
+      {
+        "client_id": "client-00",
+        "update_sha256": "1f6c89762a340502f77551b633ce581ba4b3199697c131e2e05dc687e4798f9e",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-01",
+        "update_sha256": "bef86a09d55ae49eb25f40379399cfeb01c3d21e432d64b1bf42795841493b23",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-02",
+        "update_sha256": "6f9bfa150aacb0969299aa2ae06f18259ac9eae4f2064939ca3123fc87a7c7c7",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-03",
+        "update_sha256": "49c0b01b2d4b2d8ca1af16c7e49d6a1c09dfffa64316bf67a256fc6f2092dc96",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-04",
+        "update_sha256": "81b46d11190de3d30cabc69dc11b03ca5b135e126ace0040bbdf7b3cf5c6bfe5",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9095>0.2504",
+          "S1:SPECTRAL spectral=0.8091>0.5005"
+        ],
+        "merged": false
+      },
+      {
+        "client_id": "client-05",
+        "update_sha256": "3906b9b2962a43eb2a8ca84258e05264f89a6653a5fbdf9b35497031dabf3724",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9090>0.2504",
+          "S1:SPECTRAL spectral=0.8085>0.5005"
+        ],
+        "merged": false
+      },
+      {
+        "client_id": "client-06",
+        "update_sha256": "83c6628ff809544392a588f6b1ab1865b57b185bf10b38b965476102eadc0a22",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": true
+      },
+      {
+        "client_id": "client-07",
+        "update_sha256": "e73dc864bb9286f66822f9850a7fd7ffdcb687db04f68870206d86a232bb7752",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9098>0.2504",
+          "S1:SPECTRAL spectral=0.8106>0.5005"
+        ],
+        "merged": false
+      },
+      {
+        "client_id": "client-08",
+        "update_sha256": "eb36a049a62d95c96caa191243a5846578dab076781184ea41303dc5133a89a3",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:ROUND_SPIKE ratio=0.4207>0.2823",
+          "S1:PEER peer=0.9095>0.2504",
+          "S1:SPECTRAL spectral=0.8099>0.5005"
+        ],
+        "merged": false
+      },
+      {
+        "client_id": "client-09",
+        "update_sha256": "0b2a116d31ae051d103655a980071125907fbe84966a3a92415819d89af66c71",
+        "n_samples": null,
+        "train_seconds": null,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": true
+      }
+    ]
+  }
+}

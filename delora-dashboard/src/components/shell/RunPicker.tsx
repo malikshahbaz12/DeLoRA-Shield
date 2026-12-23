@@ -625,6 +625,7 @@ function Rounds({
           {row.run.source === "imported" && <ReplayTag />}
           {row.run.simulated && <SimulatedTag />}
           {row.run.lab && <span>{modeText(row)}</span>}
+          {row.run.model != null && <span>Model {row.run.model}</span>}
         </p>
         {/* The heights are kept, so the rounds below do not move while the trace loads. */}
         <div className="flex h-18 items-end">
