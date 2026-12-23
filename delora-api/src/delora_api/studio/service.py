@@ -856,6 +856,15 @@ class StudioService:
             precision=p,
             recall=rc,
             honest_fpr=f,
+            precision_count=counted(
+                total.malicious_excluded, total.malicious_excluded + total.honest_excluded
+            ),
+            recall_count=counted(
+                total.malicious_excluded, total.malicious_excluded + total.malicious_merged
+            ),
+            honest_fpr_count=counted(
+                total.honest_excluded, total.honest_excluded + total.honest_merged
+            ),
             rounds=per,
             mean_wall_ms=sum(walls) / len(walls) if walls else None,
             max_wall_ms=max(walls) if walls else None,

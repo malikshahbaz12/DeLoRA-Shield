@@ -82,11 +82,11 @@ export const useRevokeLiveNode = (runId: string) =>
   );
 
 export const useCloseLiveRound = (runId: string) =>
-  useLiveChange((_: undefined) =>
+  useLiveChange<undefined, Schemas["LiveRunDetail"]>(() =>
     unwrap(api.POST("/api/v1/live/runs/{run_id}/close", { params: { path: { run_id: runId } } })),
   );
 
 export const useStopLiveRun = (runId: string) =>
-  useLiveChange((_: undefined) =>
+  useLiveChange<undefined, Schemas["LiveRunDetail"]>(() =>
     unwrap(api.POST("/api/v1/live/runs/{run_id}/stop", { params: { path: { run_id: runId } } })),
   );

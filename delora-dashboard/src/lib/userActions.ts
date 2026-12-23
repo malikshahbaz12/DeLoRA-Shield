@@ -86,7 +86,7 @@ function details({ action, target, detail }: Pick<UserAction, "action" | "target
   if (detail.unlocked === true) out.push("lockout lifted");
   const preset = /^preset_id=(.+)$/.exec(target ?? "")?.[1];
   if (preset !== undefined) out.push(`from preset ${preset}`);
-  const copied = /^scenario_id=/.test(target ?? "") && typeof detail.created === "string";
+  const copied = (target ?? "").startsWith("scenario_id=") && typeof detail.created === "string";
   if (action === "studio.scenario_created" && copied) out.push("as a copy");
   const node = /node_id=([^,]+)/.exec(target ?? "")?.[1];
   if (node !== undefined) out.push(node);

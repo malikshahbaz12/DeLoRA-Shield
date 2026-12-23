@@ -57,6 +57,7 @@ import { EmptyState } from "../shared/EmptyState";
 import { ErrorState } from "../shared/ErrorState";
 import { NotYetAvailable } from "../shared/NotYetAvailable";
 import { ProvenanceTooltip } from "../shared/ProvenanceTooltip";
+import { Reading, Readings } from "../shared/Readings";
 import { ReplayTag } from "../shared/ReplayTag";
 import { SimulatedTag } from "../shared/SimulatedTag";
 import { SourceLine } from "../shared/SourceLine";
@@ -449,6 +450,19 @@ function RoundSpecimens() {
             <StatTile label="Settled" value="—" notAvailable="M5" />
             <StatTile label="Loading" value="—" loading />
           </StatStrip>
+        </Row>
+        <Row label="Readings" note="Values read together with what stands beside them.">
+          <Readings>
+            <Reading name="Round" mono>
+              {sel.round ?? "—"}
+            </Reading>
+            <Reading name="Quarantined" mono>
+              {formatCount(counts.QUARANTINE)}
+            </Reading>
+            <Reading name="Allowed" mono>
+              {formatCount(counts.ALLOW)}
+            </Reading>
+          </Readings>
         </Row>
         <Row label="Formats" note="The same everywhere.">
           <dl className="grid grid-cols-[auto_auto] gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_auto_auto_auto]">

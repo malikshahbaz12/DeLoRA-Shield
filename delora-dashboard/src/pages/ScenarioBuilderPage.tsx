@@ -1,8 +1,8 @@
 /**
  * Scenario builder (I-30), two columns:
- *   left   the scenario (name, mode, seed, rounds; start, compare, file, duplicate, delete) and
- *          its composition: designated roles (rings: solid = honest, dashed = malicious), rings;
- *   right  the nodes, with "Add node", "Add honest nodes" and "Add Sybil ring".
+ *   left   the scenario (name, mode, seed, rounds; start, compare, file, duplicate, delete);
+ *   right  its composition: designated roles (rings: solid = honest, dashed = malicious), rings;
+ *          under it the nodes, with "Add node", "Add honest nodes" and "Add Sybil ring".
  * Warnings from the API (more than 60% malicious, a one-node ring, ...) sit above the columns.
  * Every write goes to /api/v1/studio and the page shows the scenario the API returns.
  */
@@ -32,8 +32,8 @@ import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
 import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
-import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
+import { Reading, Readings } from "../components/shared/Readings";
 import { SourceLine } from "../components/shared/SourceLine";
 import { BulkNodesDialog } from "../components/studio/BulkNodesDialog";
 import { ChoiceField, NumberField, TextField } from "../components/studio/fields";
@@ -52,7 +52,7 @@ import {
 import { Button, buttonClass } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
-import { formatCount, formatRate } from "../lib/format";
+import { formatCount, formatRate, plural } from "../lib/format";
 import { MODE_LABEL } from "./StudioPage";
 
 type Scenario = Schemas["Scenario"];
@@ -325,6 +325,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
   );
 }
 
+/** The network at a glance, above its roster: drawn node by node, with its counts beside it. */
 function CompositionPanel({ scenario }: { scenario: Scenario }) {
   const honest = scenario.n_nodes - scenario.n_malicious;
   const share = scenario.n_nodes === 0 ? null : scenario.n_malicious / scenario.n_nodes;
@@ -333,42 +334,37 @@ function CompositionPanel({ scenario }: { scenario: Scenario }) {
     (n) => n.designated_role === "malicious" && !n.profile?.ring_id,
   ).length;
   return (
-    <Panel title="Composition" description="Designated role (you assigned).">
-      <RoleMix className="-ml-0.5 mb-2" honest={honest} malicious={scenario.n_malicious} />
-      <Facts>
-        <Fact name="Nodes" mono>
-          <span data-testid="n-nodes">{formatCount(scenario.n_nodes)}</span>
-        </Fact>
-        <Fact name={<RoleRing kind="honest" showLabel />} mono>
-          {formatCount(honest)}
-        </Fact>
-        <Fact name={<RoleRing kind="malicious" showLabel />} mono>
-          <span data-testid="n-malicious">{formatCount(scenario.n_malicious)}</span>
-        </Fact>
-        <Fact name="Malicious share" mono>
-          {share === null ? "—" : formatRate(share)}
-        </Fact>
-      </Facts>
-      <h3 className="mt-4 mb-1 text-xs font-medium text-ink-muted">Rings</h3>
-      {rings.length === 0 && loners === 0 ? (
-        <p className="text-sm text-ink-muted">No malicious nodes.</p>
-      ) : (
-        <Facts>
+    <Panel
+      title="Composition"
+      description="Designated role (you assigned). The firewall never sees it: it gets each node's update and id only."
+    >
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <RoleMix honest={honest} malicious={scenario.n_malicious} />
+        <Readings>
+          <Reading name="Nodes" mono>
+            <span data-testid="n-nodes">{formatCount(scenario.n_nodes)}</span>
+          </Reading>
+          <Reading name={<RoleRing kind="honest" showLabel size={12} />} mono>
+            {formatCount(honest)}
+          </Reading>
+          <Reading name={<RoleRing kind="malicious" showLabel size={12} />} mono>
+            <span data-testid="n-malicious">{formatCount(scenario.n_malicious)}</span>
+          </Reading>
+          <Reading name="Malicious share" mono>
+            {share === null ? "—" : formatRate(share)}
+          </Reading>
           {rings.map(([ring, n]) => (
-            <Fact key={ring} name={<span className="font-mono text-ink">{ring}</span>} mono>
-              {formatCount(n)} members
-            </Fact>
+            <Reading key={ring} name={<span className="font-mono">{ring}</span>} mono>
+              {plural(n, "member")}
+            </Reading>
           ))}
           {loners > 0 && (
-            <Fact name="Acting alone" mono>
+            <Reading name="Acting alone" mono>
               {formatCount(loners)}
-            </Fact>
+            </Reading>
           )}
-        </Facts>
-      )}
-      <p className="mt-4 text-xs text-ink-muted">
-        The firewall never sees these roles: it gets each node&apos;s update and id only.
-      </p>
+        </Readings>
+      </div>
     </Panel>
   );
 }
@@ -569,11 +565,11 @@ export default function ScenarioBuilderPage() {
                   </Banner>
                 )}
                 <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-                  <div className="space-y-6 xl:col-span-3">
+                  <div className="xl:col-span-3">
                     <SettingsPanel key={sc.updated_utc} scenario={sc} caps={c} />
-                    <CompositionPanel scenario={sc} />
                   </div>
-                  <div className="min-w-0 xl:col-span-9">
+                  <div className="min-w-0 space-y-6 xl:col-span-9">
+                    <CompositionPanel scenario={sc} />
                     <NodesPanel scenario={sc} caps={c} />
                   </div>
                 </div>

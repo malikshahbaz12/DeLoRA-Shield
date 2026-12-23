@@ -61,7 +61,7 @@ export function MergeFigure({
   const step = stepOf(l);
   const { nodes } = l;
   const judged = nodes.some((n) => n.verdict !== null);
-  const waiting = l.under_way === true;
+  const waiting = l.under_way;
   /** Nodes of a round under way that have not trained yet: they have a place but no name. */
   const missing = waiting ? Math.max(0, (l.expected ?? 0) - nodes.length) : 0;
   const places = nodes.length + missing;

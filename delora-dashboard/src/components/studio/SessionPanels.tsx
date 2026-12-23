@@ -1,7 +1,8 @@
 /**
  * The live run console's Scoreboard and Timeline tabs (I-31). Every rate and count comes from
  * GET /studio/sessions/{id}/scoreboard and /timeline; nothing is recomputed here. Solid marks are
- * excluded updates, hollow ones merged updates, as in OutcomeBars.
+ * excluded updates, hollow ones merged updates, as in OutcomeBars. Choosing a round, in the table or
+ * on the timeline, moves the whole page to it.
  */
 import { createColumnHelper } from "@tanstack/react-table";
 
@@ -12,6 +13,7 @@ import { Slider } from "../../design/primitives/Slider";
 import { cn } from "../../lib/cn";
 import { formatCount, formatDurationMs, formatRate } from "../../lib/format";
 import { VERDICT_ORDER, VERDICTS, verdictInfo } from "../../lib/verdicts";
+import { CONFIDENCE, formatRange } from "../benchmarks/gates";
 import { EmptyState } from "../shared/EmptyState";
 import { Fact, Facts } from "../shared/Facts";
 import { StatStrip, StatTile } from "../shared/StatTile";
@@ -137,7 +139,30 @@ const roundColumns = [
 const ROUND_ROWS = 12;
 const ROUND_BOX_PX = 472;
 
-export function ScoreboardPanel({ board, total }: { board: Scoreboard; total: number }) {
+/** The count behind a rate, and under it how far the rate can be trusted (ADR-008). */
+function Counted({ text, count }: { text: string; count: Schemas["RateCount"] | null }) {
+  return (
+    <>
+      {text}
+      {count !== null && (
+        <span className="block">{`${CONFIDENCE} interval ${formatRange(count)}`}</span>
+      )}
+    </>
+  );
+}
+
+export function ScoreboardPanel({
+  board,
+  total,
+  view,
+  onView,
+}: {
+  board: Scoreboard;
+  total: number;
+  /** The round the page shows. */
+  view: number | null;
+  onView: (round: number) => void;
+}) {
   if (board.rounds_completed === 0) {
     return (
       <Panel title="Scoreboard">
@@ -157,19 +182,34 @@ export function ScoreboardPanel({ board, total }: { board: Scoreboard; total: nu
           label="Recall"
           value={rate(board.recall)}
           source={source}
-          footnote={`${of(bad.excluded, bad.excluded + bad.merged)} malicious updates excluded`}
+          footnote={
+            <Counted
+              text={`${of(bad.excluded, bad.excluded + bad.merged)} malicious updates excluded`}
+              count={board.recall_count ?? null}
+            />
+          }
         />
         <StatTile
           label="Precision"
           value={rate(board.precision)}
           source={source}
-          footnote={`${of(bad.excluded, bad.excluded + good.excluded)} excluded updates malicious`}
+          footnote={
+            <Counted
+              text={`${of(bad.excluded, bad.excluded + good.excluded)} excluded updates malicious`}
+              count={board.precision_count ?? null}
+            />
+          }
         />
         <StatTile
           label="Honest false-positive rate"
           value={rate(board.honest_fpr)}
           source={source}
-          footnote={`${of(good.excluded, good.excluded + good.merged)} honest updates excluded`}
+          footnote={
+            <Counted
+              text={`${of(good.excluded, good.excluded + good.merged)} honest updates excluded`}
+              count={board.honest_fpr_count ?? null}
+            />
+          }
         />
         <StatTile
           label="Time per round"
@@ -189,6 +229,10 @@ export function ScoreboardPanel({ board, total }: { board: Scoreboard; total: nu
             caption={`All ${formatCount(board.rounds_completed)} rounds, counted per node and round`}
           />
           <p className="mt-4 text-xs text-ink-muted">{board.definition}</p>
+          <p className="mt-2 text-xs text-ink-muted">
+            The intervals treat every update as independent. Updates of one node in several rounds
+            are not, so the real uncertainty is larger.
+          </p>
         </Panel>
         <Panel
           className="min-w-0 xl:col-span-7"
@@ -207,16 +251,24 @@ export function ScoreboardPanel({ board, total }: { board: Scoreboard; total: nu
             </span>
           }
         >
-          <OutcomeBars rounds={board.rounds} total={total} />
+          <OutcomeBars rounds={board.rounds} total={total} current={view} />
         </Panel>
       </div>
-      <Panel title="Every round" bodyClassName="px-4 pt-1 pb-2">
+      <Panel
+        title="Every round"
+        description="Choose a round to move the whole page to it."
+        bodyClassName="px-4 pt-1 pb-2"
+      >
         <DataTable
           className="-mx-4"
           label="Scoreboard per round"
           data={board.rounds}
           columns={roundColumns}
           getRowId={(r) => String(r.round_index)}
+          selectedId={view === null ? null : String(view)}
+          onRowActivate={(r) => {
+            onView(r.round_index);
+          }}
           {...(board.rounds.length > ROUND_ROWS ? { virtualHeight: ROUND_BOX_PX } : {})}
         />
       </Panel>
@@ -268,6 +320,41 @@ function Track({ node, current }: { node: Timeline["nodes"][number]; current: nu
   );
 }
 
+/** The trace above the tracks: how much of each round the firewall excluded. */
+function Trace({ rounds, current }: { rounds: Timeline["rounds"]; current: number }) {
+  return (
+    <tbody>
+      <tr>
+        <th scope="row" className="py-1 text-left font-normal text-ink-muted">
+          Excluded
+        </th>
+        {rounds.map((r) => {
+          const all = Object.values(r.verdict_counts).reduce((a, b) => a + b, 0);
+          const excluded = all - (r.verdict_counts.ALLOW ?? 0);
+          const words = `${formatCount(excluded)} of ${formatCount(all)}`;
+          return (
+            <td
+              key={r.round_index}
+              className={cn("px-px py-1", r.round_index === current && "bg-accent-weak")}
+            >
+              <span
+                title={`Round ${String(r.round_index)}: ${words} updates excluded`}
+                className="flex h-6 items-end border-b border-ink-subtle"
+              >
+                <span
+                  className="block w-full bg-ink"
+                  style={{ height: `${String((excluded / Math.max(1, all)) * 100)}%` }}
+                />
+              </span>
+              <span className="sr-only">{words}</span>
+            </td>
+          );
+        })}
+      </tr>
+    </tbody>
+  );
+}
+
 function Names({ ids }: { ids: readonly string[] }) {
   return ids.length === 0 ? (
     <span className="text-ink-subtle">none</span>
@@ -304,12 +391,18 @@ export function TimelinePanel({
   })).filter((g) => g.nodes.length > 0);
   const seen = new Set(timeline.nodes.flatMap((n) => n.cells.map((c) => c.verdict)));
   const counts = (sel?.verdict_counts ?? {}) as Readonly<Record<string, number | undefined>>;
+  // A comparison arm without the firewall has no verdicts, so there is nothing to trace.
+  const screened = rounds.some((r) => Object.keys(r.verdict_counts).length > 0);
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
       <Panel
         className="min-w-0 xl:col-span-8"
         title="Timeline"
-        description="One line per node, one cell per round."
+        description={
+          screened
+            ? "One line per node, one cell per round; the bars show how much of a round was excluded."
+            : "One line per node, one cell per round."
+        }
         actions={
           <span className="flex items-center gap-3 text-sm">
             <span className="text-ink-muted">Viewing round</span>
@@ -356,6 +449,7 @@ export function TimelinePanel({
                 ))}
               </tr>
             </thead>
+            {screened && <Trace rounds={rounds} current={current} />}
             {groups.map((g) => (
               <tbody key={g.role}>
                 <tr>

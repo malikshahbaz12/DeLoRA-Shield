@@ -27,6 +27,7 @@ import yaml
 
 from delora_api import csv_text
 from delora_api.readers import file_sha256
+from delora_api.schemas import RateCount
 from delora_api.studio import models as sm
 from delora_api.studio.compare import ARM_BY_ID
 from delora_api.studio.rounds import BASELINE_DIR, STUDIO_DIR
@@ -128,7 +129,8 @@ def _num(v: float | None, unit: str = "", digits: int = 3) -> str:
 
 
 def _ms(v: float | None) -> str:
-    return _num(v, " ms", 1)
+    """As the console writes a time: milliseconds under one second, else seconds."""
+    return _num(v, " ms", 1) if v is None or v < 1000 else _num(v / 1000, " s", 2)
 
 
 CMP = {"lt": "<", "le": "≤", "gt": ">", "ge": "≥"}
@@ -151,7 +153,7 @@ def _versions() -> list[tuple[str, str]]:
 
 
 def _stacked_chart(title: str, rounds: Sequence[sm.RoundScore], role: str, ymax: int) -> str:
-    """Per-round stacked bars: excluded (ink) under merged (slate), one shared y scale."""
+    """Per-round stacked bars, one shared y scale: excluded solid, merged hollow (OutcomeBars)."""
     w, h, pad_l, pad_b, pad_t = 300, 150, 28, 22, 8
     n = max(1, len(rounds))
     step = (w - pad_l) / n
@@ -175,16 +177,30 @@ def _stacked_chart(title: str, rounds: Sequence[sm.RoundScore], role: str, ymax:
             f'<rect x="{x:.1f}" y="{y0 - he:.1f}" width="{bar:.1f}" height="{he:.1f}" '
             f'class="excluded"><title>round {r.round_index}: {exc} excluded</title></rect>'
         )
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y0 - he - hm:.1f}" width="{bar:.1f}" height="{hm:.1f}" '
-            f'class="merged"><title>round {r.round_index}: {mer} merged</title></rect>'
-        )
+        if mer:
+            parts.append(
+                f'<rect x="{x + 0.5:.1f}" y="{y0 - he - hm + 0.5:.1f}" width="{bar - 1:.1f}" '
+                f'height="{max(0.0, hm - (2 if exc else 1)):.1f}" class="merged">'
+                f"<title>round {r.round_index}: {mer} merged</title></rect>"
+            )
         parts.append(
             f'<text x="{x + bar / 2:.1f}" y="{h - 8}" class="tick" '
             f'text-anchor="middle">{r.round_index}</text>'
         )
     parts.append("</svg>")
     return "".join(parts)
+
+
+def _counted_rate(name: str, value: float | None, count: RateCount | None) -> list[str]:
+    """A rate with the count behind it and how far it can be trusted (ADR-008)."""
+    if count is None:
+        return [_e(name), _pct(value), "-", "-"]
+    return [
+        _e(name),
+        _pct(value),
+        f"{count.k} of {count.n}",
+        f"{_pct(count.low)} to {_pct(count.high)}",
+    ]
 
 
 def _round_dir(runs_root: Path, session: sm.Session, round_id: str) -> Path:
@@ -279,11 +295,48 @@ def _gates(
     return rows
 
 
-CSS = """
-@page { size: A4; margin: 16mm 14mm; }
+#: the project's mark, as the console draws it (delora-dashboard/src/design/brand/Mark.tsx)
+MARK_PATH = (
+    "M0 0H3V15.1L0 11.4Z M4 0H7V18.4L4 16.1Z M8 0H11V19.1L9.5 20L8 19.1Z "
+    "M12 0H15V5H12Z M12 7H15V16.1L12 18.4Z M16 0H19V11.4L16 15.1Z"
+)
+BRAND = (
+    '<p class="brand"><svg viewBox="0 0 19 20" width="19" height="20" aria-hidden="true">'
+    f'<path d="{MARK_PATH}"/></svg><span><b>DeLoRA</b>-Shield</span></p>'
+)
+
+#: IBM Plex (SIL Open Font License, fonts/LICENSE), so that the page prints as the console looks
+#: on a computer that does not have the typeface.
+FONTS = (
+    ("IBM Plex Sans", 400, "ibm-plex-sans-latin-400-normal.woff2"),
+    ("IBM Plex Sans", 600, "ibm-plex-sans-latin-600-normal.woff2"),
+    ("IBM Plex Mono", 400, "ibm-plex-mono-latin-400-normal.woff2"),
+)
+
+
+def _font_faces() -> str:
+    folder = Path(__file__).parent / "fonts"
+    return "".join(
+        f'@font-face {{ font-family: "{family}"; font-style: normal; font-weight: {weight}; '
+        "src: url(data:font/woff2;base64,"
+        f'{base64.b64encode((folder / name).read_bytes()).decode()}) format("woff2"); }}\n'
+        for family, weight, name in FONTS
+    )
+
+
+CSS = (
+    f"\n{_font_faces()}"
+    + """
+@page { size: A4; margin: 16mm 14mm 18mm;
+  @bottom-left { content: "DeLoRA-Shield, Studio session report"; font: 8pt "IBM Plex Sans", sans-serif;
+    color: #4B5563; }
+  @bottom-right { content: counter(page) " of " counter(pages); font: 8pt "IBM Plex Sans", sans-serif;
+    color: #4B5563; } }
 * { box-sizing: border-box; }
 body { font-family: "IBM Plex Sans", system-ui, sans-serif; color: #141A23; background: #FFFFFF;
   font-size: 10.5pt; line-height: 1.4; margin: 0 auto; max-width: 182mm; padding: 8mm 0; }
+.brand { display: flex; align-items: center; gap: 2.5mm; margin: 0 0 5mm; font-size: 12pt; }
+.brand b { font-weight: 600; } .brand path { fill: #141A23; }
 h1 { font-size: 18pt; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 2mm; }
 h2 { font-size: 13pt; font-weight: 600; margin: 7mm 0 2mm; border-bottom: 1px solid #DDE1E6;
   padding-bottom: 1mm; break-after: avoid; }
@@ -292,34 +345,38 @@ p, li { margin: 1mm 0; }
 .muted { color: #4B5563; }
 .mono, td.mono, code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 8.5pt; }
 .hash { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 7pt; word-break: break-all; }
-.simulated { border: 1px dashed #C3C9D1; background: #EEF0F3; padding: 2mm 3mm; margin: 3mm 0; }
+.simulated { border: 1px dashed #4B5563; padding: 2mm 3mm; margin: 3mm 0; break-inside: avoid; }
 .simulated b { font-weight: 600; }
 table { border-collapse: collapse; width: 100%; margin: 1mm 0 3mm; font-variant-numeric: tabular-nums; }
 td.nowrap, .mono { white-space: nowrap; }
 th, td { text-align: left; padding: 0.8mm 1.5mm; border-bottom: 1px solid #DDE1E6; vertical-align: top; }
 th { font-weight: 600; font-size: 9pt; color: #4B5563; }
-tr { break-inside: avoid; }
-dl.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.5mm 4mm; margin: 2mm 0; }
+thead { display: table-header-group; } tr { break-inside: avoid; }
+p { orphans: 3; widows: 3; }
+dl.meta { break-inside: avoid; display: grid; grid-template-columns: max-content 1fr; gap: 0.5mm 4mm; margin: 2mm 0; }
 dl.meta dt { color: #4B5563; } dl.meta dd { margin: 0; }
 .charts { display: flex; gap: 6mm; flex-wrap: wrap; break-inside: avoid; }
 .charts figure { margin: 0; } figcaption { font-size: 9pt; color: #4B5563; }
 svg .axis { stroke: #4B5563; stroke-width: 1; } svg .tick { font-size: 9px; fill: #4B5563; }
-svg .excluded { fill: #141A23; } svg .merged { fill: #C3C9D1; }
-.sw-excluded { background: #141A23; } .sw-merged { background: #C3C9D1; }
+svg .excluded { fill: #141A23; } svg .merged { fill: #FFFFFF; stroke: #6B7280; }
+.sw-excluded { background: #141A23; } .sw-merged { border: 1px solid #6B7280; }
 .legend span { display: inline-block; width: 3mm; height: 3mm; margin: 0 1mm 0 3mm; vertical-align: middle; }
-.round { break-inside: auto; }
+.round { break-inside: auto; } .round h3 + p { break-after: avoid; }
 .ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #141A23;
   margin-right: 4px; vertical-align: -1px; }
 .ring.malicious { border-style: dashed; }
 footer { margin-top: 8mm; font-size: 8.5pt; color: #4B5563; border-top: 1px solid #DDE1E6; padding-top: 2mm; }
-@media print { body { padding: 0; } a { color: inherit; text-decoration: none; } }
+@media print { body { padding: 0; } a { color: inherit; text-decoration: none; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 """
+)
 
-#: the report's own Content-Security-Policy: its one <style> block by hash, nothing else (I-33)
+#: the report's own Content-Security-Policy: its one <style> block by hash with the typeface
+#: inside it, nothing else (I-33)
 REPORT_CSP = (
     "default-src 'none'; "
     f"style-src 'sha256-{base64.b64encode(hashlib.sha256(CSS.encode()).digest()).decode()}'; "
-    "img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    "font-src data:; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 )
 
 
@@ -347,6 +404,7 @@ def report_html(svc: StudioService, sid: str) -> str:
         '<html lang="en"><head><meta charset="utf-8">',
         f"<title>Studio report: {_e(session.name)} ({_e(session.id)})</title>",
         f"<style>{CSS}</style></head><body>",
+        BRAND,
         f"<h1>Studio session report: {_e(session.name)}</h1>",
         f'<p class="muted">Generated {now} by the DeLoRA-Shield console.</p>',
         f'<div class="simulated" role="note"><b>Simulated</b> &nbsp;{_e(SIMULATED)}</div>',
@@ -430,9 +488,22 @@ def report_html(svc: StudioService, sid: str) -> str:
         )
     )
     out.append(
-        f"<p>Precision {_pct(board.precision)} · recall {_pct(board.recall)} · honest false-positive"
-        f" rate {_pct(board.honest_fpr)} · time per round mean {_ms(board.mean_wall_ms)},"
-        f" max {_ms(board.max_wall_ms)}.</p>"
+        _table(
+            ["Rate", "Value", "Counted", "95% interval"],
+            [
+                _counted_rate("Recall", board.recall, board.recall_count),
+                _counted_rate("Precision", board.precision, board.precision_count),
+                _counted_rate(
+                    "Honest false-positive rate", board.honest_fpr, board.honest_fpr_count
+                ),
+            ],
+        )
+    )
+    out.append(
+        "<p class='muted'>The interval treats every update as independent. Updates of one node in"
+        " several rounds are not, so the real uncertainty is larger.</p>"
+        f"<p>Time per round: {_ms(board.mean_wall_ms)} on average, {_ms(board.max_wall_ms)} at"
+        " most.</p>"
     )
     ymax = max(
         [r.matrix.malicious_excluded + r.matrix.malicious_merged for r in board.rounds]

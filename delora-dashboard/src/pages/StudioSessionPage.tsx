@@ -1,14 +1,16 @@
 /**
  * Live run console (I-31) for one Studio session.
  *
- * Control bar: Run round · Run 5 · Run to end · Pause · Stop · speed · round counter · Simulated.
+ * Control bar: Run round, Run 5, Run to end, Pause, Stop and the speed; beside them the readings
+ * (state, round, time of the last round) and the Simulated mark. The readings are there for every role.
  * At "Fast" the worker runs the remaining rounds back to back; at a paced speed the console
  * queues one round at a time and waits that long between rounds, so each move can be followed.
  * Network view: a tile per node grouped by verdict in the viewed round (FLIP move, 150 ms), with
  * its designated role as a ring and a verdict history strip. Tabs: Spectral (the round's
- * projection with the role overlay), Scoreboard (role x merged/excluded from the API) and Timeline
- * (scrub to any finished round). Roster edits (add, change, remove nodes, add a Sybil ring) apply
- * from the next round.
+ * projection with the role overlay, and beside it who was excluded and why), Scoreboard (role x
+ * merged/excluded from the API) and Timeline (scrub to any finished round). One round is on view at a
+ * time (?view=), and everything on the page shows that round. Roster edits (add, change, remove
+ * nodes, add a Sybil ring) apply from the next round.
  */
 import {
   Download,
@@ -32,6 +34,7 @@ import {
   useDeleteSessionNode,
   usePatchSessionNode,
   useProjection,
+  useRound,
   useScoreboard,
   useSessionControl,
   useSessionRounds,
@@ -41,12 +44,14 @@ import {
   type SessionControl,
 } from "../api/queries";
 import { viewedRound } from "../app/studioPage";
+import { RoundNotice } from "../components/round/RoundNotice";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
 import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
 import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
+import { Reading, Readings } from "../components/shared/Readings";
 import { SimulatedTag } from "../components/shared/SimulatedTag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { ClusterScatter2D } from "../components/spectral/ClusterScatter2D";
@@ -67,10 +72,12 @@ import { TabPanel, Tabs } from "../design/primitives/Tabs";
 import { useCan } from "../api/account";
 import { Can } from "../components/account/Can";
 import { cn } from "../lib/cn";
+import { formatCount, formatDurationMs, plural } from "../lib/format";
 import { reasonSentence } from "../lib/reasons";
 import { SESSION_STATUS } from "./StudioPage";
 
 type Session = Schemas["Session"];
+type SessionRound = Schemas["SessionRound"];
 type Capabilities = Schemas["Capabilities"];
 
 const IDLE = new Set<Session["status"]>(["ready", "paused"]);
@@ -89,8 +96,9 @@ type Speed = (typeof SPEEDS)[number]["value"];
 
 const roundId = (i: number) => `round-${String(i).padStart(3, "0")}`;
 
-function ControlBar({ session }: { session: Session }) {
+function ControlBar({ session, lastMs }: { session: Session; lastMs: number | null }) {
   const control = useSessionControl(session.id);
+  const mayRun = useCan()("stepStudioSession");
   const [speed, setSpeed] = useState<Speed>("fast");
   const [auto, setAuto] = useState(false);
   const left = session.rounds - session.current_round;
@@ -125,86 +133,103 @@ function ControlBar({ session }: { session: Session }) {
   return (
     <div className="space-y-2">
       <div className="overflow-hidden rounded-md border border-border bg-surface">
-        <div
-          role="toolbar"
-          aria-label="Run controls"
-          className="flex flex-wrap items-center gap-2 p-2"
-        >
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={!idle || left <= 0 || paced}
-            onClick={() => {
-              act("step");
-            }}
-          >
-            <Play aria-hidden className="size-4" />
-            Run round
-          </Button>
-          <Button
-            size="sm"
-            disabled={!idle || left <= 0 || paced}
-            onClick={() => {
-              act("run", RUN_BATCH);
-            }}
-          >
-            <SkipForward aria-hidden className="size-4" />
-            Run {RUN_BATCH}
-          </Button>
-          <Button
-            size="sm"
-            disabled={!idle || left <= 0 || paced}
-            onClick={() => {
-              if (speed === "fast") act("resume");
-              else setAuto(true);
-            }}
-          >
-            <FastForward aria-hidden className="size-4" />
-            Run to end
-          </Button>
-          <Button
-            size="sm"
-            disabled={!(paced || session.status === "queued" || session.status === "running")}
-            onClick={() => {
-              setAuto(false);
-              if (ACTIVE.has(session.status)) act("pause");
-            }}
-          >
-            <Pause aria-hidden className="size-4" />
-            Pause
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            disabled={ended || session.status === "stopping"}
-            onClick={() => {
-              setAuto(false);
-              act("stop");
-            }}
-          >
-            <Square aria-hidden className="size-4" />
-            Stop
-          </Button>
-          <Select
-            label="Speed"
-            value={speed}
-            onValueChange={(v) => {
-              setSpeed(v as Speed);
-            }}
-            options={SPEEDS}
-            disabled={paced}
-          />
-          <span className="ml-auto flex items-center gap-4 pr-2 text-sm">
-            <span aria-live="polite" data-testid="session-status" className="font-medium">
-              {paced && IDLE.has(session.status)
-                ? "Running (paced)"
-                : SESSION_STATUS[session.status]}
-            </span>
-            <span className="font-mono" data-testid="round-counter">
-              Round {session.current_round} of {session.rounds}
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
+          {mayRun ? (
+            <div
+              role="toolbar"
+              aria-label="Run controls"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={!idle || left <= 0 || paced}
+                onClick={() => {
+                  act("step");
+                }}
+              >
+                <Play aria-hidden className="size-4" />
+                Run round
+              </Button>
+              <Button
+                size="sm"
+                disabled={!idle || left <= 0 || paced}
+                onClick={() => {
+                  act("run", RUN_BATCH);
+                }}
+              >
+                <SkipForward aria-hidden className="size-4" />
+                Run {RUN_BATCH}
+              </Button>
+              <Button
+                size="sm"
+                disabled={!idle || left <= 0 || paced}
+                onClick={() => {
+                  if (speed === "fast") act("resume");
+                  else setAuto(true);
+                }}
+              >
+                <FastForward aria-hidden className="size-4" />
+                Run to end
+              </Button>
+              <Button
+                size="sm"
+                disabled={!(paced || session.status === "queued" || session.status === "running")}
+                onClick={() => {
+                  setAuto(false);
+                  if (ACTIVE.has(session.status)) act("pause");
+                }}
+              >
+                <Pause aria-hidden className="size-4" />
+                Pause
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={ended || session.status === "stopping"}
+                onClick={() => {
+                  setAuto(false);
+                  act("stop");
+                }}
+              >
+                <Square aria-hidden className="size-4" />
+                Stop
+              </Button>
+              <Select
+                label="Speed"
+                value={speed}
+                onValueChange={(v) => {
+                  setSpeed(v as Speed);
+                }}
+                options={SPEEDS}
+                disabled={paced}
+              />
+            </div>
+          ) : (
+            <p className="text-sm text-ink-muted">
+              Running and changing sessions needs the Operator role; you can watch this one.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Readings>
+              <Reading name="State">
+                <span aria-live="polite" data-testid="session-status" className="font-medium">
+                  {paced && IDLE.has(session.status)
+                    ? "Running (paced)"
+                    : SESSION_STATUS[session.status]}
+                </span>
+              </Reading>
+              <Reading name="Progress" mono>
+                <span data-testid="round-counter">
+                  Round {session.current_round} of {session.rounds}
+                </span>
+              </Reading>
+              <Reading name="Last round took" mono>
+                {formatDurationMs(lastMs)}
+              </Reading>
+            </Readings>
             <SimulatedTag />
-          </span>
+          </div>
         </div>
         <RoundTicks
           done={session.current_round}
@@ -279,6 +304,60 @@ function NodeDetail({ tile, evidence }: { tile: Tile; evidence: string | null })
   );
 }
 
+/** Who the firewall kept out of the round's model, each with the first reason it gave. */
+function Excluded({
+  round,
+  selected,
+  onSelect,
+}: {
+  round: SessionRound;
+  selected: string | null;
+  onSelect: (nodeId: string) => void;
+}) {
+  const out = round.nodes.filter((n) => !n.merged);
+  return (
+    <Panel
+      className="min-w-0 xl:col-span-4"
+      title="Excluded in this round"
+      description={`${formatCount(out.length)} of ${plural(round.nodes.length, "update")}.`}
+      bodyClassName="p-0"
+    >
+      {out.length === 0 ? (
+        <p className="px-4 pb-4 text-sm text-ink-muted">
+          Every update of this round went into the model.
+        </p>
+      ) : (
+        <ul className="max-h-[27rem] divide-y divide-border overflow-y-auto border-t border-border">
+          {out.map((n) => {
+            const why = n.reasons[0];
+            return (
+              <li key={n.node_id}>
+                <button
+                  type="button"
+                  aria-pressed={n.node_id === selected}
+                  onClick={() => {
+                    onSelect(n.node_id);
+                  }}
+                  className="block w-full px-4 py-2 text-left hover:bg-surface-sunken focus-visible:-outline-offset-2 aria-pressed:bg-accent-weak"
+                >
+                  <span className="flex items-center gap-2 text-sm">
+                    <RoleRing kind={n.designated_role} size={12} />
+                    <span className="min-w-0 flex-1 truncate font-mono">{n.node_id}</span>
+                    {n.verdict !== null && <VerdictBadge verdict={n.verdict} size="sm" />}
+                  </span>
+                  {why !== undefined && (
+                    <span className="mt-1 block text-xs text-ink-muted">{reasonSentence(why)}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
 interface SpectralProps {
   session: Session;
   view: number | null;
@@ -333,34 +412,39 @@ function SpectralView({
     return { roles, nodeOf };
   }, [rounds.data, view]);
   const submitted = [...nodeOf].find(([, node]) => node === selected)?.[0] ?? null;
+  const round = rounds.data?.items.find((r) => r.round_index === view);
   return (
-    <Panel
-      title="Projection"
-      description={`Round ${String(view)}, as the firewall saw it. Rings show the designated role (you assigned): solid = honest, dashed = malicious.`}
-    >
-      <QueryState
-        query={projection}
-        loadingView={<ChartSkeleton height={452} />}
-        errorView={(e) =>
-          e.status === 404 || e.status === 422 ? (
-            <EmptyState message="No projection for this round (fewer than two nodes reached Stage 1)." />
-          ) : undefined
-        }
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+      <Panel
+        className="min-w-0 xl:col-span-8"
+        title="Projection"
+        description={`Round ${String(view)}, as the firewall saw it. Rings show the designated role (you assigned): solid = honest, dashed = malicious.`}
       >
-        {(p) => (
-          <ClusterScatter2D
-            projection={p}
-            selectedId={submitted}
-            onSelect={(id) => {
-              onSelect(nodeOf.get(id) ?? id);
-            }}
-            attackers={null}
-            roles={roles}
-            topScores={() => ""}
-          />
-        )}
-      </QueryState>
-    </Panel>
+        <QueryState
+          query={projection}
+          loadingView={<ChartSkeleton height={452} />}
+          errorView={(e) =>
+            e.status === 404 || e.status === 422 ? (
+              <EmptyState message="No projection for this round (fewer than two nodes reached Stage 1)." />
+            ) : undefined
+          }
+        >
+          {(p) => (
+            <ClusterScatter2D
+              projection={p}
+              selectedId={submitted}
+              onSelect={(id) => {
+                onSelect(nodeOf.get(id) ?? id);
+              }}
+              attackers={null}
+              roles={roles}
+              topScores={() => ""}
+            />
+          )}
+        </QueryState>
+      </Panel>
+      {round !== undefined && <Excluded round={round} selected={selected} onSelect={onSelect} />}
+    </div>
   );
 }
 
@@ -527,6 +611,19 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
     void r2();
     void r3();
   }, [session.current_round, session.status, r1, r2, r3]);
+  const onView = (round: number) => {
+    set("view", round === latest ? null : String(round));
+  };
+  const shown = items.find((r) => r.round_index === view);
+  // Asked only for a round in which nothing was flagged: that can also mean that it was not judged.
+  const { QUARANTINE = 0, BLOCK = 0 } = (shown?.verdict_counts ?? {}) as Readonly<
+    Record<string, number | undefined>
+  >;
+  const unflagged = shown !== undefined && QUARANTINE + BLOCK === 0;
+  const record = useRound(
+    unflagged ? session.experiment_id : null,
+    unflagged ? shown.round_id : null,
+  );
   const tiles = tilesAt(session, items, view);
   const tile = tiles.find((t) => t.nodeId === selected);
   const roster = session.nodes.find((n) => n.node_id === selected);
@@ -534,16 +631,10 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
   const honest = session.nodes.length - malicious;
   return (
     <div className="space-y-6">
-      <Can
-        op="stepStudioSession"
-        fallback={
-          <p className="text-sm text-ink-muted">
-            Running and changing sessions needs the Operator role; you can watch this one.
-          </p>
-        }
-      >
-        <ControlBar session={session} />
-      </Can>
+      <ControlBar session={session} lastMs={items.at(-1)?.wall_ms ?? null} />
+      {record.data?.result.round_id === shown?.round_id && (
+        <RoundNotice result={record.data?.result} />
+      )}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-8">
           <Panel
@@ -551,7 +642,7 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
             description={
               view === null
                 ? "Before the first round: every node in the roster is waiting."
-                : `Round ${String(view)}${view === latest ? " (latest)" : ""}, ${session.experiment_id === null ? "no firewall in this arm: every update is merged" : "grouped by the firewall's verdict"}.`
+                : `Round ${String(view)}${view === latest ? " (latest; the first round is round 0)" : ""}, ${session.experiment_id === null ? "no firewall in this arm: every update is merged" : "grouped by the firewall's verdict"}.`
             }
             actions={
               pinned !== null && view !== latest ? (
@@ -633,20 +724,14 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
         </TabPanel>
         <TabPanel value="scoreboard">
           <QueryState query={board} frame={(view) => <Panel title="Scoreboard">{view}</Panel>}>
-            {(b) => <ScoreboardPanel board={b} total={session.rounds} />}
+            {(b) => (
+              <ScoreboardPanel board={b} total={session.rounds} view={view} onView={onView} />
+            )}
           </QueryState>
         </TabPanel>
         <TabPanel value="timeline">
           <QueryState query={timeline} frame={(view) => <Panel title="Timeline">{view}</Panel>}>
-            {(t) => (
-              <TimelinePanel
-                timeline={t}
-                view={view}
-                onView={(r) => {
-                  set("view", r === latest ? null : String(r));
-                }}
-              />
-            )}
+            {(t) => <TimelinePanel timeline={t} view={view} onView={onView} />}
           </QueryState>
         </TabPanel>
       </Tabs>

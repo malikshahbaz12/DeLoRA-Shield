@@ -53,6 +53,7 @@ import { inputClass } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
+import { cn } from "../lib/cn";
 import { formatCount, formatRate, formatTime } from "../lib/format";
 import { VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
@@ -81,18 +82,21 @@ function Field({
   label,
   error,
   hint,
+  wide = false,
   children,
 }: {
   label: string;
   error?: string | undefined;
   hint?: string;
+  /** The whole width of the form: for a choice whose names are long. */
+  wide?: boolean;
   children: (ids: { describedBy: string | undefined; invalid: boolean }) => React.ReactNode;
 }) {
   const id = label.toLowerCase().replace(/\W+/g, "-");
   const describedBy =
     [error ? `${id}-err` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className={cn("flex flex-col gap-1 text-sm", wide && "sm:col-span-2")}>
       {children({ describedBy, invalid: error !== undefined })}
       {hint !== undefined && (
         <p id={`${id}-hint`} className="text-xs text-ink-muted">
@@ -158,6 +162,7 @@ function LabFormPanel({
           name="mode"
           render={({ field }) => (
             <Field
+              wide
               label="Mode"
               hint={
                 mode === "synthetic"
@@ -184,7 +189,7 @@ function LabFormPanel({
           control={control}
           name="attack"
           render={({ field }) => (
-            <Field label="Attack">
+            <Field wide label="Attack">
               {() => (
                 <Select
                   label="Attack"

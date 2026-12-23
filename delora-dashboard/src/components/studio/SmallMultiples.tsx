@@ -1,9 +1,11 @@
 /**
  * Small multiples (I-32 comparison): one small chart per arm, all on one shared y scale and the
  * same rounds on x, so the arms compare at a glance. One series per chart (no legend: the title
- * above it names it), drawn in ink; every mark has a hover title, and the same numbers are in the
- * table below the charts. Bars for counts, a line with markers for rates.
+ * above it names it), drawn in ink; when one arm is the one to look for, the others turn grey. Every
+ * mark has a hover title, and the same numbers are in the table above the charts. Bars for counts, a
+ * line with markers for rates.
  */
+import { cn } from "../../lib/cn";
 import { fittingLabels } from "../charts/plot";
 import { useWidth } from "../charts/useWidth";
 
@@ -12,6 +14,8 @@ export interface Multiple {
   title: string;
   /** One value per round; null: not measured in that round. */
   values: (number | null)[];
+  /** The arm to look for: it keeps full ink and the others step back. */
+  marked?: boolean;
 }
 
 interface Shared {
@@ -40,20 +44,38 @@ export function SmallMultiples({
         className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4"
         data-testid="multiples"
       >
-        {items.map((it) => (
-          <li key={it.id} className="min-w-0">
-            <p className="mb-1 truncate text-xs font-medium" title={it.title}>
-              {it.title}
-            </p>
-            <Plot item={it} {...shared} />
-          </li>
-        ))}
+        {items.map((it) => {
+          const quiet = it.marked !== true && items.some((x) => x.marked === true);
+          return (
+            <li key={it.id} className="min-w-0" data-marked={it.marked === true || undefined}>
+              <p
+                className={cn(
+                  "mb-1 truncate text-xs",
+                  quiet ? "text-ink-muted" : it.marked === true ? "font-semibold" : "font-medium",
+                )}
+                title={it.title}
+              >
+                {it.title}
+              </p>
+              <Plot item={it} quiet={quiet} {...shared} />
+            </li>
+          );
+        })}
       </ul>
     </figure>
   );
 }
 
-function Plot({ item, label, rounds, yMax, kind, format }: Shared & { item: Multiple }) {
+function Plot({
+  item,
+  quiet,
+  label,
+  rounds,
+  yMax,
+  kind,
+  format,
+}: Shared & { item: Multiple; quiet: boolean }) {
+  const fill = quiet ? "fill-ink-subtle" : "fill-ink";
   const [box, width] = useWidth<HTMLDivElement>(240);
   const top = yMax > 0 ? yMax : 1;
   const left = Math.ceil(format(top).length * CHAR_PX) + 12;
@@ -129,7 +151,7 @@ function Plot({ item, label, rounds, yMax, kind, format }: Shared & { item: Mult
                 y={y(v)}
                 width={bar}
                 height={Math.max(0, floor - y(v))}
-                className="animate-fade fill-ink"
+                className={cn("animate-fade", fill)}
                 data-value={v}
               >
                 <title>{`Round ${String(rounds[i])}: ${format(v)}`}</title>
@@ -140,7 +162,7 @@ function Plot({ item, label, rounds, yMax, kind, format }: Shared & { item: Mult
           <>
             <polyline
               fill="none"
-              className="stroke-ink"
+              className={quiet ? "stroke-ink-subtle" : "stroke-ink"}
               strokeWidth={2}
               strokeLinejoin="round"
               points={item.values
@@ -155,7 +177,7 @@ function Plot({ item, label, rounds, yMax, kind, format }: Shared & { item: Mult
                   cx={x(i)}
                   cy={y(v)}
                   r={4}
-                  className="animate-fade fill-ink stroke-surface"
+                  className={cn("animate-fade stroke-surface", fill)}
                   strokeWidth={2}
                   data-value={v}
                 >

@@ -6405,6 +6405,17 @@
       "description": "Honest node-rounds that were excluded.",
       "title": "Honest Fpr"
      },
+     "honest_fpr_count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As `precision_count`, for `honest_fpr`."
+     },
      "matrix": {
       "$ref": "#/components/schemas/Confusion",
       "description": "Summed over node-rounds."
@@ -6443,6 +6454,17 @@
       "description": "Excluded nodes that you designated malicious.",
       "title": "Precision"
      },
+     "precision_count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The count behind `precision` and its 95% Wilson interval. The interval treats every update as independent; updates of one node in several rounds are not, so the real uncertainty is larger. Null when nothing was excluded."
+     },
      "recall": {
       "anyOf": [
        {
@@ -6454,6 +6476,17 @@
       ],
       "description": "Malicious node-rounds that were excluded.",
       "title": "Recall"
+     },
+     "recall_count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As `precision_count`, for `recall`."
      },
      "rounds": {
       "items": {

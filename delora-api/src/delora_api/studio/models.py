@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from delora_api.schemas import RateCount
 from delora_client.simulation.roster import NODE_ID_PATTERN, NodeProfile, RosterNode
 
 # Limits (I-29): nodes per scenario by mode, and rounds per session.
@@ -222,6 +223,18 @@ class Scoreboard(_M):
     precision: float | None = Field(description="Excluded nodes that you designated malicious.")
     recall: float | None = Field(description="Malicious node-rounds that were excluded.")
     honest_fpr: float | None = Field(description="Honest node-rounds that were excluded.")
+    precision_count: RateCount | None = Field(
+        default=None,
+        description="The count behind `precision` and its 95% Wilson interval. The interval treats"
+        " every update as independent; updates of one node in several rounds are not, so the real"
+        " uncertainty is larger. Null when nothing was excluded.",
+    )
+    recall_count: RateCount | None = Field(
+        default=None, description="As `precision_count`, for `recall`."
+    )
+    honest_fpr_count: RateCount | None = Field(
+        default=None, description="As `precision_count`, for `honest_fpr`."
+    )
     rounds: list[RoundScore]
     mean_wall_ms: float | None
     max_wall_ms: float | None

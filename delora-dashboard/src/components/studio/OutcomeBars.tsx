@@ -1,7 +1,8 @@
 /**
  * OutcomeBars: what became of each round's updates, by the role you assigned. Solid = excluded,
  * hollow = merged; one line of bars for the malicious nodes, one for the honest ones, on one scale.
- * The axis spans every round of the session, so the chart fills from the left while it runs.
+ * The axis spans every round of the session, so the chart fills from the left while it runs. The
+ * round the page shows stands on the selection colour.
  */
 import type { Schemas } from "../../api/client";
 import { cn } from "../../lib/cn";
@@ -44,10 +45,13 @@ const ROLES: readonly Role[] = ["malicious", "honest"];
 export function OutcomeBars({
   rounds,
   total,
+  current = null,
 }: {
   rounds: readonly { round_index: number; matrix: Confusion }[];
   /** Rounds in the whole session; the ones still to come keep their place. */
   total: number;
+  /** The round the page shows. */
+  current?: number | null;
 }) {
   const [box, width] = useWidth<HTMLDivElement>(560);
   const slots = Math.max(total, ...rounds.map((r) => r.round_index + 1), 1);
@@ -119,11 +123,11 @@ export function OutcomeBars({
                   <g key={r.round_index} className="animate-fade" data-round={r.round_index}>
                     <title>{`Round ${String(r.round_index)}: ${formatCount(o.excluded)} of ${formatCount(o.excluded + o.merged)} ${ROLE_LABEL[role].toLowerCase()} updates excluded`}</title>
                     <rect
-                      x={at}
+                      x={at - 2}
                       y={TOP}
-                      width={bar}
+                      width={bar + 4}
                       height={PLOT}
-                      fill="none"
+                      className={r.round_index === current ? "fill-accent-weak" : "fill-none"}
                       pointerEvents="all"
                     />
                     {solid > 0 && (

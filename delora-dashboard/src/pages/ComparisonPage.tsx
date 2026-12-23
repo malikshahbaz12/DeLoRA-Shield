@@ -25,6 +25,7 @@ import { SmallMultiples } from "../components/studio/SmallMultiples";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
+import { cn } from "../lib/cn";
 import { formatCount, formatRate } from "../lib/format";
 import { COMPARISON_STATUS, MODE_LABEL, SESSION_ACTIVE, SESSION_STATUS } from "./StudioPage";
 
@@ -52,7 +53,13 @@ function columns(real: boolean) {
   const h = createColumnHelper<Arm>();
   const last = (a: Arm) => a.rounds[a.rounds.length - 1];
   return [
-    h.accessor((a) => a.arm.label, { id: "arm", header: "Arm" }),
+    h.accessor((a) => a.arm.label, {
+      id: "arm",
+      header: "Arm",
+      cell: (c) => (
+        <span className={cn(c.row.original.arm.firewall && "font-semibold")}>{c.getValue()}</span>
+      ),
+    }),
     h.accessor((a) => SESSION_STATUS[a.session.status], { id: "status", header: "Status" }),
     h.accessor((a) => (a.session.rounds === 0 ? 0 : a.session.current_round / a.session.rounds), {
       id: "rounds",
@@ -136,6 +143,7 @@ function Charts({ c }: { c: Comparison }) {
     c.arms.map((a) => ({
       id: a.arm.id,
       title: a.arm.label,
+      marked: a.arm.firewall,
       values: rounds.map((ri) => {
         const r = a.rounds.find((x) => x.round_index === ri);
         return r ? pick(r) : null;
@@ -258,7 +266,7 @@ function Body({ c }: { c: Comparison }) {
       </Panel>
       <Panel
         title="Per round"
-        description="Shared axes: every small chart in a row uses one scale."
+        description="Every chart in a row uses one scale. The arm with the firewall is drawn dark, the arms without it grey."
       >
         <Charts c={c} />
       </Panel>

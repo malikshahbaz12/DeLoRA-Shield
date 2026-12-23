@@ -13,7 +13,7 @@ export function RoundUnderWay({ sel }: { sel: ReturnType<typeof useRunSelection>
   const newest = sel.rounds.at(-1);
   const open = newest?.result_available === false ? newest.round_id : null;
   const { data } = useLineage(open === null ? null : sel.exp, open);
-  if (open === null || data?.round_id !== open || data.under_way !== true) return null;
+  if (open === null || data?.round_id !== open || !data.under_way) return null;
   const search = new URLSearchParams({ exp: sel.exp ?? "", round: open });
   return (
     <Banner tone="info" title={`${open} is under way.`}>

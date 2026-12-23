@@ -3926,6 +3926,8 @@ export interface components {
              * @description Honest node-rounds that were excluded.
              */
             honest_fpr: number | null;
+            /** @description As `precision_count`, for `honest_fpr`. */
+            honest_fpr_count?: components["schemas"]["RateCount"] | null;
             /** @description Summed over node-rounds. */
             matrix: components["schemas"]["Confusion"];
             /** Max Wall Ms */
@@ -3937,11 +3939,15 @@ export interface components {
              * @description Excluded nodes that you designated malicious.
              */
             precision: number | null;
+            /** @description The count behind `precision` and its 95% Wilson interval. The interval treats every update as independent; updates of one node in several rounds are not, so the real uncertainty is larger. Null when nothing was excluded. */
+            precision_count?: components["schemas"]["RateCount"] | null;
             /**
              * Recall
              * @description Malicious node-rounds that were excluded.
              */
             recall: number | null;
+            /** @description As `precision_count`, for `recall`. */
+            recall_count?: components["schemas"]["RateCount"] | null;
             /** Rounds */
             rounds: components["schemas"]["RoundScore"][];
             /** Rounds Completed */

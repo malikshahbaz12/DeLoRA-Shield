@@ -75,7 +75,11 @@ export function useTableView(
 ) {
   const [params, setParams] = useSearchParams();
   const [state, setState] = useState<TableState>(() =>
-    parse(readSetting(`table.${page}`), { ...DEFAULT_STATE, density: rowHeight(defaultDensity) }, isState),
+    parse(
+      readSetting(`table.${page}`),
+      { ...DEFAULT_STATE, density: rowHeight(defaultDensity) },
+      isState,
+    ),
   );
   const [localViews, setLocalViews] = useState<SavedView[]>(() => readViews(page));
   const me = useMe();

@@ -29,7 +29,7 @@ export function trainedText(l: Lineage): string {
 }
 
 export function madeSentence(l: Lineage): string {
-  if (l.under_way === true)
+  if (l.under_way)
     return `This round is under way: ${trainedText(l)}. The firewall judges the updates when all of them are in.`;
   const s = stepOf(l);
   if (s === undefined) return "This round is not recorded yet.";

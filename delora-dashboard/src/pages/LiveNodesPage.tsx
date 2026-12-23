@@ -145,7 +145,7 @@ function nodeColumns(now: number, withdraw: ((id: string) => void) | null) {
       : [
           nc.display({
             id: "withdraw",
-            header: "",
+            header: () => <span className="sr-only">Withdraw key</span>,
             cell: (c) =>
               c.row.original.revoked ? null : (
                 <Button
