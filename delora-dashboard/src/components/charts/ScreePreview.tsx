@@ -32,6 +32,7 @@ export function ScreePreview({
       <ScreePlot
         data={data}
         threshold={lambdaThreshold(result)}
+        ratio={result.threshold?.value}
         method={result.threshold?.method}
         height={height}
         testId="scree-preview"

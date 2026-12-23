@@ -84,6 +84,7 @@ const FOOT = 24;
 export function ScreePlot({
   data,
   threshold,
+  ratio,
   method,
   height,
   log = false,
@@ -91,13 +92,16 @@ export function ScreePlot({
 }: {
   data: readonly ScreeDatum[];
   threshold: number | null;
+  /** The recorded threshold: the share of the total that the line stands for. */
+  ratio?: number | undefined;
   method?: string | undefined;
   height: number;
   log?: boolean;
   testId: string;
 }) {
   const [box, width] = useWidth<HTMLDivElement>(420);
-  const right = width - (threshold === null ? 4 : 104);
+  // The last bar's label is wider than its bar when there are many.
+  const right = width - (threshold === null ? 10 : 104);
   const floor = height - FOOT;
   const values = data.map((d) => d.value);
   const axis = log
@@ -109,9 +113,11 @@ export function ScreePlot({
   const xs = data.map((_, i) => LEFT + (i + 0.5) * step);
   const cursor = useCursor(xs);
   const read = cursor.shown === null ? undefined : data[cursor.shown];
+  // One width for all, so that the labels keep one distance.
+  const widest = Math.max(...data.map((d) => d.label.length)) * 7;
   const labelled = fittingLabels(
     xs,
-    data.map((d) => d.label.length * 7),
+    data.map(() => widest),
     data.map((_, i) => i === 0 || i === data.length - 1),
     8,
   );
@@ -158,7 +164,7 @@ export function ScreePlot({
             y={y(threshold)}
             left={LEFT}
             right={right}
-            label="threshold"
+            label={ratio === undefined ? "threshold" : `threshold ${formatRate(ratio)}`}
             note={method}
           />
         )}

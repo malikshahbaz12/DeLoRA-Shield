@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
 import { body } from "../test/fixtures";
+import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
 import { RUN } from "../test/run";
@@ -32,6 +33,23 @@ describe("a round with too few updates for Stage 1 (N-9)", () => {
     const note = (await screen.findByText(TITLE)).closest("[role]");
     expect(note).toHaveTextContent("3 updates are too few");
     expect(note).toHaveTextContent("Every update that passed Stage 0 was allowed");
+  });
+
+  it("asks for no policy as a Viewer, who may not read policies", async () => {
+    smallRound("0.3.0");
+    let asked = false;
+    server.use(
+      fixtureHandler("auth-me-viewer"),
+      http.get("*/api/v1/policies/:version", () => {
+        asked = true;
+        return new HttpResponse(null, { status: 403 });
+      }),
+    );
+    renderRoute("/" + RUN);
+    const note = (await screen.findByText(TITLE)).closest("[role]");
+    expect(note).toHaveTextContent("3 updates are too few");
+    await screen.findByRole("button", { name: /viewer-1/ });
+    expect(asked).toBe(false);
   });
 
   it("names the number the policy asks for when the policy is on file", async () => {

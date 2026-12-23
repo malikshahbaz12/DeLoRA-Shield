@@ -7,6 +7,10 @@
  * the sentence below says so. Every value comes from the round's records; the verdict is the
  * engine's, never the simulator's labels (ADR-006).
  *
+ * With `scores` the needles above the threshold carry their value, where two values do not touch.
+ * `pointedId` and `onPoint` tie the trace to another chart of the same clients: the client under
+ * the pointer in one is marked in the other.
+ *
  * Keyboard: the trace is one tab stop; Left and Right move between clients, Home and End jump, and
  * Enter opens the client.
  */
@@ -35,6 +39,9 @@ const TOP = 16;
 const FOOT = 28;
 /** Width of one 12 px mono character. */
 const CHAR_PX = 7.3;
+/** Width of a score of three decimals in the interface typeface, and the room between two. */
+const SCORE_PX = 32;
+const SCORE_GAP = 4;
 
 /** "0.116 above the threshold", or null without one. */
 export function standing(value: number | null, threshold: number | null): string | null {
@@ -54,7 +61,7 @@ export function traceSentence(
   const t = result.threshold;
   if (t === null) return "No threshold recorded for this round.";
   if (!perClient)
-    return `The recorded threshold is on ${t.statistic}, a statistic of the whole round, so no line is drawn per client.`;
+    return `The recorded threshold is on the ${scoreField(t.statistic).label.replaceAll("_", " ").toLowerCase()}, a statistic of the whole round, so no line is drawn per client.`;
   const f = thresholdFacts(data, t.value);
   const above = `${String(f.above)} of ${String(f.scored)} scored clients are above the threshold.`;
   return f.closest === null
@@ -70,6 +77,11 @@ export interface RoundTraceProps extends ChartPlacement {
   selectedId?: string | null;
   height?: number;
   title?: string;
+  /** Write the score over every needle above the threshold. */
+  scores?: boolean;
+  /** The client the reader points at in another chart. */
+  pointedId?: string | null;
+  onPoint?: ((id: string | null) => void) | undefined;
 }
 
 export function RoundTrace({
@@ -80,6 +92,9 @@ export function RoundTrace({
   selectedId = null,
   height = 232,
   title,
+  scores = false,
+  pointedId = null,
+  onPoint,
   ...placement
 }: RoundTraceProps) {
   const { key, perClient } = statisticFor(result, clients);
@@ -128,6 +143,9 @@ export function RoundTrace({
         height={height}
         selectedId={selectedId}
         onSelect={onSelect}
+        scores={scores}
+        pointedId={pointedId}
+        onPoint={onPoint}
       />
     </ChartFrame>
   );
@@ -141,6 +159,9 @@ function TracePlot({
   height,
   selectedId,
   onSelect,
+  scores,
+  pointedId,
+  onPoint,
 }: {
   data: readonly TraceDatum[];
   scoreLabel: string;
@@ -149,6 +170,9 @@ function TracePlot({
   height: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  scores: boolean;
+  pointedId: string | null;
+  onPoint: ((id: string | null) => void) | undefined;
 }) {
   const [box, width] = useWidth<HTMLDivElement>(720);
   const marks = useRef<(SVGGElement | null)[]>([]);
@@ -157,11 +181,13 @@ function TracePlot({
 
   const right = width - (threshold === null ? RIGHT : RIGHT_WITH_THRESHOLD);
   const floor = height - FOOT;
+  // A value over the highest needle needs a line of its own above the plot.
+  const top = scores ? TOP + 12 : TOP;
   const axis = axisFor(
     data.flatMap((d) => (d.value === null ? [] : [d.value])),
     { include: threshold === null ? [0] : [0, threshold], count: 4 },
   );
-  const y = linear(axis, floor, TOP);
+  const y = linear(axis, floor, top);
   const zero = Math.round(y(0)) + 0.5;
   const step = (right - LEFT) / Math.max(1, data.length);
   const xs = data.map((_, i) => Math.round(LEFT + (i + 0.5) * step));
@@ -172,7 +198,19 @@ function TracePlot({
     names.map((n) => n.length * CHAR_PX),
     over,
   );
+  const high = data.flatMap((_, i) => (over[i] === true ? [i] : []));
+  const fits = fittingLabels(
+    high.map((i) => xs[i] ?? 0),
+    high.map(() => SCORE_PX),
+    [],
+    SCORE_GAP,
+  );
+  const valued = new Set(scores ? high.filter((_, k) => fits[k]) : []);
   const readout = shown === null ? undefined : data[shown];
+  const point = (i: number | null) => {
+    setShown(i);
+    onPoint?.(i === null ? null : (data[i]?.client_id ?? null));
+  };
 
   const move = (to: number) => {
     const i = Math.max(0, Math.min(data.length - 1, to));
@@ -204,7 +242,7 @@ function TracePlot({
         className="block"
       >
         <YScale axis={axis} y={y} left={LEFT} right={right} format={formatNumber} />
-        <ScaleLine x={LEFT} top={TOP} bottom={floor} />
+        <ScaleLine x={LEFT} top={top} bottom={floor} />
         <line x1={LEFT} x2={right} y1={zero} y2={zero} className="stroke-ink-subtle" />
         {threshold !== null && (
           <ThresholdLine
@@ -232,7 +270,8 @@ function TracePlot({
           const color = `var(${VERDICTS[d.verdict].cssVar})`;
           const selected = d.client_id === selectedId;
           const where = standing(d.value, threshold);
-          const strong = over[i] === true || selected || shown === i;
+          const pointed = shown === i || (shown === null && d.client_id === pointedId);
+          const strong = over[i] === true || selected || pointed;
           return (
             <g
               key={d.client_id}
@@ -245,6 +284,7 @@ function TracePlot({
               aria-pressed={selected}
               data-verdict={d.verdict}
               data-value={d.value ?? undefined}
+              data-pointed={pointed || undefined}
               className="cursor-pointer"
               onClick={() => {
                 setActive(i);
@@ -254,17 +294,17 @@ function TracePlot({
                 onKeyDown(e, i);
               }}
               onMouseEnter={() => {
-                setShown(i);
+                point(i);
               }}
               onMouseLeave={() => {
-                setShown(null);
+                point(null);
               }}
               onFocus={() => {
                 setActive(i);
-                setShown(i);
+                point(i);
               }}
               onBlur={() => {
-                setShown(null);
+                point(null);
               }}
             >
               {/* The whole column answers to the pointer, not only the thin needle. */}
@@ -273,7 +313,7 @@ function TracePlot({
                 y={TOP - 8}
                 width={step}
                 height={height - TOP + 8}
-                className={shown === i ? "fill-surface-sunken" : "fill-transparent"}
+                className={pointed ? "fill-surface-sunken" : "fill-transparent"}
                 opacity={0.6}
               />
               <line
@@ -293,8 +333,20 @@ function TracePlot({
                   fill={color}
                   stroke="var(--ds-surface)"
                 />
+                {valued.has(i) && (
+                  <text
+                    y={-13}
+                    textAnchor="middle"
+                    paintOrder="stroke"
+                    strokeWidth={3}
+                    className="tabular fill-ink stroke-surface text-xs font-medium"
+                    data-testid="needle-score"
+                  >
+                    {formatScore(d.value)}
+                  </text>
+                )}
               </g>
-              {(labelled[i] === true || selected || shown === i) && (
+              {(labelled[i] === true || selected || pointed) && (
                 <text
                   x={x}
                   y={height - 8}

@@ -71,7 +71,7 @@ export function ChartFrame({
       <div className="@container mt-3">
         <div className="flex flex-col gap-x-6 gap-y-2 @xl:flex-row @xl:items-baseline">
           {caption !== undefined && <p className="min-w-0 text-sm text-ink-muted">{caption}</p>}
-          <div className="flex min-w-0 grow items-baseline justify-between gap-4 @xl:max-w-1/2 @xl:shrink-0 @xl:justify-end">
+          <div className="flex min-w-0 items-baseline justify-between gap-4 @xl:ml-auto @xl:max-w-1/2 @xl:shrink-0">
             <SourceLine source={source} />
             {link !== undefined && <span className="shrink-0 text-sm">{link}</span>}
           </div>

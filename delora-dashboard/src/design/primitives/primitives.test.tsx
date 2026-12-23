@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { ButtonGroup } from "./ButtonGroup";
 import { DataTable } from "./DataTable";
 import { Input } from "./Input";
 import { SegmentedControl } from "./SegmentedControl";
@@ -42,6 +43,29 @@ describe("SegmentedControl", () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith("table");
     expect(screen.getByRole("button", { name: "Table view", pressed: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chart view", pressed: false })).toBeInTheDocument();
+  });
+});
+
+describe("ButtonGroup", () => {
+  it("is a named group of actions: each does its own thing and none stays pressed", async () => {
+    const user = userEvent.setup();
+    const top = vi.fn();
+    const side = vi.fn();
+    render(
+      <ButtonGroup
+        label="Camera"
+        actions={[
+          { key: "top", label: "Top", onClick: top },
+          { key: "side", label: "Side", name: "Side view", onClick: side, disabled: true },
+        ]}
+      />,
+    );
+    const group = within(screen.getByRole("group", { name: "Camera" }));
+    await user.click(group.getByRole("button", { name: "Top" }));
+    expect(top).toHaveBeenCalledOnce();
+    expect(group.getByRole("button", { name: "Top" })).not.toHaveAttribute("aria-pressed");
+    await user.click(group.getByRole("button", { name: "Side view" }));
+    expect(side).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,7 @@
 /**
  * RuleList: a policy read as a ruleset, one rule per line with the verdict it gives. Values that
- * differ from the compared version are bold, like in the parameter table below it.
+ * differ from the compared version are bold, like in the parameter table below it. Where all rules
+ * are of one stage that the heading names, `stages={false}` leaves its column out.
  */
 import { VerdictBadge } from "../shared/VerdictBadge";
 import { cn } from "../../lib/cn";
@@ -33,18 +34,22 @@ function Condition({
   );
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 export function RuleList({
   rules,
-  changed,
+  changed = NONE,
+  stages = true,
 }: {
   rules: readonly PolicyRule[];
-  changed: ReadonlySet<string>;
+  changed?: ReadonlySet<string>;
+  stages?: boolean;
 }) {
   return (
     <ol aria-label="Rules in order" className="divide-y divide-border">
       {rules.map((r) => (
         <li key={r.id} className="flex items-start gap-4 py-2.5">
-          <span className="w-14 shrink-0 text-sm text-ink-muted">{r.stage}</span>
+          {stages && <span className="w-14 shrink-0 text-sm text-ink-muted">{r.stage}</span>}
           <span className="min-w-0 flex-1">
             {r.when.map((c, i) => (
               <span key={c.text}>

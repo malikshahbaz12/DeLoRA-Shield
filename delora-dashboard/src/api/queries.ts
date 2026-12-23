@@ -418,11 +418,12 @@ export function useResults() {
   });
 }
 
-export function usePolicies() {
+export function usePolicies({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.policies(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/policies", { signal })),
     staleTime: STALE.policies,
+    enabled,
   });
 }
 

@@ -1,8 +1,11 @@
 /**
- * Spectral (I-19): "Why were these clients flagged?" Eigenvalue spectrum and every client's score
- * (5/12), clients in PCA space with its legend (7/12, 3D with a 2D fallback), and the verdict log.
- * Colours come from engine verdicts only; the simulation ground-truth overlay is opt-in, shown only
- * for simulated runs that have /evaluation, and draws rings without recolouring (ADR-006).
+ * Spectral (I-19): "Why were these clients flagged?" First every client's score under the round's
+ * threshold, across the page. Below it the clients in PCA space (7/12, 3D with a 2D fallback) on
+ * the left, where an open client drawer does not cover them, and beside them the spectrum with the
+ * rule that decided. Last the verdict log. A client under the pointer in one chart is marked in
+ * the other. Colours come from engine verdicts only; the simulation ground-truth overlay is opt-in,
+ * shown only for simulated runs that have /evaluation, and draws rings without recolouring
+ * (ADR-006).
  */
 import { Orbit, Users } from "lucide-react";
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
@@ -13,6 +16,7 @@ import { prov } from "../app/provenance";
 import { useRoundData } from "../app/useRoundData";
 import { useSelectedClient, useSelectionSearch } from "../app/useRunSelection";
 import { EigenScreeChart } from "../components/charts/EigenScreeChart";
+import { leadScore } from "../components/charts/statistic";
 import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
@@ -21,6 +25,7 @@ import { FormatCheckNotice, NotCompared, ranStage1 } from "../components/round/F
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
+import { Stage1Rule } from "../components/round/Stage1Rule";
 import { PageHeader } from "../components/shell/PageHeader";
 import { VerdictLog } from "../components/spectral/VerdictLog";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -29,10 +34,11 @@ import { SourceLine } from "../components/shared/SourceLine";
 import { ClientStatisticChart } from "../components/spectral/ClientStatisticChart";
 import type { ClusterCanvasHandle, ViewPreset } from "../components/spectral/ClusterCanvas3D";
 import { ClusterScatter2D } from "../components/spectral/ClusterScatter2D";
-import { attackerIds, axisLabels } from "../components/spectral/projection";
+import { PLOT_PX } from "../components/spectral/plotFrame";
+import { attackerIds } from "../components/spectral/projection";
 import { Mark2D } from "../components/spectral/Shapes2D";
 import { hasWebGL } from "../components/spectral/webgl";
-import { Button } from "../design/primitives/Button";
+import { ButtonGroup } from "../design/primitives/ButtonGroup";
 import { Panel } from "../design/primitives/Panel";
 import { SegmentedControl } from "../design/primitives/SegmentedControl";
 import { ChartSkeleton, Skeleton } from "../design/primitives/Skeleton";
@@ -43,11 +49,13 @@ import { VERDICTS, VERDICT_ORDER } from "../lib/verdicts";
 
 const ClusterCanvas3D = lazy(() => import("../components/spectral/ClusterCanvas3D"));
 
-const CAMERAS: [ViewPreset, string][] = [
-  ["reset", "Reset"],
-  ["top", "Top"],
-  ["side", "Side"],
+const CAMERAS: [ViewPreset, string, string][] = [
+  ["reset", "Reset", "The whole box, as at the start"],
+  ["top", "Top", "PC1 across, PC2 up"],
+  ["side", "Side", "PC3 across, PC2 up"],
 ];
+const TRACE_PX = 280;
+const SPECTRUM_PX = 280;
 
 function Legend({ overlay }: { overlay: boolean }) {
   return (
@@ -95,6 +103,7 @@ export default function SpectralPage() {
   const colors = useChartColors();
   const canvas = useRef<ClusterCanvasHandle>(null);
   const [webgl] = useState(hasWebGL);
+  const [pointed, setPointed] = useState<string | null>(null);
 
   const simulated = sel.experiment?.simulated === true;
   // Without Stage 1 there is nothing to project, and nothing to ask for.
@@ -140,6 +149,14 @@ export default function SpectralPage() {
     [byId],
   );
   const selected = clientId === null ? undefined : byId.get(clientId);
+  const judged = useMemo(
+    () =>
+      round.data && clients.data
+        ? { result: round.data.result, clients: clients.data.items }
+        : undefined,
+    [round.data, clients.data],
+  );
+  const lead = leadScore(judged);
   const exp = sel.exp ?? "";
   const rid = sel.round ?? "";
 
@@ -170,59 +187,51 @@ export default function SpectralPage() {
       <FormatCheckNotice result={round.data?.result} />
       <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
 
-      <div className="grid grid-cols-1 items-start gap-6 min-[1280px]:grid-cols-12">
-        <div className="min-w-0 space-y-6 min-[1280px]:col-span-5">
-          <QueryState
-            query={round}
-            loadingView={<ChartSkeleton height={240} />}
-            frame={(content) => <Panel title="Eigenvalue spectrum">{content}</Panel>}
-            empty={() => skipped}
-            emptyView={<NotCompared what="spectrum" />}
-          >
-            {(d) => <EigenScreeChart panel result={d.result} source={source.round} />}
-          </QueryState>
-          <QueryState
-            query={clients}
-            loadingView={<ChartSkeleton height={240} />}
-            frame={(content) => <Panel title="Every client's score">{content}</Panel>}
-            empty={() => skipped}
-            emptyView={<NotCompared what="scores" />}
-          >
-            {(c) =>
-              round.data === undefined ? null : (
-                <ClientStatisticChart
-                  panel
-                  result={round.data.result}
-                  clients={c.items}
-                  source={source.clients}
-                  selectedId={clientId}
-                  onSelect={setClientId}
-                />
-              )
-            }
-          </QueryState>
-        </div>
+      <QueryState
+        query={clients}
+        loadingView={<ChartSkeleton height={TRACE_PX} />}
+        frame={(content) => <Panel title="Every client's score">{content}</Panel>}
+        empty={() => skipped}
+        emptyView={<NotCompared what="scores" />}
+      >
+        {(c) =>
+          round.data === undefined ? null : (
+            <ClientStatisticChart
+              panel
+              scores
+              height={TRACE_PX}
+              result={round.data.result}
+              clients={c.items}
+              source={source.clients}
+              selectedId={clientId}
+              onSelect={setClientId}
+              pointedId={pointed}
+              onPoint={setPointed}
+            />
+          )
+        }
+      </QueryState>
+
+      <div className="grid grid-cols-1 gap-6 min-[1280px]:grid-cols-12">
         <div className="min-w-0 min-[1280px]:col-span-7">
           <Panel
             title="Clients in PCA space"
-            description="Clients whose updates point the same way stand close together. Select one for details."
+            className="h-full"
+            description="Clients whose updates point the same way stand close together."
             actions={
               webgl &&
               !skipped && (
                 <>
                   {!view2d && (
-                    <div role="group" aria-label="Camera" className="flex">
-                      {CAMERAS.map(([p, label]) => (
-                        <Button
-                          key={p}
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => canvas.current?.view(p)}
-                        >
-                          {label}
-                        </Button>
-                      ))}
-                    </div>
+                    <ButtonGroup
+                      label="Camera"
+                      actions={CAMERAS.map(([preset, label, title]) => ({
+                        key: preset,
+                        label,
+                        title,
+                        onClick: () => canvas.current?.view(preset),
+                      }))}
+                    />
                   )}
                   <SegmentedControl
                     label="Dimensions"
@@ -244,7 +253,7 @@ export default function SpectralPage() {
             ) : (
               <QueryState
                 query={projection}
-                loadingView={<ChartSkeleton height={500} />}
+                loadingView={<ChartSkeleton height={PLOT_PX} />}
                 empty={(d) => d.points.length === 0}
                 emptyView={
                   <EmptyState
@@ -267,9 +276,11 @@ export default function SpectralPage() {
                         onSelect={setClientId}
                         attackers={attackers}
                         topScores={topScores}
+                        pointedId={pointed}
+                        onPoint={setPointed}
                       />
                     ) : (
-                      <Suspense fallback={<ChartSkeleton height={500} />}>
+                      <Suspense fallback={<ChartSkeleton height={PLOT_PX} />}>
                         <ClusterCanvas3D
                           ref={canvas}
                           projection={p}
@@ -278,6 +289,8 @@ export default function SpectralPage() {
                           onSelect={setClientId}
                           attackers={attackers}
                           topScores={topScores}
+                          pointedId={pointed}
+                          onPoint={setPointed}
                         />
                       </Suspense>
                     )}
@@ -315,8 +328,7 @@ export default function SpectralPage() {
                       {formatRate(
                         p.explained_variance_ratio.slice(0, 3).reduce((a, b) => a + b, 0),
                       )}{" "}
-                      of the variance between the {formatCount(p.points.length)} clients:{" "}
-                      {axisLabels(p).join(", ")}.
+                      of the variance between the {formatCount(p.points.length)} clients.
                       {p.excluded.length > 0 &&
                         ` ${formatCount(p.excluded.length)} rejected at Stage 0 are not shown.`}
                     </p>
@@ -337,11 +349,29 @@ export default function SpectralPage() {
             )}
           </Panel>
         </div>
+        <div className="flex min-w-0 flex-col gap-6 min-[1280px]:col-span-5">
+          <QueryState
+            query={round}
+            loadingView={<ChartSkeleton height={SPECTRUM_PX} />}
+            frame={(content) => <Panel title="Eigenvalue spectrum">{content}</Panel>}
+            empty={() => skipped}
+            emptyView={<NotCompared what="spectrum" />}
+          >
+            {(d) => <EigenScreeChart panel result={d.result} source={source.round} />}
+          </QueryState>
+          {round.data !== undefined && !skipped && (
+            <Stage1Rule result={round.data.result} className="grow" />
+          )}
+        </div>
       </div>
 
       <Panel
         title="Verdict log"
-        description="What the firewall decided in this round and why, excluded clients first."
+        description={
+          lead === null
+            ? "What the firewall decided in this round and why, excluded clients first"
+            : `What the firewall decided in this round and why, with the ${scoreField(lead.key).label.toLowerCase()} of every excluded client`
+        }
         actions={
           <Link to={{ pathname: "/audit", search }} className="text-sm">
             Open audit log
@@ -353,7 +383,7 @@ export default function SpectralPage() {
           empty={(d) => d.items.length === 0}
           emptyView={<EmptyState icon={Users} message="No clients in this round." />}
         >
-          {(c) => <VerdictLog clients={c.items} onSelect={setClientId} />}
+          {(c) => <VerdictLog clients={c.items} lead={lead} onSelect={setClientId} />}
         </QueryState>
       </Panel>
 
@@ -364,11 +394,7 @@ export default function SpectralPage() {
           setClientId(null);
         }}
         source={source.clients}
-        round={
-          round.data && clients.data
-            ? { result: round.data.result, clients: clients.data.items }
-            : undefined
-        }
+        round={judged}
       >
         <ClientEvidence exp={sel.exp} clientId={clientId} round={sel.round} />
       </ClientDrawer>

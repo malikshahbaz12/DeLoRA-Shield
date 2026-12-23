@@ -6,10 +6,10 @@
 import { CircleSlash } from "lucide-react";
 
 import type { Schemas } from "../../api/client";
-import { usePolicy } from "../../api/queries";
 import { formatCount } from "../../lib/format";
 import { Banner } from "../shared/Banner";
 import { EmptyState } from "../shared/EmptyState";
+import { useRoundPolicy } from "./useRoundPolicy";
 
 type RoundResult = Schemas["RoundResult"];
 
@@ -21,7 +21,7 @@ export function ranStage1(result: RoundResult): boolean {
 export function FormatCheckNotice({ result }: { result: RoundResult | undefined }) {
   const skipped = result !== undefined && !ranStage1(result);
   // The policy of a fast preview is not in the catalogue: then the sentence does without its number.
-  const policy = usePolicy(skipped ? result.policy_version : null);
+  const { policy } = useRoundPolicy(skipped ? result.policy_version : null);
   if (!skipped) return null;
   const rules = policy.data?.content.stage1 as
     { enabled?: unknown; min_clients?: unknown } | undefined;

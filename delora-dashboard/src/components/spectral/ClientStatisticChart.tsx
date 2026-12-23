@@ -4,37 +4,14 @@
  * with the threshold across it. When the threshold is a round statistic (v1: spectral_ratio) it
  * shows the per-client spectral score with no line, and the sentence below says why.
  */
-import type { ClientRow, Schemas } from "../../api/client";
-import { RoundTrace } from "../charts/RoundTrace";
-import type { ChartPlacement } from "../shared/ChartFrame";
-import type { Provenance } from "../shared/ProvenanceTooltip";
+import { RoundTrace, type RoundTraceProps } from "../charts/RoundTrace";
 
 export { statisticData, statisticFor, type StatDatum } from "../charts/statistic";
 
-export function ClientStatisticChart({
-  result,
-  clients,
-  source,
-  onSelect,
-  selectedId = null,
-  ...placement
-}: ChartPlacement & {
-  result: Schemas["RoundResult"];
-  clients: readonly ClientRow[];
-  source: Provenance;
-  onSelect: (id: string) => void;
-  selectedId?: string | null;
-}) {
+export function ClientStatisticChart(props: Omit<RoundTraceProps, "title">) {
   return (
     <div data-testid="statistic-chart">
-      <RoundTrace
-        result={result}
-        clients={clients}
-        source={source}
-        onSelect={onSelect}
-        selectedId={selectedId}
-        {...placement}
-      />
+      <RoundTrace {...props} />
     </div>
   );
 }

@@ -32,7 +32,3 @@ export function attackerIds(evaluation: Evaluation | undefined): Set<string> {
     (evaluation?.clients ?? []).filter((c) => c.role !== "honest").map((c) => c.client_id),
   );
 }
-
-export function coord(p: ProjectionPoint, i: number): number {
-  return p.normalised[i] ?? 0;
-}

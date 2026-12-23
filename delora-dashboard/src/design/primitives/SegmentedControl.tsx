@@ -11,6 +11,14 @@ import type { ReactNode } from "react";
 
 import { cn } from "../../lib/cn";
 
+/** One frame with hairlines between its parts, shared with ButtonGroup. */
+export const GROUP_FRAME =
+  "inline-flex h-8 shrink-0 divide-x divide-border-strong rounded-sm border border-border-strong bg-surface";
+export const GROUP_PART =
+  "relative inline-flex items-center gap-1.5 px-2.5 text-sm font-medium whitespace-nowrap transition-colors " +
+  "first:rounded-l-[3px] last:rounded-r-[3px] hover:bg-surface-sunken hover:text-ink focus-visible:z-10 " +
+  "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-muted";
+
 export interface Segment<V extends string> {
   value: V;
   label: ReactNode;
@@ -35,14 +43,7 @@ export function SegmentedControl<V extends string>({
   className?: string;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className={cn(
-        "inline-flex h-8 shrink-0 divide-x divide-border-strong rounded-sm border border-border-strong bg-surface",
-        className,
-      )}
-    >
+    <div role="group" aria-label={label} className={cn(GROUP_FRAME, className)}>
       {segments.map((s) => {
         const Icon = s.icon;
         return (
@@ -57,10 +58,8 @@ export function SegmentedControl<V extends string>({
               onChange(s.value);
             }}
             className={cn(
-              "relative inline-flex items-center gap-1.5 px-2.5 text-sm font-medium whitespace-nowrap text-ink-muted transition-colors",
-              "first:rounded-l-[3px] last:rounded-r-[3px] hover:bg-surface-sunken hover:text-ink focus-visible:z-10",
-              "aria-pressed:bg-accent-weak aria-pressed:text-accent",
-              "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-muted",
+              GROUP_PART,
+              "text-ink-muted aria-pressed:bg-accent-weak aria-pressed:text-accent",
             )}
           >
             {Icon && <Icon aria-hidden className="size-4 shrink-0" />}

@@ -70,6 +70,7 @@ export function EigenScreeChart({
       <ScreePlot
         data={plotted}
         threshold={lambdaThreshold(result)}
+        ratio={result.threshold?.value}
         method={result.threshold?.method}
         height={compact ? 184 : 280}
         log={log}
