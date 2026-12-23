@@ -1,158 +1,138 @@
 /**
  * Policy (I-22): the firewall policies under policies/, read-only. Which one is active, when it
  * was first used (first audit record citing its hash), its hash, the rules it applies in order,
- * and every parameter with what it means. "Compare with" marks the values that differ from
- * another version. Policies are changed by editing the YAML files and re-running, never from the
- * console.
+ * and every parameter with what it means. "Compare with" puts another version beside it: what its
+ * rules say instead, and the parameters that differ, or all of them. Policies are changed by
+ * editing the YAML files and re-running, never from the console.
  */
-import { FileCode } from "lucide-react";
-import { createColumnHelper } from "@tanstack/react-table";
-import { useState } from "react";
+import { FileCode, FileQuestion } from "lucide-react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
 import { usePolicies, usePolicy } from "../api/queries";
 import { prov } from "../app/provenance";
-import {
-  changedPaths,
-  flattenPolicy,
-  formatParam,
-  paramHelp,
-  type PolicyParam,
-} from "../components/policy/policyParams";
-import { paramGroup, policyRules } from "../components/policy/policyRules";
+import { PolicyParameters } from "../components/policy/PolicyParameters";
+import { changedPaths, policyDoc, policyParams } from "../components/policy/policyParams";
+import { policyRules } from "../components/policy/policyRules";
+import { PolicyVersions } from "../components/policy/PolicyVersions";
 import { RuleList } from "../components/policy/RuleList";
 import { PageHeader } from "../components/shell/PageHeader";
 import { CopyableHash } from "../components/shared/CopyableHash";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
-import { DataTable } from "../design/primitives/DataTable";
+import { Button } from "../design/primitives/Button";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
-import { cn } from "../lib/cn";
-import { formatDate, formatTime } from "../lib/format";
+import { formatTime, plural } from "../lib/format";
 
-type PolicySummary = Schemas["PolicySummary"];
+type PolicyDetail = Schemas["PolicyDetail"];
+type PolicyList = Schemas["PolicyList"];
 const NONE = "none";
 
-const listCol = createColumnHelper<PolicySummary>();
-const listColumns = [
-  listCol.accessor("version", {
-    header: "Version",
-    cell: (c) => (
-      <span className="block py-1.5 font-mono text-sm">
-        {c.getValue()}
-        <span className="block text-xs text-ink-muted">{c.row.original.file}</span>
-      </span>
-    ),
-  }),
-  listCol.accessor("decision_rule", { header: "Rule", meta: { mono: true } }),
-  listCol.accessor("active", {
-    header: "Status",
-    cell: (c) =>
-      c.getValue() ? (
-        <span className="font-medium text-ink">Active</span>
-      ) : (
-        <span className="text-ink-muted">Inactive</span>
-      ),
-  }),
-  listCol.accessor("effective_since", {
-    header: "First used",
-    cell: (c) => {
-      const v = c.getValue();
-      return v === null ? (
-        <span className="text-ink-muted">Never</span>
-      ) : (
-        <span title={`${formatTime(v).local} (${formatTime(v).utc})`}>{formatDate(v)}</span>
-      );
-    },
-  }),
-];
+const everyPolicy = (list: PolicyList | undefined) =>
+  list === undefined ? [] : [...list.items, ...(list.synthetic ? [list.synthetic] : [])];
+
+/** What a reader must know before the rules: the policy judges less than it seems to. */
+function limitOf(p: PolicyDetail): string | null {
+  if (p.synthetic)
+    return "Calibrated on the synthetic generator: it judges generated rounds only, never an update that was trained.";
+  if (p.can_quarantine) return null;
+  return "This policy only measures: its thresholds are infinite, so every score is computed and no update is ever quarantined. A calibration run with honest nodes uses it to find the real thresholds.";
+}
+
+function statusOf(p: PolicyDetail): string {
+  if (p.synthetic) return "Decides synthetic rounds";
+  return p.active ? "Active: new rounds are decided with it" : "Inactive";
+}
+
+/** The synthetic policy is not one of the files under policies/. */
+const fileOf = (p: PolicyDetail) => (p.synthetic ? p.file : `policies/${p.file}`);
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-ink-muted">{name}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function PolicyFacts({ policy: p }: { policy: PolicyDetail }) {
+  const { model, lora_r } = p.content;
+  return (
+    <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
+      <Fact name="Status">
+        <span className={p.active ? "font-medium" : ""}>{statusOf(p)}</span>
+      </Fact>
+      <Fact name="Model">
+        <span className="font-mono">{String(model)}</span>, LoRA rank {String(lora_r)}
+      </Fact>
+      <Fact name="First used">
+        {p.effective_since === null ? (
+          "Never cited by an audit record"
+        ) : (
+          <span title={formatTime(p.effective_since).utc}>
+            {formatTime(p.effective_since).local}
+          </span>
+        )}
+      </Fact>
+      <Fact name="Decision rule">
+        <span className="font-mono">{p.decision_rule}</span>
+      </Fact>
+      <Fact name="Hash (cited by every audit record)">
+        <CopyableHash value={p.hash} label="policy hash" />
+      </Fact>
+    </dl>
+  );
+}
+
+function differenceText(n: number, version: string): string {
+  if (n === 0) return `No differences from ${version}.`;
+  const [differ, they] = n === 1 ? ["differs", "it is"] : ["differ", "they are"];
+  return `${plural(n, "parameter")} ${differ} from ${version}; ${they} shown in bold.`;
+}
 
 export default function PolicyPage() {
   const policies = usePolicies();
   const [params, setParams] = useSearchParams();
-  const [onlyChanged, setOnlyChanged] = useState(false);
-  const active =
-    policies.data?.items.find((p) => p.active)?.version ?? policies.data?.items[0]?.version ?? null;
+  const all = everyPolicy(policies.data);
+  const known = (v: string | null) => all.some((p) => p.version === v);
+  const active = (all.find((p) => p.active) ?? all[0])?.version ?? null;
   const version = params.get("version") ?? active;
-  const compareTo = params.get("compare");
-  const policy = usePolicy(version);
-  const other = usePolicy(compareTo);
-  const set = (key: string, value: string | null) => {
+  const asked = params.get("compare");
+  const compareTo = asked !== version && known(asked) ? asked : null;
+  const showAll = params.get("all") === "1";
+
+  // Only what the list has is asked for: a request that must fail helps nobody.
+  const policy = usePolicy(known(version) ? version : null);
+  const other = usePolicy(compareTo).data;
+
+  const change = (next: Partial<Record<"version" | "compare" | "all", string | null>>) => {
     setParams(
       (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value === null || value === NONE) next.delete(key);
-        else next.set(key, value);
-        return next;
+        const query = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(next)) {
+          if (value === null) query.delete(key);
+          else query.set(key, value);
+        }
+        return query;
       },
       { replace: true },
     );
   };
+  const open = (v: string) => {
+    // the version it is compared with changes places with this one
+    change(v === compareTo ? { version: v, compare: version } : { version: v });
+  };
 
-  const rows: PolicyParam[] = policy.data ? flattenPolicy(policy.data.content) : [];
-  const otherRows = other.data ? flattenPolicy(other.data.content) : null;
-  const changed = otherRows ? changedPaths(rows, otherRows) : new Set<string>();
-  const otherValue = new Map((otherRows ?? []).map((p) => [p.path, p.value]));
-  const shownRows = otherRows && onlyChanged ? rows.filter((r) => changed.has(r.path)) : rows;
-
-  const pCol = createColumnHelper<PolicyParam>();
-  const paramColumns = [
-    pCol.accessor("path", {
-      header: "Parameter",
-      cell: (c) => (
-        <span className="block py-1 whitespace-normal">
-          <span
-            className={cn("block font-mono text-sm", changed.has(c.getValue()) && "font-semibold")}
-          >
-            {c.getValue()}
-          </span>
-          {paramHelp(c.getValue()) !== undefined && (
-            <span className="block text-xs text-ink-muted">{paramHelp(c.getValue())}</span>
-          )}
-        </span>
-      ),
-    }),
-    pCol.accessor((p) => formatParam(p.value), {
-      id: "value",
-      header: version ?? "Value",
-      meta: { mono: true },
-      cell: (c) => (
-        <span
-          className={cn(
-            "block max-w-96 whitespace-normal",
-            changed.has(c.row.original.path) && "font-semibold",
-          )}
-        >
-          {c.getValue()}
-        </span>
-      ),
-    }),
-    ...(otherRows
-      ? [
-          pCol.accessor((p) => formatParam(otherValue.get(p.path)), {
-            id: "other",
-            header: compareTo ?? "",
-            meta: { mono: true },
-            cell: (c) => (
-              <span
-                className={cn(
-                  "block max-w-96 whitespace-normal",
-                  changed.has(c.row.original.path) ? "font-semibold" : "text-ink-muted",
-                )}
-              >
-                {c.getValue()}
-                {changed.has(c.row.original.path) && <span className="sr-only"> (differs)</span>}
-              </span>
-            ),
-          }),
-        ]
-      : []),
-  ];
+  const changed =
+    policy.data && other
+      ? changedPaths(policyParams(policy.data), policyParams(other))
+      : new Set<string>();
 
   return (
     <>
@@ -172,127 +152,120 @@ export default function PolicyPage() {
           </Panel>
         }
       >
-        {(list) => (
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
-            <Panel title="Versions" bodyClassName="p-0" className="min-w-0">
+        {() => (
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,476px)_minmax(0,1fr)]">
+            <Panel
+              title="Versions"
+              bodyClassName="p-0"
+              // the list stays at hand along the parameters, which are several screens long
+              className="min-w-0 xl:sticky xl:top-[calc(var(--spacing-topbar)+24px)]"
+            >
               <div className="p-4 pt-2">
-                <DataTable
-                  className="-mx-4"
-                  label="Policy versions"
-                  data={list.items}
-                  columns={listColumns}
-                  getRowId={(p) => p.version}
-                  selectedId={version}
-                  onRowActivate={(p) => {
-                    set("version", p.version);
-                  }}
-                />
+                <PolicyVersions policies={all} selected={version} onSelect={open} />
                 <SourceLine source={prov.policies()} className="mt-3" />
               </div>
             </Panel>
-            <div className="min-w-0 space-y-6">
-              <Panel
-                title={version !== null ? `Policy ${version}` : "Policy"}
-                description="The rules in the order the firewall applies them. A later stage can only make a verdict stricter."
-                actions={
-                  <Select
-                    label="Compare with"
-                    showLabel
-                    mono
-                    value={compareTo ?? NONE}
-                    onValueChange={(v) => {
-                      set("compare", v);
-                    }}
-                    options={[
-                      { value: NONE, label: "Nothing" },
-                      ...list.items
-                        .filter((p) => p.version !== version)
-                        .map((p) => ({ value: p.version, label: p.version })),
-                    ]}
-                  />
-                }
-              >
-                <QueryState query={policy}>
-                  {(p) => (
-                    <>
-                      <RuleList rules={policyRules(p.content)} changed={changed} />
-                      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
-                        <div>
-                          <dt className="text-ink-muted">Status</dt>
-                          <dd className={p.active ? "font-medium text-ink" : ""}>
-                            {p.active ? "Active: new rounds are decided with it" : "Inactive"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-ink-muted">Decision rule</dt>
-                          <dd className="font-mono">{p.decision_rule}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-ink-muted">First used</dt>
-                          <dd>
-                            {p.effective_since === null ? (
-                              "Never cited by an audit record"
-                            ) : (
-                              <span title={formatTime(p.effective_since).utc}>
-                                {formatTime(p.effective_since).local}
-                              </span>
-                            )}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-ink-muted">Hash (cited by every audit record)</dt>
-                          <dd>
-                            <CopyableHash value={p.hash} label="policy hash" />
-                          </dd>
-                        </div>
-                      </dl>
-                    </>
-                  )}
-                </QueryState>
-              </Panel>
-              <Panel
-                title="Parameters"
-                description={
-                  otherRows
-                    ? changed.size === 0
-                      ? `No differences from ${compareTo ?? ""}.`
-                      : `${String(changed.size)} parameters differ from ${compareTo ?? ""}; they are shown in bold.`
-                    : "Every value in the policy file, with what it does."
-                }
-                bodyClassName="p-0"
-                actions={
-                  otherRows && changed.size > 0 ? (
-                    <Switch
-                      label="Only differences"
-                      checked={onlyChanged}
-                      onCheckedChange={setOnlyChanged}
+            {known(version) ? (
+              <div className="min-w-0 space-y-6">
+                <Panel
+                  title={`Policy ${version ?? ""}`}
+                  description="The rules in the order the firewall applies them. A later stage can only make a verdict stricter."
+                  actions={
+                    <Select
+                      label="Compare with"
+                      showLabel
+                      mono
+                      value={compareTo ?? NONE}
+                      onValueChange={(v) => {
+                        change(v === NONE ? { compare: null, all: null } : { compare: v });
+                      }}
+                      options={[
+                        { value: NONE, label: "Nothing" },
+                        ...all
+                          .filter((p) => p.version !== version)
+                          .map((p) => ({ value: p.version, label: p.version })),
+                      ]}
                     />
-                  ) : undefined
-                }
-              >
-                <div className="p-4 pt-2">
-                  <QueryState query={policy} loadingView={<TableSkeleton />}>
+                  }
+                >
+                  <QueryState query={policy}>
                     {(p) => (
                       <>
-                        <DataTable
-                          className="-mx-4"
-                          label="Policy parameters"
-                          data={shownRows}
-                          columns={paramColumns}
-                          getRowId={(r) => r.path}
-                          groupOf={(r) => paramGroup(r.path)}
-                          density="compact"
+                        {limitOf(p) !== null && <p className="max-w-prose pb-2">{limitOf(p)}</p>}
+                        <RuleList
+                          rules={policyRules(policyDoc(p))}
+                          other={
+                            other && {
+                              version: other.version,
+                              rules: policyRules(policyDoc(other)),
+                            }
+                          }
+                          changed={changed}
                         />
-                        <SourceLine
-                          source={{ ...prov.policy(p.version), artifact: `policies/${p.file}` }}
-                          className="mt-3"
-                        />
+                        <PolicyFacts policy={p} />
                       </>
                     )}
                   </QueryState>
-                </div>
+                </Panel>
+                <Panel
+                  title="Parameters"
+                  description={
+                    other
+                      ? differenceText(changed.size, other.version)
+                      : asked !== null && asked !== version && !known(asked)
+                        ? `Policy ${asked} is not in the catalogue, so there is nothing to compare with.`
+                        : "Every value in the policy file, with what it does."
+                  }
+                  bodyClassName="p-0"
+                  actions={
+                    other && changed.size > 0 ? (
+                      <Switch
+                        label="Only differences"
+                        checked={!showAll}
+                        onCheckedChange={(on) => {
+                          change({ all: on ? null : "1" });
+                        }}
+                      />
+                    ) : undefined
+                  }
+                >
+                  <div className="p-4 pt-2">
+                    <QueryState query={policy} loadingView={<TableSkeleton />}>
+                      {(p) => (
+                        <>
+                          <PolicyParameters policy={p} other={other} onlyDifferences={!showAll} />
+                          <SourceLine
+                            source={{
+                              ...prov.policy(p.version),
+                              artifact: [p, ...(other ? [other] : [])].map(fileOf).join(", "),
+                            }}
+                            className="mt-3"
+                          />
+                        </>
+                      )}
+                    </QueryState>
+                  </div>
+                </Panel>
+              </div>
+            ) : (
+              <Panel>
+                <EmptyState
+                  icon={FileQuestion}
+                  message={`Policy ${version ?? ""} is not in the catalogue. A round keeps the version and the hash of the file that judged it, also after that file was replaced.`}
+                  action={
+                    active !== null && (
+                      <Button
+                        onClick={() => {
+                          change({ version: null });
+                        }}
+                      >
+                        Open the active policy, {active}
+                      </Button>
+                    )
+                  }
+                />
               </Panel>
-            </div>
+            )}
           </div>
         )}
       </QueryState>

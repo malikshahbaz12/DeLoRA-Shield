@@ -6,7 +6,7 @@
  */
 import { formatBytes, formatCount, formatScore } from "../../lib/format";
 import type { Verdict } from "../../lib/verdicts";
-import { formatParam } from "./policyParams";
+import { formatParam, INFINITE, isSection, type PolicyDoc } from "./policyParams";
 
 export interface RuleCondition {
   /** Words before the value, e.g. "Projected peer score above". */
@@ -16,6 +16,8 @@ export interface RuleCondition {
   after?: string;
   /** The parameter the value comes from, e.g. "stage1.tau_projected_peer". */
   path?: string;
+  /** No value a round or a client can have is beyond this threshold. */
+  closed?: boolean;
 }
 
 export interface PolicyRule {
@@ -26,28 +28,46 @@ export interface PolicyRule {
   join: "or" | "and";
   verdict: Verdict;
   note?: RuleCondition;
+  /** The rule can never apply: a policy that only measures sets its thresholds so. */
+  never?: boolean;
 }
 
-type Doc = Record<string, unknown>;
-
-const section = (content: Doc, key: string): Doc | null => {
+const section = (content: PolicyDoc, key: string): PolicyDoc | null => {
   const v = content[key];
-  return v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Doc) : null;
+  return isSection(v) ? v : null;
 };
 
 const NOT_FITTED = "a value that is not fitted yet";
 
+interface Threshold {
+  text: string;
+  side: "above" | "below";
+  /** A share: it is never above 1. */
+  share?: boolean;
+  prefix?: string;
+}
+
 /** "Peer score above 0.572", or that the threshold has no value yet. */
-function bound(doc: Doc, key: string, text: string, prefix = "stage1"): RuleCondition {
+function bound(doc: PolicyDoc, key: string, t: Threshold): RuleCondition {
   const v = doc[key];
+  const endless = t.side === "above" ? INFINITE.inf : INFINITE["-inf"];
+  const closed = v === endless || (t.share === true && typeof v === "number" && v >= 1);
   return {
-    text,
-    value: typeof v === "number" ? formatScore(v) : NOT_FITTED,
-    path: `${prefix}.${key}`,
+    text: `${t.text} ${t.side}`,
+    value: typeof v === "number" ? formatScore(v) : typeof v === "string" ? v : NOT_FITTED,
+    path: `${t.prefix ?? "stage1"}.${key}`,
+    ...(closed ? { closed } : {}),
   };
 }
 
-function stage0Rule(s: Doc): PolicyRule {
+/** A rule is never met when one of its conditions cannot be, or every one of its ways in. */
+function rule(r: Omit<PolicyRule, "never">): PolicyRule {
+  const closed = (c: RuleCondition) => c.closed === true;
+  const never = r.join === "and" ? r.when.some(closed) : r.when.every(closed);
+  return never ? { ...r, never } : r;
+}
+
+function stage0Rule(s: PolicyDoc): PolicyRule {
   const when: RuleCondition[] = [
     {
       text: "File type other than",
@@ -71,7 +91,7 @@ function stage0Rule(s: Doc): PolicyRule {
   return { id: "stage0", stage: "Stage 0", when, join: "or", verdict: "REJECT" };
 }
 
-function stage1Rules(s: Doc): PolicyRule[] {
+function stage1Rules(s: PolicyDoc): PolicyRule[] {
   if (s.enabled === false) return [];
   const note: RuleCondition = {
     text: "Skipped with fewer than",
@@ -79,54 +99,59 @@ function stage1Rules(s: Doc): PolicyRule[] {
     after: "valid updates.",
     path: "stage1.min_clients",
   };
-  const main: PolicyRule =
-    s.decision_rule === "v2"
-      ? {
-          id: "stage1",
-          stage: "Stage 1",
-          when: [bound(s, "tau_projected_peer", "Projected peer score above")],
-          join: "and",
-          verdict: "QUARANTINE",
-          note,
-        }
-      : {
-          id: "stage1",
-          stage: "Stage 1",
-          when: [
-            bound(s, "tau_ratio", "Spectral ratio of the round above"),
-            bound(s, "tau_peer", "peer score above"),
-            bound(s, "tau_spectral", "spectral score above"),
-          ],
-          join: "and",
-          verdict: "QUARANTINE",
-          note,
-        };
-  const out = [main];
-  if (s.norm_bound === true) {
-    out.push({
-      id: "norm",
+  const out = [
+    rule({
+      id: "stage1",
       stage: "Stage 1",
-      when: [bound(s, "tau_norm_z", "Update size (robust z) above")],
+      when:
+        s.decision_rule === "v2"
+          ? [bound(s, "tau_projected_peer", { text: "Projected peer score", side: "above" })]
+          : [
+              bound(s, "tau_ratio", {
+                text: "Spectral ratio of the round",
+                side: "above",
+                share: true,
+              }),
+              bound(s, "tau_peer", { text: "peer score", side: "above" }),
+              bound(s, "tau_spectral", { text: "spectral score", side: "above", share: true }),
+            ],
       join: "and",
       verdict: "QUARANTINE",
-    });
+      note,
+    }),
+  ];
+  if (s.norm_bound === true) {
+    out.push(
+      rule({
+        id: "norm",
+        stage: "Stage 1",
+        when: [bound(s, "tau_norm_z", { text: "Update size (robust z)", side: "above" })],
+        join: "and",
+        verdict: "QUARANTINE",
+      }),
+    );
   }
   if (s.alignment === true) {
-    out.push({
-      id: "alignment",
-      stage: "Stage 1",
-      when: [
-        bound(s, "tau_align_reference", "Alignment with the reference training below"),
-        bound(s, "tau_align_cohort", "alignment with the other clients below"),
-      ],
-      join: "or",
-      verdict: "QUARANTINE",
-    });
+    out.push(
+      rule({
+        id: "alignment",
+        stage: "Stage 1",
+        when: [
+          bound(s, "tau_align_reference", {
+            text: "Alignment with the reference training",
+            side: "below",
+          }),
+          bound(s, "tau_align_cohort", { text: "alignment with the other clients", side: "below" }),
+        ],
+        join: "or",
+        verdict: "QUARANTINE",
+      }),
+    );
   }
   return out;
 }
 
-function stage2Rules(s: Doc): PolicyRule[] {
+function stage2Rules(s: PolicyDoc): PolicyRule[] {
   const rounds = formatCount(typeof s.k === "number" ? s.k : null);
   return [
     {
@@ -134,7 +159,7 @@ function stage2Rules(s: Doc): PolicyRule[] {
       stage: "Stage 2",
       when: [
         { text: "Quarantined by Stage 1 in this round" },
-        bound(s, "tau_persist", "persistence above", "stage2"),
+        bound(s, "tau_persist", { text: "persistence", side: "above", prefix: "stage2" }),
         { text: "for", value: rounds, after: "rounds in a row", path: "stage2.k" },
       ],
       join: "and",
@@ -157,7 +182,8 @@ function stage2Rules(s: Doc): PolicyRule[] {
   ];
 }
 
-export function policyRules(content: Doc): PolicyRule[] {
+/** Give it a `policyDoc`: in the API's own `content` an infinite threshold looks like none. */
+export function policyRules(content: PolicyDoc): PolicyRule[] {
   const stage0 = section(content, "stage0");
   const stage1 = section(content, "stage1");
   const stage2 = section(content, "stage2");
@@ -167,6 +193,32 @@ export function policyRules(content: Doc): PolicyRule[] {
     ...(stage2 ? stage2Rules(stage2) : []),
     { id: "rest", stage: "", when: [{ text: "None of these" }], join: "and", verdict: "ALLOW" },
   ];
+}
+
+export interface ComparedRule {
+  rule: PolicyRule;
+  /** What the other version says in its place, where that is something else; null: it has no such rule. */
+  other?: PolicyRule | null;
+  /** Only the other version has this rule. */
+  missing?: boolean;
+}
+
+/** The rules of a version beside those of another, in the order in which the firewall applies them. */
+export function compareRules(
+  mine: readonly PolicyRule[],
+  theirs: readonly PolicyRule[],
+): ComparedRule[] {
+  const own = new Set(mine.map((r) => r.id));
+  const rows: ComparedRule[] = mine.map((r) => {
+    const other = theirs.find((t) => t.id === r.id) ?? null;
+    return JSON.stringify(other) === JSON.stringify(r) ? { rule: r } : { rule: r, other };
+  });
+  theirs.forEach((r, i) => {
+    if (own.has(r.id)) return;
+    const before = rows.findIndex((row) => row.rule.id === theirs[i - 1]?.id);
+    rows.splice(before + 1, 0, { rule: r, missing: true });
+  });
+  return rows;
 }
 
 const GROUPS: Record<string, string> = {

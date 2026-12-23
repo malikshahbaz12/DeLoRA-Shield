@@ -205,3 +205,8 @@ export function orderedScoreKeys(scores: Record<string, unknown>): string[] {
   const known = SCORE_ORDER.filter((k) => keys.includes(k));
   return [...known, ...keys.filter((k) => !SCORE_ORDER.includes(k))];
 }
+
+/** A score's name in the middle of a sentence: "projected peer score". */
+export function scoreName(key: string): string {
+  return scoreField(key).label.replaceAll("_", " ").toLowerCase();
+}

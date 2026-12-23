@@ -263,3 +263,35 @@ test.describe("Benchmarks", () => {
     await expect(page.getByRole("list", { name: /legend$/ })).toHaveCount(0);
   });
 });
+
+test.describe("Policy", () => {
+  for (const width of [1440, 1280, 390]) {
+    test(`two versions side by side fit at ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/policy?${PINNED}&compare=0.2.0`);
+      const table = page.getByRole("grid", { name: "Policy parameters" });
+      await expect(table.getByRole("columnheader", { name: "0.2.0" })).toBeVisible();
+      await expect(page.getByRole("grid", { name: "Policy versions" })).toBeVisible();
+      expect(await cutOff(page)).toEqual([]);
+    });
+  }
+
+  test("the comparison lists what differs, and everything on request", async ({ page }) => {
+    await page.goto(`/policy?${PINNED}&compare=0.2.0`);
+    const rows = page.getByRole("grid", { name: "Policy parameters" }).getByRole("row");
+    const toggle = page.getByRole("switch", { name: "Only differences" });
+    await expect(toggle).toBeChecked();
+    const few = await rows.count();
+    await toggle.click();
+    await expect(page).toHaveURL(/[?&]all=1/);
+    await expect.poll(() => rows.count()).toBeGreaterThan(few);
+    await page.reload();
+    await expect(toggle).not.toBeChecked();
+  });
+
+  test("the policy of the synthetic rounds has a page of its own", async ({ page }) => {
+    await page.goto(`/policy?${PINNED}&version=0.0.2`);
+    await expect(page.getByRole("heading", { name: "Policy 0.0.2" })).toBeVisible();
+    await expect(page.locator("main")).toContainText("synthetic");
+  });
+});

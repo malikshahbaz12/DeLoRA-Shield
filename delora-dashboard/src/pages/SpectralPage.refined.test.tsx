@@ -210,9 +210,23 @@ describe("how Stage 1 decided", () => {
     expect(link.getAttribute("href")).toMatch(/^\/policy\?.*version=0\.3\.0/);
   });
 
-  it("falls back on the round's own record when the policy is not in the catalogue", async () => {
+  it("is read from the policy of synthetic rounds too, which stands beside the catalogue", async () => {
     answerRound({
       policy_version: "0.0.2",
+      decision_rule: "v1",
+      threshold: { value: 0.2823, method: "null p99", statistic: "spectral_ratio" },
+    });
+    renderRoute(PAGE);
+    const section = await panel();
+    await waitFor(() => {
+      expect(section).toHaveTextContent("Spectral ratio of the round above 0.282");
+    });
+    expect(within(section).getByRole("link", { name: "Open policy 0.0.2" })).toBeInTheDocument();
+  });
+
+  it("falls back on the round's own record when the policy is not in the catalogue", async () => {
+    answerRound({
+      policy_version: "0.1.0",
       decision_rule: "v1",
       threshold: { value: 0.2823, method: "null p99", statistic: "spectral_ratio" },
     });
@@ -223,7 +237,7 @@ describe("how Stage 1 decided", () => {
     renderRoute(PAGE);
     const section = await panel();
     await waitFor(() => {
-      expect(section).toHaveTextContent("Policy 0.0.2 is not in the catalogue");
+      expect(section).toHaveTextContent("Policy 0.1.0 is not in the catalogue");
     });
     server.events.removeAllListeners("request:start");
     // the catalogue's list has told already: a failed request would stand in every visitor's console

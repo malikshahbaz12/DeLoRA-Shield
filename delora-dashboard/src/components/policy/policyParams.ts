@@ -1,19 +1,48 @@
-/** Policy helpers (I-22): flatten a policy document and explain its parameters. */
+/** Policy helpers (I-22): flatten a policy document, compare two and explain their parameters. */
+import type { Schemas } from "../../api/client";
 
 export interface PolicyParam {
   path: string;
   value: unknown;
 }
 
+export type PolicyDoc = Record<string, unknown>;
+
+export const isSection = (v: unknown): v is PolicyDoc =>
+  v !== null && typeof v === "object" && !Array.isArray(v);
+
+const join = (prefix: string, key: string) => (prefix === "" ? key : `${prefix}.${key}`);
+
 /** Nested policy content -> dotted paths, in document order. Arrays stay whole values. */
-export function flattenPolicy(content: Record<string, unknown>, prefix = ""): PolicyParam[] {
+export function flattenPolicy(content: PolicyDoc, prefix = ""): PolicyParam[] {
   return Object.entries(content).flatMap(([k, v]) => {
-    const path = prefix === "" ? k : `${prefix}.${k}`;
-    return v !== null && typeof v === "object" && !Array.isArray(v)
-      ? flattenPolicy(v as Record<string, unknown>, path)
-      : [{ path, value: v }];
+    const path = join(prefix, k);
+    return isSection(v) ? flattenPolicy(v, path) : [{ path, value: v }];
   });
 }
+
+export const INFINITE = { inf: "infinity", "-inf": "-infinity" } as const;
+
+/**
+ * A policy as its file has it. JSON has no infinity, so `content` holds null for such a value, the
+ * same as for one that is not set, and `infinite` names it.
+ */
+export function policyDoc(
+  { content, infinite }: Pick<Schemas["PolicyDetail"], "content" | "infinite">,
+  prefix = "",
+): PolicyDoc {
+  return Object.fromEntries(
+    Object.entries(content).map(([k, v]) => {
+      const path = join(prefix, k);
+      if (isSection(v)) return [k, policyDoc({ content: v, infinite }, path)];
+      const sign = infinite[path];
+      return [k, sign === undefined ? v : INFINITE[sign]];
+    }),
+  );
+}
+
+export const policyParams = (detail: Parameters<typeof policyDoc>[0]): PolicyParam[] =>
+  flattenPolicy(policyDoc(detail));
 
 export function formatParam(value: unknown): string {
   if (Array.isArray(value)) return value.map(String).join(", ");
@@ -31,6 +60,56 @@ export function changedPaths(a: readonly PolicyParam[], b: readonly PolicyParam[
   for (const [k, v] of ma) if (mb.get(k) !== v) out.add(k);
   for (const k of mb.keys()) if (!ma.has(k)) out.add(k);
   return out;
+}
+
+/** One line of a comparison; null where that version's file has no such line. */
+export interface ComparedParam {
+  path: string;
+  mine: string | null;
+  theirs: string | null;
+}
+
+/**
+ * Every parameter of either version, once, in the order of the file. The lines whose sides differ
+ * are the `changedPaths`. A section that only one version has stands under a line that says so.
+ */
+export function compareParams(mine: PolicyDoc, theirs: PolicyDoc, prefix = ""): ComparedParam[] {
+  const say = (doc: PolicyDoc, key: string) => {
+    const v = doc[key];
+    if (v === undefined) return null;
+    return isSection(v) ? `${String(flattenPolicy(v).length)} values` : formatParam(v);
+  };
+  return [...new Set([...Object.keys(mine), ...Object.keys(theirs)])].flatMap((key) => {
+    const path = join(prefix, key);
+    const [a, b] = [mine[key], theirs[key]];
+    const line = { path, mine: say(mine, key), theirs: say(theirs, key) };
+    if (!isSection(a) && !isSection(b)) return [line];
+    const inside = compareParams(isSection(a) ? a : {}, isSection(b) ? b : {}, path);
+    const oneSided = line.mine !== null && line.theirs !== null && isSection(a) !== isSection(b);
+    return oneSided ? [line, ...inside] : inside;
+  });
+}
+
+/**
+ * Values the engine never reads under the policy's own switches (stage1_spectral.py): the file
+ * still holds them, so without a mark they look like thresholds that apply.
+ */
+export function idleParams(content: PolicyDoc): Set<string> {
+  const s = isSection(content.stage1) ? content.stage1 : {};
+  const v2 = s.decision_rule === "v2";
+  const idle =
+    s.enabled === false
+      ? Object.keys(s).filter((k) => k !== "enabled")
+      : [
+          ...(v2 ? ["tau_ratio", "tau_peer", "tau_spectral"] : ["tau_projected_peer"]),
+          ...(s.norm_bound === true ? [] : ["tau_norm_z"]),
+          ...(s.alignment === true ? [] : ["tau_align_reference", "tau_align_cohort"]),
+          // the trimmed mean of a round also serves the attribution of attacks
+          ...(s.alignment === true || isSection(content.attribution) ? [] : ["alignment_trim"]),
+          ...(typeof s.sketch_dim === "number" ? [] : ["sketch_seed"]),
+        ];
+  const set = (k: string) => s[k] !== null && s[k] !== undefined;
+  return new Set(idle.filter(set).map((k) => `stage1.${k}`));
 }
 
 /** What a parameter does, or undefined when nothing is known about it. */

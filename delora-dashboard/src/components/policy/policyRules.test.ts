@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../api/client";
 import { formatScore } from "../../lib/format";
 import { body } from "../../test/fixtures";
-import { paramGroup, policyRules, type PolicyRule } from "./policyRules";
+import { policyDoc } from "./policyParams";
+import { compareRules, paramGroup, policyRules, type PolicyRule } from "./policyRules";
 
 type Doc = Record<string, unknown>;
 const policy = (version: string) => (body(`policy-${version}`) as Schemas["PolicyDetail"]).content;
@@ -93,5 +94,76 @@ describe("paramGroup", () => {
     expect(paramGroup("stage2.k")).toBe("Stage 2, temporal");
     expect(paramGroup("attribution.enabled")).toBe("Attack attribution");
     expect(paramGroup("version")).toBe("General");
+  });
+});
+
+describe("a threshold nothing can pass", () => {
+  const measuring = policyDoc(body("policy-0.6.0") as Schemas["PolicyDetail"]);
+
+  it("is said to be infinite, and its rule is never met", () => {
+    expect(text(byId(measuring, "stage1"))).toBe("Projected peer score above infinity");
+    expect(text(byId(measuring, "alignment"))).toBe(
+      "Alignment with the reference training below -infinity, or alignment with the other clients below -infinity",
+    );
+    expect(policyRules(measuring).map((r) => [r.id, r.never === true])).toEqual([
+      ["stage0", false],
+      ["stage1", true],
+      ["norm", true],
+      ["alignment", true],
+      ["rest", false],
+    ]);
+  });
+
+  it("stops a rule only where all of its ways are closed", () => {
+    const alignment = (doc: Doc) => ({
+      ...v2,
+      stage1: { ...stage1(v2), alignment: true, ...doc },
+    });
+    const one = alignment({ tau_align_reference: "-infinity", tau_align_cohort: -0.2 });
+    expect(byId(one, "alignment")?.never).toBeUndefined();
+    // rule v1 needs all three: a share is never above 1
+    const spike = { ...v1, stage1: { ...stage1(v1), tau_ratio: 1 } };
+    expect(byId(spike, "stage1")?.never).toBe(true);
+    expect(byId(v1, "stage1")?.never).toBeUndefined();
+  });
+});
+
+describe("compareRules", () => {
+  const five = (body("policy-0.5.0") as Schemas["PolicyDetail"]).content;
+  const compared = (a: Doc, b: Doc) => compareRules(policyRules(a), policyRules(b));
+
+  it("says nothing where both versions have the same rule", () => {
+    for (const r of compared(v2, v2)) expect([r.other, r.missing]).toEqual([undefined, undefined]);
+  });
+
+  it("puts the other version's wording beside a rule that differs", () => {
+    const rows = compared(v2, v1);
+    expect(rows.map((r) => r.rule.id)).toEqual(["stage0", "stage1", "rest"]);
+    expect(rows[1]?.other).toEqual(byId(v1, "stage1"));
+    expect([rows[0]?.other, rows[2]?.other]).toEqual([undefined, undefined]);
+  });
+
+  it("lists a rule that only one version has, in the place where it would apply", () => {
+    const here = compared(five, v2);
+    expect(here.map((r) => [r.rule.id, r.other])).toEqual([
+      ["stage0", undefined],
+      ["stage1", undefined],
+      ["norm", null],
+      ["alignment", null],
+      ["rest", undefined],
+    ]);
+    const there = compared(v2, five);
+    expect(there.map((r) => [r.rule.id, r.missing === true])).toEqual([
+      ["stage0", false],
+      ["stage1", false],
+      ["norm", true],
+      ["alignment", true],
+      ["rest", false],
+    ]);
+  });
+
+  it("sees a difference that is only in the note", () => {
+    const more = { ...v2, stage1: { ...stage1(v2), min_clients: 6 } };
+    expect(compared(v2, more)[1]?.other?.note?.value).toBe("6");
   });
 });

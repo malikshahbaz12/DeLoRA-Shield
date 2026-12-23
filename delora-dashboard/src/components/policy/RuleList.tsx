@@ -1,18 +1,29 @@
 /**
- * RuleList: a policy read as a ruleset, one rule per line with the verdict it gives. Values that
- * differ from the compared version are bold, like in the parameter table below it. Where all rules
- * are of one stage that the heading names, `stages={false}` leaves its column out.
+ * RuleList: a policy read as a ruleset, one rule per line with the verdict it gives. Give it the
+ * rules of another version and each line says what that version has in its place; values that
+ * differ are bold, like in the parameter table below it. Where all rules are of one stage that the
+ * heading names, `stages={false}` leaves its column out.
+ *
+ *   <RuleList rules={policyRules(policyDoc(detail))} />
  */
 import { VerdictBadge } from "../shared/VerdictBadge";
 import { cn } from "../../lib/cn";
-import type { PolicyRule, RuleCondition } from "./policyRules";
+import { VERDICTS } from "../../lib/verdicts";
+import {
+  compareRules,
+  type ComparedRule,
+  type PolicyRule,
+  type RuleCondition,
+} from "./policyRules";
+
+const NONE: ReadonlySet<string> = new Set();
 
 function Condition({
   condition: c,
-  changed,
+  changed = NONE,
 }: {
   condition: RuleCondition;
-  changed: ReadonlySet<string>;
+  changed?: ReadonlySet<string> | undefined;
 }) {
   return (
     <>
@@ -22,7 +33,7 @@ function Condition({
         <span
           title={c.path}
           className={cn(
-            "font-mono text-sm",
+            "font-mono text-sm whitespace-nowrap",
             c.path !== undefined && changed.has(c.path) && "font-semibold",
           )}
         >
@@ -34,41 +45,123 @@ function Condition({
   );
 }
 
-const NONE: ReadonlySet<string> = new Set();
+/** "Peer score above 0.572 and spectral score above 0.481" */
+function Conditions({ rule: r, changed }: { rule: PolicyRule; changed?: ReadonlySet<string> }) {
+  return r.when.map((c, i) => (
+    <span key={c.text}>
+      {i > 0 && <span className="text-ink-muted">{r.join === "and" ? " and " : ", or "}</span>}
+      <Condition condition={c} changed={changed} />
+    </span>
+  ));
+}
+
+/** What the other version has in the place of a rule. */
+function Instead({
+  version,
+  rule: r,
+  note,
+}: {
+  version: string;
+  rule: PolicyRule | null;
+  note: string;
+}) {
+  if (r === null) return `Not in ${version}`;
+  const own = r.note !== undefined && JSON.stringify(r.note) !== note ? r.note : undefined;
+  return (
+    <>
+      In {version}: <Conditions rule={r} />
+      {own !== undefined && ". "}
+      {own !== undefined && <Condition condition={own} />}
+    </>
+  );
+}
+
+function RuleLine({
+  line: { rule: r, other: instead, missing = false },
+  version,
+  changed,
+  stages,
+}: {
+  line: ComparedRule;
+  /** The version compared with. */
+  version: string;
+  changed: ReadonlySet<string>;
+  stages: boolean;
+}) {
+  const note = missing ? undefined : r.note;
+  return (
+    <li
+      className={cn(
+        "grid items-start gap-x-4 gap-y-1 py-2.5",
+        // in a narrow panel the words get a line of their own under the stage and the verdict
+        stages
+          ? "grid-cols-[minmax(0,1fr)_auto] @md:grid-cols-[56px_minmax(0,1fr)_112px]"
+          : "grid-cols-[minmax(0,1fr)_112px]",
+      )}
+    >
+      {stages && (
+        <span className={cn("text-sm text-ink-muted", r.stage === "" && "@max-md:hidden")}>
+          {r.stage}
+        </span>
+      )}
+      <span
+        className={cn(
+          "min-w-0",
+          stages && r.stage !== "" && "@max-md:col-span-2 @max-md:row-start-2",
+          missing && "text-ink-muted",
+        )}
+      >
+        {missing && <span className="text-ink">Only in {version}: </span>}
+        <Conditions rule={r} changed={changed} />
+        {note !== undefined && (
+          <span className="mt-0.5 block text-sm text-ink-muted">
+            <Condition condition={note} changed={changed} />
+          </span>
+        )}
+        {instead !== undefined && (
+          <span className="mt-1 block text-sm text-ink-muted">
+            <Instead version={version} rule={instead} note={JSON.stringify(r.note)} />
+          </span>
+        )}
+      </span>
+      {r.never === true || missing ? (
+        // no badge: this policy gives nobody this verdict here
+        <span className="text-sm text-ink-muted">
+          {r.never === true ? "Never met" : VERDICTS[r.verdict].label}
+        </span>
+      ) : (
+        <span>
+          <VerdictBadge verdict={r.verdict} size="sm" />
+        </span>
+      )}
+    </li>
+  );
+}
 
 export function RuleList({
   rules,
+  other,
   changed = NONE,
   stages = true,
 }: {
   rules: readonly PolicyRule[];
+  /** Another version to say beside each rule what that one has. */
+  other?: { version: string; rules: readonly PolicyRule[] } | undefined;
   changed?: ReadonlySet<string>;
   stages?: boolean;
 }) {
+  const lines: ComparedRule[] =
+    other === undefined ? rules.map((rule) => ({ rule })) : compareRules(rules, other.rules);
   return (
-    <ol aria-label="Rules in order" className="divide-y divide-border">
-      {rules.map((r) => (
-        <li key={r.id} className="flex items-start gap-4 py-2.5">
-          {stages && <span className="w-14 shrink-0 text-sm text-ink-muted">{r.stage}</span>}
-          <span className="min-w-0 flex-1">
-            {r.when.map((c, i) => (
-              <span key={c.text}>
-                {i > 0 && (
-                  <span className="text-ink-muted">{r.join === "and" ? " and " : ", or "}</span>
-                )}
-                <Condition condition={c} changed={changed} />
-              </span>
-            ))}
-            {r.note !== undefined && (
-              <span className="mt-0.5 block text-sm text-ink-muted">
-                <Condition condition={r.note} changed={changed} />
-              </span>
-            )}
-          </span>
-          <span className="w-28 shrink-0">
-            <VerdictBadge verdict={r.verdict} size="sm" />
-          </span>
-        </li>
+    <ol aria-label="Rules in order" className="@container divide-y divide-border">
+      {lines.map((line) => (
+        <RuleLine
+          key={line.rule.id}
+          line={line}
+          version={other?.version ?? ""}
+          changed={changed}
+          stages={stages}
+        />
       ))}
     </ol>
   );
