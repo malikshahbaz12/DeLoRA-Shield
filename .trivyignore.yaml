@@ -1,0 +1,36 @@
+# Known vulnerabilities that the image scan of CI accepts, each with the reason. An entry stops
+# counting on its last day, so somebody looks at it again. Most go away with the next Caddy release:
+# then update the version in deploy/docker/web.Dockerfile and delete them here.
+vulnerabilities:
+  - id: CVE-2026-116587
+    paths: [usr/bin/caddy]
+    statement: go-jose reads keys of a sign-in service. Caddy signs nobody in here.
+    expired_at: 2027-03-31
+  - id: CVE-2026-116591
+    paths: [usr/bin/caddy]
+    statement: A crash when unpacking hostile zstd data. Caddy only packs its own answers.
+    expired_at: 2027-03-31
+  - id: CVE-2026-78661
+    paths: [usr/bin/caddy]
+    statement: Slow parsing of hostile HTML. Caddy parses no HTML; it sends the built files as they are.
+    expired_at: 2027-03-31
+  - id: CVE-2026-97044
+    paths: [usr/bin/caddy]
+    statement: Slow conversion of hostile host names. The names here come from the configuration.
+    expired_at: 2027-03-31
+  - id: CVE-2026-97048
+    paths: [usr/bin/caddy]
+    statement: Costly Content-Type headers in forms and in answers behind the proxy. Caddy reads no forms, and the answers are our own API's.
+    expired_at: 2027-03-31
+  - id: CVE-2026-97049
+    paths: [usr/bin/caddy]
+    statement: Memory for hostile uploads in forms. Caddy reads no forms.
+    expired_at: 2027-03-31
+  - id: CVE-2026-97050
+    paths: [usr/bin/caddy]
+    statement: Costly errors for hostile JSON. Caddy reads JSON only through its admin interface, which is off.
+    expired_at: 2027-03-31
+  - id: CVE-2026-97053
+    paths: [usr/bin/caddy]
+    statement: Requests sent through an outgoing HTTPS proxy. There is none.
+    expired_at: 2027-03-31

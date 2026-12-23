@@ -20,6 +20,7 @@ import { leadScore } from "../components/charts/statistic";
 import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
+import { NoRunsYet } from "../components/round/NoRunsYet";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
 import { RoundNotice, NotCompared, ranStage1 } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
@@ -167,10 +168,7 @@ export default function SpectralPage() {
       <>
         <PageHeader title="Spectral" scope="round" description={ANSWERS} />
         <Panel>
-          <EmptyState
-            message="No runs yet; run the demo and its rounds appear here."
-            command="make demo"
-          />
+          <NoRunsYet />
         </Panel>
       </>
     );

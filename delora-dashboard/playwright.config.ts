@@ -18,7 +18,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    // E2E_BASE_URL: an installation that is already running (CI: the containers of INSTALL.md). Its
+    // certificate comes from its own authority, which this browser does not know.
+    baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:4173",
+    ignoreHTTPSErrors: process.env.E2E_BASE_URL !== undefined,
     trace: "retain-on-failure",
   },
   projects: [

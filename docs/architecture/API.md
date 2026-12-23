@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.20.0
+version: 1.21.0
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -608,7 +608,8 @@ done so.
 Metrics (all prefixed `delora_`): `http_requests_total{method,route,status}` and
 `http_request_duration_seconds{method,route}` (route templates, never raw paths);
 `job_queue_depth{kind}`, `jobs_running{kind}`, `job_duration_seconds{kind,status}` (finished
-jobs), `worker_heartbeat_age_seconds{worker}`, `workers_online`, `database_up`, read from the
+jobs), `worker_heartbeat_age_seconds{worker}`, `workers_online`, `database_up`, `runs_disk_size_bytes` and
+`runs_disk_free_bytes` (the disk that holds `RUNS_DIR`), read from the
 database at scrape time; `stage1_seconds` and `verdicts_total{verdict}` from the rounds this API
 process published; `websocket_connections`; `build_info{version}`; plus the standard `process_*`
 and `python_*` series.
@@ -688,6 +689,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.21.0 (2026-12-24): `/metrics` reports the size and the free space of the disk that holds the runs.
 - 1.20.0 (2026-12-24): IF-API-24 live runs: nodes on other computers (ADR-023), with the `LIVE_*` settings.
   IF-API-22: `under_way`, `expected`, `live`, and real quick runs that save the model of each round.
   Studio scoreboard: the counts and intervals behind the rates; the report brings its own typeface.

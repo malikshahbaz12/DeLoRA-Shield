@@ -4,6 +4,7 @@ artifact hashes, timing."""
 from __future__ import annotations
 
 import json
+import os
 import platform
 import subprocess
 import time
@@ -35,7 +36,12 @@ READS_RUNS = ("analysis:", "audit:")
 
 
 def git_state(cwd: str | Path | None = None) -> dict[str, Any]:
-    """Current git commit and whether the working tree is dirty (None outside a repo)."""
+    """Current git commit and whether the working tree is dirty (None outside a repo).
+
+    A container image has no repository. Its build writes the commit it was made from into
+    ``DELORA_BUILD_COMMIT`` (and ``DELORA_BUILD_DIRTY=1`` when files had been changed), so a run made
+    in a container still says which code made it (ADR-024).
+    """
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True, check=True
@@ -50,7 +56,10 @@ def git_state(cwd: str | Path | None = None) -> dict[str, Any]:
             ).stdout.strip()
         )
     except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "dirty": None}
+        built_from = os.environ.get("DELORA_BUILD_COMMIT")
+        if not built_from:
+            return {"commit": None, "dirty": None}
+        return {"commit": built_from, "dirty": os.environ.get("DELORA_BUILD_DIRTY") == "1"}
     return {"commit": commit, "dirty": dirty}
 
 

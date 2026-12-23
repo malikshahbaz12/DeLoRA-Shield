@@ -1,0 +1,45 @@
+# The build context of deploy/docker/*.Dockerfile is an allow-list: first nothing, then the parts an
+# image needs. So runs/, data/, .env files, legacy/ and the git history can never enter an image.
+*
+!pyproject.toml
+!uv.lock
+!policies
+!experiments
+!delora-common/pyproject.toml
+!delora-common/src
+!delora-engine/pyproject.toml
+!delora-engine/src
+!delora-client/pyproject.toml
+!delora-client/src
+!delora-lab/pyproject.toml
+!delora-lab/src
+!delora-api/pyproject.toml
+!delora-api/src
+!delora-worker/pyproject.toml
+!delora-worker/src
+!delora-dashboard/package.json
+!delora-dashboard/package-lock.json
+!delora-dashboard/index.html
+!delora-dashboard/vite.config.ts
+!delora-dashboard/tsconfig*.json
+!delora-dashboard/config
+!delora-dashboard/public
+!delora-dashboard/scripts
+!delora-dashboard/src
+!delora-contracts/foundry.toml
+!delora-contracts/remappings.txt
+!delora-contracts/src
+!delora-contracts/script
+!delora-contracts/lib
+!deploy/docker
+!deploy/caddy
+
+# and never these, wherever they are
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/node_modules
+**/__pycache__
+**/*.test.ts
+**/*.test.tsx

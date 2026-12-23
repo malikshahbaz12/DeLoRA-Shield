@@ -54,3 +54,4 @@ legacy/
 *.swp
 .DS_Store
 backups/
+.requirements-audit.txt

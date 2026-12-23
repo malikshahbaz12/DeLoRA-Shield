@@ -39,6 +39,8 @@ jobs:
         run: uv run --frozen pytest -q
       - name: Docs (links, front matter)
         run: uv run --frozen python scripts/check_links.py
+      - name: The generated API reference is current
+        run: uv run --frozen python scripts/api_reference.py --check
       - name: Doc versions bumped
         if: github.event_name == 'pull_request'
         run: uv run --frozen python scripts/check_doc_versions.py --base origin/${{ github.base_ref }}
@@ -188,3 +190,79 @@ jobs:
           name: zap-report
           path: zap-report.json
 
+  # FR-15: what INSTALL.md promises. Each set-up starts with one command and is then looked at from
+  # outside: it answers, refuses what it must, and no program of ours runs as root.
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: One computer, with the local chain
+        run: |
+          time make up WITH=chain
+          WITH_CHAIN=1 scripts/check_containers.sh local
+          make down
+      - name: Secrets for this run only
+        run: |
+          PW=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
+          echo "::add-mask::$PW"
+          echo "CHECK_PASSWORD=$PW" >> "$GITHUB_ENV"
+          make server-env
+      - name: A server, with monitoring
+        run: |
+          time make up-server WITH=observability
+          CHECK_ADMIN=ci-admin WITH_OBSERVABILITY=1 scripts/check_containers.sh server
+      - name: The sign-in E2E against that server
+        working-directory: delora-dashboard
+        env:
+          E2E_BASE_URL: https://localhost
+          DELORA_PROXY_API: https://localhost
+          E2E_ADMIN_USER: ci-admin
+        run: |
+          export E2E_ADMIN_PASSWORD="$CHECK_PASSWORD"
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test auth.spec.ts
+      - name: Back up, restore on trial
+        run: |
+          C="docker compose -f deploy/compose.yml --profile server"
+          $C exec -T api delora-admin backup
+          $C stop worker api
+          $C run --rm --no-deps -T migrate sh -c 'delora-admin restore "$(ls -t backups/*.tar.gz | head -1)" --dry-run'
+      - name: What the programs said
+        if: failure()
+        run: docker compose -f deploy/compose.yml --profile "*" logs --tail 200
+      - name: Scan the images
+        run: scripts/scan_images.sh
+
+  # P6-04, P6-10, P6-11: known vulnerabilities, secrets in the history, licences, alert rules.
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: delora-dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: delora-dashboard/package-lock.json
+      - name: Secrets in the whole history
+        run: make scan-secrets
+      - name: Known vulnerabilities in the libraries
+        run: |
+          npm --prefix delora-dashboard ci
+          make scan-libraries
+      - name: Licences and third-party notices
+        run: |
+          uv sync --frozen --all-packages
+          make notices-check
+      - name: Alert rules
+        run: >-
+          docker run --rm -v "$PWD/deploy/observability:/w:ro" --entrypoint promtool
+          prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+          check rules /w/alerts.yml

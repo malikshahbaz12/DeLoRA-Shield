@@ -18,10 +18,26 @@ from delora_common.artifacts import (
 )
 from delora_common.config import ExperimentConfig, LoraSettings, load_config
 from delora_common.hashing import sha256_file, sha256_json, tensors_content_hash
+from delora_common.manifest import git_state
 from delora_common.policy import FirewallPolicy, load_policy, policy_hash
 from delora_common.registry import get_spec, list_specs
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+# ------------------------------------------------------------------ manifest
+def test_a_container_without_a_repository_still_names_its_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-024: the image build writes the commit into the environment."""
+    monkeypatch.delenv("DELORA_BUILD_COMMIT", raising=False)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    assert git_state(tmp_path) == {"commit": None, "dirty": None}
+    monkeypatch.setenv("DELORA_BUILD_COMMIT", "a" * 40)
+    assert git_state(tmp_path) == {"commit": "a" * 40, "dirty": False}
+    monkeypatch.setenv("DELORA_BUILD_DIRTY", "1")
+    assert git_state(tmp_path) == {"commit": "a" * 40, "dirty": True}
+    assert git_state(REPO)["commit"] != "a" * 40  # a repository wins
 
 
 # ------------------------------------------------------------------ config

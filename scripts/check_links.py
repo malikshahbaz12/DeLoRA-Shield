@@ -20,7 +20,7 @@ FIELDS = ("title", "status", "owner", "version", "last_updated", "applies_to")
 
 
 def md_files() -> list[Path]:
-    files = [REPO / "README.md", REPO / "CHANGELOG.md"]
+    files = [REPO / n for n in ("README.md", "CHANGELOG.md", "INSTALL.md", "SECURITY.md")]
     files += sorted((REPO / "docs").rglob("*.md"))
     return [f for f in files if f.exists()]
 

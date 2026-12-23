@@ -187,6 +187,9 @@ def test_metrics_local(tmp_path: Path) -> None:
     assert _metric(t, "delora_verdicts_total", verdict="QUARANTINE") == 3
     assert _metric(t, "delora_websocket_connections") == 0
     assert _metric(t, "delora_database_up") == 1
+    size = _metric(t, "delora_runs_disk_size_bytes")
+    free = _metric(t, "delora_runs_disk_free_bytes")
+    assert size is not None and free is not None and 0 <= free <= size
 
 
 def test_metrics_server_mode_needs_the_token(tmp_path: Path) -> None:

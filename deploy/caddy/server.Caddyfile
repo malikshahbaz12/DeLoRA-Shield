@@ -1,0 +1,33 @@
+# Server mode: accounts, HTTPS. Two settings in deploy/.env:
+#
+#   DELORA_SITE  the name (or address) people type, for example shield.example.org
+#   DELORA_TLS   "internal": certificates from Caddy's own authority, for a laboratory (default)
+#                an e-mail address: a public certificate from Let's Encrypt for a public name
+{
+	admin off
+	persist_config off
+	skip_install_trust
+	# Inside the container; compose.yml publishes them as 80 and 443.
+	http_port 8080
+	https_port 8443
+	# A browser that opens an IP address names no host.
+	default_sni {$DELORA_SITE:localhost}
+	servers {
+		protocols h1 h2
+	}
+}
+
+import console.caddy
+
+{$DELORA_SITE:localhost} {
+	tls {$DELORA_TLS:internal}
+	# Not for localhost: a browser would then refuse http://localhost of every other program.
+	@named not host localhost 127.0.0.1
+	header @named Strict-Transport-Security "max-age=31536000"
+	import console
+}
+
+# For the health check, inside the container.
+http://127.0.0.1:2020 {
+	respond "ok"
+}

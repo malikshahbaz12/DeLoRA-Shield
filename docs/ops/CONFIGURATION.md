@@ -2,7 +2,7 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.11.0
+version: 1.12.0
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -93,7 +93,7 @@ cookie, authorization, csrf): they are written as `[redacted]`.
 | `DELORA_API_CORS_ORIGINS` | the Vite dev server (5173) and preview (4173), on `localhost` and `127.0.0.1` | allowed browser origins, a JSON list |
 | `DELORA_API_RUNS_DIR` | `runs` | root of run artifacts (read only; lab jobs write under `runs/lab` and `runs/_lab_jobs`) |
 | `DELORA_API_POLICIES_DIR` | `policies` | firewall policy files |
-| `DELORA_API_ACTIVE_POLICY` | `default.yaml` | the policy `/system` reports |
+| `DELORA_API_ACTIVE_POLICY` | `default.yaml` | file in `POLICIES_DIR`: it judges real quick runs, real Studio sessions and live runs (for a model it is made for), and the console calls it active. Give the API and the worker the same value |
 | `DELORA_API_GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions |
 | `DELORA_API_INDEX_TTL_S` | `2.0` | seconds a `RUNS_DIR` scan is reused, together with the answers worked out from it; every event ends it early |
 | `DELORA_API_EVENTS_POLL_S` | `1.0` | artifact tailer interval for the events WebSocket |
@@ -194,6 +194,33 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 | `LLM_CONFIG` | `experiments/configs/p1/p1_tinyllama_calibration.yaml` | config for `make llm-run` |
 | `LLM_OUT` | `runs/<config file name>` | run folder for `make llm-run`; its name becomes the run id |
 
+## Containers
+
+Read by `deploy/compose.yml` ([INSTALL](../../INSTALL.md), [ADR-024](../architecture/adr/ADR-024-packaging.md))
+from `deploy/.env` or the shell. `make server-env` writes that file with new random secrets. The settings of
+the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by default),
+`DELORA_LIVE_ENABLED`, `DELORA_WORKER_CONCURRENCY`, `DELORA_LOG_LEVEL`, `DELORA_SHUTDOWN_GRACE_S`,
+`DELORA_SESSION_IDLE_S`, `DELORA_API_ACTIVE_POLICY`, `DELORA_API_LIVE_MAX_UPDATE_BYTES`, `OMP_NUM_THREADS`,
+`DELORA_SECRET_KEY` and `DELORA_METRICS_TOKEN`. The compose file sets the rest itself.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_PORT` | `8080` | port of the console on this computer (`make up`) |
+| `DELORA_RUNS_PATH` | a volume | folder with the runs. An absolute path shows runs you already have |
+| `DELORA_UID` | `10001` | user number of the programs. With `DELORA_RUNS_PATH`, use your own (`id -u`) |
+| `DELORA_SITE` | `localhost` | server: the name or address people type |
+| `DELORA_TLS` | `internal` | server: `internal` for certificates of the server's own authority, or an e-mail address for public ones from Let's Encrypt |
+| `DELORA_HTTP_PORT`, `DELORA_HTTPS_PORT` | `80`, `443` | server: published ports |
+| `DELORA_MAX_BODY` | `70MiB` | server: largest request the web server lets through; keep it above `DELORA_API_LIVE_MAX_UPDATE_BYTES` |
+| `POSTGRES_PASSWORD` | none | server: password of the database, letters and digits only |
+| `GRAFANA_PASSWORD`, `GRAFANA_PORT` | none, `3000` | monitoring: Grafana's admin password and its port on the server itself |
+| `PROMETHEUS_RETENTION` | `30d` | monitoring: how long the figures are kept |
+| `DELORA_IMAGE_PREFIX`, `DELORA_VERSION`, `DELORA_PULL_POLICY` | `delora-shield`, `local`, `never` | names of the images; with `missing` they are taken from the registry that the prefix names instead of being built here |
+| `DELORA_CHAIN_FILE`, `DELORA_CHAIN_ID`, `DELORA_CHAIN_RPC_URL` | unset, `31337`, `http://127.0.0.1:8545` | the local chain; `make` sets the file with `WITH=chain` |
+| `DELORA_BUILD_COMMIT`, `DELORA_BUILD_DIRTY` | set by `make` | the commit an image is built from; manifests of runs made in it name that commit |
+
+`make` variables: `WITH` adds profiles (`chain`, `observability`); `SITE` and `TLS` go to `make server-env`.
+
 ## Tests and CI
 
 | Variable | Meaning |
@@ -203,11 +230,15 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 | `PAGES`, `ROUNDS`, `EVERY` | `make watch-load`: open pages (10), rounds (10) and seconds between two rounds (2) |
 | `CI` | Playwright: no reuse of running servers, retries, `forbidOnly` |
 | `DELORA_PROXY_API` | `vite preview` forwards `/api` (and the events WebSocket) to this API, so a server-mode API is on the console's origin; Playwright then starts no servers of its own (I-33) |
+| `E2E_BASE_URL` | Playwright: address of an installation that is already running, instead of `vite preview` |
+| `WITH_CHAIN`, `WITH_OBSERVABILITY`, `CHECK_ADMIN`, `CHECK_PASSWORD` | `scripts/check_containers.sh`: also look at the add-ons; create this Admin and sign in |
+| `SBOM_DIR` | `scripts/scan_images.sh`: folder for the lists of what is inside the images |
 | `E2E_ADMIN_USER`, `E2E_ADMIN_PASSWORD` | an Admin of that server-mode API, for `e2e/auth.spec.ts` (skipped without them) |
 | `DELORA_RECORD_PASSWORD` | the Admin password the fixture recorder signs in with (`--api-server`, `--server-admin`) |
 
 ## Changelog
 
+- 1.12.0 (2026-12-24): containers (ADR-024): the variables of `deploy/compose.yml`.
 - 1.11.0 (2026-12-24): live nodes (ADR-023): `DELORA_LIVE_ENABLED`, its folder and size limit, `DELORA_NODE_KEY`.
 - 1.10.0 (2026-12-23): `make watch-load`; what `INDEX_TTL_S` covers.
 - 1.9.0 (2026-12-22): `p2-07-local`, `p3-05-dev-local` (runs without Colab).

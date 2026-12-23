@@ -2,8 +2,8 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.6.0
-last_updated: 2026-12-22
+version: 1.7.0
+last_updated: 2026-12-24
 applies_to: v0.4.0
 ---
 
@@ -78,6 +78,8 @@ names.
 | FR-12, FR-15 | `fastapi`, `uvicorn`, `websockets`, `pydantic`, `pydantic-settings` | A browser cannot read run files. The API serves them and sends live events. |
 | FR-15 | `sqlalchemy`, `alembic`, `psycopg` | FR-15 names a database: SQLite on one computer, PostgreSQL on a server. |
 | FR-15 | `argon2-cffi`, `prometheus-client` | Sign-in for a shared installation; health figures for its operator. |
+| FR-15 | Docker with Compose, Caddy | "One command starts the stack" and "behind a TLS proxy": the containers and the web server that ends HTTPS ([ADR-024](../architecture/adr/ADR-024-packaging.md)). |
+| FR-15 | Prometheus, Grafana | Optional: they read the health figures and raise alerts. |
 | FR-3, FR-13 | `datasets`, `matplotlib` | Loads AG News; draws the figures of RESULTS.md. |
 | FR-4, FR-6 | `pyyaml` | Experiment settings and firewall policies are files that can be reviewed. |
 | FR-12 | `@tanstack/react-query`, `@tanstack/react-table`, `@tanstack/react-virtual`, `react-router`, `openapi-fetch` | Parts for React: loading data, long tables, pages, typed API calls. |
@@ -85,8 +87,8 @@ names.
 | FR-12 | `lucide-react`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono` | Icons and typefaces, stored with the console so that it works offline. |
 | FR-12 | `viem` | Reads the contracts from the browser. Web3.py takes this over when the bridge delivers the same data through the API (P5-07, P5-09). |
 
-Tools for writing and testing the code (pytest, ruff, mypy, Vitest, Playwright and similar) are not
-part of the product and are not listed.
+Tools for writing, testing and scanning the code (pytest, ruff, mypy, Vitest, Playwright, Trivy, gitleaks
+and similar) are not part of the product and are not listed.
 
 ## Out of scope
 
@@ -126,6 +128,7 @@ evidence, is in [REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md).
 
 ## Changelog
 
+- 1.7.0 (2026-12-24): technologies of FR-15: Docker, Caddy, Prometheus, Grafana (ADR-024).
 - 1.6.0 (2026-12-22): technologies: what the proposal names, what is missing (Web3.py, Pinata IPFS) and what a requirement adds.
 - 1.5.0 (2026-12-22): link to the current traceability of all requirements (refinement Phase 0).
 - 1.4.0 (2026-12-22): traceability of FR-9, FR-10 and NFR-4 to the contracts (P4).

@@ -1,0 +1,328 @@
+# DeLoRA-Shield in containers (ADR-024). How to install and run it: INSTALL.md
+#
+#   make up                              one computer: http://localhost:8080 (profile "local")
+#   make up-server                       a team: PostgreSQL, accounts, HTTPS (profile "server")
+#   make up WITH=chain                   and a local chain with the contracts
+#   make up-server WITH=observability    and Prometheus with Grafana
+#
+# Settings come from deploy/.env (make server-env writes one) or from the shell. Every one of them:
+# docs/ops/CONFIGURATION.md
+name: delora
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+# What every container of ours has in common: no root, no capabilities, nothing to write but volumes.
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+
+# One service per profile builds an image; the others only use it, or it would be written once for each.
+x-build-python: &build-python
+  context: ..
+  dockerfile: deploy/docker/api.Dockerfile
+  args:
+    GIT_COMMIT: ${DELORA_BUILD_COMMIT:-}
+    GIT_DIRTY: ${DELORA_BUILD_DIRTY:-}
+
+x-build-web: &build-web
+  context: ..
+  dockerfile: deploy/docker/web.Dockerfile
+  args:
+    GIT_COMMIT: ${DELORA_BUILD_COMMIT:-}
+
+x-python: &python
+  <<: *hardened
+  image: ${DELORA_IMAGE_PREFIX:-delora-shield}-api:${DELORA_VERSION:-local}
+  # "missing" takes the image from the registry named by DELORA_IMAGE_PREFIX.
+  pull_policy: ${DELORA_PULL_POLICY:-never}
+  # Your own user number (DELORA_UID) makes the files of DELORA_RUNS_PATH belong to you.
+  user: "${DELORA_UID:-10001}:0"
+  init: true
+  tmpfs: [/tmp]
+  # Longer than DELORA_SHUTDOWN_GRACE_S, so running rounds can finish.
+  stop_grace_period: 60s
+  volumes: &python-volumes
+    - "${DELORA_RUNS_PATH:-runs}:/srv/delora/runs"
+    - data:/srv/delora/data
+    - hf-cache:/srv/delora/hf-cache
+    - backups:/srv/delora/backups
+    - chain:/srv/delora/chain:ro
+
+x-web: &web
+  <<: *hardened
+  image: ${DELORA_IMAGE_PREFIX:-delora-shield}-web:${DELORA_VERSION:-local}
+  pull_policy: ${DELORA_PULL_POLICY:-never}
+
+# A setting without a value is passed on only when it is set; otherwise the program's default counts.
+x-settings: &settings
+  DELORA_LAB_ENABLED: ${DELORA_LAB_ENABLED:-1}
+  DELORA_LIVE_ENABLED: ${DELORA_LIVE_ENABLED:-0}
+  DELORA_WORKER_CONCURRENCY:
+  DELORA_LOG_LEVEL:
+  DELORA_SHUTDOWN_GRACE_S:
+  DELORA_API_ACTIVE_POLICY:
+  DELORA_API_LIVE_MAX_UPDATE_BYTES:
+  OMP_NUM_THREADS:
+  # The local chain. make sets the file name with WITH=chain.
+  DELORA_CHAIN_FILE: ${DELORA_CHAIN_FILE:-}
+  DELORA_API_CHAIN_ID: ${DELORA_CHAIN_ID:-31337}
+  DELORA_API_CHAIN_RPC_URL: ${DELORA_CHAIN_RPC_URL:-http://127.0.0.1:8545}
+
+x-after-chain: &after-chain
+  chain:
+    condition: service_healthy
+    required: false
+
+x-local: &local-settings
+  <<: *settings
+  DELORA_MODE: local
+
+x-server: &server-settings
+  <<: *settings
+  DELORA_MODE: server
+  DATABASE_URL: "postgresql://delora:${POSTGRES_PASSWORD:-}@db:5432/delora"
+  DELORA_SECRET_KEY:
+  DELORA_SESSION_IDLE_S:
+  DELORA_METRICS_TOKEN:
+  DELORA_COOKIE_SECURE: "1"
+
+services:
+  # ------------------------------------------------------------------ one computer (make up)
+  # Local mode has no accounts, so the API listens on loopback only. This idle container owns the
+  # network that the API and the web server share: the API stays unreachable from anywhere else, and
+  # either of the two can restart without the other losing its network.
+  local-net:
+    <<: *web
+    build: *build-web
+    profiles: [local]
+    command: ["sleep", "infinity"]
+    init: true
+    healthcheck:
+      disable: true
+    ports:
+      - "127.0.0.1:${DELORA_PORT:-8080}:8080"
+
+  local-api:
+    <<: *python
+    build: *build-python
+    profiles: [local]
+    network_mode: "service:local-net"
+    environment: *local-settings
+    depends_on:
+      <<: *after-chain
+      local-net:
+        condition: service_started
+
+  # After the API, because both would bring the same new database up to date.
+  local-worker:
+    <<: *python
+    profiles: [local]
+    command: ["python", "-m", "delora_worker"]
+    environment: *local-settings
+    healthcheck: &worker-health
+      test: ["CMD", "python", "-m", "delora_worker", "--check"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+      retries: 3
+    depends_on:
+      local-api:
+        condition: service_healthy
+
+  local-web:
+    <<: *web
+    profiles: [local]
+    network_mode: "service:local-net"
+    tmpfs: [/data, /config]
+    depends_on:
+      local-api:
+        condition: service_healthy
+
+  # ------------------------------------------------------------------ a server (make up-server)
+  db:
+    image: postgres:16.16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+    profiles: [server]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    # Its start-up prepares the folder as root, then PostgreSQL runs as the user postgres.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    shm_size: 128mb
+    stop_grace_period: 60s
+    environment:
+      POSTGRES_USER: delora
+      POSTGRES_DB: delora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    tmpfs: [/tmp, /run/postgresql]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-U", "delora", "-d", "delora"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Brings the database up to date once, before the API and the worker start.
+  migrate:
+    <<: *python
+    build: *build-python
+    profiles: [server]
+    restart: "no"
+    command: ["python", "-m", "delora_api", "db", "upgrade"]
+    environment: *server-settings
+    healthcheck:
+      disable: true
+    networks: [database]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *python
+    profiles: [server]
+    environment:
+      <<: *server-settings
+      # Inside the private network; no port of it is published.
+      DELORA_API_HOST: 0.0.0.0
+      # Only the web server and Prometheus can reach the API, and the web server sets the
+      # forwarded address itself.
+      FORWARDED_ALLOW_IPS: "*"
+    networks: [default, database]
+    depends_on:
+      <<: *after-chain
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *python
+    profiles: [server]
+    command: ["python", "-m", "delora_worker"]
+    environment: *server-settings
+    healthcheck: *worker-health
+    networks: [default, database]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    <<: *web
+    build: *build-web
+    profiles: [server]
+    command: ["caddy", "run", "--adapter", "caddyfile", "--config", "/etc/caddy/server.Caddyfile"]
+    environment:
+      DELORA_API_UPSTREAM: api:8000
+      DELORA_SITE: ${DELORA_SITE:-localhost}
+      DELORA_TLS: ${DELORA_TLS:-internal}
+      DELORA_MAX_BODY: ${DELORA_MAX_BODY:-70MiB}
+    ports:
+      - "${DELORA_HTTP_PORT:-80}:8080"
+      - "${DELORA_HTTPS_PORT:-443}:8443"
+    tmpfs: [/config]
+    volumes:
+      - certificates:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # ------------------------------------------------------------------ a local chain (WITH=chain)
+  # The browser reads it, so its port is published on this computer.
+  chain:
+    image: ${DELORA_IMAGE_PREFIX:-delora-shield}-chain:${DELORA_VERSION:-local}
+    pull_policy: ${DELORA_PULL_POLICY:-never}
+    build:
+      context: ..
+      dockerfile: deploy/docker/chain.Dockerfile
+    profiles: [chain]
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    ports:
+      - "127.0.0.1:8545:8545"
+    volumes:
+      - chain:/srv/chain
+
+  # ------------------------------------------------------------------ monitoring (WITH=observability)
+  # Needs the server profile: Prometheus asks "api" and signs in with DELORA_METRICS_TOKEN.
+  prometheus:
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    profiles: [observability]
+    <<: *hardened
+    # Compose writes the secret below into the container, which a read-only one refuses.
+    read_only: false
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-30d}
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    secrets:
+      - source: metrics_token
+        target: /etc/prometheus/metrics_token
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  grafana:
+    image: grafana/grafana:13.4@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    profiles: [observability]
+    <<: *hardened
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    tmpfs: [/tmp]
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 4
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
+networks:
+  default:
+  # The database has no way out to the internet and no way in from it.
+  database:
+    internal: true
+
+volumes:
+  data:
+  runs:
+  hf-cache:
+  backups:
+  chain:
+  postgres:
+  certificates:
+  prometheus:
+  grafana:
+
+secrets:
+  metrics_token:
+    environment: DELORA_METRICS_TOKEN

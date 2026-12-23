@@ -19,3 +19,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/delora_client"]
+# .gitignore lists `data/` (the local database); without this line a wheel would leave out the
+# package delora_client.data
+artifacts = ["src/delora_client/data/*.py"]

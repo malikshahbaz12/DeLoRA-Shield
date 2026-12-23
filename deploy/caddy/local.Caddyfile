@@ -1,0 +1,25 @@
+# Local mode: one computer, no accounts, plain HTTP on this computer only. compose.yml publishes the
+# port on 127.0.0.1.
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+import console.caddy
+
+# A web page elsewhere could point its own name at 127.0.0.1 and speak to this console in the reader's
+# browser, and there are no accounts here to stop it. So only the computer's own names are answered.
+# Two sites, because within one site Caddy would run "handle" before "respond".
+http://localhost:8080, http://127.0.0.1:8080 {
+	import console
+}
+
+:8080 {
+	respond "This console answers on http://localhost only." 421
+}
+
+# For the health check, inside the container.
+http://127.0.0.1:2020 {
+	respond "ok"
+}

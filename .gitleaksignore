@@ -1,0 +1,31 @@
+# Findings of the secret scan (make scan-secrets) that were looked at on 2026-12-24 and are harmless.
+# Each line is one finding in one old commit, so a new secret in the same file is still reported.
+#
+# - *_KEY, *PrivateKey, sybil_key, honest_key: Anvil's published development keys. They are the same on
+#   every computer in the world and own nothing.
+# - *TOKEN_ADDRESS and the fixture: public contract addresses of local chains.
+# - surface.json: the name of a make target.
+087f6acf1bd7de4f8cecde0b4bb96031afdfd700:tests/baseline/surface.json:generic-api-key:359
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:delora-contracts/script/DeployLocal.s.sol:generic-api-key:14
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:delora-dashboard/src/test/fixtures/chain-status-anvil.json:generic-api-key:18
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:legacy/.env.example.v0:generic-api-key:15
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:legacy/.env.example.v0:generic-api-key:5
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:legacy/.env.example.v0:generic-api-key:6
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:legacy/.env.example.v0:generic-api-key:7
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:legacy/delora-dashboard-v0/.env.example:generic-api-key:4
+20e2f6493c6f9205aaba4f4e6908316d676b7cae:legacy/scripts-v0/live_defense_demo.py:generic-api-key:86
+6ab11ae899e97dec82c90d99800e26636b64d8d8:scripts/live_defense_demo.py:generic-api-key:86
+7037fa51f88808bcbb8b7d3653a87be061ad5093:scripts/live_defense_demo.py:generic-api-key:104
+7037fa51f88808bcbb8b7d3653a87be061ad5093:scripts/live_defense_demo.py:generic-api-key:86
+99f9bfcfb006454e9463993cad6600d16596fade:scripts/live_defense_demo.py:generic-api-key:86
+bf3b11ef64b2f00cc9e4dfe6bc566cb4288a80d8:offchain-engine/daemon.py:generic-api-key:53
+bf3b11ef64b2f00cc9e4dfe6bc566cb4288a80d8:offchain-engine/tests/test_milestone6.py:generic-api-key:173
+bf3b11ef64b2f00cc9e4dfe6bc566cb4288a80d8:offchain-engine/tests/test_milestone6.py:generic-api-key:175
+fad583e4399a83d8c4cfe07d711f0ba4970ab178:scripts/live_defense_demo.py:generic-api-key:106
+fad583e4399a83d8c4cfe07d711f0ba4970ab178:scripts/live_defense_demo.py:generic-api-key:136
+fad583e4399a83d8c4cfe07d711f0ba4970ab178:scripts/live_defense_demo.py:generic-api-key:86
+fcc64ad36133a6966f16503473a43671da50a819:.env.example:generic-api-key:5
+fcc64ad36133a6966f16503473a43671da50a819:.env.example:generic-api-key:6
+fcc64ad36133a6966f16503473a43671da50a819:contracts/.env.example:generic-api-key:5
+fcc64ad36133a6966f16503473a43671da50a819:edge-worker/.env.example:generic-api-key:5
+fcc64ad36133a6966f16503473a43671da50a819:offchain-engine/.env.example:generic-api-key:5

@@ -2,8 +2,8 @@
 title: Backups and restore
 status: living
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-13
+version: 1.1.0
+last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
 
@@ -83,6 +83,49 @@ Old archives are not deleted by `delora-admin`; prune them with your backup tool
 A job that was running when the backup was taken is restored as `running`; once a worker starts
 and its heartbeat is missing, it becomes `interrupted` and can be retried or resumed.
 
+## In containers
+
+The commands are the same; `docker compose` runs them in the API's container
+([INSTALL](../../INSTALL.md)). In the project folder:
+
+```bash
+C="docker compose -f deploy/compose.yml --profile server"
+$C exec api delora-admin backup                              # into the volume delora_backups
+$C cp api:/srv/delora/backups ./backups                      # and out to this computer
+docker run --rm -v delora_runs:/runs:ro -v "$PWD/backups:/out" alpine:3.25.1 \
+  tar -czf /out/runs.tar.gz -C /runs .                       # the runs
+```
+
+Keep copies on another computer. `deploy/.env` is part of the state too (the password of the database and
+the key of the sessions): keep a copy of it with your secrets, never next to the archives.
+
+To restore, stop the programs but not the database:
+
+```bash
+$C stop api worker
+$C run --rm --no-deps migrate delora-admin restore backups/delora-backup-TIME.tar.gz --dry-run
+$C run --rm --no-deps migrate delora-admin restore backups/delora-backup-TIME.tar.gz --yes
+make up-server
+```
+
+On one computer, replace `--profile server` by `--profile local`, `api` by `local-api`, and `migrate` by
+`local-worker`.
+
+## Drill
+
+A backup counts only when it has been restored. Do this once per quarter, on a computer that is not the
+server, and write the result down:
+
+1. Start an empty server there (`make server-env`, `make up-server`) and note the time.
+2. Copy an archive and the runs into it and restore them as above.
+3. Compare the row counts that `restore` prints with the ones of the server, sign in, open the newest run.
+4. Upgrade it and go back again as [INSTALL](../../INSTALL.md#go-back-to-the-old-version) says.
+
+| Date | Archive | Restore | Upgrade and back | By | Remarks |
+|---|---|---|---|---|---|
+| 2026-12-24 | 1.7 s (13 tables, 5 rows) | 2.1 s, into an empty PostgreSQL | back to 0003 in 3.8 s, forward with `make up-server` in 11.6 s | the developer, on the development laptop | the database was deleted first; the Admin could sign in afterwards. Nearly empty: repeat it with real data and on another computer |
+
 ## Changelog
 
+- 1.1.0 (2026-12-24): backup and restore in containers; the drill, done once.
 - 1.0.0 (2026-12-13): first version (I-34).

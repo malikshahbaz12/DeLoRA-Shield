@@ -1,0 +1,33 @@
+# The console and the API on one address. Both Caddyfiles import this part.
+(console) {
+	encode zstd gzip
+
+	@api path /api/*
+	handle @api {
+		# One update of a live node may have 64 MiB (DELORA_API_LIVE_MAX_UPDATE_BYTES).
+		request_body {
+			max_size {$DELORA_MAX_BODY:70MiB}
+		}
+		# Also carries the WebSocket of the live events. X-Forwarded-For is set by Caddy itself;
+		# what a browser claims in it is thrown away.
+		reverse_proxy {$DELORA_API_UPSTREAM:127.0.0.1:8000}
+	}
+
+	# Health figures are for Prometheus, inside the private network.
+	handle /metrics {
+		respond 404
+	}
+
+	handle {
+		root * /srv/console
+		# Written by the image build from delora-dashboard/config/csp.ts.
+		import /etc/caddy/headers.caddy
+		# Built files have their content hash in the name; the page that names them is always asked for.
+		@built path /assets/*
+		@page not path /assets/*
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		header @page Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

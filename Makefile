@@ -20,7 +20,8 @@ NPM := npm --prefix delora-dashboard
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
-        dashboard-e2e watch-load fixtures contracts-test contracts-lint contracts-gas contracts-coverage
+        dashboard-e2e watch-load fixtures contracts-test contracts-lint contracts-gas contracts-coverage \
+        up up-server server-env down logs images scan-images scan-libraries scan-secrets notices notices-check
 
 help:  ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -47,9 +48,10 @@ test:  ## fast CPU tests (no slow marker)
 test-slow:  ## slow tests (real models / network)
 	$(UV) run --frozen pytest -q -m slow
 
-docs-check:  ## markdown links + doc front matter
+docs-check:  ## markdown links + doc front matter + the generated API reference
 	$(PY) scripts/check_links.py
 	$(PY) scripts/check_doc_versions.py
+	$(PY) scripts/api_reference.py --check
 
 config-ref:  ## regenerate docs/config/CONFIG_REFERENCE.md tables
 	$(PY) -m delora_common.config_reference --write
@@ -189,8 +191,9 @@ create-admin:  ## I-33 first Admin for server mode (USERNAME=name; the password 
 db-current:  ## show the database's migration revision and the code's head
 	$(PY) -m delora_api db current
 
-openapi:  ## regenerate delora-api/openapi.json (commit it; a test fails when stale)
+openapi:  ## regenerate delora-api/openapi.json and API_REFERENCE.md (commit them; checks fail when stale)
 	$(PY) -m delora_api openapi delora-api/openapi.json
+	$(PY) scripts/api_reference.py --write
 
 dev:  ## API on :8000, the job worker and the dashboard on :5173 together (Ctrl-C stops all)
 	@trap 'kill 0' INT TERM EXIT; \
@@ -220,6 +223,56 @@ dashboard-build:  ## production build of the dashboard into delora-dashboard/dis
 
 dashboard-e2e:  ## Playwright end-to-end tests (starts the API and vite preview)
 	$(NPM) run e2e
+
+# ---------------------------------------------------------------- containers (INSTALL.md, ADR-024)
+# WITH adds profiles: `make up WITH=chain`, `make up-server WITH="chain observability"`.
+WITH ?=
+COMPOSE = DELORA_BUILD_COMMIT="$(shell git rev-parse HEAD 2>/dev/null)" \
+	DELORA_BUILD_DIRTY="$(if $(shell git status --porcelain --untracked-files=no 2>/dev/null),1,)" \
+	DELORA_CHAIN_FILE="$(if $(filter chain,$(WITH)),/srv/delora/chain/31337.json,)" \
+	docker compose -f deploy/compose.yml
+PROFILES = $(addprefix --profile ,$(WITH))
+
+up:  ## FR-15 the whole product on this computer, in containers: http://localhost:8080 (WITH=chain adds the contracts)
+	$(COMPOSE) --profile local $(PROFILES) up --build --detach --wait
+	@$(COMPOSE) --profile local exec -T local-api python first_scenario.py
+	@echo "DeLoRA-Shield is ready: http://localhost:$${DELORA_PORT:-8080}"
+
+server-env:  ## write deploy/.env with new random secrets for up-server (SITE=name, TLS=internal or an e-mail address)
+	deploy/new-env.sh "$(or $(SITE),localhost)" "$(or $(TLS),internal)"
+
+up-server:  ## FR-15 the server set-up: PostgreSQL, accounts, HTTPS (WITH=observability adds Prometheus and Grafana)
+	@test -f deploy/.env || { echo "run 'make server-env SITE=your.server.name' first (INSTALL.md)" >&2; exit 1; }
+	$(COMPOSE) --profile server $(PROFILES) up --build --detach --wait
+
+down:  ## stop the containers of every profile (the data stays in its volumes)
+	$(COMPOSE) --profile "*" down
+
+logs:  ## follow the logs of the containers (Ctrl-C ends it)
+	$(COMPOSE) --profile "*" logs --follow --tail 100
+
+images:  ## build the container images without starting them
+	$(COMPOSE) --profile "*" build local-api local-net chain
+
+# ---------------------------------------------------------------- scans and licences (P6-04, P6-11)
+scan-images:  ## known vulnerabilities in the images of `make images` (Trivy; accepted ones: .trivyignore.yaml)
+	scripts/scan_images.sh
+
+# CVE-2026-137940 (medium): Pillow crashes in ImageMath on a hostile TIFF. We open no image files; matplotlib only writes ours.
+scan-libraries:  ## known vulnerabilities in the locked Python and npm libraries (pip-audit, npm audit)
+	$(UV) export --frozen --no-dev --all-packages --no-emit-workspace --no-hashes --quiet | sed 's/+cpu//' > .requirements-audit.txt
+	$(UV)x pip-audit@2.10.1 --requirement .requirements-audit.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
+	$(NPM) audit --audit-level=high
+
+GITLEAKS := zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+scan-secrets:  ## secrets in the whole git history (gitleaks; looked at and harmless: .gitleaksignore)
+	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS) git /repo --no-banner --redact=100 --gitleaks-ignore-path /repo/.gitleaksignore
+
+notices:  ## write THIRD_PARTY_NOTICES.md from the lock files; fails on a licence nobody has accepted
+	$(PY) scripts/third_party.py --write
+
+notices-check:  ## fail when THIRD_PARTY_NOTICES.md is out of date (CI)
+	$(PY) scripts/third_party.py --check
 
 watch-load:  ## many pages on one run: how fast answers and new rounds arrive (PAGES=10 ROUNDS=10 EVERY=2)
 	$(PY) scripts/watch_load.py --pages $(or $(PAGES),10) --rounds $(or $(ROUNDS),10) --every $(or $(EVERY),2)

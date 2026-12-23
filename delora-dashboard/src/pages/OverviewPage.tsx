@@ -20,6 +20,7 @@ import { RoundTrace } from "../components/charts/RoundTrace";
 import { ScreePreview } from "../components/charts/ScreePreview";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
+import { NoRunsYet } from "../components/round/NoRunsYet";
 import { LiveEventList } from "../components/round/LiveEventList";
 import { ProbePanel } from "../components/round/ProbePanel";
 import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStepper";
@@ -134,10 +135,7 @@ export default function OverviewPage() {
       <>
         <PageHeader title="Overview" scope="round" description={ANSWERS} />
         <Panel>
-          <EmptyState
-            message="No runs yet; run the demo and its rounds appear here."
-            command="make demo"
-          />
+          <NoRunsYet />
         </Panel>
       </>
     );

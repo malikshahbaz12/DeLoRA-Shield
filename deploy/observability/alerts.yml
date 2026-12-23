@@ -1,0 +1,64 @@
+# Alert rules for DeLoRA-Shield (P6-10). Prometheus loads them; see docs/ops/RUNBOOK.md for what to
+# do about each. Check the file with:
+#   docker run --rm -v "$PWD/deploy/observability:/w:ro" --entrypoint promtool prom/prometheus check rules /w/alerts.yml
+#
+# The bridge does not exist yet. A rule for its failed steps belongs here when it does (P5-01).
+groups:
+  - name: delora-shield
+    rules:
+      - alert: DeloraApiDown
+        expr: up{job="delora-api"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: The API does not answer Prometheus.
+          runbook: "docs/ops/RUNBOOK.md: 1. API not ready"
+
+      - alert: DeloraDatabaseDown
+        expr: delora_database_up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: The API cannot read its database.
+          runbook: "docs/ops/RUNBOOK.md: 1. API not ready"
+
+      - alert: DeloraNoWorker
+        expr: delora_workers_online == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: No worker is online, so no round can run and queued jobs wait.
+          runbook: "docs/ops/RUNBOOK.md: 2. No worker online"
+
+      - alert: DeloraQueueBacklog
+        expr: sum(delora_job_queue_depth) > 10
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} jobs have waited for a worker for 15 minutes."
+          runbook: "docs/ops/RUNBOOK.md: 2. No worker online"
+
+      - alert: DeloraJobsFail
+        expr: sum(increase(delora_job_duration_seconds_count{status="failed"}[1h])) >= 3
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanize }} jobs failed in the last hour."
+          runbook: "docs/ops/RUNBOOK.md: 3. A job failed or was interrupted"
+
+      - alert: DeloraDiskNearlyFull
+        expr: delora_runs_disk_free_bytes / delora_runs_disk_size_bytes < 0.10
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the disk that holds the runs is free."
+          runbook: "docs/ops/RUNBOOK.md: 4. Disk full"
+
+      - alert: DeloraErrorRate
+        expr: |
+          sum(rate(delora_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(delora_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the API's answers are server errors."
+          runbook: "docs/ops/RUNBOOK.md: Where to look first"

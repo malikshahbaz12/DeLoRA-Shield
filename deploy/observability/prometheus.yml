@@ -1,9 +1,12 @@
 # Prometheus for DeLoRA-Shield (I-34, optional). Started by the `observability` compose profile
-# (I-35). The API serves /metrics; in server mode Prometheus sends DELORA_METRICS_TOKEN, which
-# the compose file writes to /etc/prometheus/metrics_token (never commit the token).
+# (deploy/compose.yml). The API serves /metrics; in server mode Prometheus sends
+# DELORA_METRICS_TOKEN, which the compose file writes to /etc/prometheus/metrics_token (never commit
+# the token).
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+
+rule_files: [alerts.yml]
 
 scrape_configs:
   - job_name: delora-api

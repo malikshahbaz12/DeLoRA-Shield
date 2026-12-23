@@ -2,7 +2,7 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -21,7 +21,43 @@ the five incidents most likely to happen. Settings: [CONFIGURATION](CONFIGURATIO
 | Can it work? | `GET /api/v1/readyz`: 200 or 503 with `database`, `worker` and `runs_dir` checks; the console's top bar shows **API** and **Worker** from it |
 | Details | the console's **System** page (Admin): versions, uptime, readiness, queue, workers and their heartbeat age, disk use of `RUNS_DIR`, the API's recent errors, recently failed or interrupted jobs |
 | Trends | `GET /metrics` (Prometheus; server mode needs `DELORA_METRICS_TOKEN`) and the Grafana dashboard in `deploy/observability/` |
+| Alerts | [Alerts](#alerts) below |
 | Logs | JSON lines on stderr of the API and the worker; every request line has `request_id` and `user_id`, every job line `job_id`. A problem answer in the console shows its request id: search the logs for it |
+
+## In containers
+
+The set-up of [INSTALL](../../INSTALL.md) does the steps of this page by itself: it waits for the database,
+migrates, starts in the right order and restarts a program that stops. Where this page says to run a
+command, run it in the API's container:
+
+```bash
+C="docker compose -f deploy/compose.yml --profile server"
+$C ps                              # which container is healthy
+$C logs --since 1h api worker      # the JSON logs
+$C exec api delora-admin list-users
+$C restart worker                  # one program
+```
+
+**Logs.** Docker keeps five files of 10 MB per container and throws the oldest away. They are for finding
+faults and hold no passwords. What must be kept is elsewhere: the firewall's verdicts in the `audit.jsonl` of
+each run, and who did what in the database (page **User activity**); neither is ever deleted by itself. To
+keep the logs longer, send them to your own log server with Docker's logging driver.
+
+## Alerts
+
+The rules are in `deploy/observability/alerts.yml`; Prometheus shows them under **Alerts**
+(`make up-server WITH=observability`). They are not sent anywhere until you add an Alertmanager or a contact
+point in Grafana.
+
+| Alert | Fires when | Look at |
+|---|---|---|
+| `DeloraApiDown` | the API has not answered for 2 minutes | incident 1 |
+| `DeloraDatabaseDown` | the API cannot read the database for 1 minute | incident 1 |
+| `DeloraNoWorker` | no worker for 5 minutes | incident 2 |
+| `DeloraQueueBacklog` | more than 10 jobs have waited for 15 minutes | incident 2 |
+| `DeloraJobsFail` | 3 or more jobs failed within an hour | incident 3 |
+| `DeloraDiskNearlyFull` | less than 10% of the disk with the runs is free | incident 4 |
+| `DeloraErrorRate` | more than 5% of the answers are server errors | the API's log |
 
 ## Start
 
@@ -185,6 +221,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.4.0 (2026-12-24): containers, log retention and the alert rules (P6-10).
 - 1.3.0 (2026-12-24): live runs (ADR-023).
 - 1.2.0 (2026-12-23): incident 6, a run that was cut off.
 - 1.1.1 (2026-12-23): run names with a dot.

@@ -1,6 +1,6 @@
 """Prometheus metrics of one API process (I-34), served at ``GET /metrics``.
 
-Three sources:
+Four sources:
 
 * the request middleware: request count and latency by method and route template;
 * the event broadcaster: Stage 1 time per round and verdict counts, from the ``stage1.completed``
@@ -8,7 +8,9 @@ Three sources:
   counted from this process's start, like every counter);
 * the database, read at scrape time: job queue depth and running jobs by kind, the duration of
   finished jobs by kind and final status, and each running worker's heartbeat age. These are the
-  same in every API process, so a scrape of any one of them describes the whole queue.
+  same in every API process, so a scrape of any one of them describes the whole queue;
+* the file system that holds RUNS_DIR: its size and its free space, for the "disk nearly full"
+  alert (deploy/observability/alerts.yml).
 
 Each app has its own registry, so tests that build many apps never share a counter.
 """
@@ -16,7 +18,9 @@ Each app has its own registry, so tests that build many apps never share a count
 from __future__ import annotations
 
 import datetime as dt
+import shutil
 from collections.abc import Iterable
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from prometheus_client import (
@@ -132,6 +136,29 @@ class _DatabaseCollector(Collector):
         return [depth, running, duration, age, online]
 
 
+class _DiskCollector(Collector):
+    """Size and free space of the file system that holds RUNS_DIR (nothing while it is missing)."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+
+    def collect(self) -> Iterable[Metric]:
+        try:
+            fs = shutil.disk_usage(self.root)
+        except OSError:
+            return
+        yield GaugeMetricFamily(
+            "delora_runs_disk_size_bytes",
+            "Size of the file system that holds RUNS_DIR.",
+            value=float(fs.total),
+        )
+        yield GaugeMetricFamily(
+            "delora_runs_disk_free_bytes",
+            "Free space of the file system that holds RUNS_DIR.",
+            value=float(fs.free),
+        )
+
+
 def _le(bound: float) -> str:
     return str(bound)
 
@@ -179,6 +206,7 @@ class Metrics:
         ProcessCollector(registry=r)
         PlatformCollector(registry=r)
         r.register(_DatabaseCollector(db, settings.JOB_STALE_S))
+        r.register(_DiskCollector(settings.runs_root()))
         events.listeners.append(self.on_event)
 
     def observe_request(self, method: str, route: str, status: int, seconds: float) -> None:

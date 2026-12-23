@@ -465,6 +465,34 @@ def test_worker_main_parses_concurrency(monkeypatch: pytest.MonkeyPatch) -> None
     assert seen == {"concurrency": 3, "ran": True}
 
 
+def test_worker_check_says_whether_this_computers_worker_is_alive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The health check of the worker's container (ADR-024)."""
+    import delora_worker.__main__ as main
+
+    s = _settings(tmp_path)
+    monkeypatch.setattr(main, "Settings", lambda: s)
+    with pytest.raises(SystemExit) as no_schema:
+        main.main(["--check"])
+    assert no_schema.value.code == 1  # the database has no tables yet
+
+    migrate.upgrade(s.DATABASE_URL)
+    with Database(s.DATABASE_URL).session() as db:
+        db.add(WorkerRecord(id="w1", hostname="another-host", pid=1, concurrency=1))
+        db.add(WorkerRecord(id="w2", hostname="this-host", pid=2, concurrency=1))
+    monkeypatch.setattr(main.socket, "gethostname", lambda: "this-host")
+    with pytest.raises(SystemExit) as fresh:
+        main.main(["--check"])
+    assert fresh.value.code == 0
+
+    with Database(s.DATABASE_URL).session() as db:
+        db.get_one(WorkerRecord, "w2").stopped_utc = utcnow()
+    with pytest.raises(SystemExit) as stopped:
+        main.main(["--check"])
+    assert stopped.value.code == 1
+
+
 # ---------------------------------------------------------------- graceful shutdown (I-34)
 
 

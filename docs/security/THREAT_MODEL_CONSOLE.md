@@ -2,8 +2,8 @@
 title: Operations console threat model
 status: accepted
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-23
+version: 1.3.0
+last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
 
@@ -33,6 +33,11 @@ browser (console, same origin) ──HTTPS──> reverse proxy ──HTTP──
 
 Local mode removes B1 and B2: the API refuses to listen on anything but loopback and there is
 one implicit Admin.
+
+In containers ([ADR-024](../architecture/adr/ADR-024-packaging.md)) the proxy is Caddy, B2 is a private network
+that no port leads into, and the database has a network of its own without a way to the internet. In local
+mode the port is published on 127.0.0.1 only. People who may use Docker on the host can read everything:
+they count as server operators.
 
 ## Assets
 
@@ -86,6 +91,10 @@ one implicit Admin.
 | T6 | A node sends a poisoned update | A8 | the firewall judges every update (Stage 0, 1 and, where the policy has it, 2); no round is judged with fewer updates than Stage 1 needs; the operator can withdraw a key | `test_a_round_needs_as_many_updates_as_stage_1`, the engine's own tests |
 | I8 | A node learns how near it is to a threshold, or reads another node's update | A8 | a node is told only that its update arrived; its key opens the round's adapter, the frozen head and its own upload, nothing else | `test_a_node_is_not_told_its_verdict` |
 | D3 | Very large or endless uploads | API | body read in parts and cut off at `LIVE_MAX_UPDATE_BYTES`; the header of the file is bounded; nothing is kept from a refused upload | `test_a_large_update_is_refused` |
+| S5 | A web page elsewhere points its own name at 127.0.0.1 and speaks to the console in local mode (DNS rebinding) | A1, A3, A7 | the web server of the containers answers only to `localhost` and `127.0.0.1`, everything else gets 421. Without containers (`make dev`), the `Origin` check refuses changes, but such a page could read what the API answers: **open** | `scripts/check_containers.sh local`, `test_cross_origin_changes_are_refused_in_both_modes` |
+| T7 | A changed or vulnerable part gets into an image | all | bases pinned by digest, libraries by the lock files; the build context is an allow-list; CI scans images, libraries and the git history; the release workflow lists the contents (SBOM) | CI jobs `containers`, `supply-chain` |
+| I9 | A secret ends up in an image or in the repository | A6 | `.dockerignore` lets only named folders in; secrets come from `deploy/.env` (mode 600, never in git); gitleaks reads every commit | `make scan-secrets` |
+| E4 | A program that was taken over gets out of its container | all | no root, no capabilities, no new privileges, read-only root file system, no access to Docker | `scripts/check_containers.sh` (user), `deploy/compose.yml` |
 | E3 | Local mode exposed to the network | all | settings refuse a non-loopback host in local mode | `test_local_mode_is_loopback_only_and_signed_in_as_local_admin` |
 
 ## OWASP ASVS 4.0.3 Level 1 mapping
@@ -119,7 +128,7 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 | V7.1.1, V7.1.2 | no credentials or session tokens in logs | met (logs carry ids, never passwords or cookies) |
 | V7.4.1 | generic error message | met (RFC 9457 without internals) |
 | V8.2.1 | no caching of sensitive data | met (`Cache-Control: no-store`) |
-| V9.1.x | TLS for all client connections | deployment: the reverse proxy (I-35); HSTS sent in server mode |
+| V9.1.x | TLS for all client connections | met in the server set-up of INSTALL (Caddy, HTTP is sent to HTTPS, HSTS); with another proxy it is the operator's task |
 | V12.x | file upload | scenario import: size limit and schema; updates of live nodes: key, size limit, sha256, safetensors header only (never pickle), own file name |
 | V13.1.x, V13.2.x | API: method and content-type checks, CSRF | met |
 | V14.4.x | security headers (CSP, `nosniff`, HSTS, frame, referrer) | met (see API.md conventions) |
@@ -135,6 +144,10 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 | 423 after lockout reveals that a username exists | only after ten failures, which are audited; the lockout protects the account |
 | No multi-factor authentication | not required at ASVS L1; the deployment is an internal research console |
 | Admin actions without re-authentication | sessions are short-lived (12 h idle), audited and protected by CSRF |
+| Pillow 13.0.0, CVE-2026-137940 (medium): a crash in `ImageMath` with a hostile TIFF | it comes with matplotlib, which only writes our own figures; no program here opens an image file or calls `ImageMath`. The scan ignores this number only |
+| Eight known faults in the libraries inside Caddy 2.11.9 | none is in a part that is used here; each has its reason and a last day (2027-03-31) in `.trivyignore.yaml`. They go with the next Caddy release |
+| Faults in Debian's and Ubuntu's packages that have no fix yet | nothing to install; the images take the updates of the day they are built, so build them again regularly. The scan reports a fault as soon as a fix exists |
+| Everyone who may use Docker on the host is a server operator | that is how Docker works; INSTALL says whom to add |
 
 ## Verification
 
@@ -144,9 +157,18 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
   blocked by the CSP) and `e2e/auth.spec.ts` (sign-in, cookie flags, admin pages, sign-out).
 - CI job `security`: the two E2E specs against a server-mode API behind the preview proxy, then
   the OWASP ZAP baseline scan; `scripts/zap_no_high.py` fails the job on any High alert.
+- CI job `containers`: both set-ups of [INSTALL](../../INSTALL.md) started from nothing and looked at from
+  outside (`scripts/check_containers.sh`), the sign-in E2E over HTTPS, a trial restore, and Trivy on the images.
+- CI job `supply-chain`: gitleaks over the whole history, pip-audit, npm audit, licences, alert rules.
+
+State on 2026-12-24, run by hand: images without an unhandled high or critical fault that has a fix; npm audit 0;
+pip-audit 1, accepted above; gitleaks 24 findings in 144 commits, all looked at: Anvil's published keys, public
+addresses and one file name, no secret (`.gitleaksignore`). The browser and API tests of this document were not run
+again that day.
 
 ## Changelog
 
+- 1.3.0 (2026-12-24): containers: S5, T7, I9, E4, accepted findings of the scans, two CI jobs (P6-04).
 - 1.2.0 (2026-12-23): nodes on other computers (ADR-023): A8, S4, T5, T6, I8, D3.
 - 1.1.1 (2026-12-22): link to the chain threats (P4-08).
 - 1.1.0 (2026-12-13): I5 to I7: probes, metrics, logs and backups (I-34).

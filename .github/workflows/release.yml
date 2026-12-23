@@ -1,0 +1,63 @@
+name: release
+
+# Builds the images, scans them, lists what is inside them (SBOM) and drafts the release notes from
+# CHANGELOG.md (P6-05, ADR-024). Nothing leaves this workflow unless a person starts it with
+# "publish", or pushes a version tag. A release is only drafted: a person reads and publishes it.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Push the images to GitHub's container registry
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # the draft of the release
+      packages: write # the images
+    steps:
+      - uses: actions/checkout@v4
+      - name: Names
+        run: |
+          echo "DELORA_IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "DELORA_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "DELORA_VERSION=sha-${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+          fi
+      - name: Release notes
+        run: |
+          mkdir -p release
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            python3 scripts/release_notes.py "$GITHUB_REF_NAME" > release/notes.md
+          else
+            python3 scripts/release_notes.py > release/notes.md
+          fi
+      - name: Build
+        run: make images
+      - name: Scan, and list the contents
+        run: SBOM_DIR=release scripts/scan_images.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: Publish the images
+        if: github.ref_type == 'tag' || inputs.publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for name in api web chain; do docker push "$DELORA_IMAGE_PREFIX-$name:$DELORA_VERSION"; done
+      - name: Draft the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file release/notes.md release/sbom-*.cdx.json
