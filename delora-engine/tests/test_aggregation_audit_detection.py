@@ -12,7 +12,7 @@ from helpers import policy
 from delora_common.schemas import Verdict
 from delora_engine.aggregation import coordinate_median, fedavg, get_aggregator, trimmed_mean
 from delora_engine.audit.log import AuditLog
-from delora_engine.evaluation.detection import evaluate_experiment
+from delora_engine.evaluation.detection import evaluate_experiment, rejected_without_label
 from delora_engine.firewall.verdicts import make_record
 
 
@@ -122,6 +122,45 @@ def test_detection_metrics(tmp_path: Path) -> None:
     assert m["precision"] == pytest.approx(0.5) and m["recall"] == pytest.approx(0.5)
     assert m["honest_fpr"] == pytest.approx(1 / 3)
     assert m["skewed_honest_fpr"] == pytest.approx(1.0)  # c3 is the most skewed honest client
+
+
+def test_a_rejected_file_without_a_label_is_named_and_changes_no_metric(tmp_path: Path) -> None:
+    """N-10: `make demo` plants two bad files and said "rejected 0" about them."""
+    exp = tmp_path / "exp"
+    (exp / "_labels").mkdir(parents=True)
+    (exp / "_labels" / "round-000.json").write_text(
+        json.dumps({"labels": {"c0": "backdoor", "c1": "honest", "c2": "honest"}})
+    )
+    pol = policy()
+
+    def record(client: str, verdict: Verdict) -> None:
+        AuditLog(exp / "audit.jsonl").append(
+            [
+                make_record(
+                    client_id=client,
+                    round_id="round-000",
+                    verdict=verdict,
+                    stage="stage0" if verdict is Verdict.REJECT else "stage1",
+                    policy=pol,
+                    file_sha256="f",
+                )
+            ]
+        )
+
+    record("c0", Verdict.QUARANTINE)
+    record("c1", Verdict.ALLOW)
+    record("c2", Verdict.REJECT)
+    before = evaluate_experiment(exp)["overall"]
+    assert before["rejected"] == 1
+    assert rejected_without_label(exp) == []
+
+    record("client-99", Verdict.REJECT)
+    record("client-98", Verdict.REJECT)
+    after = evaluate_experiment(exp)["overall"]
+    assert rejected_without_label(exp) == ["client-98", "client-99"]
+    assert {k: after[k] for k in ("tp", "fp", "fn", "tn", "rejected")} == {
+        k: before[k] for k in ("tp", "fp", "fn", "tn", "rejected")
+    }
 
 
 def test_auroc_ranking_and_ties() -> None:

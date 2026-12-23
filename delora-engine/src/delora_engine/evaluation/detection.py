@@ -105,6 +105,27 @@ def _metrics(c: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def rejected_without_label(
+    exp_dir: str | Path, *, audit_path: str | Path | None = None, run_tag: str | None = None
+) -> list[str]:
+    """Clients that Stage 0 rejected and that the simulator never labelled, sorted.
+
+    The metrics count labelled clients only. A file that somebody else put into the round has no
+    label, so it is in none of their numbers and is named here instead.
+    """
+    exp = Path(exp_dir)
+    labels = load_labels(exp)
+    recs = latest_records(audit_path or exp / "audit.jsonl", run_tag=run_tag)
+    return sorted(
+        {
+            cid
+            for rid, clients in recs.items()
+            for cid, rec in clients.items()
+            if rec["verdict"] == "REJECT" and cid not in labels.get(rid, {}).get("labels", {})
+        }
+    )
+
+
 def auroc(scores: dict[str, float], labels: dict[str, str]) -> float:
     """Threshold-free ranking quality: P(random attacker scores above random honest client).
 

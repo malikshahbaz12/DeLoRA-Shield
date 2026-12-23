@@ -38,11 +38,12 @@ echo "== 5/6  audit log (first 2 lines) and ground truth (read only by the evalu
 head -n 2 runs/demo_40/audit.jsonl | $PY -c "import json,sys; [print(json.dumps({k: json.loads(l)[k] for k in ('client_id','verdict','reasons','policy_version','evidence_hash')})) for l in sys.stdin]"
 $PY - <<'PYEOF'
 import json
-from delora_engine.evaluation.detection import evaluate_experiment
+from delora_engine.evaluation.detection import evaluate_experiment, rejected_without_label
 m = evaluate_experiment("runs/demo_40")["overall"]
 lab = json.load(open("runs/demo_40/_labels/round-000.json"))["labels"]
 print("   attackers:", sorted(c for c, v in lab.items() if v != "honest"))
-print("   precision %.2f  recall %.2f  honest FPR %.2f  rejected %d" % (m["precision"], m["recall"], m["honest_fpr"], m["rejected"]))
+print("   precision %.2f  recall %.2f  honest FPR %.2f" % (m["precision"], m["recall"], m["honest_fpr"]))
+print("   rejected before scoring: %d of the simulated clients; planted files: %s" % (m["rejected"], ", ".join(rejected_without_label("runs/demo_40")) or "none"))
 PYEOF
 echo "== 6/6  figures (colour = ground truth, marker = verdict)"
 $PY - <<'PYEOF'
