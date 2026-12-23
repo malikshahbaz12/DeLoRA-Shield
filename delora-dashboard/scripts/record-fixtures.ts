@@ -62,6 +62,8 @@ const { values } = parseArgs({
      */
     "only-lineage": { type: "boolean", default: false },
     "lineage-runs": { type: "string" },
+    /** With --only-lineage: a client of a run with several rounds, as run/client. */
+    "history-of": { type: "string" },
     /** Keep the other fixtures and record only GET /results. */
     "only-results": { type: "boolean", default: false },
     /** Keep the other fixtures and record only the attack monitor (P5-08). */
@@ -230,6 +232,11 @@ async function recordLineage(exp: string, round: string) {
       throw new Error(`--lineage-runs: ${pair} is not name=run/round`);
     }
     await record(`lineage-${name}`, at(run, id));
+  }
+  const [run, client] = values["history-of"]?.split("/") ?? [];
+  if (run !== undefined && client !== undefined) {
+    const path = `/api/v1/experiments/${encodeURIComponent(run)}/clients/${client}/history`;
+    await record("history-rounds", path);
   }
 }
 

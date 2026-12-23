@@ -22,6 +22,9 @@
  * groupOf puts a heading over each run of rows with the same group, as long as the table keeps the
  * order of its data (a sorted table has no groups).
  *
+ * handle.current.read() gives the table as data for a file (lib/csv.ts): the visible columns and
+ * the rows in the order on screen, with the values behind the cells instead of their text.
+ *
  * Column meta: { numeric: true } right-aligns and uses tabular mono figures; { mono: true } uses
  * the mono face (ids, hashes).
  *
@@ -46,14 +49,17 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check } from "lucide-react";
 import {
   Fragment,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 
 import { cn } from "../../lib/cn";
+import type { CsvCell } from "../../lib/csv";
 import { formatCount } from "../../lib/format";
 import { Button } from "./Button";
 
@@ -66,7 +72,19 @@ declare module "@tanstack/react-table" {
     headerContent?: ReactNode;
     /** Extra classes for this column's cells. */
     className?: string;
+    /** What a file holds for this column, when that is not its heading and its value. */
+    csv?: readonly { header: string; value: (row: TData) => CsvCell }[];
   }
+}
+
+/** The table on screen as data. */
+export interface TableContent {
+  header: string[];
+  rows: CsvCell[][];
+}
+
+export interface TableHandle {
+  read: () => TableContent;
 }
 
 export type Density = "comfortable" | "compact";
@@ -115,6 +133,7 @@ export interface DataTableProps<T> {
   groupOf?: (row: T) => string;
   /** Rows of less weight (an earlier scoring): their text is muted, verdicts keep their colour. */
   isQuiet?: (row: T) => boolean;
+  handle?: Ref<TableHandle>;
 }
 
 const ROW_PX: Record<Density, number> = { comfortable: 36, compact: 28 };
@@ -145,6 +164,7 @@ export function DataTable<T>({
   multiSelect,
   groupOf,
   isQuiet,
+  handle,
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [active, setActive] = useState(0);
@@ -165,6 +185,23 @@ export function DataTable<T>({
     getSortedRowModel: getSortedRowModel(),
   });
   const rows = table.getRowModel().rows;
+  useImperativeHandle(handle, () => ({
+    read: () => {
+      const shown = table.getVisibleLeafColumns().flatMap((column) => {
+        const { header, meta } = column.columnDef;
+        const own = meta?.csv?.map((c) => ({
+          header: c.header,
+          value: (row: Row<T>) => c.value(row.original),
+        }));
+        const name = typeof header === "string" ? header : column.id;
+        return own ?? [{ header: name, value: (row: Row<T>) => row.getValue<CsvCell>(column.id) }];
+      });
+      return {
+        header: shown.map((c) => c.header),
+        rows: rows.map((row) => shown.map((c) => c.value(row))),
+      };
+    },
+  }));
   const scrollRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const rowPx = ROW_PX[density];

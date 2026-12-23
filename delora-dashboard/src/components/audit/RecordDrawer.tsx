@@ -4,17 +4,19 @@
  * A record of the current scoring also stands on the round's ruler, between the other clients.
  */
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 
 import { useAudit, useClients, useRound } from "../../api/queries";
 import type { Schemas } from "../../api/client";
 import { prov } from "../../app/provenance";
+import { useLinkWith } from "../../app/useLinkWith";
 import { Drawer } from "../../design/primitives/Drawer";
 import { formatNumber, formatScore, formatTime } from "../../lib/format";
 import { reasonSentence } from "../../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../../lib/scoreFields";
+import { decidedBy } from "../../lib/stages";
 import { statisticFor } from "../charts/statistic";
-import { DECIDED, Score, Section } from "../clients/ClientDrawer";
+import { Score, Section } from "../clients/ClientDrawer";
 import { CopyableHash } from "../shared/CopyableHash";
 import { JsonBlock } from "../shared/JsonBlock";
 import { QueryState } from "../shared/QueryState";
@@ -27,19 +29,9 @@ type Page = Schemas["AuditPage"];
 const written = (record: AuditRecord) =>
   Object.fromEntries(Object.entries(record).filter(([k]) => k !== "line" && k !== "current"));
 
-/** The same address with another record open. */
-function useLineLink() {
-  const { pathname, search } = useLocation();
-  return (line: number) => {
-    const next = new URLSearchParams(search);
-    next.set("line", String(line));
-    return { pathname, search: `?${next.toString()}` };
-  };
-}
-
 function Scorings({ exp, record }: { exp: string; record: AuditRecord }) {
   const all = useAudit(exp, { client_id: record.client_id, round: record.round_id });
-  const to = useLineLink();
+  const linkWith = useLinkWith();
   return (
     <QueryState query={all}>
       {(d) =>
@@ -78,7 +70,7 @@ function Scorings({ exp, record }: { exp: string; record: AuditRecord }) {
                 >
                   <td className="py-1 pl-1 font-mono">
                     <Link
-                      to={to(r.line)}
+                      to={linkWith({ line: r.line })}
                       className="text-accent underline-offset-2 hover:underline"
                     >
                       {r.line}
@@ -163,7 +155,7 @@ function RecordBody({ exp, record }: { exp: string; record: AuditRecord }) {
       <Section title="Verdict">
         <VerdictBadge verdict={record.verdict} />
         <p className="mt-2 text-sm text-ink-muted">
-          {DECIDED[record.stage]} on {formatTime(record.timestamp).local}.
+          {decidedBy(record.stage)} on {formatTime(record.timestamp).local}.
         </p>
       </Section>
       <Section title={record.current === false ? "An earlier scoring" : "Scoring"}>

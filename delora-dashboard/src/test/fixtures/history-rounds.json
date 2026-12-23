@@ -1,0 +1,59 @@
+{
+  "name": "history-rounds",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--13860dbebcf24136/clients/ring-01/history",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "c35cf3a362b84ff1860dbf614b0c089c"
+  },
+  "body": {
+    "experiment_id": "studio--13860dbebcf24136",
+    "client_id": "ring-01",
+    "items": [
+      {
+        "round_id": "round-001",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.09984128610948448,
+          "combined": 0.4813650647957234,
+          "peer": 0.4856126724280902,
+          "projected_peer": 0.43608416047417137,
+          "spectral": 0.4771174571633565
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.4361>0.2849",
+          "S1:CLASS_ENERGY 0.0998"
+        ],
+        "threshold": 0.2849,
+        "threshold_statistic": "projected_peer",
+        "policy_version": "0.3.0",
+        "timestamp": "2026-12-23T12:48:48Z"
+      },
+      {
+        "round_id": "round-002",
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.09169328009118835,
+          "combined": 0.49149105755461964,
+          "peer": 0.5078727724576713,
+          "projected_peer": 0.4535637668837424,
+          "spectral": 0.47510934265156796
+        },
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.4536>0.2849",
+          "S1:CLASS_ENERGY 0.0917"
+        ],
+        "threshold": 0.2849,
+        "threshold_statistic": "projected_peer",
+        "policy_version": "0.3.0",
+        "timestamp": "2026-12-23T12:55:06Z"
+      }
+    ]
+  }
+}

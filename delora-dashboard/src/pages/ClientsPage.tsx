@@ -1,21 +1,25 @@
 /**
- * Clients (I-20): every client of the selected round in one table, filterable by verdict, stage
- * and id. Filters live in the URL (?verdict=&stage=&q=) so a filtered view can be shared. Rows are
- * virtualised past VIRTUAL_AFTER rows. Selecting a row opens the drawer with the client's details,
- * history across rounds and audit records.
+ * Clients (I-20): every client of the selected round in one table, filterable by verdict, stage,
+ * reason, flag and id. Filters live in the URL (?verdict=&stage=&reason=&flag=&q=) so a filtered
+ * view can be shared. Rows are virtualised past VIRTUAL_AFTER rows. Selecting a row opens the
+ * drawer with the client's details, history across rounds and audit records.
  *
  * I-26: "/" focuses the id search; saved views, a Columns menu and the density toggle sit in the
  * toolbar; rows multi-select from the keyboard (Space, Shift+Up/Down, Ctrl/Cmd+A) and the
  * selection's ids can be copied.
+ *
+ * "Export CSV" writes the table as it stands: its rows in their order and its visible columns, with
+ * the recorded values in full instead of their rounded text (N-7).
  */
 import { SearchX, Users } from "lucide-react";
 import { createColumnHelper } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import type { ClientRow } from "../api/client";
 import { useRoundData } from "../app/useRoundData";
 import { useSelectedClient } from "../app/useRunSelection";
+import { Can } from "../components/account/Can";
 import { ScoreCell } from "../components/charts/ScoreScale";
 import { leadScore, type LeadScore } from "../components/charts/statistic";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
@@ -33,30 +37,49 @@ import { firstReason, ReasonText } from "../components/shared/ReasonText";
 import { StageCapabilityFlag, StageFlag, StageFlagHeader } from "../components/shared/StageFlag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { Button } from "../design/primitives/Button";
-import { DataTable } from "../design/primitives/DataTable";
+import { DataTable, type TableHandle } from "../design/primitives/DataTable";
 import { Input } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { CONFIDENCE_HELP, coordinationText, payloadInfo } from "../lib/attribution";
+import { downloadText, toCsv } from "../lib/csv";
 import { formatCount, formatScore } from "../lib/format";
+import { isDiagnostic, reasonCode, reasonLabel } from "../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
+import { STAGES } from "../lib/stages";
 import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
 const VIRTUAL_AFTER = 50;
-const FILTER_KEYS = ["verdict", "stage", "q"] as const;
+const FILTER_KEYS = ["verdict", "stage", "reason", "flag", "q"] as const;
+type FilterKey = (typeof FILTER_KEYS)[number];
 const ALL = "all";
-const STAGES: Record<string, string> = {
-  stage0: "Stage 0 (validation)",
-  stage1: "Stage 1 (spectral)",
-  stage2: "Stage 2 (temporal)",
-};
+const FLAGS = {
+  spectral: "Spectral flag",
+  temporal: "Temporal flag",
+  none: "No flag",
+} as const;
+type FlagFilter = keyof typeof FLAGS;
 
 export interface ClientFilters {
   verdict: string | null;
   stage: string | null;
   q: string;
+  /** A reason code, as recorded. */
+  reason?: string | null;
+  flag?: FlagFilter | null;
+}
+
+/** Everything recorded about why a client got its verdict: Stage 0 rules, then the reasons. */
+function recordedReasons(c: ClientRow): string[] {
+  return [...c.stage0.rules, ...c.reasons];
+}
+
+function hasFlag(c: ClientRow, flag: FlagFilter): boolean {
+  const spectral = c.spectral_flag === true;
+  const temporal = c.temporal_flag === true;
+  return { spectral, temporal, none: !spectral && !temporal }[flag];
 }
 
 export function filterClients(items: readonly ClientRow[], f: ClientFilters): ClientRow[] {
@@ -65,8 +88,16 @@ export function filterClients(items: readonly ClientRow[], f: ClientFilters): Cl
     (c) =>
       (f.verdict === null || c.verdict === f.verdict) &&
       (f.stage === null || c.stage === f.stage) &&
+      (f.reason == null || recordedReasons(c).some((r) => reasonCode(r) === f.reason)) &&
+      (f.flag == null || hasFlag(c, f.flag)) &&
       (q === "" || c.client_id.toLowerCase().includes(q)),
   );
+}
+
+/** A flag in a file; the same words as on screen. */
+function flagWord(flag: boolean | null | undefined): string {
+  if (flag === null || flag === undefined) return "not run";
+  return flag ? "flagged" : "clear";
 }
 
 const col = createColumnHelper<ClientRow>();
@@ -83,13 +114,23 @@ function buildColumns(scoreKeys: string[], attributed: boolean, lead: LeadScore 
     col.accessor(firstReason, {
       id: "reason",
       header: "Reason",
+      meta: { csv: [{ header: "Reason", value: (c) => recordedReasons(c).join("; ") }] },
       cell: (c) => <ReasonText reason={c.getValue()} />,
     }),
-    col.accessor("stage", { header: "Stage", meta: { mono: true } }),
+    col.accessor("stage", {
+      header: "Stage",
+      cell: (c) => <span className="whitespace-nowrap">{STAGES[c.getValue()].name}</span>,
+    }),
     col.display({
       id: "flags",
       header: "Flags",
-      meta: { headerContent: <StageFlagHeader /> },
+      meta: {
+        headerContent: <StageFlagHeader />,
+        csv: [
+          { header: "Spectral flag", value: (c) => flagWord(c.spectral_flag === true) },
+          { header: "Temporal flag", value: (c) => flagWord(c.temporal_flag) },
+        ],
+      },
       cell: (c) => (
         <span className="flex">
           <StageFlag
@@ -155,7 +196,15 @@ function buildColumns(scoreKeys: string[], attributed: boolean, lead: LeadScore 
       col.accessor((c) => (c.scores as Record<string, number | undefined>)[key] ?? null, {
         id: key,
         header: scoreField(key).label.replace(/ score$/, ""),
-        meta: { numeric: true },
+        meta: {
+          numeric: true,
+          csv: [
+            {
+              header: scoreField(key).label,
+              value: (c) => (c.scores as Record<string, number | undefined>)[key],
+            },
+          ],
+        },
         sortUndefined: "last",
         cell: (c) =>
           key === lead?.key ? (
@@ -181,7 +230,7 @@ export default function ClientsPage() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        for (const k of ["verdict", "stage", "q"]) next.delete(k);
+        for (const k of FILTER_KEYS) next.delete(k);
         return next;
       },
       { replace: true },
@@ -191,13 +240,18 @@ export default function ClientsPage() {
   const view = useTableView("clients", FILTER_KEYS);
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
 
+  const table = useRef<TableHandle>(null);
+
   const verdictParam = params.get("verdict");
-  const filters: ClientFilters = {
+  const flagParam = params.get("flag");
+  const filters = {
     verdict: verdictParam !== null && verdictParam in VERDICTS ? verdictParam : null,
     stage: params.get("stage"),
+    reason: params.get("reason"),
+    flag: flagParam !== null && flagParam in FLAGS ? (flagParam as FlagFilter) : null,
     q: params.get("q") ?? "",
   };
-  const setFilter = (key: "verdict" | "stage" | "q", value: string | null) => {
+  const setFilter = (key: FilterKey, value: string | null) => {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -235,17 +289,30 @@ export default function ClientsPage() {
   const attributed = items.some((c) => c.attribution);
   const result = round.data?.result;
   const whole = useMemo(() => (result ? { result, clients: items } : undefined), [result, items]);
+  const lead = useMemo(() => leadScore(whole), [whole]);
   const columns = useMemo(
-    () => buildColumns(scoreKeys, attributed, leadScore(whole)),
-    [scoreKeys, attributed, whole],
+    () => buildColumns(scoreKeys, attributed, lead),
+    [scoreKeys, attributed, lead],
   );
-  const { verdict, stage, q } = filters;
+  const { verdict, stage, reason, flag, q } = filters;
   const rows = useMemo(
-    () => filterClients(items, { verdict, stage, q }),
-    [items, verdict, stage, q],
+    () => filterClients(items, { verdict, stage, reason, flag, q }),
+    [items, verdict, stage, reason, flag, q],
   );
+  // The reasons given in this round, and the one in the address, so that it can be taken back.
+  const reasons = useMemo(() => {
+    const given = items.flatMap((c) =>
+      recordedReasons(c).flatMap((r) => (isDiagnostic(r) ? [] : [reasonCode(r)])),
+    );
+    return [...new Set(reason === null ? given : [...given, reason])].sort();
+  }, [items, reason]);
   const selected = clientId === null ? undefined : items.find((c) => c.client_id === clientId);
-  const filtered = filters.verdict !== null || filters.stage !== null || filters.q !== "";
+  const filtered = FILTER_KEYS.some((k) => (filters[k] ?? "") !== "");
+  const exportCsv = () => {
+    const shown = table.current?.read();
+    if (shown === undefined || sel.exp === null || sel.round === null) return;
+    downloadText(`clients-${sel.exp}-${sel.round}.csv`, toCsv(shown.header, shown.rows));
+  };
 
   return (
     <>
@@ -261,7 +328,6 @@ export default function ClientsPage() {
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <Select
             label="Verdict"
-            showLabel
             value={filters.verdict ?? ALL}
             onValueChange={(v) => {
               setFilter("verdict", v);
@@ -273,14 +339,35 @@ export default function ClientsPage() {
           />
           <Select
             label="Stage reached"
-            showLabel
             value={filters.stage ?? ALL}
             onValueChange={(v) => {
               setFilter("stage", v);
             }}
             options={[
               { value: ALL, label: "All stages" },
-              ...Object.entries(STAGES).map(([value, label]) => ({ value, label })),
+              ...Object.entries(STAGES).map(([value, s]) => ({ value, label: s.full })),
+            ]}
+          />
+          <Select
+            label="Reason"
+            value={filters.reason ?? ALL}
+            onValueChange={(v) => {
+              setFilter("reason", v);
+            }}
+            options={[
+              { value: ALL, label: "Any reason" },
+              ...reasons.map((c) => ({ value: c, label: reasonLabel(c), hint: c })),
+            ]}
+          />
+          <Select
+            label="Flag"
+            value={filters.flag ?? ALL}
+            onValueChange={(v) => {
+              setFilter("flag", v);
+            }}
+            options={[
+              { value: ALL, label: "Any flag" },
+              ...Object.entries(FLAGS).map(([value, label]) => ({ value, label })),
             ]}
           />
           <label className="flex items-center gap-2 text-sm">
@@ -296,7 +383,7 @@ export default function ClientsPage() {
                 setFilter("q", e.target.value);
               }}
               placeholder="client-07"
-              widthClass="w-48"
+              widthClass="w-36"
             />
           </label>
           {filtered && (
@@ -304,13 +391,26 @@ export default function ClientsPage() {
               Clear filters
             </Button>
           )}
+        </div>
+        <div className="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-4 py-2 text-sm">
+          {lead?.threshold != null && (
+            <p className="flex items-center gap-2 text-ink-muted">
+              <span aria-hidden className="h-3 border-l border-ink" />
+              {scoreField(lead.key).label}, threshold {formatScore(lead.threshold)}
+            </p>
+          )}
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <p className="text-sm text-ink-muted" role="status" aria-live="polite">
+            <p className="text-ink-muted" role="status" aria-live="polite">
               <ProvenanceTooltip source={source.clients}>
                 {formatCount(rows.length)} of {formatCount(items.length)} clients
               </ProvenanceTooltip>
             </p>
             <TableViewControls view={view} columns={columnChoices(columns)} />
+            <Can op="exportAudit">
+              <Button size="sm" onClick={exportCsv} disabled={rows.length === 0}>
+                Export CSV
+              </Button>
+            </Can>
           </div>
         </div>
         <div className="px-4 pt-1">
@@ -323,6 +423,7 @@ export default function ClientsPage() {
             {() => (
               <DataTable
                 className="-mx-4"
+                handle={table}
                 label="Clients"
                 data={rows}
                 columns={columns}

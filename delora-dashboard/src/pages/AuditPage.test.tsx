@@ -7,6 +7,7 @@ import { auditExportUrl } from "../api/queries";
 import { ROUTES } from "../app/routes";
 import { formatCount, formatHash, formatScore, formatTime } from "../lib/format";
 import { VERDICTS, type Verdict } from "../lib/verdicts";
+import { parseCsv } from "../test/csv";
 import { body, fixture } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
@@ -31,29 +32,6 @@ async function rows(n: number) {
     expect(within(table).getAllByRole("row").slice(1)).toHaveLength(n);
   });
   return within(table).getAllByRole("row").slice(1);
-}
-
-/** The cells of a CSV file with quoted fields. */
-function parseCsv(text: string): string[][] {
-  const out: string[][] = [[]];
-  let cell = "";
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') {
-        cell += '"';
-        i += 1;
-      } else if (c === '"') quoted = false;
-      else cell += c ?? "";
-    } else if (c === '"') quoted = true;
-    else if (c === "," || c === "\n") {
-      out.at(-1)?.push(cell.replace(/\r$/, ""));
-      cell = "";
-      if (c === "\n") out.push([]);
-    } else cell += c ?? "";
-  }
-  return out.filter((r) => r.length > 0);
 }
 
 describe("which scoring of a round counts", () => {

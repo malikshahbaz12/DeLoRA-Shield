@@ -17,6 +17,7 @@ import { cn } from "../../lib/cn";
 import { formatNumber, formatRate, formatTime } from "../../lib/format";
 import { reasonCode, reasonDetail, reasonSentence } from "../../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../../lib/scoreFields";
+import { decidedBy } from "../../lib/stages";
 import { verdictInfo } from "../../lib/verdicts";
 import { standing } from "../charts/RoundTrace";
 import { rankText, ScoreScale } from "../charts/ScoreScale";
@@ -81,12 +82,6 @@ export interface DrawerRound {
   result: Schemas["RoundResult"];
   clients: readonly ClientRow[];
 }
-
-export const DECIDED: Record<ClientRow["stage"], string> = {
-  stage0: "Decided by Stage 0 (validation)",
-  stage1: "Decided by Stage 1 (spectral)",
-  stage2: "Decided by Stage 2 (temporal)",
-};
 
 export function Score({
   name,
@@ -210,7 +205,7 @@ export function ClientDetails({
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-ink-muted">Decided</dt>
-            <dd className="font-mono" title={formatTime(client.timestamp).utc}>
+            <dd className="tabular" title={formatTime(client.timestamp).utc}>
               {formatTime(client.timestamp).local}
             </dd>
           </div>
@@ -244,7 +239,7 @@ export function ClientDrawer({
         if (!o) onClose();
       }}
       title={<span className="font-mono">{client?.client_id ?? "Client"}</span>}
-      description={client ? DECIDED[client.stage] : "This client is not in the selected round."}
+      description={client ? decidedBy(client.stage) : "This client is not in the selected round."}
     >
       {client ? (
         <>
