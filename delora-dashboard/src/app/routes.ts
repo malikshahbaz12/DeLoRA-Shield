@@ -104,7 +104,7 @@ export const ROUTES: readonly RouteSpec[] = [
     title: "Audit log",
     group: "Evidence",
     icon: ScrollText,
-    description: "The hash-chained record of every verdict.",
+    description: "Every verdict with its reasons, scores and evidence hash.",
     load: () => import("../pages/AuditPage"),
   },
   {

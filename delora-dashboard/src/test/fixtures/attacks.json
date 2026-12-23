@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "cad0c6cd9b3b4ec78461eb07c21974df"
+    "x-request-id": "4c1138d7b8474765858427832024d9da"
   },
   "body": {
     "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
@@ -41,7 +41,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.07794263750800522
           },
           {
             "client_id": "client-01",
@@ -49,7 +50,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.09972593648213239
           },
           {
             "client_id": "client-02",
@@ -57,7 +59,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.09842938852963956
           },
           {
             "client_id": "client-03",
@@ -65,7 +68,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.09232353498251929
           },
           {
             "client_id": "client-04",
@@ -73,7 +77,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.4013365666172634
           },
           {
             "client_id": "client-05",
@@ -81,7 +86,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.12302398359759108
           },
           {
             "client_id": "client-06",
@@ -89,7 +95,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.10597987974709533
           },
           {
             "client_id": "client-07",
@@ -97,7 +104,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.09107658063491912
           },
           {
             "client_id": "client-08",
@@ -105,7 +113,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.36282849831316916
           },
           {
             "client_id": "client-09",
@@ -113,7 +122,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.38818910561209297
           },
           {
             "client_id": "client-10",
@@ -121,7 +131,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.3825288067300862
           },
           {
             "client_id": "client-11",
@@ -129,7 +140,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.12470040435915088
           },
           {
             "client_id": "client-12",
@@ -137,7 +149,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.3947881430101479
           },
           {
             "client_id": "client-13",
@@ -145,7 +158,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.3931404416126614
           },
           {
             "client_id": "client-14",
@@ -153,7 +167,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.29089500641096316
           },
           {
             "client_id": "client-15",
@@ -161,7 +176,8 @@
             "actual": "backdoor",
             "attacking": true,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.2828346698002277
           },
           {
             "client_id": "client-16",
@@ -169,7 +185,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.1132098231673136
           },
           {
             "client_id": "client-17",
@@ -177,7 +194,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.057212649406968345
           },
           {
             "client_id": "client-18",
@@ -185,7 +203,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.03728169017801647
           },
           {
             "client_id": "client-19",
@@ -193,12 +212,30 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.1252687802074529
           }
         ],
+        "threshold": {
+          "value": 0.2849,
+          "method": "null p99",
+          "statistic": "projected_peer"
+        },
         "attackers": 8,
         "recall": 0.875,
         "honest_fpr": 0,
+        "recall_count": {
+          "k": 7,
+          "n": 8,
+          "low": 0.5291118177871464,
+          "high": 0.9775825085499433
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
         "cta": null,
         "asr": null
       }

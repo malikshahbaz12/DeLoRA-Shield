@@ -1,6 +1,6 @@
 /**
  * VerdictLog (P5-11, FR-12): the round's verdicts as short log lines, flagged clients first, each
- * with the reason in plain words. The full hash-chained record is the Audit log page.
+ * with the reason in plain words. The full records are on the Audit log page.
  */
 import type { ClientRow } from "../../api/client";
 import { cn } from "../../lib/cn";

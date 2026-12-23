@@ -1,55 +1,71 @@
 /**
  * Audit log (I-22): the experiment's append-only audit.jsonl, one verdict record per line, page by
- * page with a cursor. Filters (verdict, client id, reason code, this round only), the order and
- * the cursor live in the URL. Selecting a record shows every field, including the engine's extra
- * evidence.
+ * page with a cursor. Filters (verdict, reason, policy, client id, this round only, the current
+ * scoring only), the order and the cursor live in the URL. Selecting a record (?line=) shows every
+ * field, the other scorings of the client in that round and the record as JSON.
+ *
+ * A round can be scored again; the log keeps every scoring. Each record says whether it belongs to
+ * the scoring that counts, and a line above the table says how many do not (N-4).
  *
  * "Newest first" (?order=newest) makes the first page a live tail: each verdict stands on top a
  * moment after the firewall wrote it.
  *
  * I-26: "/" focuses the client search; saved views, Columns and density in the toolbar; rows
- * multi-select from the keyboard and the selection's evidence hashes can be copied.
+ * multi-select from the keyboard and the selection's evidence hashes can be copied. The log can be
+ * exported with the filters, the order and the columns on screen (IF-API-23).
  */
-import { createColumnHelper } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import type { AuditQuery } from "../api/queries";
-import { useAudit } from "../api/queries";
 import type { Schemas } from "../api/client";
+import type { AuditQuery } from "../api/queries";
+import { auditExportUrl, useAudit } from "../api/queries";
 import { useLiveEvents } from "../app/EventsProvider";
 import { prov } from "../app/provenance";
 import { useRunSelection } from "../app/useRunSelection";
-import { Section } from "../components/clients/ClientDrawer";
+import { Can } from "../components/account/Can";
+import { auditColumns } from "../components/audit/auditColumns";
+import { RecordDrawer } from "../components/audit/RecordDrawer";
 import { RunFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
-import { CopyableHash } from "../components/shared/CopyableHash";
 import { EmptyState } from "../components/shared/EmptyState";
 import { columnChoices, TableViewControls } from "../components/table/TableViewControls";
 import { useTableView } from "../components/table/useTableView";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
-import { VerdictBadge } from "../components/shared/VerdictBadge";
-import { Button } from "../design/primitives/Button";
+import { Button, buttonClass } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
-import { Drawer } from "../design/primitives/Drawer";
 import { Input } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
-import { formatCount, formatHash, formatScore, formatTime } from "../lib/format";
-import { isDiagnostic, KNOWN_REASON_CODES, reasonLabel, reasonSentence } from "../lib/reasons";
-import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
+import { formatCount } from "../lib/format";
+import { KNOWN_REASON_CODES, reasonLabel } from "../lib/reasons";
 import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
-type AuditRecord = Schemas["AuditRecord"];
 const ALL = "all";
-type AuditParam = "verdict" | "client_id" | "reason_code" | "scope" | "order" | "cursor" | "line";
-const FILTER_KEYS = ["verdict", "client_id", "reason_code", "scope", "order"] as const;
+const FILTER_KEYS = [
+  "verdict",
+  "client_id",
+  "reason_code",
+  "policy",
+  "scope",
+  "scoring",
+  "order",
+] as const;
+type AuditParam = (typeof FILTER_KEYS)[number] | "cursor" | "line";
+/** What narrows the log; the order does not. */
+const NARROWING = FILTER_KEYS.filter((k) => k !== "order");
+
+/** A line or a cursor from the address: null unless it is a whole number from 0. */
+function lineNumber(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) return null;
+  return Number(value);
+}
 
 /** URL search params -> the API's audit query. */
 export function auditQuery(params: URLSearchParams, round: string | null): AuditQuery {
@@ -61,158 +77,40 @@ export function auditQuery(params: URLSearchParams, round: string | null): Audit
   const reason = params.get("reason_code");
   if (reason !== null && reason !== "") q.reason_code = reason;
   if (params.get("scope") === "round" && round !== null) q.round = round;
+  const policy = params.get("policy");
+  if (policy !== null && policy !== "") q.policy = policy;
+  if (params.get("scoring") === "current") q.scoring = "current";
   if (params.get("order") === "newest") q.order = "desc";
   const cursor = Number(params.get("cursor"));
   if (Number.isInteger(cursor) && cursor > 0) q.cursor = cursor;
   return q;
 }
 
-/** The score the verdict rests on: the projected peer score, or the combined score before it. */
-function keyScore(record: AuditRecord): { key: string; value: number } | null {
-  const scores = record.scores as Record<string, number | undefined>;
-  for (const key of ["projected_peer", "combined"]) {
-    const value = scores[key];
-    if (value !== undefined) return { key, value };
-  }
-  return null;
-}
-
-const col = createColumnHelper<AuditRecord>();
-const columns = [
-  col.accessor("line", { header: "Line", meta: { numeric: true } }),
-  col.accessor("timestamp", {
-    header: "Time",
-    meta: { mono: true },
-    cell: (c) => <span title={formatTime(c.getValue()).utc}>{formatTime(c.getValue()).local}</span>,
-  }),
-  col.accessor("round_id", { header: "Round", meta: { mono: true } }),
-  col.accessor("client_id", { header: "Client", meta: { mono: true } }),
-  col.accessor("verdict", {
-    header: "Verdict",
-    cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" quiet />,
-  }),
-  col.accessor((r) => r.reasons.map(reasonLabel).join(", "), {
-    id: "reasons",
-    header: "Reason",
-    cell: ({ row }) => {
-      const [first, ...rest] = row.original.reasons;
-      const more = rest.filter((r) => !isDiagnostic(r));
-      if (first === undefined) return <span className="text-ink-subtle">—</span>;
-      return (
-        <span title={row.original.reasons.join("\n")}>
-          {reasonLabel(first)}
-          {more.length > 0 && (
-            <span className="text-ink-muted"> and {formatCount(more.length)} more</span>
-          )}
-        </span>
-      );
-    },
-  }),
-  col.accessor((r) => keyScore(r)?.value, {
-    id: "score",
-    header: "Key score",
-    sortUndefined: "last",
-    meta: { numeric: true },
-    cell: ({ row }) => {
-      const score = keyScore(row.original);
-      if (score === null) return <span className="text-ink-subtle">—</span>;
-      return <span title={scoreField(score.key).label}>{formatScore(score.value)}</span>;
-    },
-  }),
-  col.accessor("policy_version", { header: "Policy", meta: { mono: true } }),
-  col.accessor("evidence_hash", {
-    header: "Evidence",
-    meta: { mono: true },
-    enableSorting: false,
-    cell: (c) => <span title={c.getValue()}>{formatHash(c.getValue())}</span>,
-  }),
-  col.accessor("run_tag", {
-    header: "Run",
-    meta: { mono: true },
-    cell: (c) => <span className="text-xs text-ink-muted">{c.getValue() ?? "—"}</span>,
-  }),
-];
-
-function RecordDrawer({
-  record,
-  log,
-  onClose,
+/** How many of the matching records do not count any more, and the way to those that do. */
+function EarlierScorings({
+  page,
+  onlyCurrent,
 }: {
-  record: AuditRecord | undefined;
-  log: string;
-  onClose: () => void;
+  page: Schemas["AuditPage"];
+  onlyCurrent: () => void;
 }) {
+  if (page.earlier === 0) return null;
   return (
-    <Drawer
-      open={record !== undefined}
-      onOpenChange={(o) => {
-        if (!o) onClose();
-      }}
-      title={
-        <span className="font-mono">{record ? `${log}:${String(record.line)}` : "Record"}</span>
-      }
-      description={record ? `${record.client_id} in ${record.round_id}` : undefined}
-    >
-      {record && (
-        <>
-          <Section title="Verdict">
-            <VerdictBadge verdict={record.verdict} />
-            <p className="mt-2 font-mono text-sm text-ink-muted">stage: {record.stage}</p>
-          </Section>
-          <Section title="Scores">
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-              {orderedScoreKeys(record.scores).map((k) => (
-                <div key={k} className="contents">
-                  <dt>{scoreField(k).label}</dt>
-                  <dd className="text-right font-mono">
-                    {formatScore((record.scores as Record<string, number>)[k])}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-          <Section title="Why">
-            {record.reasons.length === 0 ? (
-              <p className="text-sm text-ink-muted">No reasons: the update passed.</p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {record.reasons.map((r) => (
-                  <li key={r}>
-                    {reasonSentence(r)}
-                    <span className="block font-mono text-xs text-ink-muted">{r}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-          <Section title="Evidence">
-            <dl className="space-y-2 text-sm">
-              <div>
-                <dt className="text-ink-muted">Evidence hash</dt>
-                <dd>
-                  <CopyableHash value={record.evidence_hash} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">Policy {record.policy_version}</dt>
-                <dd>
-                  <CopyableHash value={record.policy_hash} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">Run</dt>
-                <dd className="font-mono break-all">{record.run_tag ?? "—"}</dd>
-              </div>
-            </dl>
-          </Section>
-          <Section title="Engine details">
-            <pre className="max-h-64 overflow-auto rounded-sm bg-surface-sunken p-2 font-mono text-xs">
-              {JSON.stringify(record.extra, null, 2)}
-            </pre>
-          </Section>
-        </>
-      )}
-    </Drawer>
+    <p className="border-b border-border px-4 py-2 text-sm">
+      {page.earlier === page.total
+        ? `All ${formatCount(page.total)} of these records belong to earlier scorings.`
+        : `${formatCount(page.earlier)} of these ${formatCount(page.total)} records belong to earlier scorings.`}{" "}
+      <span className="text-ink-muted">
+        The rounds were scored again later; every other page shows the current scoring.
+      </span>{" "}
+      <button
+        type="button"
+        onClick={onlyCurrent}
+        className="rounded-sm text-accent underline-offset-2 hover:underline"
+      >
+        Show only the current scoring
+      </button>
+    </p>
   );
 }
 
@@ -220,12 +118,17 @@ export default function AuditPage() {
   const sel = useRunSelection();
   const [params, setParams] = useSearchParams();
   const query = auditQuery(params, sel.round);
-  const audit = useAudit(sel.exp, query);
+  const audit = useAudit(sel.exp, query, { keep: true });
   const { status, paused } = useLiveEvents();
   const newestFirst = query.order === "desc";
   const [history, setHistory] = useState<number[]>([]);
   const [clientDraft, setClientDraft] = useState(params.get("client_id") ?? "");
   const view = useTableView("audit", FILTER_KEYS, "compact");
+  const variant = sel.experiment?.variant;
+  const columns = useMemo(() => auditColumns(variant), [variant]);
+  const shownColumns = columns.flatMap((c) =>
+    c.id === undefined || view.hidden.includes(c.id) ? [] : [c.id],
+  );
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
 
   const update = (changes: Partial<Record<AuditParam, string | null>>, resetPaging = true) => {
@@ -244,9 +147,22 @@ export default function AuditPage() {
     );
   };
 
-  const lineParam = params.get("line");
-  const selected =
-    lineParam === null ? undefined : audit.data?.items.find((r) => String(r.line) === lineParam);
+  const narrowed = NARROWING.some((k) => (params.get(k) ?? "") !== "");
+  const clearFilters = () => {
+    setClientDraft("");
+    update(Object.fromEntries(NARROWING.map((k) => [k, null])));
+  };
+
+  // A link to one line opens it, whatever page and filters it arrives with.
+  const line = lineNumber(params.get("line"));
+  const onPage = audit.data?.items.find((r) => r.line === line);
+  const single = useAudit(
+    sel.exp,
+    { cursor: line ?? 0, limit: 1 },
+    { enabled: line !== null && audit.data !== undefined && onPage === undefined },
+  );
+  const selected = onPage ?? single.data?.items.find((r) => r.line === line);
+  const policies = audit.data?.policies ?? [];
 
   return (
     <>
@@ -281,6 +197,20 @@ export default function AuditPage() {
               ...KNOWN_REASON_CODES.map((c) => ({ value: c, label: reasonLabel(c), hint: c })),
             ]}
           />
+          <Select
+            label="Policy"
+            value={query.policy ?? ALL}
+            onValueChange={(v) => {
+              update({ policy: v });
+            }}
+            options={[
+              { value: ALL, label: "Any policy" },
+              ...(query.policy == null || policies.includes(query.policy)
+                ? policies
+                : [...policies, query.policy]
+              ).map((v) => ({ value: v, label: v })),
+            ]}
+          />
           <form
             className="flex items-center gap-2 text-sm"
             onSubmit={(e) => {
@@ -299,13 +229,23 @@ export default function AuditPage() {
                   setClientDraft(e.target.value);
                 }}
                 placeholder="client-07"
-                widthClass="w-40"
+                widthClass="w-36"
               />
             </label>
             <Button size="sm" variant="secondary" type="submit">
               Apply
             </Button>
           </form>
+          {narrowed && (
+            <Button size="sm" variant="ghost" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+          <div className="ml-auto">
+            <TableViewControls view={view} columns={columnChoices(columns)} />
+          </div>
+        </div>
+        <div className="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-4 py-2">
           <Switch
             label="This round only"
             checked={params.get("scope") === "round"}
@@ -315,16 +255,47 @@ export default function AuditPage() {
             }}
           />
           <Switch
+            label="Current scoring only"
+            checked={query.scoring === "current"}
+            onCheckedChange={(on) => {
+              update({ scoring: on ? "current" : null });
+            }}
+          />
+          <Switch
             label="Newest first"
             checked={newestFirst}
             onCheckedChange={(on) => {
               update({ order: on ? "newest" : null });
             }}
           />
-          <div className="ml-auto">
-            <TableViewControls view={view} columns={columnChoices(columns)} />
-          </div>
+          {audit.data !== undefined && sel.exp !== null && (
+            <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
+              <span className="mr-1 text-ink-muted" role="status">
+                {audit.data.total === 1 ? "1 record" : `${formatCount(audit.data.total)} records`}
+              </span>
+              <Can op="exportAudit">
+                {(["csv", "jsonl"] as const).map((format) => (
+                  <a
+                    key={format}
+                    className={buttonClass("secondary", "sm")}
+                    href={auditExportUrl(sel.exp ?? "", query, format, shownColumns)}
+                    download
+                  >
+                    Export {format.toUpperCase()}
+                  </a>
+                ))}
+              </Can>
+            </div>
+          )}
         </div>
+        {audit.data !== undefined && (
+          <EarlierScorings
+            page={audit.data}
+            onlyCurrent={() => {
+              update({ scoring: "current" });
+            }}
+          />
+        )}
         <div className="p-4 pt-2">
           <QueryState
             query={audit}
@@ -334,6 +305,15 @@ export default function AuditPage() {
               <EmptyState
                 icon={SearchX}
                 message="No audit records match; clear a filter or pick another experiment."
+                {...(narrowed
+                  ? {
+                      action: (
+                        <Button size="sm" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      ),
+                    }
+                  : {})}
               />
             }
           >
@@ -345,7 +325,8 @@ export default function AuditPage() {
                   data={d.items}
                   columns={columns}
                   getRowId={(r) => String(r.line)}
-                  selectedId={lineParam}
+                  selectedId={line === null ? null : String(line)}
+                  isQuiet={(r) => r.current === false}
                   onRowActivate={(r) => {
                     update({ line: String(r.line) }, false);
                   }}
@@ -404,7 +385,7 @@ export default function AuditPage() {
                     <Button
                       size="sm"
                       variant="secondary"
-                      disabled={history.length === 0}
+                      disabled={d.cursor === 0 || query.cursor === undefined}
                       onClick={() => {
                         const prev = history.at(-1) ?? 0;
                         setHistory(history.slice(0, -1));
@@ -412,7 +393,9 @@ export default function AuditPage() {
                       }}
                     >
                       <ChevronLeft aria-hidden className="size-4" />
-                      Previous
+                      {history.length === 0 && query.cursor !== undefined
+                        ? "First page"
+                        : "Previous"}
                     </Button>
                     <Button
                       size="sm"
@@ -434,8 +417,11 @@ export default function AuditPage() {
         </div>
       </Panel>
       <RecordDrawer
+        exp={sel.exp ?? ""}
+        line={line}
+        log={audit.data?.audit_log ?? "audit.jsonl"}
         record={selected}
-        log={audit.data?.audit_log ?? ""}
+        query={single}
         onClose={() => {
           update({ line: null }, false);
         }}

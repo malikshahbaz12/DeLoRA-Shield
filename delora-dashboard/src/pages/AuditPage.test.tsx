@@ -1,0 +1,268 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import type { Schemas } from "../api/client";
+import { auditExportUrl } from "../api/queries";
+import { ROUTES } from "../app/routes";
+import { formatCount, formatHash, formatScore, formatTime } from "../lib/format";
+import { VERDICTS, type Verdict } from "../lib/verdicts";
+import { body, fixture } from "../test/fixtures";
+import { fixtureHandler } from "../test/msw/handlers";
+import { server } from "../test/msw/server";
+import { renderRoute } from "../test/render";
+import { RUN } from "../test/run";
+import { auditQuery } from "./AuditPage";
+
+type Page = Schemas["AuditPage"];
+const all = body("audit") as Page;
+const current = body("audit-current") as Page;
+const older = body("audit-policy") as Page;
+const quarantined = body("audit-quarantine") as Page;
+const scorings = body("audit-client") as Page;
+const line = body("audit-line") as Page;
+const EXP = all.experiment_id;
+
+const grid = () => screen.findByRole("grid", { name: "Audit records" });
+/** The records on screen, once `n` of them are there. */
+async function rows(n: number) {
+  const table = await grid();
+  await waitFor(() => {
+    expect(within(table).getAllByRole("row").slice(1)).toHaveLength(n);
+  });
+  return within(table).getAllByRole("row").slice(1);
+}
+
+/** The cells of a CSV file with quoted fields. */
+function parseCsv(text: string): string[][] {
+  const out: string[][] = [[]];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else if (c === '"') quoted = false;
+      else cell += c ?? "";
+    } else if (c === '"') quoted = true;
+    else if (c === "," || c === "\n") {
+      out.at(-1)?.push(cell.replace(/\r$/, ""));
+      cell = "";
+      if (c === "\n") out.push([]);
+    } else cell += c ?? "";
+  }
+  return out.filter((r) => r.length > 0);
+}
+
+describe("which scoring of a round counts", () => {
+  it("asks the API for one policy and for the current scoring only", () => {
+    expect(auditQuery(new URLSearchParams("policy=0.2.0&scoring=current"), null)).toEqual({
+      policy: "0.2.0",
+      scoring: "current",
+    });
+    expect(auditQuery(new URLSearchParams("policy=&scoring=earlier"), null)).toEqual({});
+  });
+
+  it("marks every record and says how many belong to an earlier scoring", async () => {
+    renderRoute("/audit" + RUN);
+    const shown = await rows(all.items.length);
+    all.items.forEach((r, i) => {
+      expect(shown[i]).toHaveTextContent(r.current === true ? "Current" : "Earlier");
+    });
+    expect(all.earlier).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        `${formatCount(all.earlier)} of these ${formatCount(all.total)} records belong to earlier scorings.`,
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves only the current scoring when the switch is on", async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute("/audit" + RUN);
+    await rows(all.items.length);
+    await user.click(screen.getByRole("switch", { name: "Current scoring only" }));
+    expect(router.state.location.search).toContain("scoring=current");
+    for (const row of await rows(current.items.length)) expect(row).toHaveTextContent("Current");
+    expect(current.earlier).toBe(0);
+    expect(screen.queryByText(/belong to earlier scorings/)).not.toBeInTheDocument();
+  });
+
+  it("counts the earlier scorings among the filtered records", async () => {
+    renderRoute(`/audit${RUN}&verdict=QUARANTINE`);
+    await rows(quarantined.items.length);
+    expect(
+      screen.getByText(
+        `${String(quarantined.earlier)} of these ${String(quarantined.total)} records`,
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("filters by the policy that scored, from the versions the run used", async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute("/audit" + RUN);
+    await rows(all.items.length);
+    await user.click(screen.getByRole("combobox", { name: "Policy" }));
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual(["Any policy", ...all.policies]);
+    await user.click(screen.getByRole("option", { name: "0.2.0" }));
+    expect(router.state.location.search).toContain("policy=0.2.0");
+    for (const row of await rows(older.items.length)) expect(row).toHaveTextContent("0.2.0");
+  });
+});
+
+it("goes back to the start from a link to a later page", async () => {
+  const user = userEvent.setup();
+  const { router } = renderRoute(`/audit${RUN}&cursor=${String(all.next_cursor)}`);
+  await screen.findByText(new RegExp(`records from line ${String(all.next_cursor)}`));
+  await user.click(screen.getByRole("button", { name: "First page" }));
+  expect(router.state.location.search).not.toContain("cursor=");
+  expect(await screen.findByText(/records from line 0/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+});
+
+describe("the log as a file", () => {
+  const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+
+  it("holds the filters, the order and the columns on screen", async () => {
+    const user = userEvent.setup();
+    renderRoute(`/audit${RUN}&verdict=QUARANTINE`);
+    await rows(quarantined.items.length);
+    const columns = [
+      "line",
+      "timestamp",
+      "round_id",
+      "client_id",
+      "verdict",
+      "reasons",
+      "score",
+      "policy_version",
+      "scoring",
+      "evidence_hash",
+      "run_tag",
+    ];
+    const query = { verdict: "QUARANTINE" } as const;
+    expect(href("Export CSV")).toBe(auditExportUrl(EXP, query, "csv", columns));
+    expect(href("Export JSONL")).toBe(auditExportUrl(EXP, query, "jsonl", columns));
+    expect(href("Export JSONL")).not.toContain("columns");
+
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await user.click(screen.getByRole("checkbox", { name: "Evidence" }));
+    expect(href("Export CSV")).toBe(
+      auditExportUrl(
+        EXP,
+        query,
+        "csv",
+        columns.filter((c) => c !== "evidence_hash"),
+      ),
+    );
+  });
+
+  it("leaves the page out of the address: a file holds every matching record", () => {
+    const url = auditExportUrl(EXP, { cursor: 50, limit: 50, order: "desc" }, "csv", ["line"]);
+    expect(new URL(url, "http://x").searchParams.toString()).toBe(
+      "format=csv&order=desc&columns=line",
+    );
+  });
+
+  it("equals the table, cell by cell", async () => {
+    renderRoute(`/audit${RUN}&scoring=current`);
+    const table = await grid();
+    const shown = await rows(current.items.length);
+    const [header, ...lines] = parseCsv(fixture("audit-export-csv").body as string);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(header);
+    expect(lines).toHaveLength(shown.length);
+    lines.forEach((cells, i) => {
+      const row = shown[i];
+      if (row === undefined) throw new Error("row missing");
+      const text = within(row)
+        .getAllByRole("cell")
+        .map((c) => c.textContent);
+      const [at, time, round, client, verdict, reasons, score, policy, scoring, hash, run] = cells;
+      expect(text[0]).toBe(at);
+      expect(text[1]).toBe(formatTime(time ?? "").local);
+      expect(text[2]).toBe(round);
+      expect(text[3]).toBe(client);
+      expect(text[4]).toBe(VERDICTS[verdict as Verdict].label);
+      expect(row.querySelector("[data-reasons]")?.getAttribute("title") ?? "").toBe(
+        (reasons ?? "").split("; ").join("\n"),
+      );
+      expect(text[6]).toBe(formatScore(Number(score)));
+      expect(text[7]).toBe(policy);
+      expect(text[8]?.toLowerCase()).toBe(scoring);
+      expect(text[9]).toBe(formatHash(hash ?? ""));
+      expect(within(row).getByTitle(run ?? "")).toBeInTheDocument();
+    });
+  });
+
+  it("is not offered to a role that may not export", async () => {
+    server.use(fixtureHandler("auth-me-viewer"));
+    renderRoute("/audit" + RUN);
+    await rows(all.items.length);
+    expect(screen.queryByRole("link", { name: "Export CSV" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Export JSONL" })).not.toBeInTheDocument();
+  });
+});
+
+describe("one record", () => {
+  const first = all.items[0];
+  const only = line.items[0];
+  if (first === undefined || only === undefined) throw new Error("no audit record was recorded");
+
+  it("shows the whole record as JSON and copies it", async () => {
+    const user = userEvent.setup();
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    renderRoute(`/audit${RUN}&line=${String(first.line)}`);
+    const drawer = await screen.findByRole("dialog");
+    const block = await within(drawer).findByTestId("record-json");
+    const written: Partial<typeof first> = { ...first };
+    delete written.line;
+    delete written.current;
+    expect(JSON.parse(block.textContent)).toEqual(written);
+    await user.click(within(drawer).getByRole("button", { name: "Copy record" }));
+    expect(JSON.parse(write.mock.calls[0]?.[0] ?? "")).toEqual(written);
+  });
+
+  it("opens from its address although it stands on another page of the log", async () => {
+    renderRoute(`/audit${RUN}&line=${String(only.line)}`);
+    expect(all.items.some((r) => r.line === only.line)).toBe(false);
+    const drawer = await screen.findByRole("dialog", {
+      name: `${line.audit_log}:${String(only.line)}`,
+    });
+    expect(await within(drawer).findByTitle(only.evidence_hash)).toBeInTheDocument();
+  });
+
+  it("lists every scoring of the client in that round and goes to each", async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute(`/audit${RUN}&line=${String(first.line)}`);
+    const drawer = await screen.findByRole("dialog");
+    const table = await within(drawer).findByRole("table", {
+      name: `Scorings of ${first.client_id} in ${first.round_id}`,
+    });
+    const listed = within(table).getAllByRole("row").slice(1);
+    expect(listed).toHaveLength(scorings.items.length);
+    scorings.items.forEach((r, i) => {
+      expect(listed[i]).toHaveTextContent(String(r.line));
+      expect(listed[i]).toHaveTextContent(r.policy_version);
+      expect(listed[i]).toHaveTextContent(VERDICTS[r.verdict].label);
+      expect(listed[i]).toHaveTextContent(r.current === true ? "Current" : "Earlier");
+    });
+    expect(within(drawer).getByText(/earlier scoring/i)).toBeInTheDocument();
+    const next = scorings.items[1];
+    await user.click(within(table).getByRole("link", { name: String(next?.line) }));
+    expect(router.state.location.search).toContain(`line=${String(next?.line)}`);
+  });
+});
+
+it("does not call the log a chain: no record holds the hash of the one before it", () => {
+  const words = ROUTES.map((r) => r.description).join(" ");
+  expect(words).not.toMatch(/hash-chain/);
+});

@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +15,7 @@ const list = body("experiments") as Schemas["ExperimentList"];
 const recorded = list.items[0];
 if (recorded === undefined) throw new Error("no run was recorded");
 const fresh = { ...recorded, id: "lab--just-written", lab: true };
+const other = list.items.find((e) => e.id !== recorded.id)?.id ?? "";
 
 function Selected() {
   const { exp, experiment } = useRunSelection();
@@ -111,5 +113,46 @@ describe("the default run in the address", () => {
     });
     expect(at().get("job")).toBe("0123456789abcdef");
     expect(at().get("mode")).toBe("quick");
+  });
+});
+
+describe("showing another run", () => {
+  function Switcher() {
+    const { open } = useRunSelection();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          open(other);
+        }}
+      >
+        Other run
+      </button>
+    );
+  }
+
+  it("keeps the filters, but not the client, the page and the line of the run before", async () => {
+    const router = createMemoryRouter([{ path: "/audit", element: <Switcher /> }], {
+      initialEntries: [
+        `/audit?exp=${recorded.id}&round=round-000&verdict=QUARANTINE&client=client-04&cursor=50&line=60`,
+      ],
+    });
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/experiments/:exp/rounds`, ({ params }) =>
+        HttpResponse.json({ ...(body("rounds") as object), experiment_id: params.exp }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={testQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Other run" }));
+    await waitFor(() => {
+      expect(new URLSearchParams(router.state.location.search).get("exp")).toBe(other);
+    });
+    const now = new URLSearchParams(router.state.location.search);
+    expect(now.get("verdict")).toBe("QUARANTINE");
+    for (const key of ["client", "cursor", "line"]) expect(now.has(key), key).toBe(false);
   });
 });

@@ -101,7 +101,8 @@ export function useRunSelection() {
         next.set("exp", id);
         if (roundId === undefined) next.delete("round");
         else next.set("round", roundId);
-        next.delete("client");
+        // They name something of the run before: a client, a page and a line of its audit log.
+        for (const key of ["client", "cursor", "line"]) next.delete(key);
         return next;
       });
     },

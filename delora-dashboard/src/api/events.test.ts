@@ -132,12 +132,13 @@ describe("handling recorded events", () => {
   it("knows what every kind of event makes stale", () => {
     const studio = [keys.sessions(), keys.session("s1")];
     const expected: Record<string, readonly (readonly unknown[])[]> = {
-      "round.started": [keys.experiments(), keys.rounds("run")],
+      "round.started": [keys.experiments(), keys.rounds("run"), keys.lineages("run")],
       "client.validated": [],
       "verdict.issued": [keys.auditLog("run")],
       "stage1.completed": [keys.experiments(), keys.experiment("run"), keys.results()],
       "round.completed": [keys.experiments(), keys.experiment("run"), keys.results()],
-      "round.aggregated": [keys.round("run", "round-007")],
+      "round.aggregated": [keys.round("run", "round-007"), keys.lineages("run")],
+      "round.measured": [keys.round("run", "round-007"), keys.lineages("run"), keys.attacks("run")],
       "results.updated": [keys.results()],
       "lab.job.progress": [keys.labJobs()],
       "lab.job.finished": [keys.labJobs(), keys.experiments()],
@@ -166,6 +167,7 @@ describe("handling recorded events", () => {
     const event = { ...at(stream, 0), experiment: null, round: null };
     expect(invalidationsFor({ ...event, type: "verdict.issued" })).toEqual([]);
     expect(invalidationsFor({ ...event, type: "round.aggregated" })).toEqual([]);
+    expect(invalidationsFor({ ...event, type: "round.measured" })).toEqual([]);
     expect(invalidationsFor({ ...event, type: "round.started" })).toEqual([keys.experiments()]);
   });
 

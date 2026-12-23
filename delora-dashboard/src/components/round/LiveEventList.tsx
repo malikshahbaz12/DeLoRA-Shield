@@ -30,6 +30,8 @@ function describe(e: DeloraEvent): string {
       return `${e.round ?? "round"} completed`;
     case "round.aggregated":
       return `${e.round ?? "round"} merged`;
+    case "round.measured":
+      return `accuracy of ${e.round ?? "round"} measured`;
     case "results.updated":
       return typeof p.results_file === "string" ? `${p.results_file} written` : "new results";
     case "lab.job.progress":

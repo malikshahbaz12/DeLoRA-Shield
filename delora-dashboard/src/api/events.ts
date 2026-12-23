@@ -27,6 +27,7 @@ export type EventType =
   | "verdict.issued"
   | "round.completed"
   | "round.aggregated"
+  | "round.measured"
   | "results.updated"
   | "lab.job.progress"
   | "lab.job.finished"
@@ -107,7 +108,9 @@ export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
   const exp = event.experiment;
   switch (event.type) {
     case "round.started":
-      return exp ? [keys.experiments(), keys.rounds(exp)] : [keys.experiments()];
+      return exp
+        ? [keys.experiments(), keys.rounds(exp), keys.lineages(exp)]
+        : [keys.experiments()];
     case "round.completed":
     case "stage1.completed":
       return exp
@@ -116,7 +119,11 @@ export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
     case "verdict.issued":
       return exp ? [keys.auditLog(exp)] : [];
     case "round.aggregated":
-      return exp && event.round ? [keys.round(exp, event.round)] : [];
+      return exp && event.round ? [keys.round(exp, event.round), keys.lineages(exp)] : [];
+    case "round.measured":
+      return exp && event.round
+        ? [keys.round(exp, event.round), keys.lineages(exp), keys.attacks(exp)]
+        : [];
     case "results.updated":
       return [keys.results()];
     case "lab.job.progress":

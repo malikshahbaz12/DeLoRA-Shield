@@ -10,7 +10,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "6aa0991915424ef6a4f3e4e7d81ef584"
+    "x-request-id": "8cb4d35e7eb24200a54f5e2febc998ac"
   },
   "body": {
     "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
@@ -18,6 +18,12 @@
     "cursor": 430,
     "limit": 50,
     "next_cursor": 860,
+    "total": 200,
+    "earlier": 180,
+    "policies": [
+      "0.2.0",
+      "0.3.0"
+    ],
     "items": [
       {
         "line": 430,
@@ -43,7 +49,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 431,
@@ -69,7 +76,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 432,
@@ -95,7 +103,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 433,
@@ -121,7 +130,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 434,
@@ -147,7 +157,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 435,
@@ -173,7 +184,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 436,
@@ -199,7 +211,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 437,
@@ -225,7 +238,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 438,
@@ -251,7 +265,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 439,
@@ -277,7 +292,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.06353153500094777,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 600,
@@ -303,7 +319,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 601,
@@ -329,7 +346,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 602,
@@ -355,7 +373,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 603,
@@ -381,7 +400,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 604,
@@ -407,7 +427,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 605,
@@ -433,7 +454,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 606,
@@ -459,7 +481,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 607,
@@ -485,7 +508,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 608,
@@ -511,7 +535,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 609,
@@ -537,7 +562,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 610,
@@ -563,7 +589,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 611,
@@ -589,7 +616,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 612,
@@ -615,7 +643,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 613,
@@ -641,7 +670,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 614,
@@ -667,7 +697,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 615,
@@ -693,7 +724,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 616,
@@ -719,7 +751,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 617,
@@ -745,7 +778,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 618,
@@ -771,7 +805,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 619,
@@ -797,7 +832,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.057841343001200585,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 840,
@@ -824,7 +860,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 841,
@@ -851,7 +888,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 842,
@@ -878,7 +916,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 843,
@@ -905,7 +944,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 844,
@@ -932,7 +972,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 845,
@@ -959,7 +1000,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 846,
@@ -986,7 +1028,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 847,
@@ -1013,7 +1056,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 848,
@@ -1040,7 +1084,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 849,
@@ -1067,7 +1112,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 850,
@@ -1094,7 +1140,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 851,
@@ -1121,7 +1168,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 852,
@@ -1148,7 +1196,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 853,
@@ -1175,7 +1224,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 854,
@@ -1202,7 +1252,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 855,
@@ -1229,7 +1280,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 856,
@@ -1256,7 +1308,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 857,
@@ -1283,7 +1336,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 858,
@@ -1310,7 +1364,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       },
       {
         "line": 859,
@@ -1337,7 +1392,8 @@
           "spectral_ratio": 0.14187409017054434,
           "stage1_seconds": 0.060540054000739474,
           "triggered": false
-        }
+        },
+        "current": false
       }
     ]
   }

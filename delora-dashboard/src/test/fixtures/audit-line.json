@@ -1,0 +1,61 @@
+{
+  "name": "audit-line",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/e2_detection--backdoor-r0_4-a0_5-s0/audit",
+    "query": {
+      "cursor": "1599",
+      "limit": "1"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "cdba77ef630c47c199d33ccbca2f5e1c"
+  },
+  "body": {
+    "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
+    "audit_log": "e2_detection/audit.jsonl",
+    "cursor": 1599,
+    "limit": 1,
+    "next_cursor": null,
+    "total": 200,
+    "earlier": 180,
+    "policies": [
+      "0.2.0",
+      "0.3.0"
+    ],
+    "items": [
+      {
+        "line": 1599,
+        "timestamp": "2026-12-10T18:57:47Z",
+        "run_tag": "backdoor-r0.4-a0.5-s0|v2@0.3.0",
+        "round_id": "round-000",
+        "client_id": "client-19",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "scores": {
+          "class_energy": 0.18447673233930068,
+          "combined": 0.10396195018744689,
+          "peer": 0.20787413024515933,
+          "projected_peer": 0.1252687802074529,
+          "spectral": 0.0000497701297344545
+        },
+        "reasons": [],
+        "policy_version": "0.3.0",
+        "policy_hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
+        "evidence_hash": "768519a9ed38be28d516f11cede2d511e00c7f237ef83909f7af0ab6a837f557",
+        "extra": {
+          "centring": "mean",
+          "decision_rule": "v2",
+          "file_sha256": "b3c21220dcf8cc40cf1be1a1c0112dcfa4d5b9c8597b0125ae8c99e451477291",
+          "representation": "factors",
+          "spectral_ratio": 0.14187409017054434,
+          "stage1_seconds": 0.20672752300015418,
+          "triggered": true
+        },
+        "current": true
+      }
+    ]
+  }
+}

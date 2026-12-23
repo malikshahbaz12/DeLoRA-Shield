@@ -9,7 +9,7 @@
  * unit tests never contain invented numbers. Error responses (e.g. 403 lab-disabled) are recorded
  * too, because the UI must render them.
  */
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,6 +46,22 @@ const { values } = parseArgs({
      * --api-no-lab: the 403 answer; with --api-no-worker: capabilities with no worker online).
      */
     "only-studio": { type: "boolean", default: false },
+    /**
+     * Keep the other fixtures and ask these recorded GET requests again, e.g. --again results,audit
+     * after the API gained a field.
+     */
+    again: { type: "string" },
+    /**
+     * Keep the other fixtures and record only the audit log: the current scoring, one policy, a
+     * page of an earlier scoring, and the export in both formats.
+     */
+    "only-audit": { type: "boolean", default: false },
+    /**
+     * Keep the other fixtures and record only "how a model was made" (IF-API-22): the recorded run,
+     * and the runs named by --lineage-runs as name=run/round pairs.
+     */
+    "only-lineage": { type: "boolean", default: false },
+    "lineage-runs": { type: "string" },
     /** Keep the other fixtures and record only GET /results. */
     "only-results": { type: "boolean", default: false },
     /** Keep the other fixtures and record only the attack monitor (P5-08). */
@@ -140,7 +156,7 @@ async function record(
     body:
       text === ""
         ? null
-        : (response.headers.get("content-type") ?? "").includes("json")
+        : /[/+]json\b/.test(response.headers.get("content-type") ?? "") // not x-ndjson, a file
           ? (JSON.parse(text) as unknown)
           : text,
   };
@@ -189,6 +205,46 @@ async function recordAuditNewest(exp: string) {
   }
 }
 
+/** IF-API-9 and IF-API-23: which scoring counts, one policy's records, and the log as a file. */
+async function recordAudit(exp: string) {
+  const at = `/api/v1/experiments/${encodeURIComponent(exp)}/audit`;
+  await record("audit-current", at, { scoring: "current" });
+  await record("audit-policy", at, { policy: "0.2.0" });
+  // The record a link to one line opens, whatever page of the log is on screen.
+  const newest = await record("audit-newest", at, { order: "desc" });
+  const [last] = field(newest.body, "items") as { line: number }[];
+  if (last === undefined) throw new Error(`the audit log of ${exp} is empty`);
+  await record("audit-line", at, { cursor: String(last.line), limit: "1" });
+  await record("audit-export-csv", `${at}/export`, { format: "csv", scoring: "current" });
+  await record("audit-export-jsonl", `${at}/export`, { format: "jsonl", scoring: "current" });
+}
+
+/** IF-API-22 of the recorded run's round, and of other runs: --lineage-runs name=run/round,... */
+async function recordLineage(exp: string, round: string) {
+  const at = (run: string, id: string) =>
+    `/api/v1/experiments/${encodeURIComponent(run)}/rounds/${encodeURIComponent(id)}/lineage`;
+  await record("lineage", at(exp, round));
+  for (const pair of values["lineage-runs"]?.split(",") ?? []) {
+    const [name, run, id] = pair.split(/[=/]/);
+    if (name === undefined || run === undefined || id === undefined) {
+      throw new Error(`--lineage-runs: ${pair} is not name=run/round`);
+    }
+    await record(`lineage-${name}`, at(run, id));
+  }
+}
+
+/** The same questions again, for fixtures whose answers gained a field. */
+async function recordAgain(names: string[]) {
+  for (const name of names) {
+    const old = JSON.parse(await readFile(path.join(outDir, `${name}.json`), "utf8")) as Fixture;
+    if (old.request.method !== "GET") throw new Error(`${name} is not a GET request`);
+    const now = await record(name, old.request.path, old.request.query);
+    if (now.status !== old.status) {
+      throw new Error(`${name}: ${String(old.status)} before, ${String(now.status)} now`);
+    }
+  }
+}
+
 async function recordCapabilities() {
   await record("capabilities", "/api/v1/capabilities");
   if (values["api-no-worker"] !== undefined) {
@@ -206,6 +262,18 @@ async function main() {
   if (values["only-auth"]) {
     await record("auth-me", "/api/v1/auth/me");
     if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
+    return;
+  }
+  if (values.again !== undefined) {
+    await recordAgain(values.again.split(","));
+    return;
+  }
+  if (values["only-audit"]) {
+    await recordAudit(values.exp);
+    return;
+  }
+  if (values["only-lineage"]) {
+    await recordLineage(values.exp, values.round ?? "round-000");
     return;
   }
   if (values["only-results"]) {
@@ -278,6 +346,8 @@ async function main() {
     await record("audit-page2", `/api/v1/experiments/${e}/audit`, { cursor: String(next) });
   }
   await recordAuditNewest(exp);
+  await recordAudit(exp);
+  await recordLineage(exp, roundId);
   await record("audit-quarantine", `/api/v1/experiments/${e}/audit`, { verdict: "QUARANTINE" });
   const firstClient = (field(clients.body, "items") as { client_id: string }[])[0]?.client_id;
   if (firstClient !== undefined) {

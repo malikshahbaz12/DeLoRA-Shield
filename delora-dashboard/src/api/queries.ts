@@ -17,6 +17,7 @@
  * | useClients              |       10 s | same cadence as rounds                               |
  * | useClientHistory        |       10 s | grows by one point per round                         |
  * | useAudit                |       10 s | the audit log is append-only                         |
+ * | useLineage              |       10 s | grows by one model per round                         |
  * | useProjection           |      5 min | a finished round's projection never changes          |
  * | useEvaluation           |      5 min | labels of a finished simulated round never change    |
  * | useRunAttacks           |       10 s | a running session adds a round at a time             |
@@ -54,6 +55,7 @@ export const STALE = {
   attacks: 10 * SECOND,
   history: 10 * SECOND,
   audit: 10 * SECOND,
+  lineage: 10 * SECOND,
   projection: 5 * MINUTE,
   evaluation: 5 * MINUTE,
   results: 5 * MINUTE,
@@ -90,6 +92,9 @@ export const keys = {
   /** Every page and filter of a run's audit log. */
   auditLog: (exp: string) => ["experiment", exp, "audit"] as const,
   audit: (exp: string, query: AuditQuery) => ["experiment", exp, "audit", query] as const,
+  /** How the run's models were made, whichever round is open. */
+  lineages: (exp: string) => ["experiment", exp, "lineage"] as const,
+  lineage: (exp: string, round: string) => ["experiment", exp, "lineage", round] as const,
   results: () => ["results"] as const,
   policies: () => ["policies"] as const,
   policy: (version: string) => ["policies", version] as const,
@@ -337,7 +342,18 @@ export function useClientHistory(
   });
 }
 
-export function useAudit(exp: string | null | undefined, query: AuditQuery = {}) {
+export function useAudit(
+  exp: string | null | undefined,
+  query: AuditQuery = {},
+  {
+    enabled = true,
+    keep = false,
+  }: {
+    enabled?: boolean;
+    /** The page on screen stays while another page or filter of the same log loads. */
+    keep?: boolean;
+  } = {},
+) {
   return useQuery({
     queryKey: keys.audit(exp ?? "", query),
     queryFn: ({ signal }) =>
@@ -348,7 +364,45 @@ export function useAudit(exp: string | null | undefined, query: AuditQuery = {})
         }),
       ),
     staleTime: STALE.audit,
-    enabled: enabledFor(exp),
+    enabled: enabledFor(exp) && enabled,
+    ...(keep ? { placeholderData: sameRun(exp) } : {}),
+  });
+}
+
+export type AuditExportFormat = NonNullable<
+  operations["exportAudit"]["parameters"]["query"]
+>["format"];
+
+/** The whole log as a file: the records that match `query`, whatever page is open. */
+export function auditExportUrl(
+  exp: string,
+  query: AuditQuery,
+  format: "csv" | "jsonl",
+  columns: readonly string[],
+): string {
+  const params = new URLSearchParams({ format });
+  for (const [key, value] of Object.entries(query)) {
+    if (key !== "cursor" && key !== "limit") params.set(key, String(value));
+  }
+  // A line file holds the records as they were written, so it has no columns to choose.
+  if (format === "csv") params.set("columns", columns.join(","));
+  return `${apiBaseUrl()}/api/v1/experiments/${encodeURIComponent(exp)}/audit/export?${params.toString()}`;
+}
+
+/** How the round's model was made: the open-source model, the nodes, and what was merged. */
+export function useLineage(exp: string | null | undefined, round: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.lineage(exp ?? "", round ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/experiments/{experiment_id}/rounds/{round_id}/lineage", {
+          params: { path: { experiment_id: exp ?? "", round_id: round ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.lineage,
+    enabled: enabledFor(exp, round),
+    placeholderData: sameRun(exp),
   });
 }
 

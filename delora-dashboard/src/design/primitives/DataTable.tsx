@@ -113,6 +113,8 @@ export interface DataTableProps<T> {
   multiSelect?: MultiSelect;
   /** The heading a row stands under. */
   groupOf?: (row: T) => string;
+  /** Rows of less weight (an earlier scoring): their text is muted, verdicts keep their colour. */
+  isQuiet?: (row: T) => boolean;
 }
 
 const ROW_PX: Record<Density, number> = { comfortable: 36, compact: 28 };
@@ -142,6 +144,7 @@ export function DataTable<T>({
   stickyFirstColumn = true,
   multiSelect,
   groupOf,
+  isQuiet,
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [active, setActive] = useState(0);
@@ -326,6 +329,7 @@ export function DataTable<T>({
           // a row that joins a live table fades in; one that scrolls into view does not
           !virtual && "animate-fade",
           onRowActivate && "cursor-pointer",
+          isQuiet?.(row.original) === true && "text-ink-muted",
           selected && "shadow-[inset_2px_0_0_var(--ds-accent)]",
           "focus-visible:outline-offset-[-2px]",
         )}

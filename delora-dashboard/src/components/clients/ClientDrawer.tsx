@@ -82,13 +82,13 @@ export interface DrawerRound {
   clients: readonly ClientRow[];
 }
 
-const DECIDED: Record<ClientRow["stage"], string> = {
+export const DECIDED: Record<ClientRow["stage"], string> = {
   stage0: "Decided by Stage 0 (validation)",
   stage1: "Decided by Stage 1 (spectral)",
   stage2: "Decided by Stage 2 (temporal)",
 };
 
-function Score({
+export function Score({
   name,
   client,
   round,

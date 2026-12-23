@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "28dc7c31ba1a4938beedd1146c8cafd3"
+    "x-request-id": "8d968b76610640d9ad4286c35e106efc"
   },
   "body": {
     "version": "0.3.0",
@@ -17,6 +17,7 @@
     "decision_rule": "v2",
     "active": true,
     "effective_since": "2026-12-10T18:44:49Z",
+    "can_quarantine": true,
     "content": {
       "version": "0.3.0",
       "model": "distilbert",
@@ -46,8 +47,19 @@
         "tau_spectral": 0.4806,
         "min_clients": 4,
         "decision_rule": "v2",
-        "tau_projected_peer": 0.2849
-      }
-    }
+        "tau_projected_peer": 0.2849,
+        "norm_bound": false,
+        "tau_norm_z": null,
+        "alignment": false,
+        "tau_align_reference": null,
+        "tau_align_cohort": null,
+        "alignment_trim": 0.2,
+        "sketch_dim": null,
+        "sketch_seed": 0
+      },
+      "attribution": null,
+      "stage2": null
+    },
+    "infinite": {}
   }
 }
