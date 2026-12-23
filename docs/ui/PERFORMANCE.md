@@ -2,8 +2,8 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-23
+version: 1.4.0
+last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
 
@@ -100,6 +100,23 @@ The memory of files already read had room for about 2,000 rounds; with more, eve
 file again. It now has room for about 16,000 and keeps one version of each file, so an audit log that
 grows for hours does not fill it.
 
+## Large rounds and long logs
+
+Measured on 2026-12-24 on the same laptop, with a scratch copy of the runs.
+
+| What | Aim | Measured |
+|---|---|---|
+| A simulated round of 20 nodes in the Studio (fast preview, ten rounds in a row) | under 3 s | 0.07 s |
+| 60 clients in the 3D view | smooth | 16.6 ms a frame, see above |
+| Audit log with 10,000 records (500 rounds, 8 MB): one page of 100, any filter, median of 9 | under 300 ms | 10 to 13 ms |
+| The same log as a file: CSV, JSON lines | | 181 ms, 39 ms |
+| Audit page on that log: first records on screen, median of 5 | under 1 s | 435 ms |
+| Scrolling it, 120 frames | smooth | 16.7 ms a frame, 95% within 17.0 ms |
+| Memory of that page | | 26 MB of JavaScript objects, 51 table rows in the page |
+
+A round with **real** training is another matter: about 13 s for each node on this laptop, one after the
+other, and two to three minutes to judge the first round, because the firewall first trains its own references.
+
 ## What keeps the first route small
 
 - Every route is its own lazy chunk (`src/app/router.tsx`); the first route loads only the shell
@@ -119,6 +136,7 @@ grows for hours does not fill it.
 
 ## Changelog
 
+- 1.4.0 (2026-12-24): a round of 20 nodes, an audit log of 10,000 records (refinement T4.5).
 - 1.3.0 (2026-12-23): measured again after the refinement's Phase 2.
 - 1.2.0 (2026-12-23): many people watching one run, before and after; cost of one request; the run
   list with thousands of rounds.

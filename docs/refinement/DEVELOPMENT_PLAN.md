@@ -280,9 +280,10 @@ T3.11 records and shows the exact version of the open-source model (N-12, N-13).
 
 **Gate:** each page's Phase 0 tests pass; new pictures are reviewed beside the old ones.
 
-**Built on 2026-12-23, gate open.** Every task is written except T3.10. Tests ran up to and including
+**Built on 2026-12-23, gate open.** Every task is written. Tests ran up to and including
 T3.8 (commit `f0d9788`). On that day the team decided to run all tests itself, so System, Users, User
-activity, Settings (T3.9 in part), the Model page (T3.12) and T3.10 wait for that. What was found and
+activity, Settings (T3.9 in part) and the Model page (T3.12) wait for that. The cross-page test (T3.10,
+`e2e/consistency.spec.ts`) passed when it was written. What was found and
 fixed is in the [inventory](FEATURE_INVENTORY.md).
 
 ### Phase 4: features and Studio
@@ -302,10 +303,11 @@ fixed is in the [inventory](FEATURE_INVENTORY.md).
 simulator tests pass.
 
 **Built on 2026-12-24, gate open.** T4.1, T4.2, T4.6 (in the console) and T4.7 are written and pass the
-compiler and the linters; T4.4 is covered by code and tests that were there before. None of it has been
-run against its tests. Left to the team, because they are tests and measurements: T4.3, T4.5, the
-rehearsal on the lab PC (T4.6) and the round between two computers (T4.7). One round with eight nodes ran
-by hand on one computer ([LIVE_NODES](../ops/LIVE_NODES.md)).
+compiler and the linters; T4.3 is written (`e2e/live.spec.ts`) and passed; T4.5 is measured
+([PERFORMANCE](../ui/PERFORMANCE.md#large-rounds-and-long-logs)); T4.4 is covered by code and tests that were there before. The other tests of
+this phase have not been run. Left to the team: those tests, the rehearsal on the lab PC (T4.6) and the
+round between two computers (T4.7). Two rounds ran by hand on one computer, one with corrupted nodes and
+one against the containers ([LIVE_NODES](../ops/LIVE_NODES.md)).
 
 ### Phase 5: production
 

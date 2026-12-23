@@ -2,9 +2,9 @@
 title: Master context prompt for AI coding sessions
 status: living
 owner: Shahbaz
-version: 1.3.1
-last_updated: 2026-12-17
-applies_to: v0.4.0
+version: 1.4.0
+last_updated: 2026-12-24
+applies_to: v1.0.0-rc.1
 ---
 
 # Master context prompt
@@ -33,17 +33,22 @@ Rule chain: Stage 0 validation -> Stage 1 spectral analysis -> Stage 2 temporal 
 Threats: (1) stealth backdoors that pass clean validation, (2) Sybil rings of up to 60% of nodes,
 (3) honest Non-IID clients that must NOT be flagged.
 
-# CURRENT SCOPE: 40% SUBMISSION = M1 + M2 + core of M3
-In scope: environment, LoRA client, Colab QLoRA notebook, Dirichlet partitioner, attacks,
-round simulator, baseline aggregators, Stage 0, Stage 1 spectral engine, evaluation, docs, CI.
-Out of scope now (interfaces/stubs only when asked): temporal memory (M4), smart contracts (M5),
-Web3 bridge and dashboard (M6).
+# CURRENT SCOPE (2026-12-24): THE WHOLE PRODUCT, M1 TO M7
+Built: training, attacks and Stages 0 and 1 with DistilBERT; the contracts on a local chain; the API,
+the worker and the console; the Studio; live nodes on other computers; containers (`make up`).
+Written, waiting for training: Stage 2 (its thresholds, P3-05), TinyLlama (an NVIDIA GPU), runs of
+several rounds (P2-07). Until then no policy says BLOCK.
+Not built: the bridge from verdicts to contracts (Web3.py), Pinata IPFS, Arbitrum Sepolia.
+Checked or not, feature by feature: docs/RELEASE_VERIFICATION.md. What the system does not do:
+docs/LIMITATIONS.md. Never claim more than these two say.
 Permanent exclusions: contract auditing as a feature, full-parameter pretraining, real-value tokens.
+The technologies are those of the proposal (docs/requirements/REQUIREMENTS.md, "Technologies"). A new
+library needs a requirement that cannot be met without it, and a row there.
 
 # HARD CONSTRAINTS
 - $0 budget. Dev laptop: Intel i5-8250U, 16 GB RAM, Intel UHD 620, NO CUDA. Ubuntu via WSL2.
 - Local default: DistilBERT + plain LoRA (fp32) on CPU. QLoRA/bitsandbytes and TinyLlama-1.1B only
-  on free Colab/Kaggle T4. Code must run on CPU when no GPU exists; never assume CUDA.
+  on an NVIDIA GPU (the lab PC: docs/process/COLAB.md). Code must run on CPU when no GPU exists.
 - Spectral analysis under 2 s on the laptop CPU for a 20-client round.
 - Raw training data never leaves the client package. The engine sees only adapter files.
 - Python 3.11; versions are pinned in uv.lock (torch CPU wheel index). Never copy version numbers
@@ -78,17 +83,22 @@ ADR-012 Decision rule v2 (default policy 0.3.0): the coordinator trains one LoRA
         projected peer score > tau_projected_peer (E-1 null calibration). No centring. Claims
         come ONLY from the pre-registered held-out rounds (e1_null_holdout, e2_holdout,
         e3_holdout); seeds 0-2 of E-1/E-2/E-3 are development data.
+Later ones, read before touching the area: 013 job queue, 014 rosters and synthetic updates,
+        015 aggregator comparison, 016 accounts and roles, 017 attack attribution, 018 TinyLlama and
+        imported runs, 021 norm and alignment checks, 023 live nodes, 024 containers.
+        Proposed: 019 Stage 2, 020 bridge, 022 adaptive attacker.
 
 # REPO LAYOUT (uv workspace)
 delora-shield/
   pyproject.toml, uv.lock, Makefile, .pre-commit-config.yaml, .github/workflows/ci.yml, .env.example
   delora-common/src/delora_common/   config.py, policy.py, schemas.py, artifacts.py, hashing.py, registry.py,
                                      manifest.py, modeling.py + evaluation_ml.py + textdata.py (ml extra)
-  delora-client/src/delora_client/   data/partition.py, training/, attacks/, simulation/, train.py, simulate.py
-  delora-engine/src/delora_engine/   firewall/ (stage0_validate, stage1_spectral, stage2_temporal stub,
+  delora-client/src/delora_client/   data/, training/, attacks/, simulation/, train.py, simulate.py, node.py
+  delora-engine/src/delora_engine/   firewall/ (stage0_validate, stage1_spectral, stage2_temporal,
                                      verdicts, pipeline), aggregation/, audit/, evaluation/
-  delora-lab/src/delora_lab/         runner.py, calibrate.py, figures.py, report.py, backdoor_check.py
-  delora-contracts/ (M5)   delora-dashboard/ (M6)
+  delora-lab/src/delora_lab/         runner.py, federated.py, calibrate.py, figures.py, report.py, ...
+  delora-api/ (FastAPI, database)   delora-worker/ (jobs)   delora-dashboard/ (React, TypeScript)
+  delora-contracts/ (Solidity, Foundry)   deploy/ (images, compose file, web server, monitoring)
   policies/   experiments/configs/   runs/ (gitignored)   notebooks/   docs/   scripts/   tests/
 
 # ENGINEERING STANDARDS
@@ -100,18 +110,20 @@ delora-shield/
 # DOCUMENTATION STANDARDS
 Every file in docs/ starts with YAML front matter (title, status, owner, version, last_updated,
 applies_to) and ends with a Changelog section. IDs: FR-n, NFR-n, ADR-nnn, IF-<component>-n.
-When code changes behaviour, update the doc in the same pull request and bump its version.
+When code changes behaviour, update the doc in the same commit and bump its version (`make docs-check`).
 
 # HOW YOU WORK IN EACH SESSION
 1. Restate the increment's goal and list the files you will create or change. Wait for "go" if the
    plan touches a decision above.
 2. Implement in small steps, running tests as you go.
-3. Finish with: files changed, tests run and their result, docs updated, open questions, and a
+3. Work and commit on `main`; the team wants no other branches. Never force-push, never tag.
+4. Finish with: files changed, tests run and their result, docs updated, open questions, and a
    suggested commit message `type(scope): summary [I-xx, FR-n]`.
 ```
 
 ## Changelog
 
+- 1.4.0 (2026-12-24): the scope is the whole product, no longer the 40% submission; ADR-013 to ADR-024; one branch.
 - 1.3.1 (2026-12-17): legacy/ removed from the layout.
 - 1.3.0 (2026-12-11): ADR-012 decision rule v2; ADR-010 superseded.
 - 1.2.0 (2026-12-10): recorded the measured v1 outcome under ADR-010.

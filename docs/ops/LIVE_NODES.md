@@ -25,8 +25,12 @@ Why it is built this way: [ADR-023](../architecture/adr/ADR-023-live-nodes.md). 
 > to 88.9%. Each node trained for about 13 seconds; judging the round took about two minutes.
 >
 > This is one round, and an easy one: the honest nodes had similar data. With unequal data some
-> attackers pass ([RESULTS](../results/RESULTS.md)). **Not tried yet:** two computers, and TinyLlama
-> on a GPU. The automatic tests of this feature are written but have not been run.
+> attackers pass ([RESULTS](../results/RESULTS.md)). The same day four honest nodes sent their updates to
+> the containers of [INSTALL](../../INSTALL.md): all four allowed, 86.9% to 88.3%, under eight minutes
+> from an empty server with the download of the model.
+>
+> **Not tried yet:** two computers, and TinyLlama on a GPU. The automatic tests of this feature are
+> written but have not been run.
 
 ## What happens in a round
 

@@ -2,8 +2,8 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.25.0
-last_updated: 2026-12-23
+version: 1.26.0
+last_updated: 2026-12-24
 applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
 
@@ -108,16 +108,16 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
 | P6-01 | 2 | Waqar | 3 | todo |  |  |
-| P6-02 | 2 | Shahbaz | 3 | todo |  |  |
-| P6-03 | 2 | Shahbaz | 3 | todo |  |  |
-| P6-04 | 2 | Shahbaz | 4 | todo |  |  |
-| P6-05 | 2 | Shahbaz | 1.5 | todo |  |  |
-| P6-06 | 2 | Shahbaz | 3 | todo |  |  |
-| P6-07 | 2 | Shahbaz | 1.5 | todo |  |  |
+| P6-02 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. Images for API and worker, console, chain; Caddy instead of nginx, bridge command waits for P5 (ADR-024, with sizes). Built from a fresh clone; the CI job `containers` builds them, its first run on GitHub has not been looked at. |
+| P6-03 | 2 | Shahbaz | 3 | partial | 2026-12-24 | a8ffa5d. `make up`, `up-server`, `down`, `logs`; profiles `local`, `server`, `chain`, `observability`; healthy on the laptop. The bridge is missing (P5). |
+| P6-04 | 2 | Shahbaz | 4 | partial | 2026-12-24 | a8ffa5d. CI jobs `containers` and `supply-chain`; accepted findings in THREAT_MODEL_CONSOLE. Open: a green run on GitHub, a round on the chain. |
+| P6-05 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `.github/workflows/release.yml`; never run yet. |
+| P6-06 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. INSTALL.md with upgrade and way back; drill in docs/ops/BACKUP.md. |
+| P6-07 | 2 | Shahbaz | 1.5 | done | 2026-12-24 | Started by hand with PostgreSQL 16, Prometheus and Grafana; results in docs/RELEASE_VERIFICATION.md. |
 | P6-08 | 2 | Shahbaz | 3 | todo |  |  |
-| P6-09 | 2 | both | 1 | todo |  |  |
-| P6-10 | 2 | Shahbaz | 1.5 | todo |  |  |
-| P6-11 | 2 | both | 2 | todo |  |  |
+| P6-09 | 2 | both | 1 | waiting-user | 2026-12-24 | Needs a person from outside the team and a clean computer. |
+| P6-10 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `promtool check rules` passes (7 rules); retention in CONFIGURATION. Open: fire each alert once; the bridge's alert. |
+| P6-11 | 2 | both | 2 | waiting-user | 2026-12-24 | a8ffa5d. THIRD_PARTY_NOTICES.md, `make notices-check`, MODEL_CARD.md. The team has to choose the licence. |
 
 ## P7. Matrix, applicability, defence
 
@@ -135,6 +135,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.26.0 (2026-12-24): P6-02 to P6-11 after refinement Phase 5.
 - 1.25.0 (2026-12-23): P5-16 (Web3.py and Pinata) added.
 - 1.24.0 (2026-12-22): P5-11 done.
 - 1.23.0 (2026-12-22): P5-08 and P5-10 done except the slashed stake.

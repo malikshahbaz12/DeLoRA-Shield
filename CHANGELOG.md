@@ -67,6 +67,7 @@ Refinement Phases 3 to 6. Which of it has been run against its tests, and which 
 - A round under way shows its nodes one by one: waiting, training, done, with times.
 - Exports of the Clients table (CSV) and of the audit log (CSV and JSON lines), equal to what the table shows. Filters by reason and flag; saved views.
 - Studio: one round on view across all panels, 95% intervals on the scoreboard, and a report that prints like the console.
+- Browser tests: every page shows the same counts for a round; the console catches up after a cut connection, a restart of the API and missed events.
 - Command palette: a client shows its verdict, a round how its clients were judged, a run what it is, a page its keys; the matching letters are underlined; "Recent" leads back to the last runs, clients and Studio sessions of this tab; new command "Choose a run". A run that arrives while the palette is open no longer changes what Enter opens.
 - Browser tests for the frame, 27 old links and the path from a recorded run to a live attack without a mouse (`frame.spec.ts`, `links.spec.ts`, `demo.spec.ts`).
 - Run picker (`r`): every run by experiment with its settings side by side, a search that understands "backdoor 40 seed 3", and a small trace and the rounds of the run before it is opened.
