@@ -1,4 +1,5 @@
-"""Run manifests (ADR-008): config, git commit, package versions, seeds, artifact hashes, timing."""
+"""Run manifests (ADR-008): config, git commit, package versions, the exact open-source model, seeds,
+artifact hashes, timing."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from delora_common.hashing import sha256_file
+from delora_common.sources import run_sources
 
 TRACKED_PACKAGES = (
     "delora-common",
@@ -26,6 +28,10 @@ TRACKED_PACKAGES = (
     "scipy",
     "pydantic",
 )
+
+#: Kinds that only read runs made earlier, perhaps on another computer: what the model cache of this
+#: one holds says nothing about them, so they record no ``sources``.
+READS_RUNS = ("analysis:", "audit:")
 
 
 def git_state(cwd: str | Path | None = None) -> dict[str, Any]:
@@ -78,7 +84,7 @@ def build_manifest(
     results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble a manifest dict. ``artifacts`` maps a label to a file that gets hashed."""
-    return {
+    manifest: dict[str, Any] = {
         "kind": kind,
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "git": git_state(),
@@ -90,6 +96,9 @@ def build_manifest(
         "timing_s": timing or {},
         "results": results or {},
     }
+    if not kind.startswith(READS_RUNS):
+        manifest["sources"] = run_sources(config)
+    return manifest
 
 
 def write_manifest(path: str | Path, manifest: dict[str, Any]) -> Path:
