@@ -72,11 +72,12 @@ export const NODE_STATE: Record<NodeState, string> = {
   withdrawn: "Key withdrawn",
 };
 
-/** What the owner of a node types on their own computer. The key goes in by itself, so that it does
- * not stay in the list of running programs. */
+/** What the owner of a node types on their own computer, in the project folder. The key goes in by
+ * itself, so that it does not stay in the list of running programs. The project's own Python, because
+ * `uv run` would replace PyTorch for the GPU by the CPU version. */
 export function commands(os: "unix" | "windows", server: string, key: string): [string, string] {
-  const start = `python -m delora_client.node --server ${server} --data my_texts.csv`;
+  const start = `-m delora_client.node --server ${server} --data my_texts.csv`;
   return os === "unix"
-    ? [`export DELORA_NODE_KEY=${key}`, start]
-    : [`$env:DELORA_NODE_KEY="${key}"`, start];
+    ? [`export DELORA_NODE_KEY=${key}`, `.venv/bin/python ${start}`]
+    : [`$env:DELORA_NODE_KEY="${key}"`, `.venv\\Scripts\\python ${start}`];
 }

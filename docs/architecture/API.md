@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.19.0
-last_updated: 2026-12-23
+version: 1.20.0
+last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
 
@@ -53,8 +53,12 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | `LOG_LEVEL` | `INFO` | JSON log level (I-34) |
 | `SHUTDOWN_GRACE_S` | `30` | SIGTERM drain time of the API and the worker (I-34) |
 | `METRICS_TOKEN` | unset | server mode: bearer token for `/metrics`; unset: 404 (I-34) |
+| `LIVE_ENABLED` | `false` | nodes on other computers may join a run (IF-API-24, ADR-023) |
+| `LIVE_CONFIG_DIR` | `experiments/live` | training settings of live runs, one file per model |
+| `LIVE_MAX_UPDATE_BYTES` | `67108864` (64 MiB) | largest update a node may send |
 
-`LAB_ENABLED` is also read from `DELORA_LAB_ENABLED`, the name the console prints (I-21).
+`LAB_ENABLED` is also read from `DELORA_LAB_ENABLED`, the name the console prints (I-21), and
+`LIVE_ENABLED` from `DELORA_LIVE_ENABLED`.
 `MODE`, `DATABASE_URL` and `WORKER_CONCURRENCY` are read from `DELORA_MODE`, `DATABASE_URL` and
 `DELORA_WORKER_CONCURRENCY` (or with the `DELORA_API_` prefix); the I-33 settings from
 `DELORA_SECRET_KEY`, `DELORA_SESSION_IDLE_S` and `DELORA_COOKIE_SECURE`. Every variable is listed in
@@ -136,6 +140,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-17 | `/studio/...` (presets, scenarios, nodes, sessions, results) | `Scenario`, `Session`, `Scoreboard`, ... | `scenarios`, `nodes`, `sessions`, `session_rounds` tables; rounds under `runs/studio/<session>` |
 | IF-API-19 | `GET /healthz`, `GET /readyz`, `GET /admin/system`, `GET /metrics` (no prefix) | `Liveness`, `Readiness`, `SystemStatus`, Prometheus text | database, worker heartbeats, RUNS_DIR (I-34) |
 | IF-API-18 | `/auth/...`, `/me/preferences`, `/admin/users`, `/admin/user-actions` | `Me`, `Preferences`, `UserList`, `UserActionPage` | `users`, `auth_sessions`, `user_actions` tables (I-33) |
+| IF-API-24 | `/live/...` (live runs, their nodes, and what a node's program asks and sends) | `LiveRunDetail`, `LiveRunList`, `LiveNodeKey`, `NodeTask`, `NodeReceipt` | `live_runs`, `live_nodes`, `live_updates` tables; rounds under `runs/live/<id>` (ADR-023) |
 
 ### IF-API-2: system stamp and run mode
 
@@ -302,8 +307,16 @@ down and no ground truth: neither the labels nor the simulator's notes on an att
 | `nodes[]` | per client of the round: sha256 of its update, samples, training time, verdict, reasons, and `merged` |
 
 `content_sha256` is worked out again from the numbers in each adapter. `intact` is false when it
-differs from the one written into the file when it was saved. A quick run records its merge but saves
-no merged adapter, so `made` is null there.
+differs from the one written into the file when it was saved. A real quick run saves the model each
+round made, like every other run; runs made before 2026-12-23 did not, and `made` is null for them.
+
+| Field | Meaning |
+|---|---|
+| `under_way` | the nodes of this round are still training and the firewall has not judged it. `nodes[]` then lists those that have finished, without a verdict, and `expected` says how many take part, where that is known |
+| `live` | the nodes are programs on other computers (IF-API-24). The server does not know their data: samples and seconds are what the nodes say |
+
+A round under way is answered from the update files that have arrived: their hash, the samples and
+the training time. The simulator's own notes on an attack are never read for it (ADR-006).
 
 ### IF-API-10: policies
 
@@ -517,12 +530,12 @@ IF-API-12 has no evaluation for it; the scoreboard below is the Studio's ground-
 | `POST /studio/sessions/{id}/pause`, `.../stop` | pause or stop after the current round (`pausing`, `stopping`), or at once when nothing runs |
 | `POST /studio/sessions/{id}/nodes`, `.../nodes/bulk`, `PATCH/DELETE .../nodes/{node}` | edit the live roster; edits apply from the next round |
 | `GET /studio/sessions/{id}/rounds` | per round: the nodes that took part, each with submitted id, designated role, `attacking`, verdict, stage, reasons and `merged`; verdict counts and timing |
-| `GET /studio/sessions/{id}/scoreboard` | confusion matrix of designated role × merged/excluded over node-rounds, precision, recall, honest false-positive rate, per round and in total, and wall time per round |
+| `GET /studio/sessions/{id}/scoreboard` | confusion matrix of designated role × merged/excluded over node-rounds, precision, recall, honest false-positive rate, per round and in total, and wall time per round. `precision_count`, `recall_count` and `honest_fpr_count` hold the k of n behind each total and its 95% Wilson interval. The interval treats every update as independent; updates of one node in several rounds are not, so the real uncertainty is larger |
 | `GET /studio/sessions/{id}/timeline` | per round: added, removed and changed nodes; per node: one cell per round (verdict, submitted id, merged) |
 | `GET /studio/scenarios/{id}/export` | the scenario as YAML (`application/yaml`, attachment): `schema_version: 1`, `kind: delora-studio-scenario`, every setting and every node with its defaults (I-32) |
 | `POST /studio/scenarios/import`, `POST /studio/scenarios/{id}/import` | `{"yaml": "...", "dry_run": bool}`: create a scenario from a file (201), or replace a scenario's settings and roster (200). The answer holds `diff` (settings changed before → after, nodes added, removed and changed field by field) and, unless `dry_run`, the scenario. Unsafe YAML, unknown keys or a failing node: 422 `invalid-scenario-file`; another schema version: 422 `unsupported-schema-version` |
 | `POST /studio/comparisons`, `GET /studio/comparisons`, `GET /studio/comparisons/{id}`, `POST .../stop` | run one scenario snapshot through several arms (`{"scenario_id", "arms": [...]}`, at least 2 of `capabilities.studio.comparison_arms`; otherwise 422 `invalid-arms`). `Comparison`: status, `identical` (every arm's scenario, seed and roster equal the snapshot), `metrics` (`detection`, or `detection, cta, asr` in real mode), a note, and per arm its session, status and rounds (malicious, malicious merged, honest, honest excluded, CTA, ASR) ([ADR-015](adr/ADR-015-aggregator-comparison.md)) |
-| `GET /studio/sessions/{id}/report` | a printable HTML report (`text/html`, no scripts, A4 print stylesheet): scenario, roster, scoreboard and charts, comparison, gates touched (indicative), verdicts per round, every manifest, result, aggregate and policy hash, software versions, and the Simulated statement |
+| `GET /studio/sessions/{id}/report` | a printable HTML report (`text/html`, no scripts, nothing loaded from elsewhere: the typeface IBM Plex is inside the page; A4 print stylesheet with repeated table heads and page numbers): scenario, roster, scoreboard and charts, comparison, gates touched (indicative), verdicts per round, every manifest, result, aggregate and policy hash, software versions, and the Simulated statement |
 | `GET /studio/sessions/{id}/export?table=scoreboard\|verdicts&format=csv\|jsonl` | the scoreboard per round plus a total row, or one row per node and round (`text/csv` or `application/x-ndjson`) |
 
 Session statuses: `ready`, `queued`, `running`, `pausing`, `paused`, `stopping`, `stopped`,
@@ -557,7 +570,7 @@ Server mode only, except `GET /auth/me`, which works in both modes. See
 | `POST /auth/password` | signed in | `{current_password, new_password}` → 204; signs out the user's other sessions |
 | `GET/PUT /me/preferences` | Viewer / Analyst | per-user console preferences (saved table views); 413 `preferences-too-large` past 64 KiB; 409 `no-account` in local mode |
 | `GET/POST /admin/users`, `PATCH /admin/users/{id}` | Admin | create, change role, disable, reset password, `unlock`; 409 `self-disable`, 409 `last-admin` (the last enabled Admin cannot be demoted or disabled); a role, disable or password change signs that user out |
-| `GET /admin/user-actions`, `GET /admin/user-actions/export?format=csv\|jsonl` | Admin | the user action audit, newest first; filters `user`, `action` (prefix), `limit`, `offset` |
+| `GET /admin/user-actions`, `GET /admin/user-actions/export?format=csv\|jsonl` | Admin | the user action audit, newest first; filters `user`, `action` (prefix), `limit`, `offset`. `counts` holds the number of lines per action for the same user, whatever `action` is chosen. In the CSV, text that a spreadsheet would run as a formula starts with an apostrophe: a name typed at the sign-in page ends up in this file. The line that an export writes names its filters in `detail.filters` |
 
 Roles add up: **Viewer** reads everything except policies and the admin pages; **Analyst** adds
 exports, the session report and saved views; **Operator** adds quick runs, Studio scenarios,
@@ -579,13 +592,17 @@ New problem slugs: `unauthenticated` (401), `forbidden`, `csrf-failed`, `origin-
 (422), `last-admin`, `self-disable`, `local-mode`, `no-account` (409), `preferences-too-large`
 (413).
 
+The first request that needs the local database prepares it, whichever page asks first. Until
+2026-12-23 the account and System routes answered 500 on a new computer until another route had
+done so.
+
 ### IF-API-19: operations (I-34)
 
 | Route | Access | Answer |
 |---|---|---|
 | `GET /api/v1/healthz` | public, no database | `{"status": "ok"}` while the process serves requests (liveness) |
 | `GET /api/v1/readyz` | public | 200 `ready` or 503 `not_ready`, with `checks.database` (reachable and at the code's migration head), `checks.worker` (a heartbeat younger than `JOB_STALE_S`; `not_required` when the lab is off) and `checks.runs_dir` (a writable directory); each `ok`, `fail` or `not_required` with a short reason that never holds a path or credential |
-| `GET /api/v1/admin/system` | Admin | `SystemStatus`: mode, start time and uptime, versions (API, engine, Python, database dialect, schema revision and head), readiness, queue by kind, workers (heartbeat age, online), disk use of RUNS_DIR (measured at most once a minute), the last 50 ERROR log lines of this API process, the last 10 failed or interrupted jobs |
+| `GET /api/v1/admin/system` | Admin | `SystemStatus`: mode, start time and uptime, versions (API, engine, Python, database dialect, schema revision and head), readiness, queue by kind, workers (heartbeat age, online), disk use of RUNS_DIR (measured at most once a minute), the last 50 ERROR log lines of this API process, the last 10 failed or interrupted jobs. `worker_stale_s` is the age at which a heartbeat counts as gone |
 | `GET /metrics` | local: open; server: `Authorization: Bearer <METRICS_TOKEN>` (401 otherwise, 404 when no token is set) | Prometheus text format |
 
 Metrics (all prefixed `delora_`): `http_requests_total{method,route,status}` and
@@ -595,6 +612,48 @@ jobs), `worker_heartbeat_age_seconds{worker}`, `workers_online`, `database_up`, 
 database at scrape time; `stage1_seconds` and `verdicts_total{verdict}` from the rounds this API
 process published; `websocket_connections`; `build_info{version}`; plus the standard `process_*`
 and `python_*` series.
+
+### IF-API-24: live runs (ADR-023)
+
+A live run is a run whose updates come from programs on other computers. Its rounds have the files of
+every other run, under `runs/live/<id>/round-NNN`, with `simulated: false` and `live: true` in the
+manifest, so every route above answers for it as well. While `LIVE_ENABLED` is off, each route returns
+403 `live-disabled`. The worker prepares and judges the rounds, so it must be running. How to use it:
+[LIVE_NODES](../ops/LIVE_NODES.md).
+
+**For people** (session or local mode):
+
+| Route | Least role | Does |
+|---|---|---|
+| `GET /live/runs`, `GET /live/runs/{id}` | Viewer | the runs, newest first; one run with its nodes: last seen, update of the open round received or not, samples and training time as the node says, key withdrawn or not. Never a key |
+| `POST /live/runs` | Operator | `{name, model, rounds, min_nodes, close_when_all_sent}` → 201. `model` is `distilbert` (default) or `tinyllama`; `rounds` 1 to 100 (5); `min_nodes` at least, and by default, the policy's `stage1.min_clients` |
+| `POST /live/runs/{id}/nodes` | Operator | `{node_id}` → 201 with the node's key (`dsn_…`). It is sent this once; the database keeps its sha256. At most 200 nodes |
+| `DELETE /live/runs/{id}/nodes/{node_id}` | Operator | withdraws the key, and drops the node's update from the round that is open |
+| `POST /live/runs/{id}/close` | Operator | judges the open round with the updates that have arrived |
+| `POST /live/runs/{id}/stop` | Operator | ends the run. The open round is dropped; judged rounds stay |
+
+**For a node's program** (`Authorization: Bearer dsn_…`; nothing else is accepted here, not even an
+Admin's session):
+
+| Route | Does |
+|---|---|
+| `GET /live/node` | `NodeTask`: the state of the run, the open round, whether this node's update has arrived, the model with its commit, what the labels mean, the LoRA and training settings, and the sha256 and size of the files to download. No verdict and nothing about other nodes |
+| `GET /live/node/adapter`, `GET /live/node/head` | the adapter the open round starts from; the frozen classifier head (DistilBERT) |
+| `PUT /live/node/rounds/{round_id}/update` | the update as safetensors, with `X-Update-Sha256` and `X-Train-Seconds` → `NodeReceipt` |
+
+`status` goes `preparing` → `open` → `judging` → `open` … → `finished`, or ends in `stopped` or
+`failed`. With `close_when_all_sent` a round is judged when the last node has sent.
+
+Refused before the firewall sees anything: a key that is wrong or withdrawn, an update for a round
+that is not open, a second update for the same round, a body over `LIVE_MAX_UPDATE_BYTES`, a body
+whose sha256 is not the announced one, a file that is not safetensors, and a header that names another
+node, round, model or LoRA size. Stage 0 checks the file again when the round is judged.
+
+Problem slugs: `live-disabled`, `wrong-node` (403), `unknown-node-key` (401), `unknown-live-run`,
+`unknown-node`, `no-such-file` (404), `no-policy-for-model`, `node-exists`, `too-many-nodes`,
+`live-run-ended`, `round-not-open`, `too-few-updates`, `already-sent` (409), `update-too-large` (413),
+`model-needs-gpu`, `too-few-nodes`, `not-an-update`, `wrong-update`, `sha256-differs` (422),
+`rate-limited` (429), `live-files-missing` (503).
 
 ### IF-API-15: chain status
 
@@ -629,6 +688,11 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.20.0 (2026-12-24): IF-API-24 live runs: nodes on other computers (ADR-023), with the `LIVE_*` settings.
+  IF-API-22: `under_way`, `expected`, `live`, and real quick runs that save the model of each round.
+  Studio scoreboard: the counts and intervals behind the rates; the report brings its own typeface.
+  User activity: `counts`, the filters in an export's own line, a formula-safe CSV. System:
+  `worker_stale_s`. The account and System routes work as the first request on a new computer.
 - 1.19.0 (2026-12-23): attack monitor: `score_key`, scores also under decision rule v1, and the
   attackers of a round that has no verdicts (a run without a firewall answered "no ground truth",
   a Studio round under way "0 attackers"). `metric` on gates and `policy_version` on results.

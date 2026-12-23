@@ -2,8 +2,8 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.15.0
-last_updated: 2026-12-23
+version: 1.16.0
+last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
 
@@ -11,8 +11,9 @@ applies_to: v1.0.0-rc.1
 
 The console answers four questions about a federated round: what happened, why each update was
 flagged, how the firewall performs against its targets, and what was recorded. It cannot change a
-verdict, a policy or a recorded run. The Studio is the one place that writes: it builds simulated
-networks and runs them through the real firewall as new runs labelled Simulated.
+verdict, a policy or a recorded run. Two pages start new runs. The Studio builds simulated networks
+and sends them through the real firewall, labelled Simulated. Live nodes takes updates from programs
+on other computers.
 
 Start it with `make dev` and open http://127.0.0.1:5173.
 
@@ -101,7 +102,7 @@ hidden button is a convenience, not the protection.
 - **Banners.** Banners marked **Simulated** (dashed outline, no colour) say how a run was produced:
   "Simulator run", "Fast preview (synthetic lab run)" or "Lab run". Lab runs never appear in Benchmarks.
 - **Panel states.** A panel shows a skeleton while loading, an empty state (an icon, one sentence
-  and the command or button that fills it), an error with the request id and Retry, or "arrives in M4/M5" for features not built yet.
+  and the command or button that fills it), an error with the request id and Retry, or the milestone of a feature that is not built yet.
 
 ## Keyboard shortcuts
 
@@ -125,26 +126,40 @@ edge is a resize handle: drag it, or focus it and use Left/Right; Enter or a dou
 
 ## Overview
 
-The selected round at a glance: the phase stepper (Validate and Spectral come from the round
-result; Temporal follows the engine's capabilities: the milestone while Stage 2 is not built, the
-stage itself since P3-01; Commit, Reveal and Settle in M5), six readings (clients, each verdict,
-Stage 1 time against the NFR-1 budget) with a bar that shows how the round divides, the round trace
-(the deciding score of every client with the threshold across it), an eigenvalue preview, the ten
-highest-risk clients by combined score and the live event list. Select a tile to open Clients filtered by that
-verdict. Select a row (or press Enter on it) to open the client drawer.
+The selected round at a glance: six readings (clients, each verdict, Stage 1 time against the NFR-1
+budget) with a bar that shows how the round divides, and under it the phases of the round. Validate,
+Spectral and Temporal come from the round's result; Commit, Reveal and Settle say "not deployed" until
+the contracts are. Then the round trace (the deciding score of every client with the threshold across
+it, and a sentence that names the closest client under it), the spectrum, the ten highest-risk clients
+by combined score and the live event list. Select a tile to open Clients filtered by that verdict.
+Select a row (or press Enter on it) to open the client drawer.
+
+Three notices can stand above the figures, here and on Clients and Spectral:
+
+- **Only format-checked.** Fewer updates arrived than Stage 1 needs to compare them (4 with policy
+  0.3.0). They were checked for their format and allowed; nobody was compared.
+- **Only measured.** The round's policy computes every score but has no thresholds yet (TinyLlama,
+  policy 0.6.0), so everybody was allowed.
+- **Under way.** The nodes of the newest round are still training; the link opens the Model page, which
+  shows them one by one.
 
 ## Spectral
 
-Why clients were flagged.
+Why clients were flagged. Pointing at a client in one figure marks it in the other.
 
-- **Spectrum.** Eigenvalues of the client matrix, largest first. The dashed threshold line appears
-  only when the recorded threshold is on the spectral ratio (decision rule v1).
-- **Decision statistic.** The per-client statistic the threshold applies to (projected peer score
-  for decision rule v2), with the threshold line. The tips have the verdict's shape and colour, and the
-  line below names the client closest under the threshold.
-- **Clients in PCA space.** The first three principal components. Shape and colour come from the
-  engine verdict. Drag to orbit, scroll to zoom, or focus the view and use the arrow keys and +/-.
-  Reset, Top, Side and 2D change the view. Without WebGL the 2D view is used.
+- **The deciding score.** The statistic the threshold applies to (projected peer score for decision
+  rule v2) for every client, with the threshold line. The tips have the verdict's shape and colour, and
+  the line below says how many are above and which client is closest under it.
+- **Clients in PCA space.** The first three principal components in a ruled box, on one scale, so
+  distances can be compared. Shape and colour come from the engine verdict; the selected client is
+  named, and clients that stand on one spot are counted. Drag to orbit, scroll to zoom, or focus the
+  view and use the arrow keys and +/-. Reset, Top, Side and 2D change the view. Without WebGL the 2D
+  view is used. The figure is worked out from the update files: when a run was copied without them, the
+  page says so, and the scores and verdicts are complete all the same.
+- **Eigenvalue spectrum.** Eigenvalues of the client matrix, largest first, linear or logarithmic. The
+  dashed threshold line appears only when the recorded threshold is on the spectral ratio (decision
+  rule v1).
+- **How Stage 1 decided.** The rule of the policy that judged this round, in one sentence.
 - **Verdict log.** Every verdict of the round with its reason in plain words, excluded clients
   first; a client's name opens its details, and the full record is on the Audit log page.
 - **Simulation ground truth.** For simulated runs only, a switch rings the clients the simulator
@@ -153,15 +168,17 @@ Why clients were flagged.
 
 ## Clients
 
-Every client of the round in one table. Filter by verdict, stage reached and client id; the count
-shows how many match. The toolbar's **Views** menu saves the current filters, hidden columns,
+Every client of the round in one table. Filter by verdict, stage reached, reason, flag and client id;
+the count shows how many match. **Export CSV** writes the rows and columns on screen, in their order, with
+the recorded values in full. The toolbar's **Views** menu saves the current filters, hidden columns,
 widths and density under a name and applies or deletes saved views; **Columns** shows or hides
-columns; **Compact rows** switches density. These are remembered in this browser until accounts
-arrive (I-33). Select several rows (Space, Shift+arrows, Ctrl/⌘+click, Shift+click) to copy their
+columns; **Compact rows** switches density. The browser remembers them; with an account, saved views
+follow the user. Select several rows (Space, Shift+arrows, Ctrl/⌘+click, Shift+click) to copy their
 ids. The column of the deciding score draws the score with the threshold as a tick. The client id
 column stays in place when the table scrolls sideways. The drawer shows the verdict, flags, every
-score with its meaning, the reasons as sentences, evidence and policy hashes, the client's verdict
-in every round of the run, and its audit records for this round.
+score with its meaning, the reasons as sentences, evidence and policy hashes, the client's rounds as
+a row of marks against the threshold, and its audit records for this round. Rounds and audit lines are
+links. Scorings that no longer count are folded away under the current one.
 
 The Temporal flag (Stage 2, ADR-019) reads **flagged** when Stage 2 changed the verdict (BLOCK, or
 probation for an identity that joined late), **clear** when Stage 2 ran and kept Stage 1's
@@ -179,15 +196,38 @@ policy without attribution rules, such as the default one, the columns are absen
 ## Attack monitor
 
 One run at a glance: every client in every round (`GET /runs/{run_id}/attacks`). Each column is a
-round, with what was measured in it above the verdicts: attackers caught, honest clients flagged
-and, for runs that trained and tested a model, attack success and clean accuracy. A quantity the run
-did not measure has no row. Select a round's name to select that round everywhere; open a verdict to
+round. At its head stands the trace of the round's scores with the threshold; pointing at a client
+marks it in every trace. Below come attackers caught, honest clients flagged and, for runs that
+trained and tested a model, attack success and clean accuracy. Every rate has its count (7 of 8
+attackers), and a rate that is missing says why. The columns grow narrower with the number of rounds, so
+one round and twenty both fit. Select a round's name to select that round everywhere; open a verdict to
 see that client. In the grid, Tab stops once and the arrow keys, Home and End move between verdicts.
+
+A run that no firewall judged shows what the attack did to the model instead of verdicts.
 
 For simulated runs the ground truth is shown next to the verdicts: attackers are listed first with
 the dashed ring, "asleep" marks a sleeper that has not attacked yet, and the lower table compares
 the suspected attack with the actual one. The **Simulation ground truth** switch hides all of it and
 leaves only what the firewall knows. The page fills in by itself while a session runs.
+
+## Model
+
+How the model of this round was made (`GET .../rounds/{round}/lineage`): from the open-source model,
+through every node's update and the firewall, to the new model.
+
+- **From the nodes to the new model.** One strand per node. It starts at the open-source model, reaches
+  the firewall, and runs on into the new model only when the firewall allowed the update. **Table**
+  shows the same as rows.
+- **Model versions.** The model after each round, with the hash of its content. The page says when a
+  round did not start from exactly the model before it, and when a file was changed after it was saved.
+- **Where it comes from.** The model's name, commit and the sha256 of its weights, the data set and the
+  LoRA settings, as the run recorded them. "Not recorded" for runs made before 2026-12-23.
+- **Nodes of this round.** Verdict, reason, samples, training time and update hash per node; **Export
+  CSV** writes them to a file.
+
+While a round is under way the nodes appear one by one as they finish training. The page also says when
+a round only judged updates and made no new model, when no firewall ran, when the updates were generated
+(there is no model then), and when the nodes trained on their own data, which the server does not know.
 
 ## Studio
 
@@ -209,7 +249,7 @@ A scenario is a network: a mode (real LoRA training, the default, or the synthet
 used by default only where this host cannot train the configured model), a number of rounds, a
 seed and its nodes. Start from **New scenario** or from a preset in the gallery (clean, Sybil rings
 of 20/40/60%, non-IID data, a sleeper ring, a late-joining ring, identity rotation when Stage 2 is
-available, mixed). The builder has three columns:
+available, mixed). The builder has three parts:
 
 - **Scenario**: name, mode, rounds, seed; **Start session**, **Duplicate**, **Delete**.
 - **Nodes**: a table of every node. **Add node** opens a drawer for one node: join and leave round,
@@ -234,32 +274,37 @@ Every limit (nodes per mode, rounds, samples, skew values, attack parameters) co
 
 **Start session** freezes a copy of the scenario and opens its console.
 
-- **Control bar**: Run round, Run 5, Run to end, Pause, Stop, a speed (fast, or one round per 1 s or
-  3 s), the status and "Round X of Y". Pause and Stop take effect after the current round.
+- **Control bar**: Run round, Run 5, Run to end, Pause, Stop and a speed (fast, or one round per 1 s or
+  3 s), beside the readings that every role sees: the state, "Round X of Y" and how long the last round
+  took. Pause and Stop take effect after the current round.
 - **Network**: one tile per node, grouped by the verdict of the viewed round (or Absent, Waiting).
   A tile shows its role ring and a strip of its verdicts so far; tiles move between groups as the
   round's events arrive. Select a tile for that node's verdict, stage, reasons and history.
 - **Roster**: add or edit nodes between rounds. Edits apply from the next round.
-- **Spectral**: the round's projection, with the role rings drawn over the points.
-- **Scoreboard**: designated role against merged or excluded over every node-round, with precision,
-  recall and the honest false-positive rate, per round and in total.
-- **Timeline**: what was added, removed or changed each round, and one cell per node and round.
-  Drag "Viewing round" (or pick a round) to see the network as it was; **Back to latest** returns.
+- **Spectral**: the round's projection, with the role rings drawn over the points, and beside it who was
+  excluded in this round and why.
+- **Scoreboard**: designated role against merged or excluded over every node-round, with recall,
+  precision and the honest false-positive rate. Each rate has its count and its 95% interval. The
+  interval treats every update as independent; updates of one node in several rounds are not, so the
+  real uncertainty is larger, and the page says so.
+- **Timeline**: how much of each round was excluded, and one cell per node and round. Choose a round
+  here, in the slider or in the table of the scoreboard, and the whole page moves to it; **Back to
+  latest** returns.
 
 Each round is a normal run (`studio--<session>`), so Overview, Spectral, Clients and Audit log open
 it too.
 
-**Report** opens a printable page for the session (scenario, roster, scoreboard and charts, gates
-touched, verdicts per round, every manifest and policy hash, software versions); print it to get an
-A4 PDF. **Export** downloads the scoreboard or every verdict as CSV or JSONL.
+**Report** opens a printable page for the session (scenario, roster, scoreboard and charts with their
+intervals, gates touched, verdicts per round, every manifest and policy hash, software versions); print
+it to get an A4 PDF. It loads nothing from elsewhere, so a saved report stays readable. **Export** downloads the scoreboard or every verdict as CSV or JSONL.
 
 ### Comparisons
 
 **Compare aggregators** in the builder runs the same scenario, seed and roster through four arms:
 FedAvg, coordinate median and trimmed mean without the firewall, and the DeLoRA-Shield firewall
 followed by trimmed mean. Each arm is a session of its own; the comparison page says whether every
-arm used identical inputs and shows small multiples with one shared axis: malicious updates merged
-and honest updates excluded per round, and in real mode the clean accuracy (CTA) and attack
+arm used identical inputs and shows small multiples with one shared axis, the arm with the firewall
+dark and the others grey: malicious updates merged and honest updates excluded per round, and in real mode the clean accuracy (CTA) and attack
 success rate (ASR) of each arm's merged model. A synthetic comparison shows detection only and says
 so: generated vectors have no accuracy. Arms without the firewall show their nodes as "Merged
 without screening (no firewall)"; they have no run in Overview and their roster cannot be edited.
@@ -276,6 +321,8 @@ in the queue until one starts.
 - Choose clients (5 to 20), attacker ratio (10% to 60%), label skew (Dirichlet alpha 0.1, 0.5, 1.0),
   attack (backdoor, noise, sign flip), rounds (1 to 5) and a seed. The choices and limits come from
   the API (`GET /api/v1/capabilities`), so the form refuses exactly what the API would refuse.
+- In a real run every round is trained, judged and merged before the next one starts, so the next round
+  begins from what the firewall allowed. The Model page shows the chain.
 - One run at a time. The panel shows the current step in words and the worker's latest line, from live
   events. In a real run, training fills the first half of the progress bar and the firewall's rounds
   the second. Cancel stops the run and deletes its partial rounds. When it finishes, the verdict
@@ -284,35 +331,66 @@ in the queue until one starts.
   heartbeat). The partial rounds are deleted; **Retry** queues the run again from the first round
   and the run panel shows the attempt number. Runs and their state survive an API restart.
 
+## Live nodes
+
+Computers of other people join a run, train on their own data and send only their update. The full guide,
+also for the owner of a node: [LIVE_NODES](../ops/LIVE_NODES.md). Needs `DELORA_LIVE_ENABLED=1` and a
+running worker; otherwise the page says how to switch it on.
+
+- **New live run**: a name, the model (DistilBERT or TinyLlama), the number of rounds and how many
+  updates a round needs at least. That number cannot be lower than what Stage 1 needs to compare nodes.
+- **Add node**: a name, then the node's key and the two commands for its computer. The key is shown once.
+- The page shows who is connected, whose update has arrived, and what each node says about its samples and
+  training time. **Judge now** ends the wait for the others. **Withdraw key** ends a node's part and drops
+  its update from the open round. **Stop run** ends the run; judged rounds stay.
+- Judged rounds open on Overview, Spectral, Clients, Model and Audit log like any other run. Nobody
+  told the server who is honest, so there is no recall and no false-alarm rate.
+
 ## Benchmarks
 
 Each gate shows its target, where the target comes from (proposal, NFR or pre-registered ADR), the
-measured value and its status: **Pass**, **Missed** or **Not measured**. A gate is never shown as
-passing without a run that measures it. Below: detection against attacker ratio (development and
+measured value with its count and 95% interval, and its status: **Pass**, **Missed** or **Not
+measured**. A gate passes or misses on the measured value alone; where the interval crosses the target,
+the sample is too small to settle the question. A gate is never shown as passing without a run that
+measures it. Below: detection against attacker ratio (development and
 held-out seeds), Stage 1 time against clients per round (E-5) and the V-1 baseline (attack success
 and clean accuracy of FedAvg, median and trimmed mean without the firewall).
 
 **Aggregation methods compared** puts the firewall next to six other methods on the same held-out
-rounds (P2-08). Choose the attack and the measure; each cell is the mean over the seeds with the
-lowest and highest seed below it. Attack success exists only for the backdoor.
+rounds (P2-08). Choose the attack and the measure; the dot is the mean over the seeds and the line runs
+from the lowest to the highest seed. Attack success exists only for the backdoor.
 
 ## Audit log
 
 The run's append-only `audit.jsonl`: one record per verdict, 50 per page (Next, Previous).
-**Newest first** starts at the end of the log, so new verdicts appear at the top. Filter by verdict, reason code, client id, or "This round only". Select a record for every field,
-including the engine's details. Views, Columns and Compact rows work as on Clients; select
-several records to copy their evidence hashes.
+**Newest first** starts at the end of the log, so new verdicts appear at the top. Filter by verdict,
+reason, policy, client id, or "This round only".
+
+A round can be scored again later, with another policy. The log keeps every scoring, and the column
+**Scoring** says which one counts: **Current** is what every other page shows, **Earlier** is history.
+**Current scoring only** hides the rest.
+
+Select a record for every field, every scoring of that client in the round, and the record as JSON.
+**Export CSV** writes the columns on screen, **Export JSONL** the records exactly as the firewall wrote
+them; both hold every record that matches the filters, not only the page. Views, Columns and Compact
+rows work as on Clients; select several records to copy their evidence hashes. The log is append-only
+by how it is written. It is not a hash chain: no record holds the hash of the one before it.
 
 ## Policy
 
 The policy files under `policies/`. The active one decides new rounds; every audit record cites a
 policy by hash. Select a version for its rules in the order the firewall applies them, its parameters
-and what each means. "Compare with" marks the
-parameters that differ between two versions.
+and what each means. Values that the version's rule does not use are marked "not used". The list says
+which version only measures, and holds the policy of the Studio's synthetic rounds too. "Compare with"
+shows the parameters that differ between two versions, and beside each rule what the other version has
+in its place; a switch shows all parameters.
 
 ## Chain and ledger
 
-See [CHAIN_VIEW](CHAIN_VIEW.md). Until M5 it shows that the contracts are not deployed.
+What a round leaves on the chain: the state of the contracts and of the bridge, the life of a round and
+of its stake as a figure, what each contract does, and how to run the contracts on this computer. With a
+chain configured it also reads the current round, its phase, deadlines and report, and recent events. It
+never signs or sends a transaction. See [CHAIN_VIEW](CHAIN_VIEW.md).
 
 ## Users (Admin, server mode)
 
@@ -327,9 +405,10 @@ The first Admin is created on the server: `delora-admin create-user --username N
 ## User activity (Admin)
 
 Who did what in the console: sign-ins (also failed ones), lockouts, user changes, every quick run,
-Studio change, session run and export, with time, client address and request id. Filter by user
-and action; the filters and page are in the URL. **Export CSV** and **Export JSONL** download the
-whole log.
+Studio change, session run, live run and export, in words beside the action's code, with time, client
+address and request id. The tiles count every kind of action; select one to see only that kind. Filter
+by user and action; the filters and page are in the URL. **Export CSV** and **Export JSONL** download
+what the filters show.
 This log is separate from the firewall's audit log on the Audit log page.
 
 ## System (Admin)
@@ -338,19 +417,24 @@ What an operator checks first, re-read every few seconds: **Readiness**, **Uptim
 queued and running, workers online; the readiness checks with their reasons (database, worker,
 runs folder); versions (mode, API, engine, Python, database and its schema revision, start time);
 the job queue by kind; disk use of the runs folder (measured at most once a minute) and the free
-space of its file system; every worker with its heartbeat age; the API's recent error log lines
+space of its file system; every worker with its heartbeat age on a scale that marks when a worker counts
+as gone; the API's recent error log lines
 with their request and job ids; and the last failed or interrupted jobs with their reasons.
 In local mode you are the Admin, so the page is in the navigation. See
 [RUNBOOK](../ops/RUNBOOK.md) for what to do about each.
 
 ## Settings
 
-The API connection (base URL, API version, run mode, active policy, lab and chain state, live
-status), the Keyboard switch for single-key shortcuts, and the design reference: every component in every state, using live data. In a
-development build, Shift+G shows the 4 px layout grid on any page.
+**This console**: the API connection (base URL, live events, active policy, lab and chain state, run
+mode and what it rests on), the software versions to quote with a result or a problem (**Copy all**), the
+row height of all tables, and the switch for single-key shortcuts. **Design reference**: every component
+in every state, using live data. In a development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.16.0 (2026-12-24): every page as it is after refinement Phases 3 and 4. New: Model, Live nodes, the notices
+  for rounds that were only format-checked, only measured or are under way, which scoring counts, counts
+  and intervals beside rates, exports of what is on screen.
 - 1.15.0 (2026-12-23): choosing a run, status panel, navigation by job, page header with the round's facts, messages
   instead of empty pages, palette with verdicts and recent items, key `r` (refinement Phase 2).
 - 1.14.1 (2026-12-23): Quick run describes real training as it is (DistilBERT, the default).

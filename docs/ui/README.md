@@ -2,8 +2,8 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.10.0
-last_updated: 2026-12-23
+version: 0.11.0
+last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
 
@@ -11,11 +11,12 @@ applies_to: v0.5.0
 
 The dashboard is Tier 4 of DeLoRA-Shield. Every number it shows comes from a response of the
 [Read API](../architecture/API.md), which in turn reads run artifacts (ADR-008). It never reads
-`runs/` directly. Its only writes are Studio scenarios and sessions, and Quick runs: simulated runs
-through the real firewall, labelled as such.
+`runs/` directly. Its only writes are Studio scenarios and sessions and Quick runs, which are simulated
+runs through the real firewall, labelled as such, and live runs, whose updates come from programs on
+other computers.
 
-Its pages, by the job they serve: Overview, Spectral, Clients and Attack monitor (the round), Studio
-with the former Detection Lab as its Quick run tab, and Benchmarks (experiments), Audit log, Policy
+Its pages, by the job they serve: Overview, Spectral, Clients, Attack monitor and Model (the round),
+Studio with the former Detection Lab as its Quick run tab, Live nodes and Benchmarks (experiments), Audit log, Policy
 and Chain and ledger (evidence), Settings, Users, User activity and System (the console). What each
 page shows, and how to read it, is in the [UI guide](UI_GUIDE.md).
 
@@ -61,6 +62,7 @@ until a worker runs; the Lab page says so when none is online.
 | `VITE_API_URL` | `http://127.0.0.1:8000` | base URL of the API (build time), the fixture recorder and Playwright |
 | `VITE_CHAIN_RPC_URL` | none; `http://127.0.0.1:8545` when the API reports an Anvil chain | JSON-RPC endpoint the Chain page reads with viem (build time); see [CHAIN_VIEW](CHAIN_VIEW.md) |
 | `DELORA_LAB_ENABLED` | unset | API side: `1` enables the Studio and its Quick run; without it the Studio shows how to enable it |
+| `DELORA_LIVE_ENABLED` | unset | API side: `1` enables Live nodes ([LIVE_NODES](../ops/LIVE_NODES.md)); without it the page shows how to enable it |
 
 Server mode (I-33) needs the console and the API on one origin: build with `VITE_API_URL=/` and
 serve both behind one reverse proxy. For a local check, `DELORA_PROXY_API=http://127.0.0.1:8013
@@ -118,6 +120,9 @@ so they have their own flags:
 
 | Flag | Records | API to start for it |
 |---|---|---|
+| `--again <names>` | the recorded GET requests of these fixtures again, for answers that gained a field, e.g. `--again results,audit`; every other fixture stays | the main API |
+| `--get "<name>=<path>"` | one more GET answer under a new name, e.g. `--get "policy-0.6.0=/api/v1/policies/0.6.0"` | the main API |
+| `--only-chain <rpc url>` | the answers of a local chain, for the Chain page | a running `anvil` and Foundry |
 | `--lab` | Detection Lab writes: create, 409 conflict, cancel, a finished job, and the WebSocket events of a real lab job | the main API with `DELORA_LAB_ENABLED=1` |
 | `--studio` | Studio: presets, scenario CRUD, node edits (warnings, a 422 range rejection), and a full synthetic session in which an 8-node ring joins a 12-node network at round 3, with its WebSocket events, rounds, scoreboard, timeline and projection; I-32: a scenario export, import and re-import (dry runs, a 422 file), a synthetic comparison of the four arms, a baseline arm's session, rounds, scoreboard and timeline, and a refused roster edit on an arm (409 `comparison-arm`) | the main API with `DELORA_LAB_ENABLED=1` and a worker; `--only-studio` records only these |
 | `--api-no-worker <url>` | capabilities with no worker online | a lab-enabled API on its own `DATABASE_URL`, with no worker |
@@ -187,6 +192,7 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.11.0 (2026-12-24): pages Model and Live nodes, the recorder's `--again`, `--get` and `--only-chain` (refinement Phases 3 and 4).
 - 0.10.0 (2026-12-23): pages by job, one source for the run on screen, what the browser stores, the browser tests of
   refinement Phase 2.
 - 0.9.1 (2026-12-23): browser tests for a slow API and for reduced motion.

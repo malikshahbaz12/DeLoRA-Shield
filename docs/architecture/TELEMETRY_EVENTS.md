@@ -2,8 +2,8 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.5.0
-last_updated: 2026-12-23
+version: 1.5.1
+last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
 
@@ -891,6 +891,8 @@ the lab and the Studio against them.
 
 ## Changelog
 
+- 1.5.1 (2026-12-24): no new events. A round whose nodes are still training and a live run (ADR-023) send none until the
+  round is judged, so the pages that show them ask again every 2 s while one is active.
 - 1.5.0 (2026-12-23): `round.measured`, so accuracy appears round by round while a run trains.
 - 1.4.0 (2026-12-23): a request under way is never interrupted; an event is sent after the scan is dropped.
 - 1.3.0 (2026-12-23): `round.aggregated` and `results.updated`; the tailer looks at the run folders again on every pass;

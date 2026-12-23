@@ -1,7 +1,7 @@
 """A node of a live run (ADR-023): train on this computer's own data, send only the update.
 
     export DELORA_NODE_KEY=dsn_…            # shown once when the node was added in the console
-    python -m delora_client.node --server https://firewall.example.org --data my_texts.csv
+    .venv/bin/python -m delora_client.node --server https://firewall.example.org --data my_texts.csv
 
 The data file is CSV with the columns ``text`` and ``label``, or JSON lines with the same two
 fields. A label is the class number, or its name as the server lists it. To try a run without own

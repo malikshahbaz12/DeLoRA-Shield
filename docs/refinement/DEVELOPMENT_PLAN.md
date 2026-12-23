@@ -2,8 +2,8 @@
 title: Refinement development plan
 status: accepted
 owner: Waqar, Shahbaz
-version: 1.3.0
-last_updated: 2026-12-23
+version: 1.4.0
+last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
 
@@ -19,7 +19,7 @@ covers the refinement phases 1 to 6. The research, contract and bridge work pack
 
 ## 1. What does not change
 
-- **Nothing that works is removed or renamed.** `tests/baseline/surface.json` lists 569 routes,
+- **Nothing that works is removed or renamed.** `tests/baseline/surface.json` lists 600 routes,
   endpoints, events, commands and keys; a test fails if one disappears.
 - **The firewall is locked**: its maths, thresholds, policies, verdict meanings, the attack,
   partition, training and aggregation code, and every recorded result. The golden verdict test must
@@ -280,6 +280,11 @@ T3.11 records and shows the exact version of the open-source model (N-12, N-13).
 
 **Gate:** each page's Phase 0 tests pass; new pictures are reviewed beside the old ones.
 
+**Built on 2026-12-23, gate open.** Every task is written except T3.10. Tests ran up to and including
+T3.8 (commit `f0d9788`). On that day the team decided to run all tests itself, so System, Users, User
+activity, Settings (T3.9 in part), the Model page (T3.12) and T3.10 wait for that. What was found and
+fixed is in the [inventory](FEATURE_INVENTORY.md).
+
 ### Phase 4: features and Studio
 
 | # | Task | Done when |
@@ -295,6 +300,12 @@ T3.11 records and shows the exact version of the open-source model (N-12, N-13).
 **Gate:** every inventory item works; a 20-node round takes under 3 s; an 8-node ring added at round
 3 is flagged through the interface in under 2 minutes; role isolation, determinism and ratio
 simulator tests pass.
+
+**Built on 2026-12-24, gate open.** T4.1, T4.2, T4.6 (in the console) and T4.7 are written and pass the
+compiler and the linters; T4.4 is covered by code and tests that were there before. None of it has been
+run against its tests. Left to the team, because they are tests and measurements: T4.3, T4.5, the
+rehearsal on the lab PC (T4.6) and the round between two computers (T4.7,
+[LIVE_NODES](../ops/LIVE_NODES.md)).
 
 ### Phase 5: production
 
@@ -363,6 +374,7 @@ specified in the refinement guide.
 
 ## Changelog
 
+- 1.4.0 (2026-12-24): Phases 3 and 4 built; the team runs the tests itself, so their gates are open.
 - 1.3.0 (2026-12-23): Phase 2 done; the open-source model's version, "How this model was made", rounds under way and
   nodes on other computers (N-12, N-13, T3.11, T3.12, T4.6, T4.7), asked for by the team; Q-1 answered, Q-7 new.
 - 1.2.0 (2026-12-23): live data measured with 10 and 50 pages.

@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.10.0
-last_updated: 2026-12-23
+version: 1.11.0
+last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
 
@@ -106,6 +106,18 @@ cookie, authorization, csrf): they are written as `[redacted]`.
 | `DELORA_API_LAB_SYNTHETIC_POLICY` | `experiments/lab/synthetic_policy.yaml` | policy of synthetic lab runs |
 | `DELORA_API_LAB_REAL_CONFIG` | `experiments/configs/demo_40.yaml` | base config of real lab runs and real Studio sessions. Its `model` decides what they train; a model that needs a GPU (`tinyllama`) is refused with 422 `model-needs-gpu` on a host without CUDA (ADR-018, P1-07) |
 
+## Live nodes (ADR-023)
+
+Nodes on other computers that train on their own data and send their updates here. How to run one:
+[LIVE_NODES](LIVE_NODES.md).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LIVE_ENABLED`, `DELORA_LIVE_ENABLED`, `DELORA_API_LIVE_ENABLED` | `false` | `1` opens the `/live` routes. The rounds are prepared and judged by the worker |
+| `DELORA_API_LIVE_CONFIG_DIR` | `experiments/live` | training settings of live runs, one file per model (`distilbert.yaml`, `tinyllama.yaml`) |
+| `DELORA_API_LIVE_MAX_UPDATE_BYTES` | `67108864` (64 MiB) | largest update a node may send. A reverse proxy in front needs at least the same limit |
+| `DELORA_NODE_KEY` | unset | read by the node program (`python -m delora_client.node`) on the node's own computer; the key is shown once in the console. Never put it on a command line |
+
 ## Run import (P1-09)
 
 `delora-admin import-run BUNDLE.zip` adds a run made on a GPU machine (see [ADR-018](../architecture/adr/ADR-018-causal-lm-federated-lab.md) and the GPU workflow in [COLAB.md](../process/COLAB.md)). These limits bound what a bundle may unpack to:
@@ -196,6 +208,7 @@ pre-registration in `docs/results/prereg/` is frozen before its run (ADR-008).
 
 ## Changelog
 
+- 1.11.0 (2026-12-24): live nodes (ADR-023): `DELORA_LIVE_ENABLED`, its folder and size limit, `DELORA_NODE_KEY`.
 - 1.10.0 (2026-12-23): `make watch-load`; what `INDEX_TTL_S` covers.
 - 1.9.0 (2026-12-22): `p2-07-local`, `p3-05-dev-local` (runs without Colab).
 - 1.8.0 (2026-12-22): contract deployment variables (P4-07).

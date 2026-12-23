@@ -2,8 +2,8 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.18.1
-last_updated: 2026-12-23
+version: 1.19.0
+last_updated: 2026-12-24
 applies_to: v0.4.0
 ---
 
@@ -22,7 +22,7 @@ temporal check (M4) confirms it; only confirmed attackers are slashed (M5).
 | M1 Setup & QLoRA | code complete (Colab run pending) |
 | M2 Threat simulation | complete |
 | M3 Spectral core | core complete; decision rule v1 measured recall 0 (ADR-010), replaced by v2 label-skew projection (ADR-012). Pre-registered held-out evaluation: honest FPR 0 (pass), recall 0.667 at 20% attackers against the 0.8 target (missed); see RESULTS |
-| Operations console | all nine pages, live events, Detection Lab, chain reads (I-13..I-24); see [UI README](ui/README.md) |
+| Operations console | twelve pages and three for administration, live events, the Studio, nodes on other computers, chain reads; see [UI README](ui/README.md) |
 | M4-M7 | planned, see [ROADMAP](process/ROADMAP.md) |
 
 ## Documents
@@ -32,7 +32,7 @@ temporal check (M4) confirms it; only confirmed attackers are slashed (M5).
 | Requirements | [REQUIREMENTS](requirements/REQUIREMENTS.md), [THREAT_MODEL](requirements/THREAT_MODEL.md) |
 | Architecture | [ARCHITECTURE](architecture/ARCHITECTURE.md), [INTERFACES](architecture/INTERFACES.md), [API](architecture/API.md), [AUDIT_FINDINGS](architecture/AUDIT_FINDINGS.md), [ADRs](architecture/adr/ADR-000-template.md) |
 | Configuration | [CONFIG_REFERENCE](config/CONFIG_REFERENCE.md) (experiment configs), [CONFIGURATION](ops/CONFIGURATION.md) (environment variables of the API, worker and console) |
-| Operations | [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore); Prometheus and Grafana files in `deploy/observability/` |
+| Operations | [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers); Prometheus and Grafana files in `deploy/observability/` |
 | Contracts | [CONTRACTS](architecture/CONTRACTS.md) (specification, tests, gas, deployment) |
 | Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
@@ -61,7 +61,9 @@ ADRs: [001](architecture/adr/ADR-001-package-names.md) ·
 [018](architecture/adr/ADR-018-causal-lm-federated-lab.md) ·
 [019](architecture/adr/ADR-019-stage2-temporal-memory.md) ·
 [020](architecture/adr/ADR-020-bridge-and-contract-changes.md) ·
-[021](architecture/adr/ADR-021-norm-bound-and-alignment.md)
+[021](architecture/adr/ADR-021-norm-bound-and-alignment.md) ·
+[022](architecture/adr/ADR-022-adaptive-attacker.md) ·
+[023](architecture/adr/ADR-023-live-nodes.md)
 
 ## Quick start
 
@@ -74,6 +76,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.19.0 (2026-12-24): LIVE_NODES, ADR-022 and ADR-023; the console's pages.
 - 1.18.1 (2026-12-23): technology and live data in the refinement plan.
 - 1.18.0 (2026-12-22): refinement development plan.
 - 1.17.0 (2026-12-22): refinement documents.

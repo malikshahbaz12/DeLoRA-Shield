@@ -2,8 +2,8 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.4.0
-last_updated: 2026-12-23
+version: 1.5.0
+last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
 
@@ -16,7 +16,7 @@ checked by hand, and the known limits.
 
 | Check | Where | What fails it |
 |---|---|---|
-| axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: 10 pages (one theme since I-25) | any violation |
+| axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: 12 pages (one theme since I-25) | any violation |
 | Every page fits a window of 320, 640 and 1024 px (a 1280 px window at 400% is 320 px wide) | `e2e/frame.spec.ts`: all 17 pages | a page that scrolls sideways |
 | Token contrast (text 4.5:1, graphics 3:1) | `src/design/tokens.test.ts`, the single theme | any pair below its ratio |
 | Skip link is the first Tab stop and moves focus to `<main>` | `e2e/keyboard.spec.ts` | focus elsewhere |
@@ -106,6 +106,18 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 - In the palette a run that arrived while it was open could slip under the selection, so that Enter
   opened another run than the one read.
 
+## Added in the refinement, Phases 3 and 4
+
+- Figures share one pattern: a drawing with a table of the same values behind **Table**. The Model
+  page's strands, the traces of the Attack monitor and of the Studio's timeline, and the intervals on
+  Benchmarks follow it.
+- A role is a ring (solid or dashed) with its word, an interval is written out beside its line, and the
+  firewall's arm in a comparison is named in bold as well as drawn dark: none of them rests on colour.
+- Choosing a round in the Studio's timeline works from the keyboard like the slider beside it.
+- **Not checked yet:** `/model` and `/live` are in the axe and reflow tests, but nobody has run these
+  tests since the two pages exist. The same holds for the changes to the Studio, System, Users, User
+  activity and Settings after commit `f0d9788`.
+
 ## Known limits
 
 - The 3D canvas itself is not readable by screen readers. Its content is fully available in the
@@ -116,6 +128,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.5.0 (2026-12-24): pages Model and Live nodes; what has not been checked yet (refinement Phases 3 and 4).
 - 1.4.0 (2026-12-23): reflow from 320 px, run picker, keys in open lists, new browser tests (refinement Phase 2).
 - 1.3.0 (2026-12-23): reduced motion also stops endless animations and the 3D view's glide; now tested.
 - 1.2.0 (2026-12-11): palette, shortcuts, toasts, multi-select and resize (I-26).

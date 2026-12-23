@@ -2,8 +2,8 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-23
+version: 1.3.0
+last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
 
@@ -92,6 +92,20 @@ TinyLlama runs are trained on the lab PC or Colab and arrive as a zip bundle (AD
 4. A refusal names the problem (unsafe path, link, file type, size, hash, name). Do not edit a bundle
    by hand; pack it again on the GPU host with `scripts/lab_pc/pack_bundle.sh`.
 
+## Live runs (nodes on other computers)
+
+How to start one and how a node joins: [LIVE_NODES](LIVE_NODES.md). For the operation of the server:
+
+- Live runs need `DELORA_LIVE_ENABLED=1` for the API and the worker, and a running worker. It prepares
+  and judges the rounds.
+- **Before stopping or upgrading the server:** nodes that are training go on, and try again when they
+  cannot reach the server. A round that is being judged when the worker stops is started again from
+  the updates that arrived: press **Start this step again** on the page.
+- The keys of the nodes are in the database as hashes. After a restore they are as they were at the time
+  of the backup: a key withdrawn later is valid again, so withdraw it once more.
+- The files of a run are under `runs/live/<id>`: back them up with the rest of `RUNS_DIR`.
+- A key that leaked: press **Withdraw key** at once. It drops the node's update from the open round.
+
 ## Incidents
 
 ### 1. "API not ready": database check failing
@@ -171,6 +185,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.3.0 (2026-12-24): live runs (ADR-023).
 - 1.2.0 (2026-12-23): incident 6, a run that was cut off.
 - 1.1.1 (2026-12-23): run names with a dot.
 - 1.1.0 (2026-12-17): import a run from a GPU machine (P1-09).

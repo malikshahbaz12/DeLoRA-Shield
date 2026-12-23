@@ -268,7 +268,8 @@ function NodeStart({
         </li>
         <li>
           <span className="mb-1 block">
-            Start the node with its own file. It needs the columns text and label.
+            Start the node in the project folder, with its own file. The file needs the columns text
+            and label.
           </span>
           <CopyCommand command={start} />
         </li>
