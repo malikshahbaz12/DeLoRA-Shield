@@ -21,6 +21,7 @@ import { leadScore, type LeadScore } from "../components/charts/statistic";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundStrip } from "../components/round/RoundStrip";
+import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -248,7 +249,13 @@ export default function ClientsPage() {
 
   return (
     <>
-      <PageHeader title="Clients" scope="round" actions={<RoundStrip sel={sel} />} />
+      <PageHeader
+        title="Clients"
+        scope="round"
+        description="Every client of the round: its verdict, the reason and the scores behind it."
+        actions={<RoundStrip sel={sel} />}
+        facts={<RoundFacts round={sel.roundSummary} />}
+      />
       <RunBanners experiment={sel.experiment} />
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">

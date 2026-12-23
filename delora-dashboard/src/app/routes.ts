@@ -17,12 +17,20 @@ import {
 import type { ComponentType } from "react";
 
 /**
+ * What a page is for, and the order of the navigation: the round on screen, the runs it belongs
+ * to, the evidence kept of it, and the console itself.
+ */
+export const ROUTE_GROUPS = ["Round", "Experiment", "Evidence", "Console"] as const;
+export type RouteGroup = (typeof ROUTE_GROUPS)[number];
+
+/**
  * The dashboard's routes, in navigation order (INTERFACE MASTER). Each page is its own lazy chunk;
  * the router (router.tsx) gives each one its own error boundary.
  */
 export interface RouteSpec {
   path: string;
   title: string;
+  group: RouteGroup;
   description: string;
   icon: LucideIcon;
   load: () => Promise<{ default: ComponentType }>;
@@ -45,6 +53,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/",
     title: "Overview",
+    group: "Round",
     icon: LayoutDashboard,
     description: "What happened in the selected round.",
     load: () => import("../pages/OverviewPage"),
@@ -52,6 +61,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/spectral",
     title: "Spectral",
+    group: "Round",
     icon: Orbit,
     description: "The eigenvalue spectrum and where each client sits.",
     load: () => import("../pages/SpectralPage"),
@@ -59,6 +69,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/clients",
     title: "Clients",
+    group: "Round",
     icon: Users,
     description: "Every client in the round, with its verdict and scores.",
     load: () => import("../pages/ClientsPage"),
@@ -66,6 +77,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/attacks",
     title: "Attack monitor",
+    group: "Round",
     icon: ShieldAlert,
     description: "What was attempted in the run, and what the firewall saw.",
     load: () => import("../pages/AttacksPage"),
@@ -74,6 +86,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/studio",
     title: "Studio",
+    group: "Experiment",
     icon: FlaskConical,
     description: "Build a network node by node and run it round by round; quick runs.",
     load: () => import("../pages/StudioPage"),
@@ -81,6 +94,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/benchmarks",
     title: "Benchmarks",
+    group: "Experiment",
     icon: Gauge,
     description: "Measured results beside their targets.",
     load: () => import("../pages/BenchmarksPage"),
@@ -88,6 +102,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/audit",
     title: "Audit log",
+    group: "Evidence",
     icon: ScrollText,
     description: "The hash-chained record of every verdict.",
     load: () => import("../pages/AuditPage"),
@@ -95,6 +110,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/policy",
     title: "Policy",
+    group: "Evidence",
     icon: SlidersHorizontal,
     description: "The firewall policy files and their thresholds.",
     load: () => import("../pages/PolicyPage"),
@@ -103,6 +119,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/chain",
     title: "Chain and ledger",
+    group: "Evidence",
     icon: Blocks,
     description: "Contract status, stakes and settlements.",
     load: () => import("../pages/ChainPage"),
@@ -110,6 +127,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/settings",
     title: "Settings",
+    group: "Console",
     icon: Settings,
     description: "API connection, keyboard shortcuts and the design reference.",
     load: () => import("../pages/SettingsPage"),
@@ -117,6 +135,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/admin/users",
     title: "Users",
+    group: "Console",
     icon: UserCog,
     description: "Accounts and their roles (server mode, Admin).",
     load: () => import("../pages/UsersPage"),
@@ -126,6 +145,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/admin/activity",
     title: "User activity",
+    group: "Console",
     icon: History,
     description: "Who signed in and what they did in the console (Admin).",
     load: () => import("../pages/UserActivityPage"),
@@ -134,6 +154,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/admin/system",
     title: "System",
+    group: "Console",
     icon: Server,
     description:
       "Versions, uptime, readiness, job queue, workers, disk use and recent errors (Admin).",
@@ -151,4 +172,5 @@ export const HIDDEN_ROUTES: readonly HiddenRouteSpec[] = [
   { path: "/studio/sessions/:sessionId", load: () => import("../pages/StudioSessionPage") },
   { path: "/studio/comparisons/:comparisonId", load: () => import("../pages/ComparisonPage") },
   { path: "/lab", load: () => import("../pages/LabRedirect") },
+  { path: "/login", load: () => import("../pages/LoginRedirect") },
 ];

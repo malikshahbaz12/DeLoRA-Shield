@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format:
 ## [Unreleased]
 
 ### Changed
+- Refinement Phase 2, the frame of the console: the top bar stands on the page's grid and no longer needs a window of 903 px (from 320 px everything stays reachable); the navigation is grouped by job (Round, Experiment, Evidence, Console) and opens as a drawer below 1024 px; every page header says what the page answers and names the clients, the time and the policy of the round on screen. Same pages, names and links.
 - Refinement Phase 1, design system: every page of the console restyled from one set of components (mark, readings on one surface, round trace, score scale, own axes and tooltips). No feature, link or number removed. The visual baselines are new.
 - All charts are our own SVG components. Recharts and react-is are removed, because the proposal does not name them.
 - The console follows new rounds by itself while the newest round is on screen; an older round stays and the new one is offered. Pause holds every page still.
@@ -21,6 +22,9 @@ All notable changes to this project are documented here. Format:
 - `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
 
 ### Fixed
+- Studio pages: the run control, the round keys `[` and `]` and the links of the navigation spoke of an unrelated run. They now name the session, scenario or comparison on screen and step through the session's own rounds.
+- The collapsed navigation had lost its styles: every icon stood in the link colour and the page on screen was not marked.
+- "Page not found", a page that the role may not open and a page that failed have the page header and lead back to the run on screen. `/login` opens the Overview.
 - The events socket did not notice a closed browser until the next event: connections were over-counted and the API needed 30 s to stop. A client that read too slowly was dropped without being told and kept showing "Live".
 - Live pages fell behind when rounds finished quickly: each event interrupted the requests under way and started them again. With 50 pages on one run no page ever received a round. A request under way is now left alone and repeated after its answer. An event that arrived during a page's first request is no longer lost, and an event is sent only when the run list can name its round.
 - With more than about 2,000 rounds in the runs folder, every run list read all files again and became six times slower. Old versions of a growing audit log stayed in memory. A page that asked while a file was being written could get an error; the API now looks again a moment later.
@@ -34,6 +38,8 @@ All notable changes to this project are documented here. Format:
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
+- Run picker (`r`): every run by experiment with its settings side by side, a search that understands "backdoor 40 seed 3", and a small trace and the rounds of the run before it is opened.
+- Status panel in the top bar: how the run was made and scored, every service with its reason, the environment with the evidence for its name, the active policy and the chain.
 - `make watch-load`: many pages on one run, and how fast answers and new rounds reach them ([PERFORMANCE](docs/ui/PERFORMANCE.md)).
 - Live data: events `round.aggregated` and `results.updated`, the audit log newest first (`order=desc`), reconnection as soon as the API answers, and `e2e/live.spec.ts`, which writes rounds to disk and times them on screen.
 - `tests/test_technologies.py`: fails when a library appears that neither the proposal nor a requirement names. Work package P5-16 for Pinata IPFS.

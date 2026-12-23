@@ -15,6 +15,7 @@ import { AttackMatrix } from "../components/attacks/AttackMatrix";
 import { AttackConfigList, SuspectedVersusActual } from "../components/attacks/AttackPanels";
 import { leadScore, statisticData } from "../components/charts/statistic";
 import { RoundStrip } from "../components/round/RoundStrip";
+import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
@@ -224,6 +225,7 @@ export default function AttacksPage() {
         scope="round"
         description="What was attempted in the selected run, and what the firewall saw."
         actions={<RoundStrip sel={sel} />}
+        facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
       <QueryState

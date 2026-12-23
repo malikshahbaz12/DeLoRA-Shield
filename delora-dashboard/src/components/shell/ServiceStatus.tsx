@@ -2,11 +2,11 @@
  * API and worker status in the top bar (I-34), from GET /readyz: a dot plus words, never colour
  * alone. "API" is ready, "not ready" (database or RUNS_DIR check failed) or "unreachable";
  * "Worker" is online or offline, and hidden when the deployment needs no worker. The title lists
- * every check with its reason.
+ * every check with its reason. In a narrow bar only a part that is not ready keeps its words; the
+ * status panel beside it lists all of them.
  */
 import { useReadiness } from "../../api/queries";
 import { cn } from "../../lib/cn";
-import { barField } from "./barField";
 
 type Tone = "ok" | "warn" | "bad";
 
@@ -24,18 +24,21 @@ function Dot({ tone }: { tone: Tone }) {
   );
 }
 
-const CHECK_LABEL: Record<string, string> = {
+export const CHECK_LABEL: Record<string, string> = {
   database: "Database",
   worker: "Worker",
   runs_dir: "Runs folder",
 };
+
+const part = "inline-flex items-center gap-1.5 px-1.5 whitespace-nowrap";
+const WHEN_READY = "max-md:hidden @max-[900px]:hidden";
 
 export function ServiceStatus() {
   const ready = useReadiness();
   if (ready.isPending) return null;
   if (ready.isError) {
     return (
-      <span role="status" className={barField} title="GET /readyz failed">
+      <span role="status" className={cn(part, "text-sm")} title="GET /readyz failed">
         <Dot tone="bad" />
         <span className="text-ink-muted">API unreachable</span>
       </span>
@@ -56,17 +59,17 @@ export function ServiceStatus() {
           : ""
       }`}
       title={`Readiness (GET /readyz)\n${title}`}
-      className={cn(barField, "hidden gap-3 md:inline-flex")}
+      className="inline-flex items-center text-sm whitespace-nowrap"
       data-testid="service-status"
     >
-      <span className="inline-flex items-center gap-1.5">
+      <span className={cn(part, apiOk && WHEN_READY)}>
         <Dot tone={apiOk ? "ok" : "bad"} />
         <span className={apiOk ? "text-ink" : "text-ink-muted"}>
           {apiOk ? "API" : "API not ready"}
         </span>
       </span>
       {worker && worker.status !== "not_required" && (
-        <span className="inline-flex items-center gap-1.5">
+        <span className={cn(part, worker.status === "ok" && WHEN_READY)}>
           <Dot tone={worker.status === "ok" ? "ok" : "warn"} />
           <span className={worker.status === "ok" ? "text-ink" : "text-ink-muted"}>
             {worker.status === "ok" ? "Worker" : "Worker offline"}

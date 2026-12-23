@@ -29,22 +29,31 @@ function useLastAnswer(): number {
   );
 }
 
-export function LiveIndicator() {
-  const { status, paused, waiting, setPaused } = useLiveEvents();
+/** The state in a word, and what it means for the page. */
+export function useLiveState() {
+  const { status, paused, waiting } = useLiveEvents();
   const answered = useLastAnswer();
-  const label = paused ? "Paused" : LABEL[status];
   const clock = answered === 0 ? "" : formatClock(answered);
-  const title = paused
-    ? `The page stands still since ${clock}. ${formatCount(waiting)} events have arrived.`
-    : status === "live"
-      ? `The page updates by itself. Last answer from the API at ${clock}.`
-      : `No event stream; the page asks the API every ${formatDurationMs(REFRESH_MS.withoutEvents)}. Last answer at ${clock}.`;
+  return {
+    clock,
+    label: paused ? "Paused" : LABEL[status],
+    sentence: paused
+      ? `The page stands still since ${clock}. ${formatCount(waiting)} events have arrived.`
+      : status === "live"
+        ? `The page updates by itself. Last answer from the API at ${clock}.`
+        : `No event stream; the page asks the API every ${formatDurationMs(REFRESH_MS.withoutEvents)}. Last answer at ${clock}.`,
+  };
+}
+
+export function LiveIndicator() {
+  const { status, paused, setPaused } = useLiveEvents();
+  const { label, clock, sentence } = useLiveState();
   return (
     <span className={cn(barField, "gap-1 pr-1")}>
       <span
         role="status"
         aria-label={`Live events: ${label}`}
-        title={title}
+        title={sentence}
         className="inline-flex items-center gap-1.5"
       >
         <span
@@ -65,7 +74,7 @@ export function LiveIndicator() {
           {label}
         </span>
         {clock !== "" && (
-          <span className="hidden font-mono text-xs text-ink-muted tabular 2xl:inline">
+          <span className="hidden font-mono text-xs text-ink-muted tabular @min-[1500px]:inline">
             {clock}
           </span>
         )}

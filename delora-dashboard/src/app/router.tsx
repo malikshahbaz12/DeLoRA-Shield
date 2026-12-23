@@ -8,7 +8,7 @@ import { HIDDEN_ROUTES, ROUTES } from "./routes";
 export const routeObjects: RouteObject[] = [
   {
     element: <Layout />,
-    errorElement: <RouteError />,
+    errorElement: <RouteError bare />,
     children: [
       ...[...ROUTES, ...HIDDEN_ROUTES].map((route): RouteObject => ({
         path: route.path,

@@ -1,7 +1,8 @@
 /**
  * Page header, the one pattern for every page (I-25, docs/ui/POLISH_CHECKLIST.md):
- * breadcrumb (12 px ink-muted) · title (24 px 600) · description (14 px ink-muted) · actions on the
- * right. The breadcrumb starts at the console home and keeps the selected run in its link.
+ * breadcrumb (12 px ink-muted) · title (24 px 600) · what the page answers (14 px ink-muted) ·
+ * actions on the right, and under them the facts of what is on screen (RoundFacts.tsx). The
+ * breadcrumb starts at the console home and keeps the selected run in its link.
  *
  * With a scope (I-26) the breadcrumb continues into the selected run: Console / Clients /
  * experiment / round / client. Each crumb links to that level (dropping what is below it); the
@@ -44,14 +45,18 @@ export function PageHeader({
   actions,
   trail = [],
   scope,
+  facts,
 }: {
   title: string;
+  /** One line: what the page answers. */
   description?: ReactNode;
   actions?: ReactNode;
   /** Extra crumbs between the console home and this page, e.g. a parent page. */
   trail?: readonly Crumb[];
   /** Continue the breadcrumb into the selected experiment (and round, and open client). */
   scope?: CrumbScope;
+  /** A FactLine about the run or the round on screen. */
+  facts?: ReactNode;
 }) {
   const search = useSelectionSearch();
   const { pathname } = useLocation();
@@ -59,67 +64,76 @@ export function PageHeader({
   const context = scopeCrumbs(params, scope);
   const crumbs: Crumb[] = [{ label: "Console", to: "/" }, ...trail];
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex items-center gap-1 text-xs text-ink-muted">
-            {crumbs.map((c) => (
-              <li key={c.label} className="flex items-center gap-1">
-                {c.to !== undefined ? (
-                  <Link
-                    to={{ pathname: c.to, search }}
-                    className="text-ink-muted no-underline hover:text-ink hover:underline"
-                  >
-                    {c.label}
-                  </Link>
-                ) : (
-                  <span>{c.label}</span>
-                )}
-                <span aria-hidden>/</span>
-              </li>
-            ))}
-            {context.length === 0 ? (
-              <li aria-current="page">{title}</li>
-            ) : (
-              <>
-                <li className="flex items-center gap-1">
-                  <Link
-                    to={{ pathname, search }}
-                    className="text-ink-muted no-underline hover:text-ink hover:underline"
-                  >
-                    {title}
-                  </Link>
+    <header>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <nav aria-label="Breadcrumb">
+            <ol className="flex flex-wrap items-center gap-x-1 text-xs break-all text-ink-muted">
+              {crumbs.map((c) => (
+                <li key={c.label} className="flex items-center gap-1">
+                  {c.to !== undefined ? (
+                    <Link
+                      to={{ pathname: c.to, search }}
+                      className="text-ink-muted no-underline hover:text-ink hover:underline"
+                    >
+                      {c.label}
+                    </Link>
+                  ) : (
+                    <span>{c.label}</span>
+                  )}
                   <span aria-hidden>/</span>
                 </li>
-                {context.map((c, i) =>
-                  i === context.length - 1 ? (
-                    <li key={c.label} aria-current="page" className="font-mono">
-                      {c.label}
-                    </li>
-                  ) : (
-                    <li key={c.label} className="flex items-center gap-1">
-                      <Link
-                        to={{ pathname, search: c.search }}
-                        className="font-mono text-ink-muted no-underline hover:text-ink hover:underline"
-                      >
+              ))}
+              {context.length === 0 ? (
+                <li aria-current="page">{title}</li>
+              ) : (
+                <>
+                  <li className="flex items-center gap-1">
+                    <Link
+                      to={{ pathname, search }}
+                      className="text-ink-muted no-underline hover:text-ink hover:underline"
+                    >
+                      {title}
+                    </Link>
+                    <span aria-hidden>/</span>
+                  </li>
+                  {context.map((c, i) =>
+                    i === context.length - 1 ? (
+                      <li key={c.label} aria-current="page" className="font-mono">
                         {c.label}
-                      </Link>
-                      <span aria-hidden>/</span>
-                    </li>
-                  ),
-                )}
-              </>
-            )}
-          </ol>
-        </nav>
-        <h1 id="page-title" className="mt-1 text-xl font-semibold tracking-heading">
-          {title}
-        </h1>
-        {description !== undefined && (
-          <p className="mt-1 text-base text-ink-muted">{description}</p>
-        )}
+                      </li>
+                    ) : (
+                      <li key={c.label} className="flex items-center gap-1">
+                        <Link
+                          to={{ pathname, search: c.search }}
+                          className="font-mono text-ink-muted no-underline hover:text-ink hover:underline"
+                        >
+                          {c.label}
+                        </Link>
+                        <span aria-hidden>/</span>
+                      </li>
+                    ),
+                  )}
+                </>
+              )}
+            </ol>
+          </nav>
+          <h1 id="page-title" className="mt-1 text-xl font-semibold tracking-heading">
+            {title}
+          </h1>
+        </div>
+        {actions !== undefined && <div className="flex min-w-0 items-center gap-2">{actions}</div>}
       </div>
-      {actions !== undefined && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {(description !== undefined || facts !== undefined) && (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          {description !== undefined && (
+            <p data-testid="page-answers" className="min-w-0 text-base text-ink-muted">
+              {description}
+            </p>
+          )}
+          {facts}
+        </div>
+      )}
     </header>
   );
 }

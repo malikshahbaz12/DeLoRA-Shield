@@ -21,6 +21,7 @@ import { LiveEventList } from "../components/round/LiveEventList";
 import { ProbePanel } from "../components/round/ProbePanel";
 import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStepper";
 import { RoundStrip } from "../components/round/RoundStrip";
+import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -100,6 +101,8 @@ export function topRisk(items: readonly ClientRow[], n = TOP_N): ClientRow[] {
     .slice(0, n);
 }
 
+const ANSWERS = "How the firewall judged this round, and what decided it.";
+
 export default function OverviewPage() {
   const { sel, round, clients, source } = useRoundData();
   const results = useResults();
@@ -124,7 +127,7 @@ export default function OverviewPage() {
   if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
     return (
       <>
-        <PageHeader title="Overview" scope="round" />
+        <PageHeader title="Overview" scope="round" description={ANSWERS} />
         <Panel>
           <EmptyState
             message="No runs yet; run the demo and its rounds appear here."
@@ -145,7 +148,13 @@ export default function OverviewPage() {
   const stage2Skipped = clients.data !== undefined && !ranStage2(clients.data.items);
   return (
     <>
-      <PageHeader title="Overview" scope="round" actions={<RoundStrip sel={sel} />} />
+      <PageHeader
+        title="Overview"
+        scope="round"
+        description={ANSWERS}
+        actions={<RoundStrip sel={sel} />}
+        facts={<RoundFacts round={sel.roundSummary} />}
+      />
       <RunBanners experiment={sel.experiment} />
 
       <StaleNote query={round} />

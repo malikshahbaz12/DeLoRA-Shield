@@ -10,6 +10,7 @@
   "/chain",
   "/clients",
   "/lab",
+  "/login",
   "/policy",
   "/settings",
   "/spectral",
@@ -31,7 +32,8 @@
   "g m",
   "g o",
   "g s",
-  "g t"
+  "g t",
+  "r"
  ],
  "endpoints": [
   "DELETE /api/v1/lab/jobs/{job_id} (cancelLabJob)",

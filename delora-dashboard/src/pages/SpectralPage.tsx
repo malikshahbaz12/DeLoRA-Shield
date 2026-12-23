@@ -18,6 +18,7 @@ import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
 import { RoundStrip } from "../components/round/RoundStrip";
+import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { VerdictLog } from "../components/spectral/VerdictLog";
@@ -83,6 +84,8 @@ function Legend({ overlay }: { overlay: boolean }) {
   );
 }
 
+const ANSWERS = "The spectrum of the round's updates, and where each client sits in it.";
+
 export default function SpectralPage() {
   const { sel, round, clients, source } = useRoundData();
   const [params, setParams] = useSearchParams();
@@ -140,7 +143,7 @@ export default function SpectralPage() {
   if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
     return (
       <>
-        <PageHeader title="Spectral" scope="round" />
+        <PageHeader title="Spectral" scope="round" description={ANSWERS} />
         <Panel>
           <EmptyState
             message="No runs yet; run the demo and its rounds appear here."
@@ -153,7 +156,13 @@ export default function SpectralPage() {
 
   return (
     <>
-      <PageHeader title="Spectral" scope="round" actions={<RoundStrip sel={sel} />} />
+      <PageHeader
+        title="Spectral"
+        scope="round"
+        description={ANSWERS}
+        actions={<RoundStrip sel={sel} />}
+        facts={<RoundFacts round={sel.roundSummary} />}
+      />
       <RunBanners experiment={sel.experiment} />
       <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
 

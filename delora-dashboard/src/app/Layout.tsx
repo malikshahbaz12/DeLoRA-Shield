@@ -1,25 +1,27 @@
 import { useIsFetching } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 
-import { useMe } from "../api/account";
-import { EmptyState } from "../components/shared/EmptyState";
+import { ROLE_LABEL, useMe } from "../api/account";
+import { ShellNotice } from "../components/shell/ShellNotice";
 import LoginPage from "../pages/LoginPage";
 import { useRouteAccess } from "./access";
 import { ROUTES } from "./routes";
 
-import { SideNav } from "../components/shell/SideNav";
+import { NavDrawer, SideNav } from "../components/shell/SideNav";
 import { TopTelemetryBar } from "../components/shell/TopTelemetryBar";
 import { ApiOfflineBanner } from "../components/shell/ApiOfflineBanner";
 import { CommandLayer } from "../components/command/CommandLayer";
+import { readSetting, writeSetting } from "../lib/storage";
 import { GridOverlay } from "./GridOverlay";
 import { useLastViewedMemory } from "./lastViewed";
+import { useShellRun } from "./useShellRun";
 
 /**
- * AppShell: skip link, 48 px top bar, collapsible side nav, page content (max 1440, 24 px padding,
- * 24 px between panels). The command layer adds the palette (Ctrl/Cmd+K), shortcuts (?) and
- * toasts; each page remembers its last view (I-26). In development, Shift+G shows the 4 px grid.
+ * AppShell: skip link, 48 px top bar, collapsible side nav (a drawer below 1024 px), page content
+ * (max 1440, 24 px padding, 24 px between panels). The command layer adds the palette
+ * (Ctrl/Cmd+K), shortcuts (?) and toasts; each page remembers its last view (I-26). In
+ * development, Shift+G shows the 4 px grid.
  *
  * Server mode (I-33): nobody signed in shows the sign-in page instead of the console; a page the
  * role may not open shows a notice instead of the page.
@@ -33,10 +35,8 @@ export function Layout() {
   // Remembered so the sign-in page can say the session ended (adjusting state during render).
   if (signedIn && !wasSignedIn) setWasSignedIn(true);
   const restore = useLastViewedMemory();
-  const loadingRound =
-    useIsFetching({
-      predicate: (q) => q.queryKey[2] === "round" && q.state.data === undefined,
-    }) > 0;
+  const [collapsed, setCollapsed] = useState(() => readSetting("nav.collapsed") === "1");
+  const [navOpen, setNavOpen] = useState(false);
   const signedOut = me.data?.auth === "session" && me.data.user === null;
   if (signedOut) return <LoginPage expired={wasSignedIn} />;
   if (me.isPending) return <div className="min-h-screen bg-canvas" aria-busy="true" />;
@@ -51,36 +51,74 @@ export function Layout() {
       >
         Skip to content
       </a>
-      <TopTelemetryBar />
+      <TopTelemetryBar
+        navCollapsed={collapsed}
+        onOpenNav={() => {
+          setNavOpen(true);
+        }}
+      />
+      <NavDrawer open={navOpen} onOpenChange={setNavOpen} />
       <div className="flex">
-        <SideNav />
-        <main
-          id="main"
-          tabIndex={-1}
-          aria-busy={loadingRound}
-          className="group/main min-w-0 flex-1 focus:outline-none"
-        >
-          {/* A line under the top bar while a round loads: the round before it stays on screen, at
-              full contrast. The delay keeps quick answers from showing it at all. */}
-          <span
-            aria-hidden
-            className="pointer-events-none sticky top-topbar z-20 -mb-0.5 block h-0.5 bg-ink opacity-0 transition-opacity group-aria-busy/main:opacity-100 group-aria-busy/main:delay-200"
-          />
-          <div className="mx-auto max-w-page space-y-6 p-6">
+        <SideNav
+          collapsed={collapsed}
+          onToggle={() => {
+            writeSetting("nav.collapsed", collapsed ? "0" : "1");
+            setCollapsed(!collapsed);
+          }}
+        />
+        <Main>
+          <div className="mx-auto max-w-page space-y-6 p-4 lg:p-6">
             <ApiOfflineBanner />
             {permitted ? (
               <Outlet />
             ) : (
-              <EmptyState
-                icon={Lock}
-                message="This page is not available to your role. An Admin can change your role on the Users page."
-              />
+              <ShellNotice title={route.title} description={route.description}>
+                {me.data?.auth === "session" && me.data.user ? (
+                  <p>
+                    This page is not available to your role ({ROLE_LABEL[me.data.user.role]}). An
+                    Admin can change your role on the Users page.
+                  </p>
+                ) : (
+                  <p>
+                    This page is not available to your role: the console has accounts only in server
+                    mode (DELORA_MODE=server).
+                  </p>
+                )}
+              </ShellNotice>
             )}
           </div>
-        </main>
+        </Main>
       </div>
       <CommandLayer />
       {import.meta.env.DEV && <GridOverlay />}
     </div>
+  );
+}
+
+/**
+ * The page's own area. A line under the top bar shows while its round loads: the round before it
+ * stays on screen, at full contrast, and the delay keeps quick answers from showing the line at
+ * all. Only the round on screen counts; the run picker loads rounds of other runs for its preview.
+ */
+function Main({ children }: { children: ReactNode }) {
+  const { exp, round } = useShellRun();
+  const loading =
+    useIsFetching({
+      queryKey: ["experiment", exp, "round", round],
+      predicate: (q) => q.state.data === undefined,
+    }) > 0;
+  return (
+    <main
+      id="main"
+      tabIndex={-1}
+      aria-busy={loading}
+      className="group/main min-w-0 flex-1 focus:outline-none"
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none sticky top-0 z-20 -mb-0.5 block h-0.5 bg-ink opacity-0 transition-opacity group-aria-busy/main:opacity-100 group-aria-busy/main:delay-200 md:top-topbar"
+      />
+      {children}
+    </main>
   );
 }

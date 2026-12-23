@@ -22,6 +22,7 @@ import { useLiveEvents } from "../app/EventsProvider";
 import { prov } from "../app/provenance";
 import { useRunSelection } from "../app/useRunSelection";
 import { Section } from "../components/clients/ClientDrawer";
+import { RunFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { CopyableHash } from "../components/shared/CopyableHash";
@@ -253,6 +254,7 @@ export default function AuditPage() {
         title="Audit log"
         scope="experiment"
         description="Every verdict the firewall recorded in this run, one line each."
+        facts={<RunFacts experiment={sel.experiment} />}
       />
       <RunBanners experiment={sel.experiment} />
       <Panel bodyClassName="p-0">

@@ -30,7 +30,7 @@ export function AccountMenu() {
         title="No sign-in: the console and the API run on this machine and listen on 127.0.0.1 only. Use DELORA_MODE=server to share it."
       >
         <Laptop aria-hidden className="size-4 text-ink-muted" />
-        Local mode
+        <span className="sr-only @min-[1320px]:not-sr-only">Local mode</span>
       </span>
     );
   }
@@ -46,8 +46,10 @@ export function AccountMenu() {
         trigger={
           <button type="button" className={cn(barField, "rounded-sm hover:bg-surface-sunken")}>
             <CircleUser aria-hidden className="size-4 text-ink-muted" />
-            {user.username}
-            <span className="text-ink-muted">{ROLE_LABEL[user.role]}</span>
+            <span className="max-w-32 truncate max-sm:sr-only">{user.username}</span>
+            <span className="sr-only text-ink-muted @min-[1320px]:not-sr-only">
+              {ROLE_LABEL[user.role]}
+            </span>
           </button>
         }
       >
