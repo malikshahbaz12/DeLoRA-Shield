@@ -26,7 +26,7 @@ import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { cn } from "../lib/cn";
-import { formatCount, formatRate } from "../lib/format";
+import { formatCount, formatRate, plural } from "../lib/format";
 import { COMPARISON_STATUS, MODE_LABEL, SESSION_ACTIVE, SESSION_STATUS } from "./StudioPage";
 
 type Comparison = Schemas["Comparison"];
@@ -214,8 +214,8 @@ function Body({ c }: { c: Comparison }) {
         </span>
         <span className="text-ink-muted">
           {MODE_LABEL[c.mode]}, seed <span className="font-mono">{c.seed}</span>,{" "}
-          {formatCount(c.n_nodes)} nodes ({formatCount(c.n_malicious)} designated malicious),{" "}
-          {formatCount(c.rounds)} rounds
+          {plural(c.n_nodes, "node")} ({formatCount(c.n_malicious)} designated malicious),{" "}
+          {plural(c.rounds, "round")}
         </span>
         <span className="inline-flex items-center gap-1.5" data-testid="identical">
           {c.identical ? (

@@ -286,6 +286,16 @@ describe("piles, clients that hide each other", () => {
     expect(piles(at, 4)).toEqual([[0, 2, 3]]);
   });
 
+  it("makes one group of marks that overlap in a row, so that two counts never collide", () => {
+    const row = [
+      [100, 100],
+      [106, 100],
+      [103, 100],
+      [140, 100],
+    ];
+    expect(piles(row, 4)).toEqual([[0, 1, 2]]);
+  });
+
   it("finds none in the recorded round, whose clients can all be seen", () => {
     const box = plotBox(points);
     expect(

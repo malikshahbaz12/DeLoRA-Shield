@@ -321,21 +321,25 @@ export function plotView(box: PlotBox, width: number, height: number): PlotView 
 }
 
 /**
- * Clients whose marks cover each other, as groups of indexes: all within `reach` of the first. A
- * ring that sends one update eight times looks like one client otherwise.
+ * Clients whose marks cover each other, as groups of indexes: each within `reach` of another one of
+ * its group, so two groups never overlap. A ring that sends one update eight times looks like one
+ * client otherwise.
  */
 export function piles(places: readonly (readonly number[])[], reach: number): number[][] {
   const taken = new Set<number>();
-  return places.flatMap((a, i) => {
-    if (taken.has(i)) return [];
-    const near = places.flatMap((b, j) =>
-      j >= i && !taken.has(j) && Math.hypot(...a.map((v, k) => v - (b[k] ?? 0))) <= reach
-        ? [j]
-        : [],
-    );
-    if (near.length < 2) return [];
-    for (const j of near) taken.add(j);
-    return [near];
+  return places.flatMap((_, first) => {
+    if (taken.has(first)) return [];
+    taken.add(first);
+    const group = [first];
+    for (const i of group) {
+      places.forEach((b, j) => {
+        if (taken.has(j)) return;
+        if (Math.hypot(...(places[i] ?? []).map((v, k) => v - (b[k] ?? 0))) > reach) return;
+        taken.add(j);
+        group.push(j);
+      });
+    }
+    return group.length < 2 ? [] : [group.sort((a, b) => a - b)];
   });
 }
 

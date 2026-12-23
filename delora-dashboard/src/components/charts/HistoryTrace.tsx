@@ -4,7 +4,7 @@
  * threshold of each round. The table under it has the values.
  */
 import type { Schemas } from "../../api/client";
-import { formatNumber, formatScore } from "../../lib/format";
+import { formatNumber, formatScore, plural } from "../../lib/format";
 import { VERDICTS, VERDICT_ORDER } from "../../lib/verdicts";
 import { Mark2D } from "../spectral/Shapes2D";
 import { axisFor, fittingLabels, linear, shortNames } from "./plot";
@@ -35,7 +35,7 @@ export function historySentence(rounds: readonly Round[]): string {
     const n = rounds.filter((h) => h.verdict === v).length;
     return n === 0 ? [] : [`${VERDICTS[v].label.toLowerCase()} in ${String(n)}`];
   });
-  return `${String(rounds.length)} rounds: ${counts.join(", ")}`;
+  return `${plural(rounds.length, "round")}: ${counts.join(", ")}`;
 }
 
 export function HistoryTrace({

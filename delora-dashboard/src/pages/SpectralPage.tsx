@@ -35,6 +35,7 @@ import { ClientStatisticChart } from "../components/spectral/ClientStatisticChar
 import type { ClusterCanvasHandle, ViewPreset } from "../components/spectral/ClusterCanvas3D";
 import { ClusterScatter2D } from "../components/spectral/ClusterScatter2D";
 import { PLOT_PX } from "../components/spectral/plotFrame";
+import { NoUpdateFiles } from "../components/spectral/NoUpdateFiles";
 import { attackerIds } from "../components/spectral/projection";
 import { Mark2D } from "../components/spectral/Shapes2D";
 import { hasWebGL } from "../components/spectral/webgl";
@@ -109,6 +110,7 @@ export default function SpectralPage() {
   // Without Stage 1 there is nothing to project, and nothing to ask for.
   const skipped = round.data !== undefined && !ranStage1(round.data.result);
   const projection = useProjection(sel.exp, sel.round, { enabled: !skipped });
+  const noFiles = projection.data === undefined && projection.error?.slug === "update-missing";
   // A Studio run's roles stay in the Studio's database (ADR-006): there is no answer to ask for.
   const studio = sel.experiment?.experiment === "studio";
   const evaluation = useEvaluation(sel.exp, sel.round, { enabled: simulated && !studio });
@@ -216,11 +218,12 @@ export default function SpectralPage() {
         <div className="min-w-0 min-[1280px]:col-span-7">
           <Panel
             title="Clients in PCA space"
-            className="h-full"
+            className={noFiles ? undefined : "h-full"}
             description="Clients whose updates point the same way stand close together."
             actions={
               webgl &&
-              !skipped && (
+              !skipped &&
+              !noFiles && (
                 <>
                   {!view2d && (
                     <ButtonGroup
@@ -261,6 +264,7 @@ export default function SpectralPage() {
                     message="No projection: fewer than two clients reached Stage 1 in this round."
                   />
                 }
+                errorView={() => (noFiles ? <NoUpdateFiles /> : undefined)}
               >
                 {(p) => (
                   <>

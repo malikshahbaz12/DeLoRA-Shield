@@ -43,7 +43,7 @@ import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { TabPanel, Tabs } from "../design/primitives/Tabs";
-import { formatCount, formatTime } from "../lib/format";
+import { formatCount, formatTime, plural } from "../lib/format";
 import { QuickRun } from "./LabPage";
 
 type ScenarioSummary = Schemas["ScenarioSummary"];
@@ -184,8 +184,8 @@ function PresetCell({ preset, mode }: { preset: Preset; mode: "real" | "syntheti
             malicious={preset.n_malicious}
           />
           <p className="mt-1.5 text-xs text-ink-muted">
-            {formatCount(preset.n_nodes)} nodes, {formatCount(preset.n_malicious)} malicious,{" "}
-            {formatCount(preset.rounds)} rounds
+            {plural(preset.n_nodes, "node")}, {formatCount(preset.n_malicious)} malicious,{" "}
+            {plural(preset.rounds, "round")}
           </p>
         </div>
         <Can op="instantiateStudioPreset">

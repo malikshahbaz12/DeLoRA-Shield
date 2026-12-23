@@ -55,6 +55,7 @@ import { Reading, Readings } from "../components/shared/Readings";
 import { SimulatedTag } from "../components/shared/SimulatedTag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { ClusterScatter2D } from "../components/spectral/ClusterScatter2D";
+import { NoUpdateFiles } from "../components/spectral/NoUpdateFiles";
 import { BulkNodesDialog } from "../components/studio/BulkNodesDialog";
 import { tilesAt, type Tile } from "../components/studio/network";
 import { NetworkView } from "../components/studio/NetworkView";
@@ -424,7 +425,9 @@ function SpectralView({
           query={projection}
           loadingView={<ChartSkeleton height={452} />}
           errorView={(e) =>
-            e.status === 404 || e.status === 422 ? (
+            e.slug === "update-missing" ? (
+              <NoUpdateFiles />
+            ) : e.status === 404 || e.status === 422 ? (
               <EmptyState message="No projection for this round (fewer than two nodes reached Stage 1)." />
             ) : undefined
           }

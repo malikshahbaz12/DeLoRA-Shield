@@ -11,7 +11,7 @@ import { DataTable } from "../../design/primitives/DataTable";
 import { Panel } from "../../design/primitives/Panel";
 import { Slider } from "../../design/primitives/Slider";
 import { cn } from "../../lib/cn";
-import { formatCount, formatDurationMs, formatRate } from "../../lib/format";
+import { formatCount, formatDurationMs, formatRate, plural } from "../../lib/format";
 import { VERDICT_ORDER, VERDICTS, verdictInfo } from "../../lib/verdicts";
 import { CONFIDENCE, formatRange } from "../benchmarks/gates";
 import { EmptyState } from "../shared/EmptyState";
@@ -170,6 +170,7 @@ export function ScoreboardPanel({
       </Panel>
     );
   }
+  const counted = `${board.rounds_completed === 1 ? "" : "All "}${plural(board.rounds_completed, "round")}, counted per node and round`;
   const m = board.matrix;
   const bad = outcomeOf(m, "malicious");
   const good = outcomeOf(m, "honest");
@@ -222,12 +223,9 @@ export function ScoreboardPanel({
         <Panel
           className="min-w-0 xl:col-span-5"
           title="Where the updates went"
-          description={`All ${formatCount(board.rounds_completed)} rounds, counted per node and round.`}
+          description={`${counted}.`}
         >
-          <Matrix
-            m={m}
-            caption={`All ${formatCount(board.rounds_completed)} rounds, counted per node and round`}
-          />
+          <Matrix m={m} caption={counted} />
           <p className="mt-4 text-xs text-ink-muted">{board.definition}</p>
           <p className="mt-2 text-xs text-ink-muted">
             The intervals treat every update as independent. Updates of one node in several rounds
