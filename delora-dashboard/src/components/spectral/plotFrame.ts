@@ -19,6 +19,11 @@ const SIDE = 3.2;
 const ROOM = 0.08;
 /** The shortest side of the box, as a share of the longest: a flat cloud keeps some depth. */
 const THINNEST = 0.3;
+/**
+ * A 3D plot narrower than this numbers only the ends of its axes, and writes the share of a
+ * component under its name.
+ */
+const NARROW_PX = 480;
 
 function middle(values: readonly number[]): { mid: number; half: number } {
   if (values.length === 0) return { mid: 0, half: 0 };
@@ -60,25 +65,34 @@ export interface PlotBox {
   axes: [Axis, Axis, Axis];
 }
 
-const three = <T>(f: (i: 0 | 1 | 2) => T): [T, T, T] => [f(0), f(1), f(2)];
+const AXES = [0, 1, 2] as const;
+type AxisIndex = (typeof AXES)[number];
 
-/** The box that holds every client with some room around them. */
-export function plotBox(points: readonly ProjectionPoint[]): PlotBox {
+const three = <T>(f: (i: AxisIndex) => T): [T, T, T] => [f(0), f(1), f(2)];
+
+/** The box that holds every client with some room around them, for a plot `width` px wide. */
+export function plotBox(points: readonly ProjectionPoint[], width = Infinity): PlotBox {
   const spans = three((i) => middle(points.map((p) => p.raw[i] ?? 0)));
   const longest = Math.max(...spans.map((s) => s.half)) || 1;
   const room = longest * 2 * ROOM;
   const halves = three((i) => Math.max(spans[i].half + room, longest * THINNEST));
   const scale = SIDE / 2 / (longest + room);
+  const axis = (i: AxisIndex) => {
+    const { mid } = spans[i];
+    const half = halves[i];
+    const share = half / (longest + room);
+    // One scale holds for the three axes: it takes two numbers on the longest to read it.
+    const least = share < 1 ? 1 : 2;
+    for (let steps = width < NARROW_PX ? 3 : 4; ; steps++) {
+      const found = axisFor([], { domain: [mid - half, mid + half], count: steps * share });
+      if (found.ticks.length >= least) return found;
+    }
+  };
   return {
     scale,
     centre: three((i) => spans[i].mid),
     half: three((i) => halves[i] * scale),
-    axes: three((i) =>
-      axisFor([], {
-        domain: [spans[i].mid - halves[i], spans[i].mid + halves[i]],
-        count: (4 * halves[i]) / (longest + room),
-      }),
-    ),
+    axes: three(axis),
   };
 }
 
@@ -88,7 +102,7 @@ export function inBox(box: PlotBox, p: ProjectionPoint): Vec3 {
 }
 
 /** Where a tick of axis `i` stands in the scene, along that axis. */
-export function tickAt(box: PlotBox, i: 0 | 1 | 2, value: number): number {
+export function tickAt(box: PlotBox, i: AxisIndex, value: number): number {
   return (value - box.centre[i]) * box.scale;
 }
 
@@ -129,18 +143,15 @@ export interface FarWalls {
   /** For each axis, the side (-1 or 1) of the wall behind the clients. */
   walls: Vec3;
   /** The axis that points at the reader: its ticks would all fall on one spot. */
-  along: 0 | 1 | 2 | null;
+  along: AxisIndex | null;
 }
 
 /** Which three walls of the box are behind the clients for a camera at `position`. */
 export function farWalls(position: Vec3): FarWalls {
   const towards = unit(position);
-  const along = ([0, 1, 2] as const).find((i) => Math.abs(towards[i]) > 0.985);
+  const along = AXES.find((i) => Math.abs(towards[i]) > 0.985);
   return { walls: three((i) => (position[i] < 0 ? 1 : -1)), along: along ?? null };
 }
-
-const AXES = [0, 1, 2] as const;
-type AxisIndex = (typeof AXES)[number];
 
 /** A point given by the coordinates along two axes and one more. */
 function point3(i: AxisIndex, a: number, j: AxisIndex, b: number, k: AxisIndex, c: number): Vec3 {
@@ -193,27 +204,36 @@ export function frameLines(box: PlotBox, walls: Vec3): FrameLines {
 }
 
 export interface AxisPlaces {
-  /** The middle of the axis's name. */
+  /** Where the name of the axis stands: it begins or ends there. */
   name: Vec3;
+  /** The way the name reads from its place, always away from the box. */
+  grows: "left" | "right";
   ticks: { value: number; from: Vec3; to: Vec3; at: Vec3 }[];
 }
 
-const TICK = 0.08;
-const TICK_LABEL = 0.22;
-const NAME = 0.52;
-/** PC2's labels end where they are placed, so its name stands clear of its widest tick label. */
-const SIDE_NAME = 0.74;
+/** How far from the box its ticks, their numbers and the names stand, in px. */
+const TICK = 8;
+const TICK_LABEL = 24;
+const NAME = 52;
+/** PC2's name stands over the upper end of its axis, one line above a number at that end. */
+const OVER = 22;
 
 /**
  * Where the ticks and the name of each axis stand, always outside the outline of the box: PC1 and
  * PC3 under the near edges of the floor, PC2 along the upright edge at the left of the picture.
+ * `unit` is the length of a pixel in scene units (`pixelAt`).
  */
-export function axisPlaces(box: PlotBox, walls: Vec3): [AxisPlaces, AxisPlaces, AxisPlaces] {
+export function axisPlaces(
+  box: PlotBox,
+  walls: Vec3,
+  unit: number,
+): [AxisPlaces, AxisPlaces, AxisPlaces] {
   const { half } = box;
   const near = (i: AxisIndex) => -walls[i];
+  // Seen from two of the four sides PC1 runs along the left near edge, from the others PC3.
+  const pc1Left = near(0) * near(2) > 0;
   // Two upright edges lie on the outline; which one is at the left turns with the camera.
-  const [left, front] =
-    near(0) * near(2) > 0 ? ([walls[0], near(2)] as const) : ([near(0), walls[2]] as const);
+  const [left, front] = pc1Left ? ([walls[0], near(2)] as const) : ([near(0), walls[2]] as const);
   // For each axis: a point of its edge, and the way out of the box from there.
   const edge: [Vec3, Vec3, Vec3] = [
     [0, walls[1] * half[1], near(2) * half[2]],
@@ -226,10 +246,11 @@ export function axisPlaces(box: PlotBox, walls: Vec3): [AxisPlaces, AxisPlaces, 
     [near(0) * 0.6, walls[1] * 0.8, 0],
   ];
   return three((i) => {
-    const at = (along: number, away: number): Vec3 =>
-      three((k) => (k === i ? along : edge[i][k] + out[i][k] * away));
+    const at = (along: number, px: number): Vec3 =>
+      three((k) => (k === i ? along : edge[i][k] + out[i][k] * px * unit));
     return {
-      name: at(0, i === 1 ? SIDE_NAME : NAME),
+      name: i === 1 ? at(half[1] + OVER * unit, TICK) : at(0, NAME),
+      grows: i === 1 || (i === 0) === pc1Left ? "left" : "right",
       ticks: box.axes[i].ticks.map((value) => {
         const t = tickAt(box, i, value);
         return {
@@ -241,6 +262,62 @@ export function axisPlaces(box: PlotBox, walls: Vec3): [AxisPlaces, AxisPlaces, 
       }),
     };
   });
+}
+
+/** The ticks that carry a number: all of them, or the two ends of an axis in a narrow plot. */
+export function numbered<T>(ticks: readonly T[], narrow: boolean): T[] {
+  return ticks.filter((_, i) => !narrow || i === 0 || i === ticks.length - 1);
+}
+
+export type ViewPreset = "reset" | "top" | "side";
+
+/** A long lens: near and far clients are drawn almost alike, so sizes and distances compare. */
+export const FOV = 24;
+/** Where each view looks from; how far away follows from the box and the canvas. */
+const DIRECTIONS: Record<ViewPreset, Vec3> = {
+  reset: [0.6, 0.34, 0.72],
+  top: [0, 0, 1],
+  side: [1, 0, 0],
+};
+/**
+ * The length of a pixel in scene units at the middle of the box, for a camera at `distance`. In
+ * steps of a tenth, so that the words around the box keep their distance from it while the reader
+ * zooms, without being placed anew in every frame.
+ */
+export function pixelAt(distance: number, height: number): number {
+  const step = Math.log(1.1);
+  const near = Math.exp(Math.round(Math.log(distance) / step) * step);
+  return (2 * Math.tan((FOV * Math.PI) / 360) * near) / height;
+}
+
+export interface PlotView {
+  narrow: boolean;
+  camera: Record<ViewPreset, { direction: Vec3; distance: number }>;
+}
+
+/** The views that show the whole box in a plot of this size, with room for the words around it. */
+export function plotView(box: PlotBox, width: number, height: number): PlotView {
+  const narrow = width < NARROW_PX;
+  const margin = narrow ? { x: 60, first: 48, flat: 92 } : { x: 84, first: 40, flat: 84 };
+  const tan = Math.tan((FOV * Math.PI) / 360);
+  const inner = (px: number, free: number) => Math.max(0.4, 1 - (2 * free) / px);
+  const camera = (preset: ViewPreset) => {
+    const direction = DIRECTIONS[preset];
+    const free = preset === "reset" ? margin.first : margin.flat;
+    return {
+      direction,
+      distance: fitDistance(
+        direction,
+        box.half,
+        tan * (width / height) * inner(width, margin.x),
+        tan * inner(height, free),
+      ),
+    };
+  };
+  return {
+    narrow,
+    camera: { reset: camera("reset"), top: camera("top"), side: camera("side") },
+  };
 }
 
 /**

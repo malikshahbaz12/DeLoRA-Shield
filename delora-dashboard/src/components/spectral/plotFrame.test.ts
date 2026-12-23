@@ -7,11 +7,17 @@ import {
   equalAxes,
   farWalls,
   fitDistance,
+  FOV,
   frameLines,
+  numbered,
   piles,
+  pixelAt,
   placeName,
+  PLOT_PX,
   plotBox,
+  plotView,
   type Vec3,
+  type ViewPreset,
 } from "./plotFrame";
 import type { Projection } from "./projection";
 
@@ -115,7 +121,7 @@ describe("plotBox, the frame of the 3D plot", () => {
       [1, -1, -1],
       [1, 1, 1],
     ] as Vec3[]) {
-      axisPlaces(box, walls).forEach((axis, i) => {
+      axisPlaces(box, walls, 0.01).forEach((axis, i) => {
         expect(axis.ticks.map((t) => t.value)).toEqual(box.axes[i]?.ticks);
         for (const at of [axis.name, ...axis.ticks.map((t) => t.at)])
           expect(at.some((v, k) => Math.abs(v) > (box.half[k] ?? 0))).toBe(true);
@@ -130,18 +136,141 @@ describe("plotBox, the frame of the 3D plot", () => {
       [-3, 2, -4],
       [3, -2, -4],
     ] as Vec3[]) {
-      const { name, ticks } = axisPlaces(box, farWalls(from).walls)[1];
+      const { name, grows, ticks } = axisPlaces(box, farWalls(from).walls, 0.01)[1];
       for (const at of [name, ...ticks.map((t) => t.at)])
         expect(project(at, from, 14, 0.3, 0.2)[0]).toBeLessThan(0);
-      // and outside every corner of the box
+      // beside every corner of the box, and its name over the upper end of the axis
       const left = Math.min(...cornersOf(box.half).map((c) => project(c, from, 14, 0.3, 0.2)[0]));
-      expect(project(name, from, 14, 0.3, 0.2)[0]).toBeLessThan(left);
+      for (const t of ticks) expect(project(t.at, from, 14, 0.3, 0.2)[0]).toBeLessThan(left);
+      expect(name[1]).toBeGreaterThan(box.half[1]);
+      expect(grows).toBe("left");
+    }
+  });
+
+  it("lets the names on the floor grow away from the box", () => {
+    for (const from of [
+      [3, 2, 4],
+      [-3, 2, 4],
+      [-3, 2, -4],
+      [3, -2, -4],
+    ] as Vec3[]) {
+      const places = axisPlaces(box, farWalls(from).walls, 0.01);
+      for (const i of [0, 2] as const)
+        expect(places[i].grows).toBe(
+          project(places[i].name, from, 14, 0.3, 0.2)[0] < 0 ? "left" : "right",
+        );
+      expect(new Set([places[0].grows, places[2].grows]).size).toBe(2);
     }
   });
 
   it("names no axis that points at the reader", () => {
     expect(farWalls([0, 0, 5]).along).toBe(2);
     expect(farWalls([5, 0, 0]).along).toBe(0);
+  });
+});
+
+describe("plotView, the labels around the 3D plot", () => {
+  /** Rounds of every shape: flat or deep clouds, whose middle is far from the mean or near it. */
+  const clouds = Array.from({ length: 80 }, (_, n) => {
+    let seed = n + 1;
+    const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const size = [1, 0.3 + 0.7 * next(), 0.3 + 0.7 * next()];
+    const middle = size.map((v) => v * (next() - 0.5));
+    return points.slice(0, 12).map((p) => ({
+      ...p,
+      raw: size.map((v, k) => (middle[k] ?? 0) + v * (next() - 0.5)),
+    }));
+  });
+
+  interface Rect {
+    text: string;
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }
+  const LINE = 16;
+  /** The words around the box as rectangles on the screen; 6 px a character at 12 px. */
+  function labels(cloud: typeof points, width: number, preset: ViewPreset): Rect[] {
+    const box = plotBox(cloud, width);
+    const view = plotView(box, width, PLOT_PX);
+    const { direction, distance } = view.camera[preset];
+    const { walls, along } = farWalls(direction);
+    const tanV = Math.tan((FOV * Math.PI) / 360);
+    const onScreen = (at: Vec3): [number, number] => {
+      const [x, y] = project(at, direction, distance, (tanV * width) / PLOT_PX, tanV);
+      return [((1 + x) * width) / 2, ((1 - y) * PLOT_PX) / 2];
+    };
+    return axisPlaces(box, walls, pixelAt(distance, PLOT_PX)).flatMap((axis, i) => {
+      if (i === along) return [];
+      const [x, y] = onScreen(axis.name);
+      const long = (view.narrow ? "13.6%" : "PC1 (13.6%)").length * 6;
+      const tall = view.narrow ? 2 * LINE : LINE;
+      const name = {
+        text: `PC${String(i + 1)}`,
+        left: axis.grows === "left" ? x - long : x,
+        right: axis.grows === "left" ? x : x + long,
+        // two lines grow away from the box as well
+        top: i === 1 ? y + LINE / 2 - tall : y - LINE / 2,
+        bottom: i === 1 ? y + LINE / 2 : y - LINE / 2 + tall,
+      };
+      const ticks = numbered(axis.ticks, view.narrow).map((t) => {
+        const [tx, ty] = onScreen(t.at);
+        const text = t.value.toFixed(box.axes[i]?.decimals ?? 1);
+        const w = text.length * 6;
+        const left = i === 1 ? tx - w : tx - w / 2;
+        return { text, left, right: left + w, top: ty - LINE / 2, bottom: ty + LINE / 2 };
+      });
+      return [name, ...ticks];
+    });
+  }
+  /** Two words that touch; the line of a text is a little higher than its letters. */
+  const touch = (a: Rect, b: Rect) =>
+    Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
+
+  describe.each([
+    ["a laptop", 637],
+    ["a wide screen", 1100],
+    ["a phone", 324],
+  ])("on %s", (_, width) => {
+    it.each(["reset", "top", "side"] as const)("keeps them apart in the view %s", (preset) => {
+      for (const cloud of [points, ...clouds]) {
+        const all = labels(cloud, width, preset);
+        const touching = all.flatMap((a, i) =>
+          all
+            .slice(i + 1)
+            .filter((b) => touch(a, b))
+            .map((b) => `${a.text} and ${b.text}`),
+        );
+        expect(touching).toEqual([]);
+      }
+    });
+
+    it.each(["reset", "top", "side"] as const)("keeps them in the picture of %s", (preset) => {
+      const cut = [points, ...clouds]
+        .flatMap((cloud) => labels(cloud, width, preset))
+        .filter((l) => l.left < 0 || l.right > width || l.top < 0 || l.bottom > PLOT_PX);
+      expect(cut).toEqual([]);
+    });
+  });
+
+  it.each([637, 324])("numbers the longest axis at two places at least, %i px wide", (width) => {
+    for (const cloud of [points, ...clouds]) {
+      const { half, axes } = plotBox(cloud, width);
+      const longest = axes[half.indexOf(Math.max(...half)) as 0 | 1 | 2];
+      expect(longest.ticks.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("gives the plot more than half of a phone", () => {
+    const box = plotBox(points);
+    const { direction, distance } = plotView(box, 324, PLOT_PX).camera.reset;
+    const tanV = Math.tan((FOV * Math.PI) / 360);
+    const xs = cornersOf(box.half).map(
+      (c) => project(c, direction, distance, (tanV * 324) / PLOT_PX, tanV)[0],
+    );
+    expect((Math.max(...xs) - Math.min(...xs)) / 2).toBeGreaterThan(0.6);
   });
 });
 

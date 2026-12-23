@@ -37,26 +37,31 @@ import { VerdictBadge } from "../shared/VerdictBadge";
 import {
   axisPlaces,
   farWalls,
-  fitDistance,
+  FOV,
   frameLines,
   inBox,
+  numbered,
   piles,
+  pixelAt,
   PLOT_PX,
   plotBox,
   plotLabels,
+  plotView,
   type FarWalls,
   type PlotBox,
   type PlotLabel,
   type Vec3,
+  type ViewPreset,
 } from "./plotFrame";
 import {
   axisLabels,
+  axisParts,
   instancesByVerdict,
   type Projection,
   type ProjectionPoint,
 } from "./projection";
 
-export type ViewPreset = "reset" | "top" | "side";
+export type { ViewPreset };
 
 export interface ClusterCanvasHandle {
   view: (preset: ViewPreset) => void;
@@ -87,20 +92,9 @@ export interface ClusterCanvas3DProps {
   onPoint?: ((id: string | null) => void) | undefined;
 }
 
-/** A long lens: near and far clients are drawn almost alike, so sizes and distances compare. */
-const FOV = 24;
 /** The nearest and the farthest the camera goes, for the wheel and the keyboard alike. */
 const NEAREST = 3;
 const FARTHEST = 28;
-/** Where each view looks from; how far away follows from the box and the canvas. */
-const DIRECTIONS: Record<ViewPreset, Vec3> = {
-  reset: [0.6, 0.34, 0.72],
-  top: [0, 0, 1],
-  side: [1, 0, 0],
-};
-/** Room around the box for the ticks and names of its axes, in px. */
-const MARGIN_X = 84;
-const MARGIN_Y: Record<ViewPreset, number> = { reset: 32, top: 68, side: 68 };
 /** How much larger a mark is drawn while the reader points at its client in another chart. */
 const POINTED = 1.35;
 /** Marks closer than this, in scene units, cover each other from every side. */
@@ -224,17 +218,32 @@ function Lines({ ends, color }: { ends: readonly Vec3[]; color: string }) {
 }
 
 /**
- * Text at a point of the scene, around it or ending there. It stays under the readout and never
- * leaves the plot.
+ * Text at a point of the scene: around it, or read from it to the left or to the right. More lines
+ * follow below the point, or above it with `up`. It stays under the readout and never leaves the
+ * plot.
  */
-function Label({ at, end = false, children }: { at: Vec3; end?: boolean; children: ReactNode }) {
+function Label({
+  at,
+  grows,
+  up = false,
+  children,
+}: {
+  at: Vec3;
+  grows?: "left" | "right" | undefined;
+  up?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Html position={at} zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}>
       <span
         className={cn(
-          "absolute -translate-y-1/2 px-1 text-xs whitespace-nowrap",
-          end ? "right-0" : "-translate-x-1/2",
+          "absolute text-xs leading-4 whitespace-nowrap",
+          up ? "-bottom-2" : "-top-2", // half a line, so the first or the last is at the point
+          grows === undefined && "-translate-x-1/2",
+          grows === "left" && "right-0 text-right",
+          grows === "right" && "left-0",
         )}
+        data-testid="axis-label"
       >
         {children}
       </span>
@@ -242,37 +251,52 @@ function Label({ at, end = false, children }: { at: Vec3; end?: boolean; childre
   );
 }
 
-/** The walls behind the clients for where the camera is now; changes only when a wall does. */
-function useFarWalls(): FarWalls {
+/** What the frame follows of the camera: it is drawn anew only when one of these changes. */
+interface Eye extends FarWalls {
+  /** The length of a pixel in scene units. */
+  unit: number;
+}
+
+function useEye(): Eye {
   const camera = useThree((s) => s.camera);
-  const read = () => farWalls(camera.position.toArray());
-  const [far, setFar] = useState(read);
+  const height = useThree((s) => s.size.height);
+  const read = (): Eye => ({
+    ...farWalls(camera.position.toArray()),
+    unit: pixelAt(camera.position.length(), height),
+  });
+  const [eye, setEye] = useState(read);
   useFrame(() => {
     const next = read();
-    setFar((was) =>
-      was.along === next.along && was.walls.every((w, i) => w === next.walls[i]) ? was : next,
+    setEye((was) =>
+      was.along === next.along &&
+      was.unit === next.unit &&
+      was.walls.every((w, i) => w === next.walls[i])
+        ? was
+        : next,
     );
   });
-  return far;
+  return eye;
 }
 
 function Frame({
-  box,
   points,
-  labels,
+  names,
   colors,
 }: {
-  box: PlotBox;
   points: readonly ProjectionPoint[];
-  labels: [string, string, string];
+  /** The name of each component and its share of the variance. */
+  names: readonly (readonly [string, string])[];
   colors: ClusterColors;
 }) {
-  const far = useFarWalls();
-  const lines = useMemo(() => frameLines(box, far.walls), [box, far.walls]);
-  const axes = useMemo(() => axisPlaces(box, far.walls), [box, far.walls]);
+  const { width, height } = useThree((s) => s.size);
+  const box = useMemo(() => plotBox(points, width), [points, width]);
+  const { narrow } = plotView(box, width, height);
+  const { walls, along, unit } = useEye();
+  const lines = useMemo(() => frameLines(box, walls), [box, walls]);
+  const axes = useMemo(() => axisPlaces(box, walls, unit), [box, walls, unit]);
   const ticks = useMemo(() => axes.flatMap((a) => a.ticks.flatMap((t) => [t.from, t.to])), [axes]);
   const needles = useMemo(() => {
-    const floor = far.walls[1] * box.half[1];
+    const floor = walls[1] * box.half[1];
     return points.flatMap((p): Vec3[] => {
       const [x, y, z] = inBox(box, p);
       return [
@@ -280,7 +304,7 @@ function Frame({
         [x, floor, z],
       ];
     });
-  }, [box, far.walls, points]);
+  }, [box, walls, points]);
   return (
     <>
       <Lines ends={lines.grid} color={colors.border} />
@@ -288,23 +312,26 @@ function Frame({
       <Lines ends={lines.edges} color={colors.muted} />
       <Lines ends={ticks} color={colors.muted} />
       <Lines ends={needles} color={colors.borderStrong} />
-      {labels.map(
-        (label, i) =>
-          i !== far.along && (
-            <group key={label}>
-              {axes[i]?.ticks.map((t) => (
-                <Label key={t.value} at={t.at} end={i === 1}>
+      {axes.map((axis, i) => {
+        const [name = "", share = ""] = names[i] ?? [];
+        return (
+          i !== along && (
+            <group key={name}>
+              {numbered(axis.ticks, narrow).map((t) => (
+                <Label key={t.value} at={t.at} grows={i === 1 ? "left" : undefined}>
                   <span className="tabular text-ink-muted">
                     {formatNumber(t.value, box.axes[i]?.decimals ?? 1)}
                   </span>
                 </Label>
               ))}
-              <Label at={axes[i]?.name ?? [0, 0, 0]} end={i === 1}>
-                <span className="font-medium text-ink">{label}</span>
+              <Label at={axis.name} grows={axis.grows} up={i === 1}>
+                <span className="font-medium text-ink">{narrow ? name : `${name} (${share})`}</span>
+                {narrow && <span className="tabular block text-ink-muted">{share}</span>}
               </Label>
             </group>
-          ),
-      )}
+          )
+        );
+      })}
     </>
   );
 }
@@ -333,22 +360,15 @@ function Controls({ handle, box }: { handle: React.Ref<ClusterCanvasHandle>; box
   const reduced = useReducedMotion();
   const view = useCallback(
     (preset: ViewPreset) => {
-      const tan = Math.tan((FOV * Math.PI) / 360);
-      const inner = (px: number, margin: number) => Math.max(0.4, 1 - (2 * margin) / px);
-      const distance = fitDistance(
-        DIRECTIONS[preset],
-        box.half,
-        tan * (size.width / size.height) * inner(size.width, MARGIN_X),
-        tan * inner(size.height, MARGIN_Y[preset]),
-      );
-      camera.position.set(...DIRECTIONS[preset]).setLength(distance);
+      const { direction, distance } = plotView(box, size.width, size.height).camera[preset];
+      camera.position.set(...direction).setLength(distance);
       camera.up.set(0, 1, 0);
       camera.lookAt(0, 0, 0);
       ref.current?.target.set(0, 0, 0);
       ref.current?.update();
       invalidate();
     },
-    [box.half, camera, invalidate, size.height, size.width],
+    [box, camera, invalidate, size.height, size.width],
   );
   useImperativeHandle(handle, () => ({ view }));
   // Once, when the plot appears: after that the camera is the reader's.
@@ -424,7 +444,6 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
   ) {
     const box = useMemo(() => plotBox(projection.points), [projection.points]);
     const byVerdict = useMemo(() => instancesByVerdict(projection.points), [projection.points]);
-    const labels = axisLabels(projection);
     const [hover, setHover] = useState<{
       p: ProjectionPoint;
       x: number;
@@ -479,7 +498,7 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
         className="relative isolate w-full overflow-hidden rounded-sm"
         style={{ height: PLOT_PX }}
         role="application"
-        aria-label={`3D client clusters, ${labels.join(", ")}. Arrow keys orbit, plus and minus zoom.`}
+        aria-label={`3D client clusters, ${axisLabels(projection).join(", ")}. Arrow keys orbit, plus and minus zoom.`}
         tabIndex={0}
         data-testid="cluster-3d"
         onKeyDown={(e) => {
@@ -489,13 +508,13 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
         <Canvas
           frameloop="demand"
           dpr={[1, 2]}
-          camera={{ position: DIRECTIONS.reset, fov: FOV, near: 0.1, far: 100 }}
+          camera={{ position: [0, 0, 10], fov: FOV, near: 0.1, far: 100 }}
           onPointerMissed={() => {
             setHover(null);
           }}
         >
           <color attach="background" args={[colors.surface]} />
-          <Frame box={box} points={projection.points} labels={labels} colors={colors} />
+          <Frame points={projection.points} names={axisParts(projection)} colors={colors} />
           {VERDICT_ORDER.map((v) => (
             <VerdictInstances
               key={v}

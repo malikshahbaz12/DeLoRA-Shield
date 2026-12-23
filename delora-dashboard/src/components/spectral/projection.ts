@@ -19,6 +19,12 @@ export function instancesByVerdict(
   return out;
 }
 
+/** The components and their shares of the variance: ["PC1", "13.6%"]. */
+export function axisParts(projection: Projection): [string, string][] {
+  const r = projection.explained_variance_ratio;
+  return [0, 1, 2].map((i) => [`PC${String(i + 1)}`, formatRate(r[i])]);
+}
+
 /** "PC1 (13.6%)" from the projection's explained variance. */
 export function axisLabels(projection: Projection): [string, string, string] {
   const r = projection.explained_variance_ratio;

@@ -92,6 +92,30 @@ describe("the status panel", () => {
   });
 });
 
+describe("the policy in the bar", () => {
+  async function bar() {
+    renderRoute("/" + RUN);
+    await screen.findByRole("heading", { level: 1, name: "Overview" });
+    return within(screen.getAllByRole("banner")[0] ?? document.body);
+  }
+  const active = (version: string) =>
+    http.get(`${V1}/system`, () =>
+      HttpResponse.json({ ...system, active_policy: { ...system.active_policy, version } }),
+    );
+
+  it("is only named where it is the policy of the round on screen", async () => {
+    expect(await (await bar()).findByRole("link", { name: "Policy 0.3.0" })).toBeInTheDocument();
+  });
+
+  it("is called the active one where another policy judged the round", async () => {
+    server.use(active("0.4.0"));
+    expect(await (await bar()).findByRole("link", { name: "Active policy 0.4.0" })).toHaveAttribute(
+      "href",
+      "/policy" + RUN,
+    );
+  });
+});
+
 describe("the navigation", () => {
   const paths = (list: HTMLElement) =>
     within(list)

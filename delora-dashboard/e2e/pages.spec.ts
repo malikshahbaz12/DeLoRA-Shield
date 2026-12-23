@@ -72,6 +72,49 @@ test.describe("Spectral", () => {
     await inside(page, /^PC1 \(/);
   });
 
+  for (const width of [1440, 390]) {
+    test(`no word around the 3D plot is cut or covers another at ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/spectral?${PINNED}`);
+      await expect(plot(page).getByTestId("axis-label").first()).toBeVisible();
+      const camera = page.getByRole("group", { name: "Camera" });
+      for (const view of ["Reset", "Top", "Side"]) {
+        await camera.getByRole("button", { name: view }).click();
+        await page.waitForTimeout(300); // the labels follow the camera one frame later
+        const problems = await plot(page).evaluate((el) => {
+          const frame = el.getBoundingClientRect();
+          const words = Array.from(el.querySelectorAll("[data-testid=axis-label]")).map((w) => ({
+            text: w.textContent,
+            at: w.getBoundingClientRect(),
+          }));
+          const cut = words
+            .filter(
+              ({ at }) =>
+                at.left < frame.left ||
+                at.right > frame.right ||
+                at.top < frame.top ||
+                at.bottom > frame.bottom,
+            )
+            .map((w) => `${w.text} is cut`);
+          const over = words.flatMap((a, i) =>
+            words
+              .slice(i + 1)
+              .filter(
+                (b) =>
+                  Math.min(a.at.right, b.at.right) > Math.max(a.at.left, b.at.left) &&
+                  Math.min(a.at.bottom, b.at.bottom) - Math.max(a.at.top, b.at.top) > 3,
+              )
+              .map((b) => `${a.text} covers ${b.text}`),
+          );
+          return words.length < 6 ? ["too few words"] : [...cut, ...over];
+        });
+        expect(problems, view).toEqual([]);
+      }
+    });
+  }
+
   test("the 3D plot names the selected client, in sight beside the open drawer", async ({
     page,
   }) => {

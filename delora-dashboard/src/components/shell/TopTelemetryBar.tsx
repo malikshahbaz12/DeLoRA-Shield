@@ -14,7 +14,7 @@ import { Menu } from "lucide-react";
 import { Link } from "react-router";
 
 import { useCan } from "../../api/account";
-import { useChainStatus, useSystem } from "../../api/queries";
+import { useChainStatus, useRounds, useSystem } from "../../api/queries";
 import { runModeOf } from "../../app/useRunSelection";
 import { useShellRun } from "../../app/useShellRun";
 import { Mark, Wordmark } from "../../design/brand/Mark";
@@ -46,6 +46,9 @@ export function TopTelemetryBar({
   const { experiment, search } = shell;
   const mode = runModeOf(experiment);
   const policy = system.data?.active_policy;
+  const round = useRounds(shell.exp).data?.items.find((r) => r.round_id === shell.round);
+  // The page header names the policy of the round: two numbers need a word that tells them apart.
+  const otherJudged = round?.policy_version != null && round.policy_version !== policy?.version;
   const chainMode = chain.data?.mode ?? system.data?.chain.status;
   const tags = experiment?.source === "imported" || experiment?.simulated === true;
 
@@ -99,7 +102,7 @@ export function TopTelemetryBar({
                 className={cn(barLink, "max-md:hidden @max-[1120px]:hidden")}
                 title={`Active policy ${policy.file} (rule ${policy.decision_rule})`}
               >
-                Policy {policy.version}
+                {otherJudged ? "Active policy" : "Policy"} {policy.version}
               </Link>
             )}
             {chainMode !== undefined && (

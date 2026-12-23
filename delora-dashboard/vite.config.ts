@@ -32,7 +32,14 @@ export default defineConfig(({ mode }) => {
   const proxyTarget = process.env.DELORA_PROXY_API;
   return {
     plugins: [react(), tailwindcss(), cspMeta(env)],
-    server: { host: "127.0.0.1", port: 5173, strictPort: true },
+    server: {
+      host: "127.0.0.1",
+      port: 5173,
+      strictPort: true,
+      // lib.test.ts reads the engine's source to compare reason codes. Without this, Vitest's cache
+      // refuses the file ("Denied ID") from the moment somebody changes the engine.
+      ...(mode === "test" ? { fs: { allow: [".", "../delora-engine/src"] } } : {}),
+    },
     preview: {
       host: "127.0.0.1",
       port: 4173,

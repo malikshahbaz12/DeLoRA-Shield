@@ -49,38 +49,61 @@ for (const width of [320, 640, 1024]) {
   });
 }
 
+/** The bar stands on the page's edges, its parts one after another. */
+async function barIsInOrder(page: Page) {
+  const box = async (l: ReturnType<Page["locator"]>) => {
+    const b = await l.boundingBox();
+    if (b === null) throw new Error("not on the page");
+    return { left: b.x, right: b.x + b.width };
+  };
+  const title = await box(heading(page));
+  const panel = await box(page.locator("main section").first());
+  const control = await box(page.locator("[data-run-control]"));
+  const account = await box(page.getByTestId("local-mode"));
+  // The frame of the run control is 1 px outside its first part; a field ends 12 px after its text.
+  expect(Math.abs(control.left - 1 - title.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(account.right - 12 - panel.right)).toBeLessThanOrEqual(1);
+  // Enough of the run's name to know it by, and the parts in a row one after another.
+  expect(control.right - control.left).toBeGreaterThan(200);
+  const parts = [
+    control,
+    await box(round(page)),
+    await box(page.getByRole("button", { name: "Next round" })),
+    await box(page.getByTestId("run-mode")),
+    await box(page.getByRole("button", { name: "Status and environment" })),
+    await box(page.getByRole("button", { name: "Pause live updates" })),
+    account,
+  ];
+  parts.slice(1).forEach((p, i) => {
+    expect(p.left, `part ${String(i + 1)}`).toBeGreaterThanOrEqual((parts[i]?.right ?? 0) - 1);
+  });
+}
+
 for (const width of [1024, 1280, 1440, 1920]) {
   test(`the bar stands on the page's edges at ${String(width)} px, and nothing overlaps`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 720 });
     await page.goto(`/clients?${PINNED}`, { waitUntil: "networkidle" });
-    const box = async (l: ReturnType<Page["locator"]>) => {
-      const b = await l.boundingBox();
-      if (b === null) throw new Error("not on the page");
-      return { left: b.x, right: b.x + b.width };
-    };
-    const title = await box(heading(page));
-    const panel = await box(page.locator("main section").first());
-    const control = await box(page.locator("[data-run-control]"));
-    const account = await box(page.getByTestId("local-mode"));
-    // The frame of the run control is 1 px outside its first part; a field ends 12 px after its text.
-    expect(Math.abs(control.left - 1 - title.left)).toBeLessThanOrEqual(1);
-    expect(Math.abs(account.right - 12 - panel.right)).toBeLessThanOrEqual(1);
-    // Enough of the run's name to know it by, and the parts in a row one after another.
-    expect(control.right - control.left).toBeGreaterThan(200);
-    const parts = [
-      control,
-      await box(round(page)),
-      await box(page.getByRole("button", { name: "Next round" })),
-      await box(page.getByTestId("run-mode")),
-      await box(page.getByRole("button", { name: "Status and environment" })),
-      await box(page.getByRole("button", { name: "Pause live updates" })),
-      account,
-    ];
-    parts.slice(1).forEach((p, i) => {
-      expect(p.left, `part ${String(i + 1)}`).toBeGreaterThanOrEqual((parts[i]?.right ?? 0) - 1);
+    await barIsInOrder(page);
+  });
+
+  test(`the bar has room for the name of another active policy at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/system", async (route) => {
+      const response = await route.fetch();
+      const system = (await response.json()) as { active_policy: object };
+      await route.fulfill({
+        response,
+        json: { ...system, active_policy: { ...system.active_policy, version: "0.10.0" } },
+      });
     });
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`/clients?${PINNED}`, { waitUntil: "networkidle" });
+    const link = page.getByRole("banner").getByRole("link", { name: "Active policy 0.10.0" });
+    if (width >= 1440) await expect(link).toBeVisible();
+    await barIsInOrder(page);
   });
 }
 
