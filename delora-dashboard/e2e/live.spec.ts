@@ -114,6 +114,39 @@ test("the newest round takes its place on the page by itself", async ({ page }) 
   }
 });
 
+test("a slow API does not hold the page back while rounds keep finishing", async ({ page }) => {
+  const run = new Replay("e2e_live_slow");
+  const ANSWER_MS = 1_500;
+  const LAST = 8;
+  const interrupted: string[] = [];
+  page.on("requestfailed", (r) => {
+    if (/\/(experiments|rounds)$/.test(new URL(r.url()).pathname)) interrupted.push(r.url());
+  });
+  try {
+    run.write(0);
+    await listed(page, run.exp);
+    await open(page, "/", run.exp, id(0));
+    // From here on every answer takes longer than the time between two rounds.
+    await page.route("**/api/v1/**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, ANSWER_MS));
+      await route.continue();
+    });
+    const shown = page.getByRole("combobox", { name: "Round" });
+    let written = 0;
+    for (let i = 1; i <= LAST; i += 1) {
+      written = run.write(i);
+      await page.waitForTimeout(1_000);
+    }
+    expect(await shown.textContent()).not.toBe(id(0)); // it moved on while rounds kept coming
+    await expect(shown).toHaveText(id(LAST), { timeout: SOON + ANSWER_MS });
+    note("last-round", Date.now() - written);
+    expect(interrupted).toEqual([]);
+  } finally {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    run.remove();
+  }
+});
+
 test("an older round stays on screen, and the new one is offered", async ({ page }) => {
   const run = new Replay("e2e_live_offer");
   try {

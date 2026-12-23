@@ -96,7 +96,11 @@ export function EventsProvider({
       if (document.visibilityState === "hidden") return;
       // A query without data shows its message and a Retry button: asking for it again on a timer
       // would make the panel blink between the message and its loading state.
-      void queryClient.invalidateQueries({ predicate: (q) => q.state.data !== undefined });
+      // A request under way is recent enough for a timer, so it is not interrupted either.
+      void queryClient.invalidateQueries(
+        { predicate: (q) => q.state.data !== undefined },
+        { cancelRefetch: false },
+      );
     };
     const every = status === "live" ? REFRESH_MS.live : REFRESH_MS.withoutEvents;
     const timer = window.setInterval(refresh, every);

@@ -2,7 +2,7 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -50,6 +50,10 @@ events. Only complete audit lines are read. Within one pass, verdicts are emitte
 `round.completed`. Lab runs are skipped by the tailer because the lab worker reports them
 itself, so nothing is emitted twice.
 
+The API drops its scan of the run folders before it sends an event. What a page asks for because of
+an event is therefore read after the change, also when the file was written while the tailer was
+still looking.
+
 Reserved for M5, in the schema but never emitted: `commit.received`, `reveal.received`,
 `reveal.timed_out`, `slash.executed`.
 
@@ -60,6 +64,8 @@ An event names what changed; the console then asks the REST API again (`src/api/
 
 - The first event of a query triggers the request at once. More events within 250 ms are answered by
   one more request at the end of that window.
+- A request under way is never interrupted. If an event arrives meanwhile, the same question is asked
+  once more after the answer. So a page keeps moving when rounds finish faster than the API answers.
 - As a safety net, visible pages ask again every 30 s while the socket is up and every 5 s while it is
   down. Hidden tabs wait and catch up when they are shown.
 - After a lost connection the console tries again after a growing pause, and at once when the API
@@ -79,7 +85,8 @@ new value on screen:
 | Studio round, including running it | 314 to 901 ms |
 | Back to "Live" after the API was started again | 3.8 s, start of the API included |
 
-`e2e/live.spec.ts` repeats the first two. Most of the time is the tailer's 1 s poll.
+`e2e/live.spec.ts` repeats the first two. Most of the time is the tailer's 1 s poll. For many people
+watching the same run see [PERFORMANCE](../ui/PERFORMANCE.md#many-people-watching-one-run).
 
 ## Schemas
 
@@ -842,6 +849,7 @@ the lab and the Studio against them.
 
 ## Changelog
 
+- 1.4.0 (2026-12-23): a request under way is never interrupted; an event is sent after the scan is dropped.
 - 1.3.0 (2026-12-23): `round.aggregated` and `results.updated`; the tailer looks at the run folders again on every pass;
   the socket notices closed and slow clients; how the console stays current, with measured delays.
 - 1.2.2 (2026-12-17): no new public event; the behaviour probe's `probe.job.finished` (P1-10)

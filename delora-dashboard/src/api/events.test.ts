@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver, type QueryKey } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { body } from "../test/fixtures";
@@ -217,6 +217,126 @@ describe("a round reports every client within the same second", () => {
     touch(keys.auditLog("a"));
     touch(keys.auditLog("b"));
     expect(asked).toEqual([keys.auditLog("a"), keys.auditLog("b")]);
+  });
+});
+
+describe("rounds finish faster than the API answers", () => {
+  const ANSWER_MS = 600;
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A panel on screen, from an API that needs ANSWER_MS for every answer. */
+  function panel(queryKey: QueryKey) {
+    const queryClient = new QueryClient();
+    const requests: number[] = []; // when each one was sent
+    let interrupted = 0;
+    const observer = new QueryObserver<number>(queryClient, {
+      queryKey,
+      queryFn: ({ signal }) =>
+        new Promise((resolve, reject) => {
+          const n = requests.push(Date.now());
+          signal.addEventListener("abort", () => {
+            interrupted += 1;
+            reject(new Error("interrupted"));
+          });
+          setTimeout(() => {
+            resolve(n);
+          }, ANSWER_MS);
+        }),
+    });
+    const shown: (number | undefined)[] = [];
+    observer.subscribe((r) => {
+      if (shown.at(-1) !== r.data) shown.push(r.data);
+    });
+    const client = new EventsClient({
+      queryClient,
+      onStatus: () => undefined,
+      onEvent: () => undefined,
+      createSocket: (url) => new FakeSocket(url) as unknown as WebSocket,
+    });
+    client.start();
+    let seq = 0;
+    const send = (type: DeloraEvent["type"]) => {
+      seq += 1;
+      client.handle({
+        ...at(stream, 0),
+        type,
+        seq,
+        experiment: "run",
+        round: "round-000",
+        payload: { session_id: "s1" },
+      });
+      return Date.now();
+    };
+    return { client, queryClient, requests, shown, send, interrupted: () => interrupted };
+  }
+
+  it("lets a request finish, shows its answer, and asks once more after the last event", async () => {
+    const page = panel(keys.experiments());
+    await vi.advanceTimersByTimeAsync(ANSWER_MS);
+    expect(page.shown).toEqual([1]);
+    let last = 0;
+    for (let i = 0; i < 30; i++) {
+      last = page.send("round.completed");
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    // Three seconds of events: the panel kept up instead of waiting for them to end.
+    expect(page.interrupted()).toBe(0);
+    expect(page.shown.length).toBeGreaterThanOrEqual(5);
+    await vi.advanceTimersByTimeAsync(ANSWER_MS * 3);
+    expect(page.requests.at(-1)).toBeGreaterThanOrEqual(last); // nothing after it is missed
+    expect(page.shown.at(-1)).toBe(page.requests.length);
+    expect(page.requests.length).toBeLessThanOrEqual(8); // one at a time, no pile
+    const settled = page.requests.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(page.requests).toHaveLength(settled);
+  });
+
+  it("asks again after a request that was sent before the event, even the page's first", async () => {
+    const page = panel(keys.experiments());
+    await vi.advanceTimersByTimeAsync(ANSWER_MS / 2);
+    const event = page.send("round.completed");
+    await vi.advanceTimersByTimeAsync(ANSWER_MS * 2);
+    expect(page.interrupted()).toBe(0);
+    expect(page.requests).toHaveLength(2);
+    expect(page.requests[1]).toBeGreaterThan(event);
+    expect(page.shown).toEqual([1, 2]);
+  });
+
+  it("does the same when it has to ask for everything, after missed events", async () => {
+    const page = panel(keys.experiments());
+    await vi.advanceTimersByTimeAsync(ANSWER_MS / 2);
+    page.client.handle(resync);
+    await vi.advanceTimersByTimeAsync(ANSWER_MS * 2);
+    expect(page.interrupted()).toBe(0);
+    expect(page.shown).toEqual([1, 2]);
+  });
+
+  it("asks once when two keys of one event cover the same panel", async () => {
+    const page = panel(keys.session("s1")); // under keys.sessions(), which the event names too
+    await vi.advanceTimersByTimeAsync(ANSWER_MS);
+    page.send("studio.round.completed");
+    await vi.advanceTimersByTimeAsync(ANSWER_MS * 3);
+    expect(page.interrupted()).toBe(0);
+    expect(page.requests).toHaveLength(2);
+  });
+
+  it("does not ask again for a page that was paused or closed meanwhile", async () => {
+    for (const end of ["pause", "stop"] as const) {
+      const page = panel(keys.experiments());
+      await vi.advanceTimersByTimeAsync(ANSWER_MS);
+      page.send("round.completed");
+      await vi.advanceTimersByTimeAsync(REFETCH_WINDOW_MS + 50);
+      page.send("round.completed"); // the second request is under way
+      if (end === "pause") page.client.paused = true;
+      else page.client.stop();
+      await vi.advanceTimersByTimeAsync(ANSWER_MS * 3);
+      expect(page.requests, end).toHaveLength(2);
+    }
   });
 });
 

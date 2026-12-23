@@ -32,7 +32,7 @@ export function defaultRound(items: readonly RoundSummary[]): RoundSummary | und
   return withResult.at(-1) ?? items.at(-1);
 }
 
-const UNLISTED_RETRY_MS = 2_000;
+export const UNLISTED_RETRY_MS = 2_000;
 const UNLISTED_RETRIES = 15;
 
 export function useRunSelection() {
@@ -75,7 +75,7 @@ export function useRunSelection() {
     const timer = window.setInterval(() => {
       tries += 1;
       if (tries > UNLISTED_RETRIES) window.clearInterval(timer);
-      else void refetchExperiments();
+      else void refetchExperiments({ cancelRefetch: false }); // a slow answer may arrive
     }, UNLISTED_RETRY_MS);
     return () => {
       window.clearInterval(timer);

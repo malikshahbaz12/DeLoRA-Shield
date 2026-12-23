@@ -11,6 +11,8 @@
  *   response (ADR-008).
  * - A round reports every client within the same second: each query refetches at once, then at most
  *   every REFETCH_WINDOW_MS while more events arrive for it.
+ * - A request under way is never interrupted; its query is asked for once more after the answer. So
+ *   a page keeps up even when rounds finish faster than the API answers, and no event is lost.
  * - Paused (the reader's choice), it only counts; continuing refetches everything.
  */
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
@@ -93,6 +95,13 @@ function isEvent(value: unknown): value is DeloraEvent {
   return typeof v.type === "string" && typeof v.seq === "number";
 }
 
+/** The keys that no other key of the list covers: each query is asked for once per event. */
+function outermost(all: readonly QueryKey[]): QueryKey[] {
+  const covers = (a: QueryKey, b: QueryKey) =>
+    a.length < b.length && a.every((part, i) => part === b[i]);
+  return all.filter((key) => !all.some((other) => covers(other, key)));
+}
+
 /** Which queries an event can make stale. Exported for tests. */
 export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
   const exp = event.experiment;
@@ -159,12 +168,15 @@ export class EventsClient {
   private timer: number | null = null;
   private stopped = false;
   private isPaused = false;
+  /** Queries (by hash) to ask for once more when the request under way has been answered. */
+  private readonly again = new Set<string>();
+  private unwatch: (() => void) | null = null;
   private readonly touch: (key: QueryKey) => void;
   private readonly opts: Required<EventsClientOptions>;
 
   constructor(options: EventsClientOptions) {
     this.touch = oncePerWindow((queryKey) => {
-      void options.queryClient.invalidateQueries({ queryKey });
+      this.refetch(queryKey);
     }, REFETCH_WINDOW_MS);
     this.opts = {
       createSocket: (url) => new WebSocket(url),
@@ -184,16 +196,20 @@ export class EventsClient {
   set paused(value: boolean) {
     const resumed = this.isPaused && !value;
     this.isPaused = value;
-    if (resumed) void this.opts.queryClient.invalidateQueries();
+    if (resumed) this.refetch();
   }
 
   start(): void {
     this.stopped = false;
+    this.unwatch ??= this.askAgainAfterAnswers();
     this.connect();
   }
 
   stop(): void {
     this.stopped = true;
+    this.unwatch?.();
+    this.unwatch = null;
+    this.again.clear();
     if (this.timer !== null) this.opts.clearTimer(this.timer);
     this.timer = null;
     const socket = this.socket;
@@ -212,6 +228,42 @@ export class EventsClient {
     this.opts.clearTimer(this.timer);
     this.timer = null;
     this.connect();
+  }
+
+  /**
+   * Asks the API again for what a key covers, or for everything. A request under way is not
+   * interrupted: while rounds finish faster than the API answers, it would never arrive, and the
+   * API works on an interrupted request all the same. It may have been sent before the event, so
+   * its query is asked for once more after the answer.
+   */
+  private refetch(queryKey?: QueryKey): void {
+    if (this.isPaused || this.stopped) return; // a window that was still open
+    const { queryClient } = this.opts;
+    const what = queryKey === undefined ? undefined : { queryKey };
+    const busy = queryClient
+      .getQueryCache()
+      .findAll({ ...what, type: "active", fetchStatus: "fetching" });
+    if (busy.length === 0) {
+      void (what ? queryClient.invalidateQueries(what) : queryClient.invalidateQueries());
+      return;
+    }
+    const underWay = new Set(busy.map((q) => q.queryHash));
+    for (const hash of underWay) this.again.add(hash);
+    void queryClient.invalidateQueries({
+      ...what,
+      predicate: (q) => !underWay.has(q.queryHash),
+    });
+  }
+
+  private askAgainAfterAnswers(): () => void {
+    const { queryClient } = this.opts;
+    return queryClient.getQueryCache().subscribe(({ type, query }) => {
+      if (type === "removed") this.again.delete(query.queryHash);
+      if (type !== "updated" || query.state.fetchStatus !== "idle") return;
+      if (!this.again.delete(query.queryHash) || this.isPaused) return;
+      const queryKey = query.queryKey as QueryKey;
+      queueMicrotask(() => void queryClient.invalidateQueries({ queryKey, exact: true }));
+    });
   }
 
   private connect(): void {
@@ -234,7 +286,7 @@ export class EventsClient {
     socket.onopen = () => {
       // Never saw an event, so the API cannot tell what was missed while it was away.
       if (this.failures > 0 && this.lastSeq === null && !this.isPaused) {
-        void this.opts.queryClient.invalidateQueries();
+        this.refetch();
       }
       this.failures = 0;
       this.backoff = BACKOFF_START_MS;
@@ -273,12 +325,11 @@ export class EventsClient {
 
   /** Exposed for tests. */
   handle(event: DeloraEvent): void {
-    const qc = this.opts.queryClient;
     const gap = this.lastSeq !== null && event.type !== "resync" && event.seq > this.lastSeq + 1;
     if (!this.isPaused) {
       // After a gap anything could be stale.
-      if (event.type === "resync" || gap) void qc.invalidateQueries();
-      else invalidationsFor(event).forEach(this.touch);
+      if (event.type === "resync" || gap) this.refetch();
+      else outermost(invalidationsFor(event)).forEach(this.touch);
     }
     if (event.type === "resync") {
       const latest = event.payload.latest_seq;

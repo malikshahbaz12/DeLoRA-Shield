@@ -2,7 +2,7 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.9.0
+version: 0.9.1
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -135,13 +135,13 @@ Playwright against the real API and a job worker, started together with the Stud
 | Spec | Checks |
 |---|---|
 | `routes.spec.ts` | every route: renders with its breadcrumb, no console errors, no failed requests, no axe violations (WCAG 2.2 AA tags) |
-| `flows.spec.ts` | tiles to Clients, Spectral 3D and 2D with the drawer, a real Studio Quick run (or the disabled panel), audit paging, one theme with no theme switch |
+| `flows.spec.ts` | tiles to Clients, Spectral 3D and 2D with the drawer, a real Studio Quick run (or the disabled panel), audit paging, one theme with no theme switch, no movement with reduced motion |
 | `studio.spec.ts` | I-30 acceptance: a 20-node scenario with a 40% Sybil ring built through the UI in under 60 s; I-31 acceptance: an 8-node ring added at round 3 of a 12-node network is quarantined, from the UI, in under 2 min, and its report opens with every hash; I-32: a comparison started from the builder finishes with identical inputs (checked), four arms and one shared y-axis across the small multiples |
 | `keyboard.spec.ts` | skip link, Tab order with a visible focus ring, Escape closes drawers |
 | `visual.spec.ts` | screenshot comparison of every page at 1440×900 and 1920×1080; baselines in `e2e/__screenshots__/` (`--update-snapshots` after an intended change, then review each image) |
 | `security.spec.ts` | I-33: the console's CSP and security headers; an injected inline script and an inline event handler are blocked |
 | `auth.spec.ts` | I-33 (skipped unless `DELORA_PROXY_API` and `E2E_ADMIN_PASSWORD` are set): sign-in, a wrong password, cookie `HttpOnly` and `SameSite=Lax`, the Users and User activity pages, sign-out ends the session |
-| `live.spec.ts` | skipped unless `E2E_LIVE_RUNS` names a scratch copy of `runs/` that the API reads: new rounds and audit lines written to disk appear by themselves, an older round stays, Pause holds the page. Run it alone, because a new newest run changes what the other tests open |
+| `live.spec.ts` | skipped unless `E2E_LIVE_RUNS` names a scratch copy of `runs/` that the API reads: new rounds and audit lines written to disk appear by themselves, a slow API does not hold the page back, an older round stays, Pause holds the page. Run it alone, because a new newest run changes what the other tests open |
 | `perf.spec.ts` | runs after all others; the budgets in [PERFORMANCE](PERFORMANCE.md); writes `perf-results/perf.json` |
 
 ## Rules enforced by tooling
@@ -175,6 +175,7 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.9.1 (2026-12-23): browser tests for a slow API and for reduced motion.
 - 0.9.0 (2026-12-23): own SVG charts, live browser test, timing tests as their own project.
 - 0.8.1 (2026-12-17): prototype dashboards removed from the tree; pointer to git history.
 - 0.8.0 (2026-12-13): I-34: System page, API and worker status in the top bar, `--only-ops`
