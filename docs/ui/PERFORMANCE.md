@@ -2,7 +2,7 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -24,14 +24,14 @@ measured beside other tests says more about the laptop than about the console.
 
 ## Budgets and measurements
 
-Measured on 2026-12-23 (07:04 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
+Measured on 2026-12-23 (12:04 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
 headless Chromium from Playwright 1.66.
 
 | Budget | Target | Measured | Status |
 |---|---|---|---|
-| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 208,741 B in 29 files | Pass |
-| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 343 ms (samples 487, 307, 316, 374, 343 ms) | Pass |
-| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 18.2 ms, p95 20.9 ms | Measured |
+| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 217,169 B in 23 files | Pass |
+| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 278 ms (samples 425, 273, 270, 278, 286 ms) | Pass |
+| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 16.6 ms, p95 18.8 ms | Measured |
 
 ### 3D cluster view at 60 clients
 
@@ -41,10 +41,12 @@ between frames.
 
 The renderer in this run was SwiftShader ("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device
 (Subzero)), SwiftShader driver)"): WebGL in software, on the CPU. A browser on a GPU should be
-faster; that has not been measured. A median of 18.2 ms is about 55 frames per second.
+faster; that has not been measured. A median of 16.6 ms is about 60 frames per second.
 
 Times vary with what else the laptop does. On 2026-12-11 (v0.5.0 features) the first route was
 176,078 B and the median load 249 ms; accounts, the command palette and the Studio came after that.
+After the refinement's Phase 1 it was 208,741 B and 343 ms. Phase 2 added 8 kB: the run picker, the
+status panel and the richer palette.
 
 ## Many people watching one run
 
@@ -117,6 +119,7 @@ grows for hours does not fill it.
 
 ## Changelog
 
+- 1.3.0 (2026-12-23): measured again after the refinement's Phase 2.
 - 1.2.0 (2026-12-23): many people watching one run, before and after; cost of one request; the run
   list with thousands of rounds.
 - 1.1.0 (2026-12-23): measured again after the refinement's Phase 1; own SVG charts instead of Recharts; the

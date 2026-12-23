@@ -2,8 +2,8 @@
 title: GPU workflow (lab PC, Colab fallback)
 status: accepted
 owner: Waqar
-version: 2.2.0
-last_updated: 2026-12-22
+version: 2.3.0
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -24,7 +24,8 @@ the CPU. `setup.sh` installs the locked environment and then replaces torch with
 of the **same version**, letting uv pick the CUDA variant from the installed driver
 (`uv pip install --torch-backend auto`, available in uv 0.13). From then on use
 `.venv/bin/python` (the scripts do); `uv run` and `uv sync` re-sync the lock and would put the
-CPU torch back.
+CPU torch back. The `make` targets are safe: they see the CUDA build and run without a sync, so
+`make dev` opens the console on that machine, also beside a training.
 
 ## Lab-PC checklist
 
@@ -111,6 +112,7 @@ a CPU host (ADR-018), so its runs need the lab PC or another NVIDIA GPU.
 
 ## Changelog
 
+- 2.3.0 (2026-12-23): `make` keeps the CUDA build of torch, so the console can run on the lab PC.
 - 2.2.0 (2026-12-22): run queues on this computer without Colab (`run_queue.sh`, `make p2-07-local`, `make p3-05-dev-local`); `run_experiment.sh` trains on the CPU when there is no NVIDIA GPU.
 - 2.1.0 (2026-12-22): P2-07 notebook `colab_v3_distilbert.ipynb`.
 - 2.0.0 (2026-12-17): GPU workflow for the lab PC with `scripts/lab_pc` (P1-12): CUDA torch

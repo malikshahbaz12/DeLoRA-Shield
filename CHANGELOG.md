@@ -22,6 +22,10 @@ All notable changes to this project are documented here. Format:
 - `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
 
 ### Fixed
+- On a machine with the GPU build of PyTorch, any `make` command, also `make dev`, put the CPU build back, even under a running training. `make` now leaves that environment alone.
+- An old Detection Lab link opened the wrong Studio tab now and then, and a new round could take back a click on another page. What the console does to the address by itself now waits for the reader's own navigation.
+- Typing in an open list also ran the console's single-key shortcuts. Quick presses of `[`, `]` or the round buttons lost steps.
+- No page needs a window wider than 320 px any more; tables, tabs, toolbars and the Studio builder wrap or scroll inside themselves.
 - Studio pages: the run control, the round keys `[` and `]` and the links of the navigation spoke of an unrelated run. They now name the session, scenario or comparison on screen and step through the session's own rounds.
 - The collapsed navigation had lost its styles: every icon stood in the link colour and the page on screen was not marked.
 - "Page not found", a page that the role may not open and a page that failed have the page header and lead back to the run on screen. `/login` opens the Overview.
@@ -38,6 +42,8 @@ All notable changes to this project are documented here. Format:
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
+- Command palette: a client shows its verdict, a round how its clients were judged, a run what it is, a page its keys; the matching letters are underlined; "Recent" leads back to the last runs, clients and Studio sessions of this tab; new command "Choose a run". A run that arrives while the palette is open no longer changes what Enter opens.
+- Browser tests for the frame, 27 old links and the path from a recorded run to a live attack without a mouse (`frame.spec.ts`, `links.spec.ts`, `demo.spec.ts`).
 - Run picker (`r`): every run by experiment with its settings side by side, a search that understands "backdoor 40 seed 3", and a small trace and the rounds of the run before it is opened.
 - Status panel in the top bar: how the run was made and scored, every service with its reason, the environment with the evidence for its name, the active policy and the chain.
 - `make watch-load`: many pages on one run, and how fast answers and new rounds reach them ([PERFORMANCE](docs/ui/PERFORMANCE.md)).

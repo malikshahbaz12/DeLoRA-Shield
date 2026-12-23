@@ -2,7 +2,7 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -16,14 +16,16 @@ checked by hand, and the known limits.
 
 | Check | Where | What fails it |
 |---|---|---|
-| axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: all 9 routes (one theme since I-25) | any violation |
+| axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: 10 pages (one theme since I-25) | any violation |
+| Every page fits a window of 320, 640 and 1024 px (a 1280 px window at 400% is 320 px wide) | `e2e/frame.spec.ts`: all 17 pages | a page that scrolls sideways |
 | Token contrast (text 4.5:1, graphics 3:1) | `src/design/tokens.test.ts`, the single theme | any pair below its ratio |
 | Skip link is the first Tab stop and moves focus to `<main>` | `e2e/keyboard.spec.ts` | focus elsewhere |
 | Nothing moves when the system asks for reduced motion: no transition, no endless animation, no glide of the 3D view | `e2e/flows.spec.ts`, `src/lib/motion.test.ts` | an animation that runs, or a view that moves on after the drag |
 | Every navigation item reachable with Tab, focus ring visible on every stop | `e2e/keyboard.spec.ts` | an unreachable item, or a stop with no outline |
 | Drawer closes with Escape and the URL is cleaned | `e2e/keyboard.spec.ts` | dialog stays open |
-| axe with the command palette open (and with an option active) and with the shortcuts help open | `e2e/command.spec.ts` | any violation |
-| The demo path (DEMO_RUNBOOK) driven from the keyboard alone | `e2e/command.spec.ts` | a step that needs the mouse |
+| axe with the command palette open (and with an option active), with the shortcuts help open and with the run picker open | `e2e/command.spec.ts`, `e2e/frame.spec.ts` | any violation |
+| The path of the DEMO_RUNBOOK driven from the keyboard alone, and once more from a recorded run to an attack that joins a running network | `e2e/command.spec.ts`, `e2e/demo.spec.ts` | a step that needs the mouse |
+| Any run found and opened from the keyboard in under five seconds | `e2e/frame.spec.ts` | a slower or failed search |
 | Every shortcut and palette command; shortcuts silent in text fields | `src/components/command/command.test.tsx` | a missing or misfiring command |
 | jsx-a11y (strict) lint rules | `npm run lint` | any finding not justified in place |
 
@@ -40,9 +42,18 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 - **Keyboard (2.1.1, 2.1.2).** Tables are ARIA grids with roving focus: arrow keys, Home/End,
   Page Up/Down, Enter to open, Escape to close. The 3D view (`role="application"`) takes arrow keys
   to orbit and +/- to zoom; Tab always leaves it, so focus is never trapped.
+- **Reflow (1.4.10).** Every page works in a window of 320 px, which is also a 1280 px window
+  enlarged to 400%. Controls wrap, words move under their label, and a wide table scrolls inside its
+  own panel. Below 1024 px the navigation is a drawer; below 768 px the top bar takes two rows and
+  scrolls away with the page.
+- **Run picker (4.1.2).** An ARIA combobox that controls three listboxes: experiments, runs, rounds.
+  The search box keeps the focus; Left and Right change the column. An option is named by exactly
+  what it shows.
 - **Command palette (4.1.2).** An ARIA combobox: the search box keeps focus, controls a listbox
   of grouped options and names the active one with `aria-activedescendant`; a polite status line
-  says how many commands match. Single-key shortcuts never fire while typing in a text field, are
+  says how many commands match. The matching letters are drawn as underlined by the browser, so the
+  label stays one piece of text for a screen reader. Single-key shortcuts never fire while typing in
+  a text field or in an open list, are
   listed in the "?" dialog, and can be turned off in Settings > Keyboard (2.1.4, Character Key
   Shortcuts); the palette's Ctrl/Cmd+K uses a modifier and stays on.
 - **Multi-select and resizing (2.1.1).** Tables with selection set `aria-multiselectable`; Space,
@@ -84,6 +95,17 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 - Opening a page with no run in its URL could restore the page's last view and then lose it to
   the default-run selection. The restore now happens before the shell mounts.
 
+## Found and fixed in the refinement, Phase 2
+
+- Tables, tabs, toolbars and the Studio builder forced a page to 640 px or more, and the top bar to
+  903 px. At 320 px such a page scrolled sideways.
+- The collapsed navigation had lost the mark of the current page and its styles (since I-25).
+- Letters typed in an open list, which find an option there, also ran the console's shortcuts: "r"
+  in "Fast preview" opened the runs, "g" then "o" left the page (since I-26).
+- Quick presses of [ and ] or of the round buttons lost steps.
+- In the palette a run that arrived while it was open could slip under the selection, so that Enter
+  opened another run than the one read.
+
 ## Known limits
 
 - The 3D canvas itself is not readable by screen readers. Its content is fully available in the
@@ -94,6 +116,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.4.0 (2026-12-23): reflow from 320 px, run picker, keys in open lists, new browser tests (refinement Phase 2).
 - 1.3.0 (2026-12-23): reduced motion also stops endless animations and the 3D view's glide; now tested.
 - 1.2.0 (2026-12-11): palette, shortcuts, toasts, multi-select and resize (I-26).
 - 1.1.0 (2026-12-11): one theme (I-25); I-25 contrast findings.

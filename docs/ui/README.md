@@ -2,7 +2,7 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.9.1
+version: 0.10.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -14,9 +14,10 @@ The dashboard is Tier 4 of DeLoRA-Shield. Every number it shows comes from a res
 `runs/` directly. Its only writes are Studio scenarios and sessions, and Quick runs: simulated runs
 through the real firewall, labelled as such.
 
-It has nine pages: Overview, Spectral, Clients, Studio (with the former Detection Lab as its Quick
-run tab), Benchmarks, Audit log, Policy, Chain and ledger, and Settings. What each page shows, and how to read it, is in the
-[UI guide](UI_GUIDE.md).
+Its pages, by the job they serve: Overview, Spectral, Clients and Attack monitor (the round), Studio
+with the former Detection Lab as its Quick run tab, and Benchmarks (experiments), Audit log, Policy
+and Chain and ledger (evidence), Settings, Users, User activity and System (the console). What each
+page shows, and how to read it, is in the [UI guide](UI_GUIDE.md).
 
 | Document | Contents |
 |---|---|
@@ -81,7 +82,13 @@ The dev server (5173) and the preview server (4173) are both in the API's defaul
   only through these hooks. The stale time of each hook is documented at the top of that file:
   system 30 s, rounds and clients 10 s, results and policies 5 min.
 - **State:** URL parameters hold page state (`exp`, `round`, `client`, filters, views), so every
-  view can be linked. There is no global store. Only the collapsed side navigation and row density use localStorage.
+  view can be linked. There is no global store. localStorage holds only what a reader set for the
+  console itself: the collapsed navigation, table views, single-key shortcuts and the last view of a
+  page. The palette's recent items live in sessionStorage and end with the tab or the sign-out.
+- **The run on screen** has one source, `src/app/useShellRun.ts`: the URL, or on a Studio page the
+  session, scenario or comparison itself. The top bar, the round keys, the palette and the links of
+  the navigation read it. A change that the console makes by itself (the default run, the newest
+  round) waits until the router stands still (`useRouterAtRest.ts`), so it never overtakes a click.
 - **Live updates:** `src/api/events.ts` holds one WebSocket to `/api/v1/events`. Each event
   invalidates the queries of its type; a sequence gap or a `resync` event invalidates everything.
   The socket reconnects with capped exponential backoff and the top bar shows Live, Reconnecting
@@ -138,6 +145,11 @@ Playwright against the real API and a job worker, started together with the Stud
 | `flows.spec.ts` | tiles to Clients, Spectral 3D and 2D with the drawer, a real Studio Quick run (or the disabled panel), audit paging, one theme with no theme switch, no movement with reduced motion |
 | `studio.spec.ts` | I-30 acceptance: a 20-node scenario with a 40% Sybil ring built through the UI in under 60 s; I-31 acceptance: an 8-node ring added at round 3 of a 12-node network is quarantined, from the UI, in under 2 min, and its report opens with every hash; I-32: a comparison started from the builder finishes with identical inputs (checked), four arms and one shared y-axis across the small multiples |
 | `keyboard.spec.ts` | skip link, Tab order with a visible focus ring, Escape closes drawers |
+| `command.spec.ts` | the palette and the shortcuts help: axe, the marked letters, runs told apart at 360 px, the runbook's path from the keyboard |
+| `frame.spec.ts` | every page fits a window of 320, 640 and 1024 px; the top bar stands on the page's edges from 1024 to 1920 px; status panel, navigation drawer, any run opened in under five seconds, a session's own run |
+| `links.spec.ts` | every kind of old link (27), among them `/lab`, a client, a filter, an audit line and a later page of the audit log, opens what it named |
+| `demo.spec.ts` | from a recorded run to a ring that joins a running network, without a mouse |
+| `attacks.spec.ts` | the Attack monitor with and without ground truth, filled round by round by a session |
 | `visual.spec.ts` | screenshot comparison of every page at 1440×900 and 1920×1080; baselines in `e2e/__screenshots__/` (`--update-snapshots` after an intended change, then review each image) |
 | `security.spec.ts` | I-33: the console's CSP and security headers; an injected inline script and an inline event handler are blocked |
 | `auth.spec.ts` | I-33 (skipped unless `DELORA_PROXY_API` and `E2E_ADMIN_PASSWORD` are set): sign-in, a wrong password, cookie `HttpOnly` and `SameSite=Lax`, the Users and User activity pages, sign-out ends the session |
@@ -175,6 +187,8 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.10.0 (2026-12-23): pages by job, one source for the run on screen, what the browser stores, the browser tests of
+  refinement Phase 2.
 - 0.9.1 (2026-12-23): browser tests for a slow API and for reduced motion.
 - 0.9.0 (2026-12-23): own SVG charts, live browser test, timing tests as their own project.
 - 0.8.1 (2026-12-17): prototype dashboards removed from the tree; pointer to git history.

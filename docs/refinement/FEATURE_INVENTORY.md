@@ -2,7 +2,7 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-23
 applies_to: v0.5.0-dev
 ---
@@ -16,7 +16,7 @@ refinement may add to this list but not remove or rename anything on it (rule R2
 
 | File | Holds | Checked by |
 |---|---|---|
-| `tests/baseline/surface.json` | names of all 567 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/surface.json` | names of all 569 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
 | `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
 | `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
 | `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
@@ -40,13 +40,26 @@ Nothing was found **broken**.
 | # | Finding | How to see it | Proposed phase |
 |---|---|---|---|
 | P-1 | The Clients page has no CSV export, and the Audit log has no CSV or JSONL export. Only the Studio session and User activity pages export. | Open Clients or Audit log: the table toolbar has Views, Columns and Compact rows only. | 3 |
-| P-2 | Studio builder, session and comparison pages show an unrelated run in the top bar's run picker. | Open any Studio session; compare the picker with the page title. See `before/studio-session-1440x900.png`. | 2 |
-| P-3 | The "Page not found" page has no page header and no breadcrumb. | Open `/no-such-page`. | 2 |
+| P-2 | Studio builder, session and comparison pages show an unrelated run in the top bar's run picker. | Open any Studio session; compare the picker with the page title. See `before/studio-session-1440x900.png`. | **Fixed in Phase 2** (`frame.spec.ts`, `links.spec.ts`) |
+| P-3 | The "Page not found" page has no page header and no breadcrumb. | Open `/no-such-page`. | **Fixed in Phase 2** (`router.test.tsx`, `notices.test.tsx`) |
 | P-4 | At 1440 px the Reason column of Clients and the "First used" column of Policy versions run past the panel edge and need sideways scrolling. | `before/clients-1440x900.png`, `before/policy-1440x900.png`. | 3 |
 | P-5 | No container images, compose file or `make up` (FR-15). | `make up` is not a target. | 5 |
 | P-6 | No installation guide, third-party notices, LIMITATIONS or release verification document. | `docs/` listing. | 5, 6 |
 | P-7 | The README and the console's Chain page still describe the 40% submission: contracts are written and tested, but the text says they arrive in M5. | README "Status"; `before/chain-and-ledger-1440x900.png`. | 3, 6 |
 | P-8 | `make demo` prints "rejected 0" in its summary although two planted files were REJECTed: the evaluator counts only clients that have a ground-truth label. The verdict table above it is right. | Run `make demo`, compare step 4 with step 5. | 6 |
+
+### Found and fixed during the refinement
+
+Faults that were there before and that Phase 0 did not see. Each has a test that failed first.
+
+| Phase | Fault | Test |
+|---|---|---|
+| 2 | A run folder with a dot in its name (most P2-07 and P3-05 training runs) could not be imported and was missing from the run list. | `test_run_names.py`, `test_import_run_p1_09.py` |
+| 2 | On a machine with the GPU build of PyTorch, any `make` command put the CPU build back. | `test_lab_pc_scripts.py` |
+| 2 | The run environment was called MIXED after a kernel update of the same laptop. | `test_api.py` |
+| 2 | An old Detection Lab link sometimes opened the wrong Studio tab; a new round could take back a click on another page. | `useRunSelection.test.tsx`, `useRoundFollower.test.tsx`, `links.spec.ts` |
+| 2 | Letters typed in an open list ran the console's shortcuts; quick presses of `[` and `]` lost steps. | `command.test.tsx`, `useShellRun.test.tsx`, `demo.spec.ts` |
+| 2 | Pages were wider than a small window (up to 903 px); the collapsed navigation had lost its styles. | `frame.spec.ts`, `frame.test.tsx` |
 
 ### Waiting for a run or a deployment
 
@@ -87,9 +100,9 @@ navigation also have an accessibility (axe) and an API-error check in `e2e/route
 | `/clients` | Clients and the client drawer | `ClientsPage.test.tsx`, `table.test.tsx` | keyboard, visual | partly working (P-1, P-4) |
 | `/attacks` | Attack monitor | `AttacksPage.test.tsx` | attacks, visual | working (W-2) |
 | `/studio` | Studio: scenarios, sessions, comparisons, quick run | `StudioPage.test.tsx`, `LabPage.test.tsx` | studio, flows, visual | working |
-| `/studio/scenarios/:scenarioId` | Scenario builder | `StudioPage.test.tsx` | studio | partly working (P-2) |
-| `/studio/sessions/:sessionId` | Session | `StudioSessionPage.test.tsx` | studio, attacks | partly working (P-2) |
-| `/studio/comparisons/:comparisonId` | Comparison | `ComparisonPage.test.tsx` | studio | partly working (P-2) |
+| `/studio/scenarios/:scenarioId` | Scenario builder | `StudioPage.test.tsx` | studio, frame, links | working since Phase 2 |
+| `/studio/sessions/:sessionId` | Session | `StudioSessionPage.test.tsx` | studio, attacks, frame, links | working since Phase 2 |
+| `/studio/comparisons/:comparisonId` | Comparison | `ComparisonPage.test.tsx` | studio, frame, links | working since Phase 2 |
 | `/benchmarks` | Benchmarks | `I22Pages.test.tsx` | visual | working (W-4) |
 | `/audit` | Audit log | `I22Pages.test.tsx` | flows, visual | partly working (P-1) |
 | `/policy` | Policy versions and comparison | `I22Pages.test.tsx` | visual | partly working (P-4) |
@@ -99,7 +112,8 @@ navigation also have an accessibility (axe) and an API-error check in `e2e/route
 | `/admin/activity` | User activity | `AccountPages.test.tsx` | auth | working |
 | `/admin/system` | System | `SystemPage.test.tsx` | none | working |
 | `/lab` | Redirect to `/studio?mode=quick` | `router.test.tsx` | none | working |
-| any other | Page not found | `router.test.tsx` | none | partly working (P-3) |
+| `/login` | Opens the Overview once signed in (added in Phase 2) | `router.test.tsx` | links | working |
+| any other | Page not found | `router.test.tsx` | links, frame | working since Phase 2 |
 
 Not in the default browser run: `auth.spec.ts` needs a server-mode API and is skipped without one;
 it passed on 2026-12-22 against a scratch server.
@@ -108,8 +122,9 @@ it passed on 2026-12-22 against a scratch server.
 
 | Feature | Test | Status |
 |---|---|---|
-| Run and round picker, last page viewed | `table.test.tsx`, `command.test.tsx` | working |
-| Command palette, 13 shortcuts, help | `command.test.tsx`, `command.spec.ts` | working |
+| Run and round picker, last page viewed | `table.test.tsx`, `command.test.tsx`, `RunPicker.test.tsx` | working |
+| Command palette, 14 shortcuts (`r` added in Phase 2), help | `command.test.tsx`, `command.spec.ts`, `demo.spec.ts` | working |
+| Status panel, navigation by job (Phase 2) | `frame.test.tsx`, `frame.spec.ts` | working |
 | Live connection, replay, resync, back-off | `events.test.ts`, `test_api_i15.py` | working |
 | Saved views, column choice, density, column resize | `table.test.tsx` | working |
 | Notices (toasts), error, empty and not-yet states | `table.test.tsx`, `shared.test.tsx` | working |
@@ -303,6 +318,7 @@ Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
 
 ## Changelog
 
+- 1.3.0 (2026-12-23): P-2 and P-3 fixed; faults found and fixed in Phase 2; `/login` and the key `r`.
 - 1.2.0 (2026-12-23): `make watch-load` added in Phase 1.
 - 1.1.0 (2026-12-23): two events added in Phase 1.
 - 1.0.0 (2026-12-22): Phase 0 audit.

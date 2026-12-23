@@ -2,7 +2,7 @@
 title: Polish checklist
 status: living
 owner: Waqar
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
@@ -24,7 +24,7 @@ baselines in `delora-dashboard/e2e/__screenshots__/` show each page at both size
 | 1 | One light theme: no theme switch, no `data-theme`, no `dark:` classes, no `prefers-color-scheme` | `check-single-theme.ts` (lint, CI); `flows.spec.ts` |
 | 2 | No purple anywhere; no gradients, glow, glass, neon or animated backgrounds | `check-single-theme.ts`; review |
 | 3 | Simulated data uses the neutral treatment (dashed `border-strong` outline on `surface-sunken`, the word "Simulated"), never a colour | review |
-| 4 | Page header: breadcrumb (12 px `ink-muted`) · title (24 px 600) · description (14 px `ink-muted`) · actions right-aligned | `PageHeader` is the only header; `routes.spec.ts` checks the breadcrumb |
+| 4 | Page header: breadcrumb (12 px `ink-muted`) · title (24 px 600) · what the page answers (14 px `ink-muted`) · actions right-aligned, and below them the facts of the round · also on a page that was not found or failed | `PageHeader` is the only header; `routes.spec.ts` checks the breadcrumb |
 | 5 | Panel header 16 px 600, no line under it (the table's own header line was a second one right below); panel padding 16 px | `Panel` primitive |
 | 6 | 24 px between panels | layout (`space-y-6`, `gap-6`); review |
 | 7 | Tables: no zebra stripes; row hover `surface-sunken`; 1 px row dividers; numbers right-aligned in mono; headers 12 px 500, sentence case | `DataTable` primitive; review for the hand-built chart tables |
@@ -40,6 +40,7 @@ baselines in `delora-dashboard/e2e/__screenshots__/` show each page at both size
 | 17 | Numbers side by side share one surface with hairlines (`StatStrip`), not one card each | review |
 | 18 | Every chart and number follows new data by itself; a failed refresh keeps the last data and says since when | `live.spec.ts`; `OverviewPage.test.tsx` |
 | 19 | No generated look: no glass, glow, sparkle icons, emoji or slogans; facts joined with words, not middle dots | `check-single-theme.ts`; review |
+| 20 | The page fits its window from 320 px: controls wrap, a wide table scrolls inside its panel | `frame.spec.ts` |
 
 ## Page by page
 
@@ -80,6 +81,7 @@ the table with the rule number.
 
 ## Changelog
 
+- 1.2.0 (2026-12-23): rule 4 with the facts of the round, rule 20 (refinement Phase 2).
 - 1.1.0 (2026-12-23): rule 5 without the header line, rules 17 to 19, Attack monitor and administration pages; wide
   tables fit at 1440 px (refinement Phase 1).
 - 1.0.0 (2026-12-11): first version (I-25).

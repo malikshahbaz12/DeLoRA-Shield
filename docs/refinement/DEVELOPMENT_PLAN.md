@@ -2,7 +2,7 @@
 title: Refinement development plan
 status: accepted
 owner: Waqar, Shahbaz
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-23
 applies_to: v0.5.0-dev
 ---
@@ -19,7 +19,7 @@ covers the refinement phases 1 to 6. The research, contract and bridge work pack
 
 ## 1. What does not change
 
-- **Nothing that works is removed or renamed.** `tests/baseline/surface.json` lists 567 routes,
+- **Nothing that works is removed or renamed.** `tests/baseline/surface.json` lists 569 routes,
   endpoints, events, commands and keys; a test fails if one disappears.
 - **The firewall is locked**: its maths, thresholds, policies, verdict meanings, the attack,
   partition, training and aggregation code, and every recorded result. The golden verdict test must
@@ -120,6 +120,8 @@ and the test that will prove it.
 | N-9 | With fewer clients than `min_clients`, Stage 1 does not run and every valid update is allowed (L-2). Only the phase track says so. | A notice on Overview and in the Studio: "This round was only format-checked." It is also listed in LIMITATIONS. | Page test with a recorded small round | 3 |
 | N-10 | `make demo` prints "rejected 0" although it rejected two files (P-8). | The summary counts files without a label separately. | Unit test | 6 |
 | N-11 | The model head was trained on 1600 samples while the setting says 2000 (L-1). | The report and MODEL_CARD say 1600. The code stays: retraining would invalidate every comparison. | `test_experiment_clis.py` already pins it | 6 |
+| N-12 | A run names its open-source model ("tinyllama"), not which version of it was downloaded. | Every new round records the exact Hugging Face commit of the model it started from. Runs made before keep "not recorded". | Unit test with a cached model; API test | 3 |
+| N-13 | A federated round stores which clients were merged, but the API answers `included: null` for it. | The answer holds the number and the names, read from the run's own state file. | API test on a recorded federated run | 3 |
 
 **Accuracy of the detection itself** needs runs, and it follows the pre-registered protocol. Today's
 held-out recall is 66.7%, 87.5% and 94.4% at 20%, 40% and 60% attackers with no honest client
@@ -195,7 +197,21 @@ What each feature gains. "Kept" means tests from Phase 0 still have to pass unch
 | Users, activity, System | Same table and readout style; System uses the shared spacing | Existing tests |
 | Sign-in, not found, no access | The mark, one sentence, one action; the page header everywhere (P-3) | `auth.spec.ts`, router test |
 
-### 4.7 Shared behaviour
+### 4.7 From the open-source model to the new model
+
+Asked for by the team on 2026-12-23: a reader must be able to follow the open-source model (DistilBERT
+or TinyLlama) and the nodes that made each new model, live.
+
+| Today | Refinement | Accepted when |
+|---|---|---|
+| The model, the clients that were merged and the merged adapter are in separate files and pages | One panel "How this model was made": the open-source model with its exact version, the adapter the round started from, the nodes that were merged and those that were left out with the reason, and the new adapter with its sha256 and, where measured, its accuracy and attack success | Every hash equals the file's; every node links to its record |
+| A round started from the command line shows nothing until it is scored | The nodes of a round under way appear one by one as their updates are written, with the time each took. Never the simulator's attack notes, which are ground truth | A round written slowly to disk fills the page by itself (browser test) |
+| All nodes run on one computer, one after another | A node on another computer can join a round: it signs in with its own key, trains DistilBERT or TinyLlama on its own data and sends only its update. The same firewall judges it, the same trimmed mean merges it, and the run is not marked Simulated because it is not | Two computers finish a round; a wrong key, a changed file, a second upload and another node's name are refused, each with a test |
+
+DistilBERT and TinyLlama are files one downloads; they have no service that reports training. What
+the console shows live comes from the nodes that train them.
+
+### 4.8 Shared behaviour
 
 | Feature | Refinement | Accepted when |
 |---|---|---|
@@ -236,7 +252,7 @@ and golden tests pass; new pictures in `docs/refinement/phase-1/` beside `before
 | # | Task | Size | Done when |
 |---|---|---|---|
 | T2.1 | Top bar on the page grid: mark, run picker, state line, health, account | M | Nothing hidden without a way to open it at 1280 px |
-| T2.2 | Searchable run picker with counts and traces | M | Section 4.7 |
+| T2.2 | Searchable run picker with counts and traces | M | Section 4.8 |
 | T2.3 | Studio pages name their own run (P-2) | S | Browser test |
 | T2.4 | Navigation grouped by job: Round, Experiment, Evidence, Console. Same names, links and collapse memory | S | Every link in `surface.json` still opens |
 | T2.5 | Page header: what the page answers, the run once, its facts from the API | S | Breadcrumb test |
@@ -246,6 +262,11 @@ and golden tests pass; new pictures in `docs/refinement/phase-1/` beside `before
 
 **Gate:** the demo path works from the keyboard; every old link works.
 
+**Done on 2026-12-23.** `demo.spec.ts` goes from a recorded run to a ring that joins a running
+network without a mouse; `links.spec.ts` opens 27 old links, and 26 of them pass on the console from
+before the phase too (`/login` is new). What was found and fixed on the way is in the
+[inventory](FEATURE_INVENTORY.md). Pictures: `docs/refinement/phase-2/`.
+
 ### Phase 3: pages
 
 One task per page (T3.1 Overview, T3.2 Spectral, T3.3 Clients and drawer, T3.4 Attack monitor, T3.5
@@ -253,6 +274,9 @@ Benchmarks, T3.6 Audit log, T3.7 Policy, T3.8 Chain, T3.9 Settings and administr
 content of section 4, and T3.10 for the cross-page test (N-1). API additions: `current` and a policy
 filter on audit records, audit export, counts and intervals on rates. Each addition updates the API
 document, the generated types, the role table and `surface.json`.
+
+T3.11 records and shows the exact version of the open-source model (N-12, N-13). T3.12 is the panel
+"How this model was made" (section 4.7).
 
 **Gate:** each page's Phase 0 tests pass; new pictures are reviewed beside the old ones.
 
@@ -265,6 +289,8 @@ document, the generated types, the role table and `surface.json`.
 | T4.3 | Live updates under failure: connection cut, API restart, missed events | Browser test |
 | T4.4 | Jobs survive a restart of the API and of the worker | Regression test for each |
 | T4.5 | Time and memory: 20-node synthetic round, 60 clients in 3D, 10,000 audit lines | Measured and written in PERFORMANCE.md |
+| T4.6 | A round under way, node by node (section 4.7), and the lab PC: set-up, training, watching it in the console and bringing the run home, rehearsed from a clean clone | Browser test; the rehearsal's log |
+| T4.7 | Real nodes on other computers (section 4.7). A decision record and new rows in THREAT_MODEL come first | A round between two computers; refusal tests |
 
 **Gate:** every inventory item works; a 20-node round takes under 3 s; an 8-node ring added at round
 3 is flagged through the interface in under 2 minutes; role isolation, determinism and ratio
@@ -303,12 +329,13 @@ new picture.
 
 | # | Question | Suggestion | Needed for |
 |---|---|---|---|
-| Q-1 | Is the design reference approved? | | Phase 2 |
+| Q-1 | Is the design reference approved? | Approved on 2026-12-23 | Phase 2 |
 | Q-2 | Attack monitor: ground truth shown at first, or hidden at first as the guide says? | Shown: the page exists to compare with it, and it says so | T3.4 |
 | Q-3 | May the report say the head was trained on 1600 samples? | Yes; it is what every run used | Phase 6 |
 | Q-4 | Project licence | Team and university | Phase 6 |
 | Q-5 | Is the Studio shown live at the defence or from a recording? | Live in fast preview, a recording as a fallback | Phase 6 |
 | Q-6 | Who creates the free Pinata account for P5-16? | Either member; the key goes in the environment, never in the repository | P5-16 |
+| Q-7 | What is the lab PC: Windows or Linux, which NVIDIA card with how much memory, may you install software, how much disk is free? | Linux, or Windows with WSL2, at least 15 GB free | T4.6, then the training |
 
 ## 8. After the refinement
 
@@ -316,7 +343,7 @@ new picture.
 |---|---|---|
 | Seven remaining seed-14 runs of P2-07 | The team's go-ahead; they are paused | Implementation plan P2-07 |
 | Stage 2 fit and held-out evaluation, so that BLOCK can be issued | Development runs | P3-05 |
-| TinyLlama: measurement, runs, calibration | The university lab PC | P1-01, P1-11, P2-06 |
+| TinyLlama: measurement, runs, calibration. Its policy 0.6.0 measures only and cannot quarantine anyone; a run with honest nodes only sets the thresholds | The university lab PC; the team trains there | P1-01, P1-11, P2-06 |
 | Bridge, ledger and slashing events (FR-11) | The P3 gate and the supervisor's contract review (P4-01) | P5 |
 
 The pages for these results exist or are planned above, so new results appear without new design
@@ -336,6 +363,8 @@ specified in the refinement guide.
 
 ## Changelog
 
+- 1.3.0 (2026-12-23): Phase 2 done; the open-source model's version, "How this model was made", rounds under way and
+  nodes on other computers (N-12, N-13, T3.11, T3.12, T4.6, T4.7), asked for by the team; Q-1 answered, Q-7 new.
 - 1.2.0 (2026-12-23): live data measured with 10 and 50 pages.
 - 1.1.0 (2026-12-23): technology and live data; "threshold" instead of "limit"; Q-6.
 - 1.0.0 (2026-12-22): first version.

@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.14.1
+version: 1.15.0
 last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
@@ -19,7 +19,8 @@ Start it with `make dev` and open http://127.0.0.1:5173.
 ## Signing in and roles
 
 In **local mode** (the default, `make dev`) there is no sign-in: the console runs as one local
-Admin and the top bar shows a **Local mode** badge. The API only listens on 127.0.0.1 in this mode.
+Admin and the top bar says **Local mode** (its laptop icon alone when the window is narrow). The
+API only listens on 127.0.0.1 in this mode.
 
 In **server mode** the console opens on a sign-in page. After 12 hours without use you are signed
 out and see "Your session ended. Sign in again to continue."; sign in again to continue where you were. Ten wrong passwords in
@@ -43,15 +44,29 @@ hidden button is a convenience, not the protection.
 
 ## Everywhere
 
-- **Top bar.** Pick the experiment run and round. The arrows step to the previous or next round.
-  The chips show the API's run mode; how the updates were made (Trained: real LoRA training,
-  whether by the simulator or not; Synthetic: generated vectors (fast preview); Lab: a Detection
-  Lab job with real LoRA training); the active policy (links to Policy), the chain mode (links to Chain) and the live
-  connection: Live, Reconnecting or Offline. **API** and **Worker** show whether the API is
-  ready and a worker is online ("API not ready", "Worker offline", "API unreachable" otherwise;
-  no Worker when the deployment needs none); hover them for each readiness check and its reason.
-  A simulated run also shows a neutral **Simulated**
-  tag. There is one light theme and no theme switch.
+- **The run on screen.** The control at the left of the top bar says in words which run you look at
+  ("e2_detection, Backdoor 40%, α 0.5, seed 0") and in which round. The arrows step to the previous
+  or next round. On a Studio session, scenario or comparison it shows that page's own run.
+- **Choosing a run.** Select the control or press **r**. Three columns read from left to right: the
+  experiments, the runs of one experiment with their settings side by side, and the rounds of one
+  run with a small trace of how each went. Type to search every run by what it is: "backdoor 40
+  seed 3", an experiment, a day, the name of a Studio session or an id. Up and Down move, Left and
+  Right change the column, Enter opens.
+- **Top bar.** After the run: how its updates were made (**Trained**: real LoRA training, whether by
+  the simulator or not; **Synthetic**: generated vectors, a fast preview; **Lab**: a Quick run with
+  real LoRA training), with the neutral **Simulated** tag for a simulated run and **Replay** for an
+  imported one; the active policy (links to Policy); the chain (links to Chain); **API** and
+  **Worker**, which say whether both are ready ("API not ready", "Worker offline", "API unreachable"
+  otherwise; no Worker when the deployment needs none); and the live connection: Live, Reconnecting
+  or Offline. When the window has less room, the chain leaves the bar first, then the policy and the
+  mode. There is one light theme and no theme switch.
+- **Status and environment.** The **i** in the top bar always lists all of it, also what the bar has
+  no room for: how this run was made and scored, each readiness check with its reason, the last
+  answer of the API, and the environment the runs come from (for example "Single-host simulation",
+  with the number of rounds and computers this rests on).
+- **Navigation.** The pages stand in four groups by the job they serve: Round, Experiment, Evidence
+  and Console. **Collapse** leaves the icons only, and the console remembers it. Point at an entry to
+  see its keys. Below 1024 px the navigation opens from the menu button at the left of the top bar.
 - **Live data.** Charts, tables and numbers update by themselves, usually within one to two seconds
   after a file is written. While you look at the newest round, the next one takes its place as soon as
   it is scored. On an older round, or with a drawer open, the page stays and offers "New round
@@ -61,16 +76,25 @@ hidden button is a convenience, not the protection.
   so a link opens exactly the same view.
 - **Every number has a source.** Hover or focus a number to see the endpoint and artifact it came
   from. Every chart has a source line and a "Table view".
-- **Page header.** Every page starts with a breadcrumb (Console / page), the title, a one-line
-  description and the page's actions on the right. On Overview, Spectral and Clients the
-  breadcrumb continues into the run: experiment / round / open client; Audit log names the
+- **Page header.** Every page starts with a breadcrumb (Console / page), the title, one sentence on
+  what the page answers and the page's actions on the right. On Overview, Spectral, Clients and
+  Attack monitor the breadcrumb continues into the run (experiment / round / open client) and the
+  facts of the round stand at the right: clients, time, policy and decision rule. Audit log names the
   experiment. Each crumb links back to that level.
+- **No such page, no access, a page that failed.** The navigation stays, the page says what happened
+  and what to do, and the way back leads to the run you were looking at. Old links keep working:
+  `/lab` opens the Studio's Quick run, `/login` the Overview.
 - **Last viewed.** Each page remembers the run, round and client (or lab job) it last showed.
   Going back to a page through the side nav, a shortcut or the palette reopens the same client
   when the run is unchanged; opening a page whose URL names no run restores its last view.
-- **Command palette (Ctrl+K, ⌘K on a Mac).** Type to search: go to any page, switch experiment,
-  switch round, open a client of the round by id, start a quick run (Detection Lab defaults, when
-  the lab is enabled) or show the shortcuts. Up/Down choose, Enter runs, Esc closes.
+- **Command palette (Ctrl+K, ⌘K on a Mac).** Type to search: go to any page, choose a run, switch
+  experiment, switch round, open a client of the round by id, start a quick run (Detection Lab
+  defaults, when the lab is enabled), open a Studio session or show the shortcuts. Up/Down choose,
+  Enter runs, Esc closes. Every command says what it opens: a client its verdict, a round how its
+  clients were judged, a run what it is, a page its keys. The letters that match are underlined.
+  Before you type, **Recent** offers the runs, clients and sessions you looked at last, so Ctrl+K and
+  Enter lead back to the one before. The list belongs to this browser tab and ends with it or when
+  you sign out.
 - **Notifications.** Short notices appear bottom right for a few seconds: a lab job finished, a
   value copied, a view saved, a quick run that could not start. At most three show; hovering or
   focusing them pauses the timer. Problems that need you to act stay on the page.
@@ -81,7 +105,8 @@ hidden button is a convenience, not the protection.
 
 ## Keyboard shortcuts
 
-Press **?** for this list in the console. Shortcuts never fire while you type in a text field.
+Press **?** for this list in the console. Shortcuts never fire while you type in a text field or
+in an open list, where letters find an option.
 Settings > Keyboard turns the single-key shortcuts off; Ctrl+K (⌘K) always works.
 
 | Keys | Action |
@@ -89,6 +114,7 @@ Settings > Keyboard turns the single-key shortcuts off; Ctrl+K (⌘K) always wor
 | Ctrl+K (⌘K) | command palette |
 | ? | keyboard shortcuts |
 | g then o / s / c / m / t / b / a | Overview / Spectral / Clients / Attack monitor / Studio / Benchmarks / Audit log |
+| r | choose a run |
 | [ and ] | previous and next round |
 | / | focus the table search (Clients, Audit log) |
 | Esc | close the drawer or dialog |
@@ -325,6 +351,8 @@ development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.15.0 (2026-12-23): choosing a run, status panel, navigation by job, page header with the round's facts, messages
+  instead of empty pages, palette with verdicts and recent items, key `r` (refinement Phase 2).
 - 1.14.1 (2026-12-23): Quick run describes real training as it is (DistilBERT, the default).
 - 1.14.0 (2026-12-23): live data everywhere, round following and Pause; new look of the readings, round trace, score scale,
   policy rules and Studio panels (refinement Phase 1).
