@@ -49,7 +49,13 @@ SELF_CHANGING = {"logout", "changePassword"}
 def server_settings(tmp_path: Path, **kw: Any) -> Settings:
     return _settings(
         tmp_path / "runs",
-        **{"MODE": "server", "SECRET_KEY": SECRET, "COOKIE_SECURE": False, **kw},
+        **{
+            "MODE": "server",
+            "SECRET_KEY": SECRET,
+            "COOKIE_SECURE": False,
+            "LIVE_ENABLED": True,
+            **kw,
+        },
     )
 
 

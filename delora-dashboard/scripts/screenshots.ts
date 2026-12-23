@@ -21,6 +21,7 @@ const PAGES = [
   ["attacks", "/attacks"],
   ["model", "/model"],
   ["studio", "/studio"],
+  ["live", "/live"],
   ["benchmarks", "/benchmarks"],
   ["audit", "/audit"],
   ["policy", "/policy"],

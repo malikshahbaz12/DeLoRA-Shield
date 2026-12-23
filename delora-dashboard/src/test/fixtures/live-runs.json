@@ -1,0 +1,21 @@
+{
+  "name": "live-runs",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/live/runs",
+    "query": {}
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "93ffc525b3244fa5bf2f49c4527ddecb"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:live-disabled",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "live runs are off on this server; start it with DELORA_LIVE_ENABLED=1",
+    "instance": "/api/v1/live/runs",
+    "request_id": "93ffc525b3244fa5bf2f49c4527ddecb"
+  }
+}

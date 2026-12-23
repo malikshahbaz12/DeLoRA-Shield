@@ -12,6 +12,7 @@ export const PAGES = [
   ["/attacks", "Attack monitor"],
   ["/model", "Model"],
   ["/studio", "Studio"],
+  ["/live", "Live nodes"],
   ["/benchmarks", "Benchmarks"],
   ["/audit", "Audit log"],
   ["/policy", "Policy"],
@@ -23,7 +24,11 @@ export const PAGES = [
  * The Settings design reference fetches a missing round on purpose, to show a real 404 error
  * state; that one failed request is expected.
  */
-const EXPECTED_FAILURES = [/\/rounds\/round-does-not-exist$/];
+const EXPECTED_FAILURES = [
+  /\/rounds\/round-does-not-exist$/,
+  // Live runs are off by default; the page then says how to switch them on.
+  /\/api\/v1\/live\/runs$/,
+];
 
 /** Console errors, exceptions and failed API responses (other than the expected ones). */
 export function collectErrors(page: Page): string[] {

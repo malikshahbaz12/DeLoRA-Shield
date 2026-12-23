@@ -13,6 +13,7 @@ export const ACTION_KINDS = [
   { prefix: "user.", label: "Accounts" },
   { prefix: "studio.", label: "Studio" },
   { prefix: "lab.", label: "Quick runs" },
+  { prefix: "live.", label: "Live nodes" },
   { prefix: "export.", label: "Exports" },
 ] as const;
 
@@ -47,6 +48,11 @@ const WORDS: Record<string, string> = {
   "studio.session_stopped": "Session stopped",
   "studio.comparison_started": "Comparison started",
   "studio.comparison_stopped": "Comparison stopped",
+  "live.run_created": "Live run created",
+  "live.node_added": "Live node added",
+  "live.node_removed": "Key of a live node withdrawn",
+  "live.round_closed": "Live round closed for judging",
+  "live.run_stopped": "Live run stopped",
   "export.audit_log": "Audit log exported",
   "export.scenario": "Scenario exported",
   "export.session": "Session exported",

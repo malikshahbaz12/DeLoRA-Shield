@@ -122,7 +122,11 @@ function Origin({ lineage: l }: { lineage: Lineage }) {
         {hash(l.model.weights_sha256, "weights hash")}
       </Fact>
       <Fact name="Trained on" mono>
-        {l.dataset === null ? NOT_RECORDED : l.dataset.hf_id}
+        {l.live === true
+          ? "Each node's own data, unknown to this server"
+          : l.dataset === null
+            ? NOT_RECORDED
+            : l.dataset.hf_id}
       </Fact>
       {l.dataset !== null && (
         <Fact name="Commit of the data" mono>

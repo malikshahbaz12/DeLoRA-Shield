@@ -59,6 +59,23 @@ LAB_JOB = {
 ELSEWHERE = {
     "createProbe": "delora-worker/tests/test_probe_p1_10.py (needs a federated llama-tiny run)",
     "getProbe": "delora-worker/tests/test_probe_p1_10.py (needs a federated llama-tiny run)",
+    # ADR-023: off by default
+    **{
+        op: "delora-api/tests/test_live.py"
+        for op in (
+            "listLiveRuns",
+            "getLiveRun",
+            "createLiveRun",
+            "addLiveNode",
+            "revokeLiveNode",
+            "closeLiveRound",
+            "stopLiveRun",
+            "getNodeTask",
+            "getNodeAdapter",
+            "getNodeHead",
+            "putNodeUpdate",
+        )
+    },
 }
 
 

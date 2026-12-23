@@ -18,6 +18,7 @@ describe("routes", () => {
       "/attacks",
       "/model",
       "/studio",
+      "/live",
       "/benchmarks",
       "/audit",
       "/policy",

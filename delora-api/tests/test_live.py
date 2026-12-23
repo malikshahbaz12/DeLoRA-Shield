@@ -1,0 +1,286 @@
+"""Live runs (ADR-023): what a node with a key may do, and everything that is refused.
+
+The routes are the real ones. The model is not loaded: a stand-in for the coordinator lays out the
+rounds and reports a fixed accuracy, so the tests need no download. The firewall that judges the
+round, and the merge, are the real ones, with policy v1, which needs no class references.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+import threading
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from delora_api.app import create_app
+from delora_api.auth.ratelimit import WRONG_KEYS_PER_MINUTE
+from delora_api.db import LiveNode, LiveUpdate, UserAction
+from delora_api.db import queue as q
+from delora_api.live.service import MODEL_DIR, TASK, write_json
+from delora_common.artifacts import TensorDict, build_metadata, save_artifact
+from delora_common.config import load_config
+from delora_common.registry import get_spec
+from delora_worker import live
+from delora_worker.worker import JobContext
+
+sys.path.insert(0, str(Path(__file__).parent))
+from test_studio_i29 import _settings
+
+REPO = Path(__file__).resolve().parents[2]
+RUNS = "/api/v1/live/runs"
+NODE = "/api/v1/live/node"
+NODES = ("anna", "bilal", "chen", "dua")
+R, ALPHA = 8, 16.0
+
+
+class Coordinator(live._Coordinator):
+    def __init__(self, _settings: Any = None, _model: str = "distilbert") -> None:
+        self.cfg = load_config(str(REPO / "experiments" / "live" / "distilbert.yaml"))
+
+    def accuracy(self, adapter: TensorDict) -> dict[str, float | None]:
+        return {"cta": 0.5, "asr": None}
+
+
+def tensors(seed: int, scale: float = 0.01) -> TensorDict:
+    rng = np.random.default_rng(seed)
+    shapes = get_spec("distilbert").adapter_tensor_shapes(R)
+    return {k: rng.normal(0, scale, s).astype(np.float32) for k, s in shapes.items()}
+
+
+def update_bytes(tmp: Path, node: str, round_id: str = "round-000", seed: int = 1) -> bytes:
+    delta = tensors(seed)
+    meta = build_metadata(
+        delta,
+        client_id=node,
+        round_id=round_id,
+        model_spec="distilbert",
+        lora_r=R,
+        lora_alpha=ALPHA,
+        n_samples=120,
+    )
+    return save_artifact(tmp / f"{node}-{round_id}.safetensors", delta, meta).read_bytes()
+
+
+class Site:
+    """The server, an operator's browser, and the worker's part done by hand."""
+
+    def __init__(self, tmp: Path, **kw: Any) -> None:
+        self.tmp = tmp
+        self.settings = _settings(
+            tmp / "runs", **{"LIVE_ENABLED": True, "ACTIVE_POLICY": "v1.yaml", **kw}
+        )
+        self.app = create_app(self.settings)
+        self.db = self.app.state.db
+        self.http = TestClient(self.app)
+
+    def job(self) -> JobContext:
+        claimed = q.claim_next(self.db, "test-worker", ["live"])
+        assert claimed is not None, "a live job is queued"
+        return JobContext(claimed, self.db, self.settings, threading.Event())
+
+    def run(self, **body: Any) -> str:
+        """A run whose first round is open."""
+        r = self.http.post(RUNS, json={"name": "two computers", "rounds": 2, **body})
+        assert r.status_code == 201, r.text
+        assert r.json()["status"] == "preparing"
+        run_id: str = r.json()["id"]
+        ctx = self.job()
+        folder = self.settings.runs_root() / live.LIVE_DIR / run_id
+        (folder / MODEL_DIR).mkdir(parents=True)
+        c = Coordinator()
+        write_json(
+            folder / MODEL_DIR / TASK,
+            {
+                "model": {
+                    "name": "distilbert",
+                    "hf_id": "distilbert-base-uncased",
+                    "revision": None,
+                    "weights_sha256": None,
+                },
+                "labels": ["World", "Sports", "Business", "Sci/Tech"],
+                "lora": c.cfg.lora.model_dump(mode="json"),
+                "train": {"epochs": 1},
+            },
+        )
+        write_json(folder / live.STATE_FILE, {"initial": c.accuracy({}), "rounds": []})
+        row = live._Run(run_id, "distilbert", body.get("rounds", 2), 0, "v1.yaml", folder)
+        live._lay_out(ctx, row, c, 0, tensors(0))
+        live._advance(ctx, row, 0, {})
+        return run_id
+
+    def add(self, run_id: str, node: str) -> dict[str, str]:
+        r = self.http.post(f"{RUNS}/{run_id}/nodes", json={"node_id": node})
+        assert r.status_code == 201, r.text
+        return {"Authorization": f"Bearer {r.json()['key']}"}
+
+    def send(
+        self, key: dict[str, str], body: bytes, round_id: str = "round-000", **headers: str
+    ) -> Any:
+        said = {"X-Update-Sha256": hashlib.sha256(body).hexdigest(), "X-Train-Seconds": "12.5"}
+        return self.http.put(
+            f"{NODE}/rounds/{round_id}/update", content=body, headers={**key, **said, **headers}
+        )
+
+
+def slug(r: Any) -> str:
+    return str(r.json()["type"]).rsplit(":", 1)[-1]
+
+
+@pytest.fixture
+def site(tmp_path: Path) -> Site:
+    return Site(tmp_path)
+
+
+def test_live_runs_are_off_by_default(tmp_path: Path) -> None:
+    off = Site(tmp_path, LIVE_ENABLED=False)
+    r = off.http.get(RUNS)
+    assert (r.status_code, slug(r)) == (403, "live-disabled")
+    r = off.http.get(NODE, headers={"Authorization": "Bearer dsn_whatever"})
+    assert (r.status_code, slug(r)) == (403, "live-disabled")
+
+
+def test_the_key_is_sent_once_and_only_its_hash_is_kept(site: Site) -> None:
+    run_id = site.run()
+    key = site.add(run_id, "anna")["Authorization"].removeprefix("Bearer ")
+    assert key not in site.http.get(f"{RUNS}/{run_id}").text
+    with site.db.session() as s:
+        assert s.query(LiveNode).one().key_sha256 == hashlib.sha256(key.encode()).hexdigest()
+        actions = s.query(UserAction).all()
+        assert "live.node_added" in {a.action for a in actions}
+        assert all(key not in json.dumps([a.target, a.detail]) for a in actions)
+
+
+def test_a_wrong_or_withdrawn_key_is_refused(site: Site) -> None:
+    run_id = site.run()
+    key = site.add(run_id, "anna")
+    assert site.http.get(NODE).status_code == 401
+    r = site.http.get(NODE, headers={"Authorization": "Bearer dsn_wrong"})
+    assert (r.status_code, slug(r)) == (401, "unknown-node-key")
+    assert site.http.get(NODE, headers=key).status_code == 200
+    assert site.http.delete(f"{RUNS}/{run_id}/nodes/anna").status_code == 200
+    assert site.http.get(NODE, headers=key).status_code == 401
+
+
+def test_wrong_keys_are_limited_per_address(site: Site) -> None:
+    wrong = {"Authorization": "Bearer dsn_wrong"}
+    codes = [site.http.get(NODE, headers=wrong).status_code for _ in range(WRONG_KEYS_PER_MINUTE)]
+    assert set(codes) == {401}
+    r = site.http.get(NODE, headers=wrong)
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+
+
+def test_an_update_in_another_nodes_name_is_refused(site: Site) -> None:
+    run_id = site.run()
+    site.add(run_id, "anna")
+    bilal = site.add(run_id, "bilal")
+    r = site.send(bilal, update_bytes(site.tmp, "anna"))
+    assert (r.status_code, slug(r)) == (403, "wrong-node")
+
+
+def test_an_update_for_another_round_is_refused(site: Site) -> None:
+    key = site.add(site.run(), "anna")
+    r = site.send(key, update_bytes(site.tmp, "anna", "round-001"))
+    assert (r.status_code, slug(r)) == (422, "wrong-update")
+    r = site.send(key, update_bytes(site.tmp, "anna", "round-001"), "round-001")
+    assert (r.status_code, slug(r)) == (409, "round-not-open")
+
+
+def test_a_changed_file_is_refused(site: Site) -> None:
+    run_id = site.run()
+    key = site.add(run_id, "anna")
+    body = update_bytes(site.tmp, "anna")
+    changed = body[:-1] + bytes([body[-1] ^ 1])
+    r = site.send(key, changed, **{"X-Update-Sha256": hashlib.sha256(body).hexdigest()})
+    assert (r.status_code, slug(r)) == (422, "sha256-differs")
+    r = site.send(key, b"PK\x03\x04 not safetensors")
+    assert (r.status_code, slug(r)) == (422, "not-an-update")
+    left = [p for p in site.settings.runs_root().rglob("*") if p.is_file() and "updates" in p.parts]
+    assert left == [], "nothing of a refused file is kept"
+
+
+def test_a_large_update_is_refused(tmp_path: Path) -> None:
+    site = Site(tmp_path, LIVE_MAX_UPDATE_BYTES=2048)
+    key = site.add(site.run(), "anna")
+    r = site.send(key, update_bytes(site.tmp, "anna"))
+    assert (r.status_code, slug(r)) == (413, "update-too-large")
+
+
+def test_a_second_update_is_refused(site: Site) -> None:
+    run_id = site.run()
+    key = site.add(run_id, "anna")
+    site.add(run_id, "bilal")
+    assert site.send(key, update_bytes(site.tmp, "anna", seed=1)).status_code == 201
+    r = site.send(key, update_bytes(site.tmp, "anna", seed=2))
+    assert (r.status_code, slug(r)) == (409, "already-sent")
+    with site.db.session() as s:
+        assert s.query(LiveUpdate).count() == 1
+
+
+def test_a_round_needs_as_many_updates_as_stage_1(site: Site) -> None:
+    r = site.http.post(RUNS, json={"name": "too small", "min_nodes": 2})
+    assert (r.status_code, slug(r)) == (422, "too-few-nodes")
+    run_id = site.run()
+    key = site.add(run_id, "anna")
+    assert site.send(key, update_bytes(site.tmp, "anna")).status_code == 201
+    run = site.http.get(f"{RUNS}/{run_id}").json()
+    assert run["status"] == "open", "all of its one node have sent, and that is not enough"
+    r = site.http.post(f"{RUNS}/{run_id}/close")
+    assert (r.status_code, slug(r)) == (409, "too-few-updates")
+
+
+def test_withdrawing_a_key_takes_its_update_out_of_the_open_round(site: Site) -> None:
+    run_id = site.run()
+    key = site.add(run_id, "anna")
+    site.add(run_id, "bilal")
+    site.send(key, update_bytes(site.tmp, "anna"))
+    after = site.http.delete(f"{RUNS}/{run_id}/nodes/anna").json()
+    assert (after["sent"], after["nodes"]) == (0, 1)
+    assert not list(site.settings.runs_root().rglob("anna.safetensors"))
+
+
+def test_a_round_from_the_first_update_to_the_next_round(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(live, "_Coordinator", Coordinator)
+    run_id = site.run()
+    keys = {n: site.add(run_id, n) for n in NODES}
+    exp = f"live--{run_id}"
+    lineage = f"/api/v1/experiments/{exp}/rounds/round-000/lineage"
+
+    assert site.send(keys["anna"], update_bytes(site.tmp, "anna", seed=1)).status_code == 201
+    now = site.http.get(lineage).json()
+    assert (now["under_way"], now["expected"], now["live"]) == (True, len(NODES), True)
+    assert [(n["client_id"], n["n_samples"]) for n in now["nodes"]] == [("anna", 120)]
+
+    for i, n in enumerate(NODES[1:], start=2):
+        assert site.send(keys[n], update_bytes(site.tmp, n, seed=i)).status_code == 201
+    assert site.http.get(f"{RUNS}/{run_id}").json()["status"] == "judging"
+    live.run_live_job(site.job())
+
+    run = site.http.get(f"{RUNS}/{run_id}").json()
+    assert (run["status"], run["current_round"], run["error"]) == ("open", 1, None)
+    rdir = site.settings.runs_root() / "live" / run_id / "round-000"
+    manifest = json.loads((rdir / "manifest.json").read_text())
+    assert manifest["simulated"] is False and manifest["client_ids"] == sorted(NODES)
+    done = site.http.get(lineage).json()
+    assert done["under_way"] is False and len(done["nodes"]) == len(NODES)
+    assert all(n["verdict"] is not None for n in done["nodes"])
+    task = site.http.get(NODE, headers=keys["anna"]).json()
+    assert (task["round_id"], task["sent"]) == ("round-001", False)
+
+
+def test_a_node_is_not_told_its_verdict(site: Site) -> None:
+    run_id = site.run()
+    key = site.add(run_id, "anna")
+    site.add(run_id, "bilal")
+    receipt = site.send(key, update_bytes(site.tmp, "anna")).json()
+    task = site.http.get(NODE, headers=key).json()
+    assert set(receipt) == {"run_id", "round_id", "node_id", "sha256", "received_utc"}
+    assert task["sent"] is True
+    assert "bilal" not in json.dumps(task) and "verdict" not in json.dumps(task)

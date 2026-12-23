@@ -189,6 +189,8 @@ function field(body: unknown, key: string): unknown {
 async function recordOps() {
   await record("readyz", "/api/v1/readyz");
   await record("admin-system", "/api/v1/admin/system");
+  // ADR-023: off by default, and the API says so (403 live-disabled)
+  await record("live-runs", "/api/v1/live/runs");
   if (values["api-no-worker"] !== undefined) {
     const base = values["api-no-worker"].replace(/\/+$/, "");
     await record("readyz-no-worker", "/api/v1/readyz", {}, { base });

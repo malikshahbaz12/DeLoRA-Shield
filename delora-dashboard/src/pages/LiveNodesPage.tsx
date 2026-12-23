@@ -1,0 +1,427 @@
+/**
+ * Live nodes (ADR-023): people on other computers train the model on their own data and send only
+ * the update. An Operator creates a run, adds nodes and gives each its key; this page shows who is
+ * connected and whose update has arrived. The round itself, once judged, is on every other page
+ * like any run. A node's program is never told its verdict; it is shown here, not there.
+ */
+import { createColumnHelper } from "@tanstack/react-table";
+import { MonitorUp } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+
+import {
+  isRunning,
+  LIVE_API,
+  useCloseLiveRound,
+  useLiveRun,
+  useLiveRuns,
+  useRevokeLiveNode,
+  type LiveNode,
+  type LiveRun,
+  type LiveRunDetail,
+} from "../api/live";
+import { useCan } from "../api/account";
+import { Can } from "../components/account/Can";
+import { AddLiveNode, NewLiveRun, StopLiveRun } from "../components/live/LiveDialogs";
+import {
+  LIVE_STATUS,
+  MODEL_NAME,
+  NODE_STATE,
+  nodeState,
+  shownRound,
+  standing,
+} from "../components/live/liveText";
+import { Banner } from "../components/shared/Banner";
+import { CopyableHash } from "../components/shared/CopyableHash";
+import { CopyCommand } from "../components/shared/CopyCommand";
+import { EmptyState } from "../components/shared/EmptyState";
+import { QueryState } from "../components/shared/QueryState";
+import { SourceLine } from "../components/shared/SourceLine";
+import { StatStrip, StatTile } from "../components/shared/StatTile";
+import { PageHeader } from "../components/shell/PageHeader";
+import { RoundTicks } from "../components/studio/RoundTicks";
+import { Button } from "../design/primitives/Button";
+import { DataTable } from "../design/primitives/DataTable";
+import { Panel } from "../design/primitives/Panel";
+import { TableSkeleton } from "../design/primitives/Skeleton";
+import { formatCount, formatDurationS, formatTime, plural } from "../lib/format";
+
+/** Read anew this often, so that "not heard from" turns true by itself. */
+const CLOCK_MS = 15_000;
+
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, CLOCK_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
+  return now;
+}
+
+function When({ iso }: { iso: string | null }) {
+  if (iso === null) return <span className="text-ink-muted">—</span>;
+  const t = formatTime(iso);
+  return <span title={t.utc}>{t.local}</span>;
+}
+
+const rc = createColumnHelper<LiveRun>();
+const runColumns = [
+  rc.accessor("name", { header: "Run" }),
+  rc.accessor("model", { header: "Model", cell: (c) => MODEL_NAME[c.getValue()] }),
+  rc.accessor("status", { header: "Status", cell: (c) => LIVE_STATUS[c.getValue()] }),
+  rc.accessor("current_round", {
+    header: "Rounds judged",
+    cell: (c) => {
+      const r = c.row.original;
+      return (
+        <span className="flex items-center gap-3">
+          <RoundTicks
+            className="w-24"
+            done={r.current_round}
+            total={r.rounds}
+            running={isRunning(r)}
+          />
+          <span className="font-mono text-sm">{`${String(r.current_round)} / ${String(r.rounds)}`}</span>
+        </span>
+      );
+    },
+  }),
+  rc.accessor("nodes", { header: "Nodes", meta: { numeric: true } }),
+  rc.accessor("created_utc", { header: "Created", cell: (c) => <When iso={c.getValue()} /> }),
+];
+
+const nc = createColumnHelper<LiveNode>();
+function nodeColumns(now: number, withdraw: ((id: string) => void) | null) {
+  return [
+    nc.accessor("node_id", { header: "Node", meta: { mono: true } }),
+    nc.accessor((n) => NODE_STATE[nodeState(n, now)], {
+      id: "state",
+      header: "This round",
+      cell: (c) => {
+        const state = nodeState(c.row.original, now);
+        return (
+          <span className={state === "sent" ? undefined : "text-ink-muted"}>
+            {NODE_STATE[state]}
+          </span>
+        );
+      },
+    }),
+    nc.accessor("received_utc", { header: "Arrived", cell: (c) => <When iso={c.getValue()} /> }),
+    nc.accessor("n_samples", {
+      header: "Examples",
+      meta: { numeric: true },
+      cell: (c) => formatCount(c.getValue()),
+    }),
+    nc.accessor("train_seconds", {
+      header: "Training",
+      meta: { numeric: true },
+      cell: (c) => {
+        const v = c.getValue();
+        return v === null ? "—" : formatDurationS(v);
+      },
+    }),
+    nc.accessor("update_sha256", {
+      header: "Update",
+      cell: (c) => {
+        const v = c.getValue();
+        return v === null ? (
+          <span className="text-ink-muted">—</span>
+        ) : (
+          <CopyableHash value={v} label={`sha256 of the update of ${c.row.original.node_id}`} />
+        );
+      },
+    }),
+    nc.accessor("rounds_sent", { header: "Rounds sent", meta: { numeric: true } }),
+    nc.accessor("last_seen_utc", {
+      header: "Last heard",
+      cell: (c) => <When iso={c.getValue()} />,
+    }),
+    ...(withdraw === null
+      ? []
+      : [
+          nc.display({
+            id: "withdraw",
+            header: "",
+            cell: (c) =>
+              c.row.original.revoked ? null : (
+                <Button
+                  size="sm"
+                  aria-label={`Withdraw the key of ${c.row.original.node_id}`}
+                  title="The key stops working and its update leaves the open round"
+                  onClick={() => {
+                    withdraw(c.row.original.node_id);
+                  }}
+                >
+                  Withdraw key
+                </Button>
+              ),
+          }),
+        ]),
+  ];
+}
+
+const DESCRIPTION =
+  "Other people's computers train the model on their own data and send only their update. The firewall judges every update before it is merged.";
+
+export default function LiveNodesPage() {
+  const runs = useLiveRuns();
+  const [params, setParams] = useSearchParams();
+  const [creating, setCreating] = useState(false);
+  const items = runs.data?.items ?? [];
+  const asked = params.get("live");
+  const chosen = items.find((r) => r.id === asked) ?? items.find(isRunning) ?? items[0];
+  const show = (id: string) => {
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old);
+        next.set("live", id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const off = runs.isError && runs.error.status === 403;
+  return (
+    <>
+      <PageHeader
+        title="Live nodes"
+        description={DESCRIPTION}
+        actions={
+          off ? undefined : (
+            <Can op="createLiveRun">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setCreating(true);
+                }}
+              >
+                New live run
+              </Button>
+            </Can>
+          )
+        }
+      />
+      {off ? (
+        <Panel title="Live nodes are off on this server">
+          <div className="flex flex-col items-start gap-3 text-base">
+            <p>
+              They open a way in from other computers, so somebody has to switch them on. Nodes on
+              other computers also need server mode with an https:// address.
+            </p>
+            <CopyCommand command="DELORA_LIVE_ENABLED=1 make dev" />
+          </div>
+        </Panel>
+      ) : (
+        <>
+          {chosen !== undefined && <Run key={chosen.id} id={chosen.id} />}
+          <Panel title="Live runs" bodyClassName="p-0">
+            <QueryState
+              query={runs}
+              loadingView={
+                <div className="p-4 pt-2">
+                  <TableSkeleton />
+                </div>
+              }
+            >
+              {(d) =>
+                d.items.length === 0 ? (
+                  <div className="px-4">
+                    <EmptyState
+                      icon={MonitorUp}
+                      message="No live run yet. Create one, add a node for each computer, and start the node program there."
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <DataTable
+                      label="Live runs"
+                      data={d.items}
+                      columns={runColumns}
+                      getRowId={(r) => r.id}
+                      selectedId={chosen?.id ?? null}
+                      onRowActivate={(r) => {
+                        show(r.id);
+                      }}
+                    />
+                    <SourceLine
+                      source={{ endpoint: `GET ${LIVE_API}` }}
+                      className="border-t border-border px-4 py-3"
+                    />
+                  </>
+                )
+              }
+            </QueryState>
+          </Panel>
+        </>
+      )}
+      <NewLiveRun open={creating} onOpenChange={setCreating} onCreated={show} />
+    </>
+  );
+}
+
+function Run({ id }: { id: string }) {
+  const run = useLiveRun(id);
+  return (
+    <QueryState
+      query={run}
+      loadingView={
+        <Panel title="Live run">
+          <TableSkeleton />
+        </Panel>
+      }
+    >
+      {(d) => <RunView run={d} />}
+    </QueryState>
+  );
+}
+
+function RunView({ run }: { run: LiveRunDetail }) {
+  const now = useNow();
+  const can = useCan();
+  const close = useCloseLiveRound(run.id);
+  const revoke = useRevokeLiveNode(run.id);
+  const [adding, setAdding] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const mayWithdraw = can("revokeLiveNode") && isRunning(run);
+  const { mutate: withdraw } = revoke;
+  const columns = useMemo(
+    () => nodeColumns(now, mayWithdraw ? withdraw : null),
+    [now, mayWithdraw, withdraw],
+  );
+  const round = shownRound(run);
+  const search = new URLSearchParams({
+    exp: run.experiment_id,
+    ...(round === null ? {} : { round }),
+  }).toString();
+  const stuck = run.error !== null && (run.status === "preparing" || run.status === "judging");
+  const enough = run.status === "open" && run.sent >= run.min_nodes;
+  const source = { endpoint: `GET ${LIVE_API}/${run.id}` };
+  return (
+    <>
+      {!run.detects && (
+        <Banner tone="warning" title={`Policy ${run.policy_version} only measures.`}>
+          Its thresholds can never be passed, so every valid update is merged, an attacker's too.
+          Use it to calibrate, not to protect.
+        </Banner>
+      )}
+      {run.error !== null && (
+        <Banner tone="warning" title="The last step did not finish.">
+          {run.error}
+        </Banner>
+      )}
+      <StatStrip label={`Live run ${run.name}`}>
+        <StatTile
+          label={LIVE_STATUS[run.status]}
+          value={`${formatCount(run.current_round)} / ${formatCount(run.rounds)}`}
+          unit="rounds judged"
+          source={source}
+          footnote={MODEL_NAME[run.model]}
+        />
+        <StatTile
+          label="Updates arrived"
+          value={`${formatCount(run.sent)} / ${formatCount(run.nodes)}`}
+          source={source}
+          footnote="In the round that is open"
+        />
+        <StatTile
+          label="Needed to judge"
+          value={formatCount(run.min_nodes)}
+          unit={run.min_nodes === 1 ? "update" : "updates"}
+          source={source}
+          footnote="With fewer, nodes cannot be compared"
+        />
+        <StatTile
+          label="Policy"
+          value={run.policy_version}
+          source={source}
+          footnote={run.detects ? "Judges every update" : "Only measures"}
+        />
+      </StatStrip>
+      <Panel
+        title={run.name}
+        description={standing(run)}
+        bodyClassName="p-0"
+        actions={
+          <>
+            {round !== null && (
+              <Link
+                to={{ pathname: "/model", search: `?${search}` }}
+                className="text-sm whitespace-nowrap"
+              >
+                How the model was made
+              </Link>
+            )}
+            {isRunning(run) && (
+              <>
+                <Can op="stopLiveRun">
+                  <Button
+                    onClick={() => {
+                      setStopping(true);
+                    }}
+                  >
+                    Stop run
+                  </Button>
+                </Can>
+                <Can op="closeLiveRound">
+                  <Button
+                    disabled={!(enough || stuck) || close.isPending}
+                    title={
+                      enough || stuck
+                        ? undefined
+                        : `Possible from ${plural(run.min_nodes, "update")} on, while a round is open`
+                    }
+                    onClick={() => {
+                      close.mutate(undefined);
+                    }}
+                  >
+                    {stuck ? "Start this step again" : "Judge now"}
+                  </Button>
+                </Can>
+                <Can op="addLiveNode">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      setAdding(true);
+                    }}
+                  >
+                    Add node
+                  </Button>
+                </Can>
+              </>
+            )}
+          </>
+        }
+      >
+        {(close.error ?? revoke.error) !== null && (
+          <p role="alert" className="px-4 py-2 text-sm text-block">
+            {(close.error ?? revoke.error)?.detail}
+          </p>
+        )}
+        {run.items.length === 0 ? (
+          <div className="px-4">
+            <EmptyState icon={MonitorUp} message="No nodes yet. Each one gets its own key." />
+          </div>
+        ) : (
+          <DataTable
+            label={`Nodes of ${run.name}`}
+            data={run.items}
+            columns={columns}
+            getRowId={(n) => n.node_id}
+          />
+        )}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-border px-4 py-3">
+          <SourceLine source={source} />
+          <p className="text-xs text-ink-muted">
+            Examples and training time are what each node says.
+          </p>
+        </div>
+      </Panel>
+      <AddLiveNode runId={run.id} open={adding} onOpenChange={setAdding} />
+      <StopLiveRun run={run} open={stopping} onOpenChange={setStopping} />
+    </>
+  );
+}

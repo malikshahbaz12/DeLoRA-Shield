@@ -5,6 +5,7 @@ import {
   GitMerge,
   History,
   LayoutDashboard,
+  MonitorUp,
   Orbit,
   ScrollText,
   Server,
@@ -99,6 +100,14 @@ export const ROUTES: readonly RouteSpec[] = [
     icon: FlaskConical,
     description: "Build a network node by node and run it round by round; quick runs.",
     load: () => import("../pages/StudioPage"),
+  },
+  {
+    path: "/live",
+    title: "Live nodes",
+    group: "Experiment",
+    icon: MonitorUp,
+    description: "Nodes on other computers: add them, watch their updates arrive, judge the round.",
+    load: () => import("../pages/LiveNodesPage"),
   },
   {
     path: "/benchmarks",
