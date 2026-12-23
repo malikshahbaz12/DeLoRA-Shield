@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -46,6 +47,8 @@ MAX_JSON_BYTES = 1024 * 1024
 TIMEOUT_S = 60.0
 MAX_WAIT_S = 60.0
 ENDED = ("finished", "stopped", "failed")
+#: the network, or a server that is being restarted: worth another try
+BROKEN = (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError)
 
 
 class NodeError(RuntimeError):
@@ -133,6 +136,9 @@ class Server:
                     raise NodeError(f"the {what} is larger than the server said")
                 digest.update(chunk)
                 fh.write(chunk)
+        if got < size:
+            part.unlink(missing_ok=True)
+            raise ConnectionError(f"the {what} broke off after {got} of {size} bytes")
         if digest.hexdigest() != want:
             part.unlink(missing_ok=True)
             raise NodeError(
@@ -181,6 +187,17 @@ def _label(value: Any, names: list[str]) -> int:
 
 def read_data(path: Path, names: list[str]) -> TextSplit:
     """``text`` and ``label`` of a CSV or JSON-lines file."""
+    try:
+        return _read_data(path, names)
+    except OSError as err:
+        raise NodeError(f"{path} cannot be read: {err.strerror or err}") from None
+    except UnicodeDecodeError:
+        raise NodeError(f"{path.name} is not a UTF-8 text file") from None
+    except (json.JSONDecodeError, csv.Error) as err:
+        raise NodeError(f"{path.name} cannot be read: {err}") from None
+
+
+def _read_data(path: Path, names: list[str]) -> TextSplit:
     texts: list[str] = []
     labels: list[int] = []
     with path.open(encoding="utf-8-sig", newline="") as fh:
@@ -263,6 +280,17 @@ def _check_version(server: dict[str, Any], name: str) -> None:
         )
 
 
+@dataclass(frozen=True)
+class _Trained:
+    """This node's update for one round, kept until the server has it."""
+
+    #: round, and sha256 of the adapter it started from
+    start: tuple[str, str]
+    update: Path
+    examples: int
+    seconds: float
+
+
 def train_update(
     task: dict[str, Any],
     loaded: _Loaded,
@@ -324,13 +352,19 @@ def _ask(server: Server, poll_s: float) -> dict[str, Any]:
             if err.status < 500 and err.status != 429:
                 raise NodeError(f"the server refused this node: {err.detail}") from None
             why = err.detail
-        except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as err:
+        except (*BROKEN, ValueError) as err:
             if isinstance(getattr(err, "reason", None), ssl.SSLError):
                 raise NodeError(f"the server's certificate is not trusted: {err}") from None
             why = str(getattr(err, "reason", err))
         say(f"No answer from the server ({why}); trying again in {wait:.0f} s")
         time.sleep(wait)
         wait = min(wait * 2, MAX_WAIT_S)
+
+
+def _own_data(args: argparse.Namespace, names: list[str]) -> TextSplit:
+    if args.data:
+        return read_data(Path(args.data).expanduser(), names)
+    return share_of(load_text_classification(args.dataset, "train"), args.share)
 
 
 def run(args: argparse.Namespace, key: str) -> None:
@@ -348,12 +382,16 @@ def run(args: argparse.Namespace, key: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     data: TextSplit | None = None
     loaded: _Loaded | None = None
+    trained: _Trained | None = None
     waiting = ""
     while True:
         status, rid = task["status"], task["round_id"]
         if status in ENDED:
             say(f"The run is {status}. Nothing more to do.")
             return
+        if data is None and task["labels"]:  # at once, so that a mistake in the file shows now
+            data = _own_data(args, [str(x) for x in task["labels"]])
+            say(f"{len(data)} examples on this computer")
         if rid is None or task["sent"]:
             now = f"{status}:{rid}"
             if now != waiting:
@@ -368,13 +406,7 @@ def run(args: argparse.Namespace, key: str) -> None:
             continue
         waiting = ""
         if data is None:
-            names = [str(x) for x in task["labels"]]
-            data = (
-                read_data(Path(args.data), names)
-                if args.data
-                else share_of(load_text_classification(args.dataset, "train"), args.share)
-            )
-            say(f"{len(data)} examples on this computer")
+            raise NodeError("the server did not say what the labels mean")
         try:
             head = (
                 server.download("head", task["head"], folder / "head.safetensors")
@@ -385,14 +417,24 @@ def run(args: argparse.Namespace, key: str) -> None:
             if loaded is None:
                 say("Loading the model")
                 loaded = _load(task, head, device)
-            say(f"{rid}: training on {device}")
-            update, n, seconds = train_update(
-                task, loaded, data, adapter, device, folder / f"{rid}-update.safetensors"
-            )
-            if update.stat().st_size > int(task["max_update_bytes"]):
+            start = (str(rid), str(task["adapter"]["sha256"]))
+            if (
+                trained is None or trained.start != start
+            ):  # else only the sending has to be repeated
+                say(f"{rid}: training on {device}")
+                trained = _Trained(
+                    start,
+                    *train_update(
+                        task, loaded, data, adapter, device, folder / f"{rid}-update.safetensors"
+                    ),
+                )
+            if trained.update.stat().st_size > int(task["max_update_bytes"]):
                 raise NodeError("the update is larger than this server accepts")
-            server.send(rid, update, seconds)
-            say(f"{rid}: sent an update from {n} examples after {seconds:.1f} s of training")
+            server.send(rid, trained.update, trained.seconds)
+            say(
+                f"{rid}: sent an update from {trained.examples} examples after "
+                f"{trained.seconds:.1f} s of training"
+            )
         except _Refused as err:
             if err.slug in ("round-not-open", "already-sent"):
                 say(f"{rid}: {err.detail}")  # the round was closed while this node trained
@@ -401,7 +443,7 @@ def run(args: argparse.Namespace, key: str) -> None:
                 time.sleep(args.poll)
             else:
                 raise NodeError(f"the server refused the update: {err.detail}") from None
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as err:
+        except BROKEN as err:
             say(f"{rid}: the connection broke ({getattr(err, 'reason', err)}); trying again")
             time.sleep(args.poll)
         task = _ask(server, args.poll)
