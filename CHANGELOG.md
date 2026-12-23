@@ -12,6 +12,7 @@ All notable changes to this project are documented here. Format:
 - The console follows new rounds by itself while the newest round is on screen; an older round stays and the new one is offered. Pause holds every page still.
 - Quick runs in real mode: training is the first half of the progress bar and the rounds are the second.
 - The first page load is 26 kB smaller (gzip): the form checking library loads with the Studio.
+- The API works out what all open pages ask for once per scan of the runs folder (run list, results, run mode, ground truth) and reads a policy or gate file once per change. A repeated request takes 3 to 9 ms; the run list took 60, the results 27 and the policies 61. Every answer is the same as before.
 - P4-02 to P4-04 (ADR-020 Part B): contracts rewritten to the specification. The commitment includes the chain id; participants per round are capped; the honest set is computed on chain; all confiscated stake is pooled and split once; a separate arbiter decides appeals and an unanswered appeal cancels the report; stake stays locked until the round is settled. `withdrawStake`, `proposeAnomalyReport` and all constructors have new signatures, and several events changed; the console's event list follows.
 - P2-01 (ADR-003 1.1.0): Stage 1 computes the product-representation Gram from factor cross-products with two matrix products per layer (about 30 times faster, same values to rounding) and the median-centred product Gram with a threaded, bit-identical median and reused buffers; `product_singular_values` gives per-layer singular values of dW from a 2r x 2r core. E-4 re-run under pre-registration `p2-01-e4-exact-spectrum`: NFR-1 met by every variant (product/median 1.89 s, was 19.3 s), decisions and AUROC unchanged. RESULTS.md 0.5.0 adds the P2-01 section.
 - Real LoRA training is the default mode in the Detection Lab, the Studio (new scenarios and presets) and the palette's quick run; synthetic stays as a labelled "Fast preview" and is the default only where the host cannot train the configured model. Lab labels name the real model instead of "tiny model". The run selector no longer cancels a navigation that starts in the same tick, and refetches the run list while a linked run is not yet indexed.
@@ -21,6 +22,9 @@ All notable changes to this project are documented here. Format:
 
 ### Fixed
 - The events socket did not notice a closed browser until the next event: connections were over-counted and the API needed 30 s to stop. A client that read too slowly was dropped without being told and kept showing "Live".
+- Live pages fell behind when rounds finished quickly: each event interrupted the requests under way and started them again. With 50 pages on one run no page ever received a round. A request under way is now left alone and repeated after its answer. An event that arrived during a page's first request is no longer lost, and an event is sent only when the run list can name its round.
+- With more than about 2,000 rounds in the runs folder, every run list read all files again and became six times slower. Old versions of a growing audit log stayed in memory. A page that asked while a file was being written could get an error; the API now looks again a moment later.
+- With reduced motion switched on, placeholders and spinners flickered and the 3D view kept gliding after a drag. Nothing moves now.
 - Quick-run progress fell back from 70% to 25% when training ended, and could step back for a moment when a progress file was read while the simulator wrote it. "Start run" stayed disabled after a run. Overview lost its readings when one refresh failed.
 - The contrast figures of the design reference were missing in the production build.
 - The behaviour-probe test for a model that is not cached passed only in a shell with `HF_HUB_OFFLINE=1`, so it failed in a clean clone. It now sets the variable itself.
@@ -28,6 +32,7 @@ All notable changes to this project are documented here. Format:
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
+- `make watch-load`: many pages on one run, and how fast answers and new rounds reach them ([PERFORMANCE](docs/ui/PERFORMANCE.md)).
 - Live data: events `round.aggregated` and `results.updated`, the audit log newest first (`order=desc`), reconnection as soon as the API answers, and `e2e/live.spec.ts`, which writes rounds to disk and times them on screen.
 - `tests/test_technologies.py`: fails when a library appears that neither the proposal nor a requirement names. Work package P5-16 for Pinata IPFS.
 - Refinement Phase 0: feature inventory and requirements baseline (`docs/refinement/`), golden verdict test, a recorded answer of every endpoint, and `scripts/surface.py`, which fails when a route, endpoint, event, command, make target or config key disappears. Tests for the commands, keys and events that had none. `npm run refinement-screens` photographs every page. No product code changed.

@@ -2,7 +2,7 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-23
 applies_to: v0.5.0-dev
 ---
@@ -16,7 +16,7 @@ refinement may add to this list but not remove or rename anything on it (rule R2
 
 | File | Holds | Checked by |
 |---|---|---|
-| `tests/baseline/surface.json` | names of all 559 items below | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/surface.json` | names of all 567 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
 | `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
 | `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
 | `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
@@ -233,6 +233,7 @@ the console is tested in `events.test.ts`.
 | `delora_lab.backdoor_check`, `.scaling` | attack strength, Stage 1 time | `test_experiment_clis.py` (new in Phase 0) |
 | `delora_lab.federated`, `.v3_protocol`, `.attribution_fit`, `.attribution_eval`, `.stage2_fit`, `.stage2_eval`, `.adaptive_eval` | multi-round, attribution and Stage 2 protocols | `test_federated.py`, `test_v3_protocol_p2_07.py`, `test_attribution_eval.py`, `test_stage2_*_p3_05.py`, `test_adaptive_eval_p3_05.py` |
 | `scripts/lab_pc/*.sh` | training on this computer or the lab PC | `test_lab_pc_scripts.py` |
+| `scripts/watch_load.py` | many pages on one run (`make watch-load`), added in Phase 1 | run on 2026-12-23 ([PERFORMANCE](../ui/PERFORMANCE.md)) |
 | `scripts/demo_40.sh` | the live demo | none; run on 2026-12-22 from a clean clone on the i5-8250U with models cached: real training, 7 min 38 s, 4 of 4 attackers quarantined, no honest client flagged, both planted bad files REJECTed (P-8) |
 
 ## Make targets
@@ -244,6 +245,7 @@ the console is tested in `events.test.ts`.
 | `help`, `lint`, `typecheck`, `test`, `docs-check`, `config-ref`, `openapi`, `report`, `db-upgrade`, `db-current`, `api-types`, `api-types-check`, `dashboard-lint`, `dashboard-test`, `dashboard-build`, `dashboard-e2e`, `contracts-test`, `contracts-lint`, `contracts-gas` | run on 2026-12-22; generated files came out unchanged | working |
 | `api`, `worker`, `dev`, `create-admin`, `backup`, `fixtures`, `backfill`, `format`, `setup`, `dashboard-install`, `clean`, `contracts-coverage`, `test-slow` | the command behind each is tested or runs in CI; the target itself was not run on that day | working |
 | `partitions`, `baseline`, `backdoor-check`, `vulnerability`, `e1`, `calibrate`, `holdout`, `e2`, `e3`, `e4`, `sanity`, `scaling`, `experiments`, `untargeted-dev`, `calibrate-norm-alignment`, `p2-03-heldout`, `attribution`, `attribution-fit`, `p2-05-heldout`, `p2-08-compare`, `p2-08-trust`, `p2-09-product`, `p2-10-ablation`, `aggregation-audit` | recorded runs with manifests in RESULTS.md. Not run again: they take minutes to hours, and held-out data is scored once. | working |
+| `watch-load` | added in Phase 1; run on 2026-12-23 with 10 and 50 pages ([PERFORMANCE](../ui/PERFORMANCE.md)) | working |
 | `simulate`, `demo` | see `scripts/demo_40.sh` above; both call the same simulator | working |
 | `p2-07-local` | one of eight seed-14 runs finished; paused by the team | working |
 | `p2-07-rescore`, `p3-05-dev-local`, `p3-05-stage2-fit`, `p3-05-stage2-heldout`, `p3-05-adaptive-collect`, `llm-run` | code tested on small models; no real run yet | waiting (W-3, W-5) |
@@ -301,5 +303,6 @@ Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
 
 ## Changelog
 
+- 1.2.0 (2026-12-23): `make watch-load` added in Phase 1.
 - 1.1.0 (2026-12-23): two events added in Phase 1.
 - 1.0.0 (2026-12-22): Phase 0 audit.

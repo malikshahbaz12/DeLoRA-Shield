@@ -2,7 +2,7 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -24,14 +24,14 @@ measured beside other tests says more about the laptop than about the console.
 
 ## Budgets and measurements
 
-Measured on 2026-12-22 (21:12 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
+Measured on 2026-12-23 (07:04 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
 headless Chromium from Playwright 1.66.
 
 | Budget | Target | Measured | Status |
 |---|---|---|---|
-| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 208,199 B in 28 files | Pass |
-| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 405 ms (samples 472, 313, 406, 385, 405 ms) | Pass |
-| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 19.6 ms, p95 21.8 ms | Measured |
+| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 208,741 B in 29 files | Pass |
+| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 343 ms (samples 487, 307, 316, 374, 343 ms) | Pass |
+| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 18.2 ms, p95 20.9 ms | Measured |
 
 ### 3D cluster view at 60 clients
 
@@ -41,10 +41,62 @@ between frames.
 
 The renderer in this run was SwiftShader ("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device
 (Subzero)), SwiftShader driver)"): WebGL in software, on the CPU. A browser on a GPU should be
-faster; that has not been measured. A median of 19.6 ms is about 51 frames per second.
+faster; that has not been measured. A median of 18.2 ms is about 55 frames per second.
 
 Times vary with what else the laptop does. On 2026-12-11 (v0.5.0 features) the first route was
 176,078 B and the median load 249 ms; accounts, the command palette and the Studio came after that.
+
+## Many people watching one run
+
+`make watch-load` starts an API over a temporary runs folder with 200 finished runs, opens a number
+of pages on one more run and finishes a round of 20 clients every 2 seconds. A page asks for what
+Overview asks for, by the console's own rules. Pages and API share the laptop.
+
+Measured on 2026-12-23; "now" is the middle one of three runs, "before" is one run on the previous
+commit with the console's previous rule (a new event interrupted the request under way).
+
+| 10 rounds, one every 2 s | 10 pages before | 10 pages now | 50 pages before | 50 pages now |
+|---|---|---|---|---|
+| An answer, median | 733 ms | 82 ms | no round answered | 634 ms |
+| An answer, 95% within | 3087 ms | 329 ms | no round answered | 825 ms |
+| Verdicts on a page after the round was written, median | 3.8 s | 0.66 s | never | 1.7 s |
+| Rounds a page never showed | 30 of 100 | 0 of 100 | 500 of 500 | 0 of 500 |
+
+A round every 2 seconds is far faster than real training, where a round takes minutes. The release
+budget (95% of answers within 300 ms for 50 viewers) is not met under this load by one API process
+on this laptop. Its formal check belongs to refinement Phase 6.
+
+What made the difference:
+
+- The console leaves a request under way alone and asks once more after the answer.
+- The API works out the run list, the results, the run mode and a round's ground truth once per scan
+  of the runs folder, for all pages that ask (`RunIndex.shared`).
+- Policy and gate files are read once per change of the file.
+- Events are sent uncompressed: they are a few hundred bytes each.
+
+One request on the project's own runs (207 to 239 runs, about 600 rounds), median of 9:
+
+| Request | Before | Now | Now, first one after a change |
+|---|---|---|---|
+| Run list | 60 ms | 3 ms | 40 ms |
+| Results | 27 ms | 3 ms | 16 ms |
+| Policies | 61 ms | 5 ms | 30 ms |
+| System | 20 ms | 3 ms | 20 ms |
+| Ground truth of a round | 19 ms | 3 ms | 25 ms |
+| Clients of a round | 4 ms | 4 ms | 12 ms |
+
+The run list as the runs folder grows, first one after a change (generated rounds of 20 clients):
+
+| Rounds in the folder | Before | Now |
+|---|---|---|
+| 600 | 20 ms | 20 ms |
+| 1,800 | 61 ms | 63 ms |
+| 2,400 | 362 ms | 84 ms |
+| 6,000 | 924 ms | 208 ms |
+
+The memory of files already read had room for about 2,000 rounds; with more, every list read every
+file again. It now has room for about 16,000 and keeps one version of each file, so an audit log that
+grows for hours does not fill it.
 
 ## What keeps the first route small
 
@@ -65,6 +117,8 @@ Times vary with what else the laptop does. On 2026-12-11 (v0.5.0 features) the f
 
 ## Changelog
 
+- 1.2.0 (2026-12-23): many people watching one run, before and after; cost of one request; the run
+  list with thousands of rounds.
 - 1.1.0 (2026-12-23): measured again after the refinement's Phase 1; own SVG charts instead of Recharts; the
   timing tests run after all others.
 - 1.0.0 (2026-12-11): budgets, first measurements (I-24).

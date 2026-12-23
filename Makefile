@@ -14,7 +14,7 @@ NPM := npm --prefix delora-dashboard
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
-        dashboard-e2e fixtures contracts-test contracts-lint contracts-gas contracts-coverage
+        dashboard-e2e watch-load fixtures contracts-test contracts-lint contracts-gas contracts-coverage
 
 help:  ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -213,6 +213,9 @@ dashboard-build:  ## production build of the dashboard into delora-dashboard/dis
 
 dashboard-e2e:  ## Playwright end-to-end tests (starts the API and vite preview)
 	$(NPM) run e2e
+
+watch-load:  ## many pages on one run: how fast answers and new rounds arrive (PAGES=10 ROUNDS=10 EVERY=2)
+	$(PY) scripts/watch_load.py --pages $(or $(PAGES),10) --rounds $(or $(ROUNDS),10) --every $(or $(EVERY),2)
 
 fixtures:  ## record real API responses for dashboard tests (needs `make api` running)
 	$(NPM) run record-fixtures

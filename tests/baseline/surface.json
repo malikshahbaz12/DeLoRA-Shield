@@ -315,7 +315,12 @@
   "scripts/lab_pc/run_queue.sh",
   "scripts/lab_pc/setup.sh",
   "scripts/surface.py",
-  "scripts/surface.py [ap] --write"
+  "scripts/surface.py [ap] --write",
+  "scripts/watch_load.py",
+  "scripts/watch_load.py [parser] --every",
+  "scripts/watch_load.py [parser] --pages",
+  "scripts/watch_load.py [parser] --rounds",
+  "scripts/watch_load.py [parser] --runs"
  ],
  "make_targets": [
   "aggregation-audit",
@@ -382,6 +387,7 @@
   "typecheck",
   "untargeted-dev",
   "vulnerability",
+  "watch-load",
   "worker"
  ],
  "npm_scripts": [

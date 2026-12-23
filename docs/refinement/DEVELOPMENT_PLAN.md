@@ -2,7 +2,7 @@
 title: Refinement development plan
 status: accepted
 owner: Waqar, Shahbaz
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-23
 applies_to: v0.5.0-dev
 ---
@@ -19,7 +19,7 @@ covers the refinement phases 1 to 6. The research, contract and bridge work pack
 
 ## 1. What does not change
 
-- **Nothing that works is removed or renamed.** `tests/baseline/surface.json` lists 559 routes,
+- **Nothing that works is removed or renamed.** `tests/baseline/surface.json` lists 567 routes,
   endpoints, events, commands and keys; a test fails if one disappears.
 - **The firewall is locked**: its maths, thresholds, policies, verdict meanings, the attack,
   partition, training and aggregation code, and every recorded result. The golden verdict test must
@@ -93,6 +93,12 @@ Every chart and number follows the run files by itself. The rules and the measur
 [TELEMETRY_EVENTS](../architecture/TELEMETRY_EVENTS.md). Built in Phase 1 at the team's request,
 although parts of it (following the newest round, Newest first in the audit log) were planned for
 Phases 2 and 3.
+
+It also holds with many viewers. In a load test with a round every 2 seconds, 10 pages show new
+verdicts after 0.66 s and 50 pages after 1.7 s, and no page misses a round
+([PERFORMANCE](../ui/PERFORMANCE.md)). With 50 pages, 95% of the answers arrive within 0.83 s on the
+laptop; the release allows 300 ms. Phase 6 repeats the test on the release set-up and decides whether
+the API needs a second process.
 
 ## 3. What "more accurate" means
 
@@ -330,5 +336,6 @@ specified in the refinement guide.
 
 ## Changelog
 
+- 1.2.0 (2026-12-23): live data measured with 10 and 50 pages.
 - 1.1.0 (2026-12-23): technology and live data; "threshold" instead of "limit"; Q-6.
 - 1.0.0 (2026-12-22): first version.
