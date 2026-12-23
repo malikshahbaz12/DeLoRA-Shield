@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.17.1
+version: 1.17.2
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -133,17 +133,19 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 
 - `SINGLE_HOST_SEQUENTIAL_SIMULATION`: at least one round exists, every round manifest is
   simulated (as defined for `round_result.simulated`, IF-ENGINE-4), and every manifest carries
-  the same `environment` stamp (platform, processor, Python). The simulator
+  the `environment` stamp of the same host (platform, processor, Python). The version of the Linux
+  kernel is not compared: a system update changes it without changing the machine. The simulator
   (`delora_client.simulation.round`) trains a round's clients one after another in one
   process, with per-client times under `timing_s["client:<id>"]`. So a single environment
   stamp across simulated manifests means one host ran the clients sequentially. The value says
   that measured times are sequential CPU times on one machine. They are not times from a
   deployment with concurrent clients.
-- `MIXED`: some manifests are not simulated, or the manifests come from more than one host.
+- `MIXED`: some manifests are not simulated, or the manifests come from more than one host. An
+  imported run counts as another host even when its stamp looks the same.
 - `NO_RUNS`: no round manifests yet.
 
-`run_mode_evidence` gives the counts behind the decision. `host` is the shared environment
-stamp (null if there is more than one). `active_policy` gives the file, version, canonical hash
+`run_mode_evidence` gives the counts behind the decision. `host` is the environment stamp of the
+latest round (null if there is more than one host). `active_policy` gives the file, version, canonical hash
 and decision rule. `chain` is `{"status": "not_deployed", "milestone": "M5"}` until Tier 3
 exists.
 
@@ -544,6 +546,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.17.2 (2026-12-23): `run_mode`: a kernel update is not another host; an imported run is.
 - 1.17.1 (2026-12-23): answers many pages ask for are worked out once per scan; no answer changed.
 - 1.17.0 (2026-12-23): audit `order`; quick-run progress never falls; closed and slow event sockets are noticed.
 - 1.16.0 (2026-12-22): `Results.comparisons` (P2-08).

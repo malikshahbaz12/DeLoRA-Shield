@@ -189,6 +189,57 @@ def test_system_stamp_is_derived_from_manifests(client: TestClient) -> None:
     assert pol["hash"] == "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d"
 
 
+def _with_platform(tmp_path: Path, platform: str, created: str) -> Path:
+    """The fixture runs, with one round made under another ``platform`` stamp at ``created``."""
+    runs = tmp_path / "runs"
+    shutil.copytree(FIXTURE, runs)
+    path = next(runs.glob("m2_vulnerability/*/round-000/manifest.json"))
+    manifest = json.loads(path.read_text())
+    assert manifest["environment"]["platform"].startswith("Linux-7.0.0-44-generic-x86_64-with-")
+    manifest["environment"]["platform"] = platform
+    manifest["created_utc"] = created
+    path.write_text(json.dumps(manifest))
+    return runs
+
+
+def test_a_kernel_update_is_not_another_host(tmp_path: Path) -> None:
+    """The laptop's kernel went from 7.0.0-44 to 7.0.0-48 and the console said MIXED."""
+    newer = "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+    runs = _with_platform(tmp_path, newer, "2099-01-01T00:00:00Z")
+    body = _client(runs).get(V1 + "/system").json()
+    assert body["run_mode"] == "SINGLE_HOST_SEQUENTIAL_SIMULATION"
+    assert body["run_mode_evidence"]["distinct_hosts"] == 1
+    assert body["host"]["platform"] == newer  # the stamp of the latest round
+
+
+@pytest.mark.parametrize(
+    "platform",
+    [
+        "Linux-7.0.0-44-generic-x86_64-with-glibc2.35",  # another system on the same kernel
+        "Linux-7.0.0-44-generic-aarch64-with-glibc2.43",
+        "Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+        "Windows-11-10.0.26100-SP0",
+    ],
+)
+def test_another_system_is_another_host(tmp_path: Path, platform: str) -> None:
+    runs = _with_platform(tmp_path, platform, "2099-01-01T00:00:00Z")
+    body = _client(runs).get(V1 + "/system").json()
+    assert body["run_mode"] == "MIXED"
+    assert body["run_mode_evidence"]["distinct_hosts"] == 2
+    assert body["host"] is None
+
+
+def test_an_imported_run_comes_from_another_host(tmp_path: Path) -> None:
+    """Two machines can carry the same stamp; the import record says that they are two."""
+    runs = tmp_path / "runs"
+    shutil.copytree(FIXTURE, runs)
+    record = {"source": "imported", "imported_utc": "2026-12-20T10:00:00Z"}
+    (runs / "m2_vulnerability" / "import.json").write_text(json.dumps(record))
+    body = _client(runs).get(V1 + "/system").json()
+    assert body["run_mode"] == "MIXED"
+    assert body["run_mode_evidence"]["distinct_hosts"] == 2
+
+
 def test_audit_mismatch_is_409(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     shutil.copytree(FIXTURE, runs)

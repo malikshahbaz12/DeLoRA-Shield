@@ -92,20 +92,37 @@ def _round_dir(entry: RunEntry, round_id: str) -> Path:
 # ---------------------------------------------------------------- system
 
 
+#: The version in ``platform.platform()`` on Linux: "Linux-7.0.0-48-generic-x86_64-with-glibc2.43".
+_KERNEL_VERSION = re.compile(r"^(Linux-)\d[\d.]*(?:-\d+)?-?")
+
+
+def _host_key(environment: dict[str, Any], imported: bool) -> tuple[bool, str, str, str]:
+    """What tells one machine from another. The kernel's version is left out: it changes with every
+    system update of the same machine. An imported run was made elsewhere, whatever its stamp."""
+    platform = _KERNEL_VERSION.sub(r"\1", str(environment.get("platform")))
+    return (imported, platform, str(environment.get("processor")), str(environment.get("python")))
+
+
 def _run_mode(
     entries: dict[str, RunEntry],
 ) -> tuple[RunMode, RunModeEvidence, HostStamp | None]:
     """What the manifests of all rounds say about how they were produced."""
     scanned = simulated = 0
-    hosts: dict[tuple[str, str, str], None] = {}
-    for rdir in (entry.path / rid for entry in entries.values() for rid in entry.rounds):
-        m = _manifest(rdir)
-        if not m:
-            continue
-        scanned += 1
-        simulated += simulated_flag(m)[0]
-        env = m.get("environment") or {}
-        hosts[(str(env.get("platform")), str(env.get("processor")), str(env.get("python")))] = None
+    #: per host, the stamp of its latest round
+    hosts: dict[tuple[bool, str, str, str], tuple[str, HostStamp]] = {}
+    for entry in entries.values():
+        imported = read_import(entry.path, variant=entry.variant is not None) is not None
+        for rid in entry.rounds:
+            m = _manifest(entry.path / rid)
+            if not m:
+                continue
+            scanned += 1
+            simulated += simulated_flag(m)[0]
+            env = m.get("environment") or {}
+            key, created = _host_key(env, imported), str(m.get("created_utc") or "")
+            if key not in hosts or created > hosts[key][0]:
+                stamp = {k: str(env.get(k)) for k in ("platform", "processor", "python")}
+                hosts[key] = (created, HostStamp(**stamp))
     mode: RunMode
     if scanned == 0:
         mode = "NO_RUNS"
@@ -113,10 +130,7 @@ def _run_mode(
         mode = "SINGLE_HOST_SEQUENTIAL_SIMULATION"
     else:
         mode = "MIXED"
-    host = None
-    if len(hosts) == 1:
-        platform, processor, python = next(iter(hosts))
-        host = HostStamp(platform=platform, processor=processor, python=python)
+    host = next(iter(hosts.values()))[1] if len(hosts) == 1 else None
     evidence = RunModeEvidence(
         rounds_scanned=scanned, simulated_rounds=simulated, distinct_hosts=len(hosts)
     )
