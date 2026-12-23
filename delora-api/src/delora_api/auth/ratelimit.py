@@ -15,6 +15,8 @@ from collections.abc import Callable
 
 LOGIN_PER_MINUTE = 10
 JOBS_PER_MINUTE = 30
+#: wrong or withdrawn node keys, per client address (ADR-023)
+WRONG_KEYS_PER_MINUTE = 30
 WINDOW_S = 60.0
 
 

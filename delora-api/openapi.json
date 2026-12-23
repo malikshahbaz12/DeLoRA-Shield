@@ -2908,6 +2908,453 @@
     "title": "LineageStep",
     "type": "object"
    },
+   "LiveNodeIn": {
+    "additionalProperties": false,
+    "properties": {
+     "node_id": {
+      "description": "The name the console shows for the node.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+      "title": "Node Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "node_id"
+    ],
+    "title": "LiveNodeIn",
+    "type": "object"
+   },
+   "LiveNodeKey": {
+    "additionalProperties": false,
+    "description": "The answer to adding a node: the only time its key is sent.",
+    "properties": {
+     "id": {
+      "description": "The node's name.",
+      "title": "Id",
+      "type": "string"
+     },
+     "key": {
+      "description": "Shown once. The server keeps only its sha256.",
+      "title": "Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "run_id",
+     "key"
+    ],
+    "title": "LiveNodeKey",
+    "type": "object"
+   },
+   "LiveNodeOut": {
+    "additionalProperties": false,
+    "properties": {
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "last_seen_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Last time the node's program asked for its task.",
+      "title": "Last Seen Utc"
+     },
+     "n_samples": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Training examples, as the node says.",
+      "title": "N Samples"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "received_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When that update arrived.",
+      "title": "Received Utc"
+     },
+     "revoked": {
+      "title": "Revoked",
+      "type": "boolean"
+     },
+     "rounds_sent": {
+      "description": "Rounds of this run the node has sent an update for.",
+      "title": "Rounds Sent",
+      "type": "integer"
+     },
+     "sent": {
+      "description": "Its update for the current round has arrived.",
+      "title": "Sent",
+      "type": "boolean"
+     },
+     "train_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Training time, as the node says.",
+      "title": "Train Seconds"
+     },
+     "update_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Update Sha256"
+     }
+    },
+    "required": [
+     "node_id",
+     "created_utc",
+     "last_seen_utc",
+     "revoked",
+     "sent",
+     "received_utc",
+     "n_samples",
+     "train_seconds",
+     "update_sha256",
+     "rounds_sent"
+    ],
+    "title": "LiveNodeOut",
+    "type": "object"
+   },
+   "LiveRunDetail": {
+    "additionalProperties": false,
+    "properties": {
+     "close_when_all_sent": {
+      "title": "Close When All Sent",
+      "type": "boolean"
+     },
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "current_round": {
+      "description": "0-based; equals rounds when the run is finished.",
+      "title": "Current Round",
+      "type": "integer"
+     },
+     "detects": {
+      "description": "False for a measurement policy: it computes every score but its thresholds can never be passed, so every valid update is merged.",
+      "title": "Detects",
+      "type": "boolean"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "experiment_id": {
+      "description": "The run's id on every other page.",
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "items": {
+      "description": "The nodes, by name.",
+      "items": {
+       "$ref": "#/components/schemas/LiveNodeOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "min_nodes": {
+      "title": "Min Nodes",
+      "type": "integer"
+     },
+     "model": {
+      "enum": [
+       "distilbert",
+       "tinyllama"
+      ],
+      "title": "Model",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "nodes": {
+      "description": "Nodes whose key is valid.",
+      "title": "Nodes",
+      "type": "integer"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+     },
+     "rounds": {
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "sent": {
+      "description": "Updates that have arrived for the current round.",
+      "title": "Sent",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "preparing",
+       "open",
+       "judging",
+       "finished",
+       "stopped",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "updated_utc": {
+      "title": "Updated Utc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "model",
+     "status",
+     "experiment_id",
+     "rounds",
+     "current_round",
+     "min_nodes",
+     "close_when_all_sent",
+     "nodes",
+     "sent",
+     "policy_version",
+     "detects",
+     "error",
+     "created_utc",
+     "updated_utc",
+     "items"
+    ],
+    "title": "LiveRunDetail",
+    "type": "object"
+   },
+   "LiveRunIn": {
+    "additionalProperties": false,
+    "properties": {
+     "close_when_all_sent": {
+      "default": true,
+      "description": "Judge a round as soon as every node has sent its update.",
+      "title": "Close When All Sent",
+      "type": "boolean"
+     },
+     "min_nodes": {
+      "anyOf": [
+       {
+        "maximum": 200.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A round is not judged with fewer updates. Default and least: what Stage 1 of the policy needs, because fewer updates would only be checked for their format.",
+      "title": "Min Nodes"
+     },
+     "model": {
+      "default": "distilbert",
+      "enum": [
+       "distilbert",
+       "tinyllama"
+      ],
+      "title": "Model",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "rounds": {
+      "default": 5,
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Rounds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "LiveRunIn",
+    "type": "object"
+   },
+   "LiveRunList": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LiveRunSummary"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "LiveRunList",
+    "type": "object"
+   },
+   "LiveRunSummary": {
+    "additionalProperties": false,
+    "properties": {
+     "close_when_all_sent": {
+      "title": "Close When All Sent",
+      "type": "boolean"
+     },
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "current_round": {
+      "description": "0-based; equals rounds when the run is finished.",
+      "title": "Current Round",
+      "type": "integer"
+     },
+     "detects": {
+      "description": "False for a measurement policy: it computes every score but its thresholds can never be passed, so every valid update is merged.",
+      "title": "Detects",
+      "type": "boolean"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "experiment_id": {
+      "description": "The run's id on every other page.",
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "min_nodes": {
+      "title": "Min Nodes",
+      "type": "integer"
+     },
+     "model": {
+      "enum": [
+       "distilbert",
+       "tinyllama"
+      ],
+      "title": "Model",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "nodes": {
+      "description": "Nodes whose key is valid.",
+      "title": "Nodes",
+      "type": "integer"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+     },
+     "rounds": {
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "sent": {
+      "description": "Updates that have arrived for the current round.",
+      "title": "Sent",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "preparing",
+       "open",
+       "judging",
+       "finished",
+       "stopped",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "updated_utc": {
+      "title": "Updated Utc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "model",
+     "status",
+     "experiment_id",
+     "rounds",
+     "current_round",
+     "min_nodes",
+     "close_when_all_sent",
+     "nodes",
+     "sent",
+     "policy_version",
+     "detects",
+     "error",
+     "created_utc",
+     "updated_utc"
+    ],
+    "title": "LiveRunSummary",
+    "type": "object"
+   },
    "Liveness": {
     "properties": {
      "status": {
@@ -3235,6 +3682,25 @@
     "title": "NodeChange",
     "type": "object"
    },
+   "NodeFile": {
+    "additionalProperties": false,
+    "properties": {
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sha256",
+     "size_bytes"
+    ],
+    "title": "NodeFile",
+    "type": "object"
+   },
    "NodeList": {
     "additionalProperties": false,
     "properties": {
@@ -3370,6 +3836,151 @@
      }
     },
     "title": "NodeProfile",
+    "type": "object"
+   },
+   "NodeReceipt": {
+    "additionalProperties": false,
+    "properties": {
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "received_utc": {
+      "title": "Received Utc",
+      "type": "string"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "round_id",
+     "node_id",
+     "sha256",
+     "received_utc"
+    ],
+    "title": "NodeReceipt",
+    "type": "object"
+   },
+   "NodeTask": {
+    "additionalProperties": false,
+    "description": "What a node's program needs to know. It holds no verdict and nothing about other nodes.",
+    "properties": {
+     "adapter": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NodeFile"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The model to start from."
+     },
+     "head": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NodeFile"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Frozen classifier head; null for TinyLlama."
+     },
+     "labels": {
+      "description": "Meaning of label 0, 1, \u2026 in the node's own data.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
+     },
+     "lora": {
+      "additionalProperties": true,
+      "title": "Lora",
+      "type": "object"
+     },
+     "max_update_bytes": {
+      "title": "Max Update Bytes",
+      "type": "integer"
+     },
+     "model": {
+      "$ref": "#/components/schemas/ModelSource"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "round_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The round that is open; null while none is.",
+      "title": "Round Id"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "run_name": {
+      "title": "Run Name",
+      "type": "string"
+     },
+     "sent": {
+      "description": "This node's update for that round has arrived.",
+      "title": "Sent",
+      "type": "boolean"
+     },
+     "status": {
+      "enum": [
+       "preparing",
+       "open",
+       "judging",
+       "finished",
+       "stopped",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "train": {
+      "additionalProperties": true,
+      "title": "Train",
+      "type": "object"
+     }
+    },
+    "required": [
+     "run_id",
+     "run_name",
+     "node_id",
+     "status",
+     "round_id",
+     "sent",
+     "model",
+     "labels",
+     "lora",
+     "train",
+     "adapter",
+     "head",
+     "max_update_bytes"
+    ],
+    "title": "NodeTask",
     "type": "object"
    },
    "PasswordChangeIn": {
@@ -4696,6 +5307,12 @@
       ],
       "description": "What made the updates of a synthetic run.",
       "title": "Generator"
+     },
+     "live": {
+      "default": false,
+      "description": "The nodes are programs on other computers, each with its own data, which the server does not know (ADR-023). Samples and seconds are what the nodes say.",
+      "title": "Live",
+      "type": "boolean"
      },
      "lora_alpha": {
       "anyOf": [
@@ -9200,6 +9817,724 @@
     "summary": "Retry Lab Job",
     "tags": [
      "lab"
+    ]
+   }
+  },
+  "/api/v1/live/node": {
+   "get": {
+    "operationId": "getNodeTask",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NodeTask"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     }
+    },
+    "summary": "Get Task",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/node/adapter": {
+   "get": {
+    "description": "The adapter the open round starts from.",
+    "operationId": "getNodeAdapter",
+    "responses": {
+     "200": {
+      "content": {
+       "application/octet-stream": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No round is open."
+     }
+    },
+    "summary": "Get Adapter",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/node/head": {
+   "get": {
+    "description": "The frozen classifier head (DistilBERT, ADR-009).",
+    "operationId": "getNodeHead",
+    "responses": {
+     "200": {
+      "content": {
+       "application/octet-stream": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "This model has no separate head."
+     }
+    },
+    "summary": "Get Head",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/node/rounds/{round_id}/update": {
+   "put": {
+    "description": "One safetensors file. It is written to a waiting place while it arrives and gets its place in\nthe round only when everything about it is right.",
+    "operationId": "putNodeUpdate",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "round_id",
+      "required": true,
+      "schema": {
+       "pattern": "^round-\\d{3,6}$",
+       "title": "Round Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-update-sha256",
+      "required": true,
+      "schema": {
+       "pattern": "^[0-9a-f]{64}$",
+       "title": "X-Update-Sha256",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-train-seconds",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 31536000,
+         "minimum": 0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Train-Seconds"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NodeReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The round is not open, or this node has already sent."
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The update is too large."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Not an update of this round and model, or its sha256 differs."
+     }
+    },
+    "summary": "Put Update",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/runs": {
+   "get": {
+    "operationId": "listLiveRuns",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRunList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     }
+    },
+    "summary": "List Runs",
+    "tags": [
+     "live"
+    ]
+   },
+   "post": {
+    "description": "The worker prepares the model; then the first round is open.",
+    "operationId": "createLiveRun",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LiveRunIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRunDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No policy is for this model (no-policy-for-model)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The model needs a GPU here, or fewer nodes than Stage 1 needs."
+     }
+    },
+    "summary": "Create Run",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/runs/{run_id}": {
+   "get": {
+    "operationId": "getLiveRun",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[0-9a-f]{16}$",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRunDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown live run."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/runs/{run_id}/close": {
+   "post": {
+    "operationId": "closeLiveRound",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[0-9a-f]{16}$",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRunDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown live run."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No round is open, or too few updates have arrived."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Close Round",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/runs/{run_id}/nodes": {
+   "post": {
+    "description": "Add a node. The answer holds its key, which is never sent again.",
+    "operationId": "addLiveNode",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[0-9a-f]{16}$",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LiveNodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveNodeKey"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown live run."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The name is taken, or the run has ended."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Node",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/runs/{run_id}/nodes/{node_id}": {
+   "delete": {
+    "description": "Withdraw a node's key and take its update out of the open round.",
+    "operationId": "revokeLiveNode",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[0-9a-f]{16}$",
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "node_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+       "title": "Node Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRunDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown live run."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Revoke Node",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/runs/{run_id}/stop": {
+   "post": {
+    "operationId": "stopLiveRun",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[0-9a-f]{16}$",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRunDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Live runs are off (live-disabled)."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown live run."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Run",
+    "tags": [
+     "live"
     ]
    }
   },

@@ -474,6 +474,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live/node": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Task */
+        get: operations["getNodeTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/node/adapter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Adapter
+         * @description The adapter the open round starts from.
+         */
+        get: operations["getNodeAdapter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/node/head": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Head
+         * @description The frozen classifier head (DistilBERT, ADR-009).
+         */
+        get: operations["getNodeHead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/node/rounds/{round_id}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Update
+         * @description One safetensors file. It is written to a waiting place while it arrives and gets its place in
+         *     the round only when everything about it is right.
+         */
+        put: operations["putNodeUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["listLiveRuns"];
+        put?: never;
+        /**
+         * Create Run
+         * @description The worker prepares the model; then the first round is open.
+         */
+        post: operations["createLiveRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["getLiveRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/runs/{run_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Round */
+        post: operations["closeLiveRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/runs/{run_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Node
+         * @description Add a node. The answer holds its key, which is never sent again.
+         */
+        post: operations["addLiveNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/runs/{run_id}/nodes/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Node
+         * @description Withdraw a node's key and take its update out of the open round.
+         */
+        delete: operations["revokeLiveNode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Run */
+        post: operations["stopLiveRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/preferences": {
         parameters: {
             query?: never;
@@ -2296,6 +2486,222 @@ export interface components {
             /** @description null: no readable file. */
             started_from: components["schemas"]["AdapterVersion"] | null;
         };
+        /** LiveNodeIn */
+        LiveNodeIn: {
+            /**
+             * Node Id
+             * @description The name the console shows for the node.
+             */
+            node_id: string;
+        };
+        /**
+         * LiveNodeKey
+         * @description The answer to adding a node: the only time its key is sent.
+         */
+        LiveNodeKey: {
+            /**
+             * Id
+             * @description The node's name.
+             */
+            id: string;
+            /**
+             * Key
+             * @description Shown once. The server keeps only its sha256.
+             */
+            key: string;
+            /** Run Id */
+            run_id: string;
+        };
+        /** LiveNodeOut */
+        LiveNodeOut: {
+            /** Created Utc */
+            created_utc: string;
+            /**
+             * Last Seen Utc
+             * @description Last time the node's program asked for its task.
+             */
+            last_seen_utc: string | null;
+            /**
+             * N Samples
+             * @description Training examples, as the node says.
+             */
+            n_samples: number | null;
+            /** Node Id */
+            node_id: string;
+            /**
+             * Received Utc
+             * @description When that update arrived.
+             */
+            received_utc: string | null;
+            /** Revoked */
+            revoked: boolean;
+            /**
+             * Rounds Sent
+             * @description Rounds of this run the node has sent an update for.
+             */
+            rounds_sent: number;
+            /**
+             * Sent
+             * @description Its update for the current round has arrived.
+             */
+            sent: boolean;
+            /**
+             * Train Seconds
+             * @description Training time, as the node says.
+             */
+            train_seconds: number | null;
+            /** Update Sha256 */
+            update_sha256: string | null;
+        };
+        /** LiveRunDetail */
+        LiveRunDetail: {
+            /** Close When All Sent */
+            close_when_all_sent: boolean;
+            /** Created Utc */
+            created_utc: string;
+            /**
+             * Current Round
+             * @description 0-based; equals rounds when the run is finished.
+             */
+            current_round: number;
+            /**
+             * Detects
+             * @description False for a measurement policy: it computes every score but its thresholds can never be passed, so every valid update is merged.
+             */
+            detects: boolean;
+            /** Error */
+            error: string | null;
+            /**
+             * Experiment Id
+             * @description The run's id on every other page.
+             */
+            experiment_id: string;
+            /** Id */
+            id: string;
+            /**
+             * Items
+             * @description The nodes, by name.
+             */
+            items: components["schemas"]["LiveNodeOut"][];
+            /** Min Nodes */
+            min_nodes: number;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "distilbert" | "tinyllama";
+            /** Name */
+            name: string;
+            /**
+             * Nodes
+             * @description Nodes whose key is valid.
+             */
+            nodes: number;
+            /** Policy Version */
+            policy_version: string;
+            /** Rounds */
+            rounds: number;
+            /**
+             * Sent
+             * @description Updates that have arrived for the current round.
+             */
+            sent: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "open" | "judging" | "finished" | "stopped" | "failed";
+            /** Updated Utc */
+            updated_utc: string;
+        };
+        /** LiveRunIn */
+        LiveRunIn: {
+            /**
+             * Close When All Sent
+             * @description Judge a round as soon as every node has sent its update.
+             * @default true
+             */
+            close_when_all_sent: boolean;
+            /**
+             * Min Nodes
+             * @description A round is not judged with fewer updates. Default and least: what Stage 1 of the policy needs, because fewer updates would only be checked for their format.
+             */
+            min_nodes?: number | null;
+            /**
+             * Model
+             * @default distilbert
+             * @enum {string}
+             */
+            model: "distilbert" | "tinyllama";
+            /** Name */
+            name: string;
+            /**
+             * Rounds
+             * @default 5
+             */
+            rounds: number;
+        };
+        /** LiveRunList */
+        LiveRunList: {
+            /** Items */
+            items: components["schemas"]["LiveRunSummary"][];
+        };
+        /** LiveRunSummary */
+        LiveRunSummary: {
+            /** Close When All Sent */
+            close_when_all_sent: boolean;
+            /** Created Utc */
+            created_utc: string;
+            /**
+             * Current Round
+             * @description 0-based; equals rounds when the run is finished.
+             */
+            current_round: number;
+            /**
+             * Detects
+             * @description False for a measurement policy: it computes every score but its thresholds can never be passed, so every valid update is merged.
+             */
+            detects: boolean;
+            /** Error */
+            error: string | null;
+            /**
+             * Experiment Id
+             * @description The run's id on every other page.
+             */
+            experiment_id: string;
+            /** Id */
+            id: string;
+            /** Min Nodes */
+            min_nodes: number;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "distilbert" | "tinyllama";
+            /** Name */
+            name: string;
+            /**
+             * Nodes
+             * @description Nodes whose key is valid.
+             */
+            nodes: number;
+            /** Policy Version */
+            policy_version: string;
+            /** Rounds */
+            rounds: number;
+            /**
+             * Sent
+             * @description Updates that have arrived for the current round.
+             */
+            sent: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "open" | "judging" | "finished" | "stopped" | "failed";
+            /** Updated Utc */
+            updated_utc: string;
+        };
         /** Liveness */
         Liveness: {
             /**
@@ -2448,6 +2854,13 @@ export interface components {
             /** Node Id */
             node_id: string;
         };
+        /** NodeFile */
+        NodeFile: {
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         /** NodeList */
         NodeList: {
             /** Items */
@@ -2507,6 +2920,66 @@ export interface components {
              * @default 0
              */
             start_round: number;
+        };
+        /** NodeReceipt */
+        NodeReceipt: {
+            /** Node Id */
+            node_id: string;
+            /** Received Utc */
+            received_utc: string;
+            /** Round Id */
+            round_id: string;
+            /** Run Id */
+            run_id: string;
+            /** Sha256 */
+            sha256: string;
+        };
+        /**
+         * NodeTask
+         * @description What a node's program needs to know. It holds no verdict and nothing about other nodes.
+         */
+        NodeTask: {
+            /** @description The model to start from. */
+            adapter: components["schemas"]["NodeFile"] | null;
+            /** @description Frozen classifier head; null for TinyLlama. */
+            head: components["schemas"]["NodeFile"] | null;
+            /**
+             * Labels
+             * @description Meaning of label 0, 1, … in the node's own data.
+             */
+            labels: string[];
+            /** Lora */
+            lora: {
+                [key: string]: unknown;
+            };
+            /** Max Update Bytes */
+            max_update_bytes: number;
+            model: components["schemas"]["ModelSource"];
+            /** Node Id */
+            node_id: string;
+            /**
+             * Round Id
+             * @description The round that is open; null while none is.
+             */
+            round_id: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Run Name */
+            run_name: string;
+            /**
+             * Sent
+             * @description This node's update for that round has arrived.
+             */
+            sent: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "open" | "judging" | "finished" | "stopped" | "failed";
+            /** Train */
+            train: {
+                [key: string]: unknown;
+            };
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
@@ -3049,6 +3522,12 @@ export interface components {
              * @description What made the updates of a synthetic run.
              */
             generator: string | null;
+            /**
+             * Live
+             * @description The nodes are programs on other computers, each with its own data, which the server does not know (ADR-023). Samples and seconds are what the nodes say.
+             * @default false
+             */
+            live: boolean;
             /** Lora Alpha */
             lora_alpha: number | null;
             /** Lora R */
@@ -5216,6 +5695,560 @@ export interface operations {
             };
             /** @description Not interrupted (only an interrupted job can be retried), or another lab run is in progress. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getNodeTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeTask"];
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getNodeAdapter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No round is open. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getNodeHead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This model has no separate head. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    putNodeUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-update-sha256": string;
+                "x-train-seconds"?: number | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeReceipt"];
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The round is not open, or this node has already sent. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The update is too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an update of this round and model, or its sha256 differs. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listLiveRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRunList"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createLiveRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRunDetail"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No policy is for this model (no-policy-for-model). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The model needs a GPU here, or fewer nodes than Stage 1 needs. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getLiveRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRunDetail"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown live run. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    closeLiveRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRunDetail"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown live run. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No round is open, or too few updates have arrived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addLiveNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveNodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveNodeKey"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown live run. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The name is taken, or the run has ended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revokeLiveNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRunDetail"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown live run. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stopLiveRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRunDetail"];
+                };
+            };
+            /** @description Live runs are off (live-disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown live run. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

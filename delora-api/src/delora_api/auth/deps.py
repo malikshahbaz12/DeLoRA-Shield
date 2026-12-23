@@ -7,6 +7,9 @@ It finds the route's entry in ``roles.ROUTES`` (fail closed: an unlisted route i
   role (401 ``unauthenticated``, 403 ``forbidden``), and a request that changes something must
   carry that session's CSRF token in ``X-CSRF-Token`` (403 ``csrf-failed``).
 
+The routes of a live run's nodes (``NODE``) accept a node's key as a bearer token, in both modes,
+and no user (ADR-023).
+
 In both modes a request that changes something and comes from a browser page on another origin
 is refused (403 ``origin-not-allowed``), and job-creating routes are rate limited per user.
 """
@@ -21,7 +24,7 @@ from fastapi import WebSocketException, status
 from starlette.requests import HTTPConnection
 
 from delora_api.auth.ratelimit import RateLimiter
-from delora_api.auth.roles import JOB_CREATING, PROBES, PUBLIC, ROUTES, Role
+from delora_api.auth.roles import JOB_CREATING, NODE, PROBES, PUBLIC, ROUTES, Role
 from delora_api.auth.service import AuthService, Principal, local_principal
 from delora_api.problems import ProblemError
 from delora_api.settings import Settings
@@ -59,6 +62,29 @@ def _refuse(conn: HTTPConnection, status_code: int, slug: str, detail: str) -> E
     return ProblemError(status_code, slug, detail)
 
 
+async def _authorize_node(conn: HTTPConnection) -> None:
+    """The caller is the node whose key it holds. A browser sends no such header by itself, so
+    there is nothing here for another site to misuse."""
+    scheme, _, key = conn.headers.get("authorization", "").partition(" ")
+    challenge = {"WWW-Authenticate": "Bearer"}
+    if scheme.lower() != "bearer" or not key.strip():
+        raise ProblemError(
+            401, "unauthenticated", "send the node's key as a bearer token", challenge
+        )
+    node = await asyncio.to_thread(conn.app.state.live.node_for_key, key.strip())
+    if node is None:
+        wait = conn.app.state.key_limiter.hit(client_ip(conn) or "unknown")
+        if wait:
+            raise ProblemError(
+                429,
+                "rate-limited",
+                f"too many wrong keys; try again in {int(wait)} s",
+                headers={"Retry-After": str(int(wait))},
+            )
+        raise ProblemError(401, "unknown-node-key", "this key is wrong or was withdrawn", challenge)
+    conn.state.node = node
+
+
 async def authorize(conn: HTTPConnection) -> None:
     settings: Settings = conn.app.state.settings
     auth: AuthService = conn.app.state.auth
@@ -71,6 +97,13 @@ async def authorize(conn: HTTPConnection) -> None:
     changes = method not in SAFE_METHODS
 
     principal: Principal | None
+    if need == NODE:
+        conn.state.principal = None
+        conn.state.operation = op
+        if changes and not origin_allowed(conn, settings):
+            raise _refuse(conn, 403, "origin-not-allowed", "requests from this origin are refused")
+        await _authorize_node(conn)
+        return
     if op in PROBES:
         conn.state.principal = None
         conn.state.operation = op

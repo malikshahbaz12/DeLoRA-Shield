@@ -32,7 +32,7 @@ from delora_api.auth import passwords
 from delora_api.auth.audit import AUDITED
 from delora_api.auth.deps import CSRF_HEADER
 from delora_api.auth.ratelimit import JOBS_PER_MINUTE, LOGIN_PER_MINUTE
-from delora_api.auth.roles import JOB_CREATING, PUBLIC, ROUTES, SIGNED_IN, Role
+from delora_api.auth.roles import JOB_CREATING, NODE, PUBLIC, ROUTES, SIGNED_IN, Role
 from delora_api.db import AuthSession, User, UserAction, migrate
 from delora_api.settings import Settings
 
@@ -113,6 +113,10 @@ def test_every_route_enforces_its_role(app: Any) -> None:
             continue
         for role, c in clients.items():
             r = c.request(method, url, **kw)
+            if need == NODE:  # only a node's key opens these; a person's session does not
+                if r.status_code != 401:
+                    failures.append(f"{op}: {role.name} got {r.status_code}, expected 401")
+                continue
             allowed = need in (PUBLIC, SIGNED_IN) or role >= need
             if allowed and r.status_code in (401, 403):
                 failures.append(f"{op}: {role.name} got {r.status_code} {r.text[:80]}")

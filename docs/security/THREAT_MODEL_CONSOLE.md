@@ -2,8 +2,8 @@
 title: Operations console threat model
 status: accepted
 owner: Shahbaz
-version: 1.1.1
-last_updated: 2026-12-22
+version: 1.2.0
+last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
 
@@ -45,6 +45,7 @@ one implicit Admin.
 | A5 User action audit (`user_actions`) | accountability for console actions |
 | A6 `SECRET_KEY`, database credentials | forging or reading sessions, the whole database |
 | A7 Compute (worker GPU and CPU time) | quick runs and Studio sessions are expensive |
+| A8 Node keys and the updates of live runs (ADR-023) | an update that is accepted can change the shared model |
 
 ## Actors
 
@@ -54,6 +55,7 @@ one implicit Admin.
 | Viewer, Analyst, Operator | signed in, rights per role |
 | Admin | manages users, reads the user action audit and policies |
 | Malicious web page | runs in a signed-in user's browser on another origin |
+| Live node | a program on another computer with one node's key; may be controlled by an attacker |
 | Server operator | shell on the host; creates the first Admin; trusted |
 
 ## STRIDE
@@ -79,6 +81,11 @@ one implicit Admin.
 | D2 | Large bodies or preferences | API | preferences 64 KiB; Pydantic limits on every request model | `test_preferences_are_per_user` |
 | E1 | A role calls a route above it | all | one dependency checks the route table on every route; a route missing from the table is refused; a generated test calls every route with every role | `test_every_route_enforces_its_role` |
 | E2 | An Admin removes the last Admin or themself | A4 | 409 `last-admin`, 409 `self-disable` | `test_role_change_password_reset_and_disable_end_sessions` |
+| S4 | Somebody sends an update without a key, or in the name of another node | A8 | the key says who is speaking; only its sha256 is stored; an update whose header names another node, round or model is refused; 30 wrong keys per minute per address | `test_a_wrong_or_withdrawn_key_is_refused`, `test_an_update_in_another_nodes_name_is_refused` |
+| T5 | An update is changed on the way, or sent twice | A8 | TLS; sha256 of the body compared with the announced one; one update per node and round, held by a unique index | `test_a_changed_file_is_refused`, `test_a_second_update_is_refused` |
+| T6 | A node sends a poisoned update | A8 | the firewall judges every update (Stage 0, 1 and, where the policy has it, 2); no round is judged with fewer updates than Stage 1 needs; the operator can withdraw a key | `test_a_round_needs_as_many_updates_as_stage_1`, the engine's own tests |
+| I8 | A node learns how near it is to a threshold, or reads another node's update | A8 | a node is told only that its update arrived; its key opens the round's adapter, the frozen head and its own upload, nothing else | `test_a_node_is_not_told_its_verdict` |
+| D3 | Very large or endless uploads | API | body read in parts and cut off at `LIVE_MAX_UPDATE_BYTES`; the header of the file is bounded; nothing is kept from a refused upload | `test_a_large_update_is_refused` |
 | E3 | Local mode exposed to the network | all | settings refuse a non-loopback host in local mode | `test_local_mode_is_loopback_only_and_signed_in_as_local_admin` |
 
 ## OWASP ASVS 4.0.3 Level 1 mapping
@@ -113,7 +120,7 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 | V7.4.1 | generic error message | met (RFC 9457 without internals) |
 | V8.2.1 | no caching of sensitive data | met (`Cache-Control: no-store`) |
 | V9.1.x | TLS for all client connections | deployment: the reverse proxy (I-35); HSTS sent in server mode |
-| V12.x | file upload | scenario import only: size limit and schema |
+| V12.x | file upload | scenario import: size limit and schema; updates of live nodes: key, size limit, sha256, safetensors header only (never pickle), own file name |
 | V13.1.x, V13.2.x | API: method and content-type checks, CSRF | met |
 | V14.4.x | security headers (CSP, `nosniff`, HSTS, frame, referrer) | met (see API.md conventions) |
 
@@ -121,6 +128,8 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 
 | Risk | Why accepted |
 |---|---|
+| A node's key is a bearer secret: whoever has it is that node | one key per node, shown once, withdrawn with one click; its updates still pass the firewall |
+| A node can lie about how many examples it used and how long it trained | both are shown as the node's own words and change neither the verdict nor the weight in the merge |
 | Console CSP allows `style-src 'unsafe-inline'` (ZAP 10055 is a WARN) | the component library sets inline styles; scripts remain `'self'`, so an injected style cannot run code |
 | Rate limits per API process, in memory | the supported deployment runs one API process; lockout itself is in the database |
 | 423 after lockout reveals that a username exists | only after ten failures, which are audited; the lockout protects the account |
@@ -138,6 +147,7 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 
 ## Changelog
 
+- 1.2.0 (2026-12-23): nodes on other computers (ADR-023): A8, S4, T5, T6, I8, D3.
 - 1.1.1 (2026-12-22): link to the chain threats (P4-08).
 - 1.1.0 (2026-12-13): I5 to I7: probes, metrics, logs and backups (I-34).
 - 1.0.0 (2026-12-12): first version (I-33).

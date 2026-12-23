@@ -257,4 +257,5 @@ def round_lineage(
         nodes=_nodes(index, entry, rdir, manifest) if live is None else _live_nodes(live),
         under_way=live is not None,
         expected=None if live is None else live.expected,
+        live=entry.experiment == "live",
     )

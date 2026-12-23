@@ -4,6 +4,7 @@
 * ``scenarios``, ``nodes``, ``sessions``, ``session_rounds``: the Simulation Studio (I-28..I-31).
   A node's designated role lives here only (scope lock 6: never passed to delora_engine).
 * ``users``, ``user_actions``: accounts and the user action audit (I-33).
+* ``live_runs``, ``live_nodes``, ``live_updates``: nodes on other computers (ADR-023).
 """
 
 from __future__ import annotations
@@ -189,6 +190,69 @@ class SessionRound(Base):
     finished_utc: Mapped[dt.datetime | None]
 
     __table_args__ = (UniqueConstraint("session_id", "round_index", name="uq_session_round"),)
+
+
+# ---------------------------------------------------------------- live runs (ADR-023)
+
+
+class LiveRun(Base):
+    """A run whose updates are sent by programs on other computers. Its files are
+    ``runs/live/<id>/round-NNN``; here is only what is not yet, or never, in them."""
+
+    __tablename__ = "live_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    model: Mapped[str] = mapped_column(String(32))
+    #: preparing | open | judging | finished | stopped | failed
+    status: Mapped[str] = mapped_column(String(16))
+    policy_file: Mapped[str] = mapped_column(String(128))
+    rounds: Mapped[int] = mapped_column(Integer)
+    current_round: Mapped[int] = mapped_column(Integer, default=0)
+    #: a round is not judged with fewer updates; never below the policy's stage1.min_clients
+    min_nodes: Mapped[int] = mapped_column(Integer)
+    close_when_all_sent: Mapped[bool] = mapped_column(Boolean, default=True)
+    job_id: Mapped[str | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    updated_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+
+class LiveNode(Base):
+    """A participant of a live run. Only the sha256 of its key is kept."""
+
+    __tablename__ = "live_nodes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("live_runs.id", ondelete="CASCADE"), index=True)
+    node_id: Mapped[str] = mapped_column(String(64))
+    key_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    last_seen_utc: Mapped[dt.datetime | None]
+    revoked_utc: Mapped[dt.datetime | None]
+
+    __table_args__ = (UniqueConstraint("run_id", "node_id", name="uq_live_nodes_run_node"),)
+
+
+class LiveUpdate(Base):
+    """One update that arrived. The unique constraint is what makes a second one impossible."""
+
+    __tablename__ = "live_updates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("live_runs.id", ondelete="CASCADE"), index=True)
+    round_index: Mapped[int] = mapped_column(Integer)
+    node_id: Mapped[str] = mapped_column(String(64))
+    sha256: Mapped[str] = mapped_column(String(64))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    n_samples: Mapped[int] = mapped_column(Integer)
+    seconds: Mapped[float | None] = mapped_column(Float)
+    received_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "round_index", "node_id", name="uq_live_updates_node_round"),
+    )
 
 
 # ---------------------------------------------------------------- accounts

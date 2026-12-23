@@ -56,6 +56,12 @@ AUDITED: Final[dict[str, str]] = {
     "deleteSessionNode": "studio.node_removed",
     "createComparison": "studio.comparison_started",
     "stopComparison": "studio.comparison_stopped",
+    # live runs
+    "createLiveRun": "live.run_created",
+    "addLiveNode": "live.node_added",
+    "revokeLiveNode": "live.node_removed",
+    "closeLiveRound": "live.round_closed",
+    "stopLiveRun": "live.run_stopped",
     # exports
     "exportAudit": "export.audit_log",
     "exportScenario": "export.scenario",

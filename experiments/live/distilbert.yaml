@@ -1,0 +1,9 @@
+# Settings of a live run with DistilBERT (ADR-023): nodes on other computers train on their own data.
+# Same training settings as the runs the policy was calibrated on, so its thresholds apply.
+name: live-distilbert
+model: distilbert
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, seed: 0, device: auto}
+global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+data: {n_clients: 10, dirichlet_alpha: 0.5, seed: 0, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+simulation: {n_rounds: 1, aggregator: trimmed_mean, trimmed_beta: 0.2}

@@ -306,6 +306,11 @@ class RoundLineage(_Out):
         default=None,
         description="While the round is under way: how many nodes take part, if known.",
     )
+    live: bool = Field(
+        default=False,
+        description="The nodes are programs on other computers, each with its own data, which the "
+        "server does not know (ADR-023). Samples and seconds are what the nodes say.",
+    )
 
 
 # ---------------------------------------------------------------- I-14

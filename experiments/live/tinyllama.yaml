@@ -1,0 +1,10 @@
+# Settings of a live run with TinyLlama-1.1B (ADR-018, ADR-023). The coordinator and every node need
+# a CUDA GPU. Not yet measured on the lab PC: lower batch_size if a node runs out of GPU memory.
+# These are the settings of live runs only; the pre-registered experiments keep their own files.
+name: live-tinyllama
+model: tinyllama
+lora: {r: 8, alpha: 16, dropout: 0.05}
+train: {epochs: 1, batch_size: 4, lr: 0.0002, max_length: 256, max_samples: 200, seed: 0, device: auto}
+global_model: {seed: 1234}
+data: {dataset: fancyzhx/ag_news, n_clients: 10, dirichlet_alpha: 0.5, seed: 0, max_samples_per_client: 200, pool_size: 8000, min_samples: 20}
+simulation: {n_rounds: 1, aggregator: trimmed_mean, trimmed_beta: 0.2}

@@ -49,6 +49,24 @@ class Settings(BaseSettings):
         default=Path("experiments/configs/demo_40.yaml"),
         description="Base experiment config for real lab runs (form values override it).",
     )
+    LIVE_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "LIVE_ENABLED", "DELORA_LIVE_ENABLED", "DELORA_API_LIVE_ENABLED"
+        ),
+        description="Live runs: nodes on other computers send their updates (ADR-023). Off by"
+        " default; needs a running worker.",
+    )
+    LIVE_CONFIG_DIR: Path = Field(
+        default=Path("experiments/live"),
+        description="Settings of live runs, one file per model: <model>.yaml.",
+    )
+    LIVE_MAX_UPDATE_BYTES: int = Field(
+        default=64 * 1024**2,
+        ge=1024,
+        le=1024**3,
+        description="Largest update a node may send (64 MiB; an r=8 TinyLlama update is ~5 MiB).",
+    )
     EVENTS_POLL_S: float = Field(default=1.0, gt=0.0, description="Artifact tailer interval.")
     CHAIN_RPC_URL: str | None = Field(default=None, description="JSON-RPC endpoint (M5).")
     CHAIN_ID: int | None = Field(default=None, description="31337 Anvil, 421614 Arbitrum Sepolia.")

@@ -16,7 +16,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from delora_api import __version__, problems, routers
 from delora_api.auth import audit
 from delora_api.auth.deps import CSRF_HEADER, authorize
-from delora_api.auth.ratelimit import JOBS_PER_MINUTE, LOGIN_PER_MINUTE, RateLimiter
+from delora_api.auth.ratelimit import (
+    JOBS_PER_MINUTE,
+    LOGIN_PER_MINUTE,
+    WRONG_KEYS_PER_MINUTE,
+    RateLimiter,
+)
 from delora_api.auth.router import router as auth_router
 from delora_api.auth.service import AuthService
 from delora_api.db import Database, utcnow
@@ -24,6 +29,8 @@ from delora_api.events import tailer
 from delora_api.events.broadcaster import Broadcaster
 from delora_api.index import RunIndex
 from delora_api.lab.manager import LabManager
+from delora_api.live.router import router as live_router
+from delora_api.live.service import LiveService
 from delora_api.ops.metrics import Metrics
 from delora_api.ops.router import router as ops_router
 from delora_api.ops.system import DiskMeter, error_buffer
@@ -111,6 +118,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.auth = AuthService(settings, db, ready=lab.ensure_ready)
     app.state.login_limiter = RateLimiter(LOGIN_PER_MINUTE)
     app.state.job_limiter = RateLimiter(JOBS_PER_MINUTE)
+    app.state.key_limiter = RateLimiter(WRONG_KEYS_PER_MINUTE)
+    app.state.live = LiveService(settings, db, ready=lab.ensure_ready)
     app.state.studio = StudioService(
         settings, db, events, ready=lab.ensure_ready, stage2=lambda: _stage2_available(settings)
     )
@@ -174,6 +183,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in routers.ALL:
         app.include_router(router)
     app.include_router(studio_router)
+    app.include_router(live_router)
     app.include_router(auth_router)
     app.include_router(ops_router)
     return app

@@ -10,7 +10,8 @@ Roles are cumulative:
 - Viewer: read everything (runs, rounds, clients, audit log, results, Studio scenarios and
   sessions, comparisons, lab jobs, chain).
 - Analyst: + exports (scenario files, session reports, CSV/JSONL) and saved views.
-- Operator: + quick runs (lab jobs), behaviour probes and the Studio (scenarios, nodes, sessions, comparisons).
+- Operator: + quick runs (lab jobs), behaviour probes, the Studio (scenarios, nodes, sessions,
+  comparisons) and live runs (nodes on other computers).
 - Admin: + users, the user action audit, policies and system settings.
 """
 
@@ -37,6 +38,8 @@ ROLE_NAMES: Final = tuple(r.name for r in Role)
 PUBLIC: Final = "public"
 #: any signed-in user, whatever the role
 SIGNED_IN: Final = "signed-in"
+#: a node of a live run with its own key; no user, not even an Admin (ADR-023)
+NODE: Final = "node"
 
 Access = Role | str
 
@@ -119,6 +122,19 @@ ROUTES: Final[dict[str, Access]] = {
     "deleteSessionNode": OP,
     "createComparison": OP,
     "stopComparison": OP,
+    # live runs (ADR-023)
+    "listLiveRuns": V,
+    "getLiveRun": V,
+    "createLiveRun": OP,
+    "addLiveNode": OP,
+    "revokeLiveNode": OP,
+    "closeLiveRound": OP,
+    "stopLiveRun": OP,
+    # live runs: what a node may do, with its key
+    "getNodeTask": NODE,
+    "getNodeAdapter": NODE,
+    "getNodeHead": NODE,
+    "putNodeUpdate": NODE,
     # accounts
     "login": PUBLIC,
     "getMe": PUBLIC,
@@ -149,6 +165,8 @@ JOB_CREATING: Final = frozenset(
         "runStudioSession",
         "resumeStudioSession",
         "createComparison",
+        "createLiveRun",
+        "closeLiveRound",
     }
 )
 
