@@ -25,6 +25,7 @@ from pathlib import Path
 from delora_api.auth.roles import ROLE_NAMES, Role
 from delora_api.auth.service import AuthService, Principal
 from delora_api.db import Database, migrate
+from delora_api.index import run_id
 from delora_api.ops import backup as bk
 from delora_api.ops import import_run as ir
 from delora_api.problems import ProblemError
@@ -97,8 +98,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if res.unchanged:
             sys.stdout.write(f"{res.run} was already imported from this bundle; nothing changed\n")
         else:
+            rid = run_id(res.run)
+            name = res.run if rid == res.run else f"{res.run} (run id {rid})"
             sys.stdout.write(
-                f"imported {res.run}: {res.files} files, {res.bytes} bytes, sha256"
+                f"imported {name}: {res.files} files, {res.bytes} bytes, sha256"
                 f" {res.bundle_sha256} -> {res.path}\n"
             )
         return 0

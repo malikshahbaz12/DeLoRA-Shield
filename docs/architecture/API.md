@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.17.2
+version: 1.17.3
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -80,9 +80,10 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
   symbolic links are never indexed. Every indexed path is checked to lie inside RUNS_DIR.
   Unknown or invalid ids return 404.
 - **Experiment ids.** A folder of rounds directly under `runs/<exp>/` gets the id `<exp>`. A
-  sweep variant `runs/<exp>/<variant>/` gets `<exp>--<variant>`, with every character outside
-  `[A-Za-z0-9_-]` replaced by `_`. For example, `runs/e2_detection/backdoor-r0.4-a0.5-s0`
-  becomes `e2_detection--backdoor-r0_4-a0_5-s0`.
+  sweep variant `runs/<exp>/<variant>/` gets `<exp>--<variant>`. In both, every character
+  outside `[A-Za-z0-9_-]` becomes `_`: `runs/p2_07_v3_fw_r0.2-s14` gets the id
+  `p2_07_v3_fw_r0_2-s14`, and `runs/e2_detection/backdoor-r0.4-a0.5-s0` gets
+  `e2_detection--backdoor-r0_4-a0_5-s0`. `experiment` and `variant` keep the folder names.
 - **No ground truth.** Only the evaluation endpoint (I-14) may read `_labels/`. A test asserts
   that no other response contains label keys or label values (ADR-006).
 - **No absolute paths** in any response. File references are relative to RUNS_DIR.
@@ -546,6 +547,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.17.3 (2026-12-23): a run folder with a dot in its name is listed and can be imported.
 - 1.17.2 (2026-12-23): `run_mode`: a kernel update is not another host; an imported run is.
 - 1.17.1 (2026-12-23): answers many pages ask for are worked out once per scan; no answer changed.
 - 1.17.0 (2026-12-23): audit `order`; quick-run progress never falls; closed and slow event sockets are noticed.

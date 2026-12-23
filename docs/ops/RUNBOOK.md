@@ -2,8 +2,8 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-13
+version: 1.1.1
+last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
 
@@ -86,9 +86,10 @@ TinyLlama runs are trained on the lab PC or Colab and arrive as a zip bundle (AD
 1. Check the bundle hash against the one the GPU host printed: `sha256sum BUNDLE.zip`.
 2. `delora-admin import-run BUNDLE.zip` (with the same `DELORA_API_RUNS_DIR` as the API). It
    prints the run id, file count and sha256, or `bundle refused: <reason>` and changes nothing.
+   A run whose folder name has a dot keeps that name and gets an id with `_` in its place.
 3. The run appears in the console within `INDEX_TTL_S` with the Replay tag. Running the same
    command again prints `nothing changed`.
-4. A refusal names the problem (unsafe path, link, file type, size, hash). Do not edit a bundle
+4. A refusal names the problem (unsafe path, link, file type, size, hash, name). Do not edit a bundle
    by hand; pack it again on the GPU host with `scripts/lab_pc/pack_bundle.sh`.
 
 ## Incidents
@@ -155,5 +156,6 @@ free space.
 
 ## Changelog
 
+- 1.1.1 (2026-12-23): run names with a dot.
 - 1.1.0 (2026-12-17): import a run from a GPU machine (P1-09).
 - 1.0.0 (2026-12-13): first version (I-34).

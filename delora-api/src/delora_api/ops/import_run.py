@@ -25,7 +25,8 @@ Checks, all before anything appears in RUNS_DIR:
 
 Extraction goes to a hidden staging folder inside RUNS_DIR and is moved into place with one
 rename. The run folder gets ``import.json`` (``source: imported`` and the bundle hash). Importing
-the same bundle again changes nothing; a different bundle for an existing run name is refused.
+the same bundle again changes nothing; a different bundle for an existing run name is refused, and
+so is a name that would get the id of another run (``run-r0.2`` beside ``run-r0_2``).
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import IO, Any, BinaryIO
 
-from delora_api.index import ID_RE, ROUND_RE
+from delora_api.index import ROUND_RE, RUN_NAME_RE, run_id, scan
 from delora_api.settings import Settings
 
 ALLOWED_SUFFIXES = frozenset({".json", ".jsonl", ".csv", ".md", ".txt", ".png", ".safetensors"})
@@ -180,8 +181,11 @@ def _validate(zf: zipfile.ZipFile, settings: Settings) -> tuple[str, dict[str, z
     if len(tops) != 1:
         raise BundleError("a bundle must hold exactly one top-level run folder")
     run = tops.pop()
-    if not ID_RE.match(run) or run.startswith(("_", ".")):
-        raise BundleError(f"run folder name {run[:80]!r} is not a valid run id")
+    if not RUN_NAME_RE.fullmatch(run):
+        raise BundleError(
+            f"run folder name {run[:80]!r} is not allowed: use at most 64 letters, digits,"
+            " '.', '_' and '-'"
+        )
     if BUNDLE_FILE not in files:
         raise BundleError(f"{run}/{BUNDLE_FILE} is missing")
     return run, files
@@ -247,6 +251,9 @@ def import_bundle(bundle: Path, settings: Settings) -> ImportResult:
             if prior.is_file() and json.loads(prior.read_text()).get("bundle_sha256") == bundle_sha:
                 return ImportResult(run, dest, len(files), 0, bundle_sha, unchanged=True)
             raise BundleError(f"a run named {run!r} already exists and was not made by this bundle")
+        twin = scan(root).get(run_id(run))
+        if twin is not None:
+            raise BundleError(f"{run!r} would get the same run id as {twin.path.name!r}: {twin.id}")
         stage = root / f".import-{uuid.uuid4().hex}"
         stage.mkdir()
         try:

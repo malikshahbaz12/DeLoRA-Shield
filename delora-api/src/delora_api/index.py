@@ -4,8 +4,9 @@ RUNS_DIR is scanned for round folders (``round-NNN``), either directly under an 
 folder or under one sweep variant folder. Each such folder set gets an id:
 
 * ``<experiment>`` when the rounds sit directly under it;
-* ``<experiment>--<variant>`` otherwise, with every character outside ``[A-Za-z0-9_-]``
-  replaced by ``_`` (``e2_detection--backdoor-r0_4-a0_5-s0``).
+* ``<experiment>--<variant>`` otherwise (``e2_detection--backdoor-r0_4-a0_5-s0``).
+
+In both, every character of the folder names outside ``[A-Za-z0-9_-]`` becomes ``_``.
 
 Requests name ids, never paths: an id is checked against ``ID_RE`` and then looked up in the
 index; unknown ids are 404. Folders starting with ``_`` or ``.`` (``_labels``, ``_shared``,
@@ -27,6 +28,8 @@ from typing import Any, TypeVar
 
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ROUND_RE = re.compile(r"^round-\d{3,6}$")
+# A run folder that may be added from outside: visible, no "..", at most as long as an id.
+RUN_NAME_RE = re.compile(r"(?!.*\.\.)[A-Za-z0-9-][A-Za-z0-9._-]{0,63}")
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 log = logging.getLogger("delora.api")
 T = TypeVar("T")
@@ -42,6 +45,11 @@ class RunEntry:
 
     def round_dir(self, round_id: str) -> Path | None:
         return self.path / round_id if round_id in self.rounds else None
+
+
+def run_id(name: str) -> str:
+    """The id of a folder name: every character that an id may not have becomes ``_``."""
+    return _UNSAFE.sub("_", name)
 
 
 def _folders(folder: Path) -> list[str]:
@@ -81,13 +89,13 @@ def scan(runs_root: Path) -> dict[str, RunEntry]:
         inner = _folders(exp_dir)
         direct = _rounds(inner)
         if direct:
-            add(RunEntry(exp, exp, None, exp_dir, direct))
+            add(RunEntry(run_id(exp), exp, None, exp_dir, direct))
         for var in inner:
             if ROUND_RE.match(var):
                 continue
             rounds = _rounds(_folders(exp_dir / var))
             if rounds:
-                rid = f"{exp}--{_UNSAFE.sub('_', var)}"
+                rid = f"{run_id(exp)}--{run_id(var)}"
                 add(RunEntry(rid, exp, var, exp_dir / var, rounds))
     return index
 
