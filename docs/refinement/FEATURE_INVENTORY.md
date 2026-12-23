@@ -2,7 +2,7 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -16,7 +16,7 @@ refinement may add to this list but not remove or rename anything on it (rule R2
 
 | File | Holds | Checked by |
 |---|---|---|
-| `tests/baseline/surface.json` | names of all 600 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/surface.json` | names of all 620 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
 | `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
 | `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
 | `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
@@ -47,10 +47,10 @@ Nothing was found **broken**.
 | P-2 | Studio builder, session and comparison pages show an unrelated run in the top bar's run picker. | Open any Studio session; compare the picker with the page title. See `before/studio-session-1440x900.png`. | **Fixed in Phase 2** (`frame.spec.ts`, `links.spec.ts`) |
 | P-3 | The "Page not found" page has no page header and no breadcrumb. | Open `/no-such-page`. | **Fixed in Phase 2** (`router.test.tsx`, `notices.test.tsx`) |
 | P-4 | At 1440 px the Reason column of Clients and the "First used" column of Policy versions run past the panel edge and need sideways scrolling. | `before/clients-1440x900.png`, `before/policy-1440x900.png`. | **Fixed in Phase 3** (`pages.spec.ts`) |
-| P-5 | No container images, compose file or `make up` (FR-15). | `make up` is not a target. | 5 |
-| P-6 | No installation guide, third-party notices, LIMITATIONS or release verification document. | `docs/` listing. | 5, 6 |
-| P-7 | The README and the console's Chain page still describe the 40% submission: contracts are written and tested, but the text says they arrive in M5. | README "Status"; `before/chain-and-ledger-1440x900.png`. | Console **fixed in Phase 3** (`ChainPage.refined.test.tsx`); README in Phase 6 |
-| P-8 | `make demo` prints "rejected 0" in its summary although two planted files were REJECTed: the evaluator counts only clients that have a ground-truth label. The verdict table above it is right. | Run `make demo`, compare step 4 with step 5. | 6 |
+| P-5 | No container images, compose file or `make up` (FR-15). | `make up` is not a target. | **Fixed in Phase 5** (`scripts/check_containers.sh`, CI job `containers`) |
+| P-6 | No installation guide, third-party notices, LIMITATIONS or release verification document. | `docs/` listing. | **Fixed in Phases 5 and 6**: [INSTALL](../../INSTALL.md), [notices](../../THIRD_PARTY_NOTICES.md), [LIMITATIONS](../LIMITATIONS.md), [RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md) |
+| P-7 | The README and the console's Chain page still describe the 40% submission: contracts are written and tested, but the text says they arrive in M5. | README "Status"; `before/chain-and-ledger-1440x900.png`. | **Fixed**: the console in Phase 3 (`ChainPage.refined.test.tsx`), the README in Phase 6 |
+| P-8 | `make demo` prints "rejected 0" in its summary although two planted files were REJECTed: the evaluator counts only clients that have a ground-truth label. The verdict table above it is right. | Run `make demo`, compare step 4 with step 5. | **Fixed in Phase 6**: the planted files are named separately (`test_aggregation_audit_detection.py`, not run yet) |
 
 ### Found and fixed during the refinement
 
@@ -76,6 +76,9 @@ Faults that were there before and that Phase 0 did not see. Each has a test that
 | 3 | A name typed at the sign-in page could put a spreadsheet formula into the Admin's CSV file. | `test_console_admin.py` (not run yet) |
 | 4 | A real quick run of several rounds started each next round from the average of **all** updates, also those the firewall had taken out. | `test_lab_progress.py` (not run yet) |
 | 4 | Spectral showed a red error for every run that was copied without its update files. | none: the state is a text; seen in the browser on 2026-12-24 |
+| 5 | A link to a Studio tab or to a quick run opened the tab the reader had last. | `table.test.tsx` (not run yet); seen in the browser on 2026-12-24 |
+| 5 | A wheel of the node program would have lacked `delora_client.data`: `.gitignore` hides every folder named `data`, and the packager follows it. | the image build; its import check on 2026-12-24 |
+| 5 | An empty console told the reader to run `make demo` also where that command writes to another folder. | `NoRunsYet.test.tsx` (not run yet); seen in the browser on 2026-12-24 |
 
 ### Waiting for a run or a deployment
 
@@ -124,7 +127,7 @@ navigation also have an accessibility (axe) and an API-error check in `e2e/route
 | `/policy` | Policy versions and comparison | `I22Pages.test.tsx`, `PolicyPage.refined.test.tsx` | visual | working since Phase 3 |
 | `/chain` | Chain and ledger | `ChainPage.test.tsx`, `ChainPage.refined.test.tsx`, `abi.test.ts` | visual | working (W-2) |
 | `/model` | How a round's model was made (added in Phase 3) | none for the page; its data: `test_lineage.py` | routes | not run yet |
-| `/live` | Live nodes (added in Phase 4, ADR-023) | none for the page; its data: `test_live.py` | routes | not run yet |
+| `/live` | Live nodes (added in Phase 4, ADR-023) | none for the page; its data: `test_live.py` | routes | one round run by hand; tests not run yet |
 | `/settings` | Settings and design reference | `I22Pages.test.tsx` | routes, visual | working |
 | `/admin/users` | Users (server mode) | `AccountPages.test.tsx` | auth | working |
 | `/admin/activity` | User activity | `AccountPages.test.tsx` | auth | working |
@@ -264,7 +267,7 @@ the console is tested in `events.test.ts`.
 |---|---|---|
 | `delora_api` (serve, `openapi`, `db upgrade`, `db downgrade`, `db current`) | API server, API document, database migrations | `test_api_i15.py`, `test_worker.py`, `test_settings_keys.py` |
 | `delora_api.admin_cli` = `delora-admin` (`create-user`, `reset-password`, `unlock`, `list-users`, `backup`, `restore`, `import-run`) | administration | `test_auth_i33.py`, `test_ops_i34.py`, `test_import_run_p1_09.py` |
-| `delora_worker` = `delora-worker` | job worker | `test_worker.py` |
+| `delora_worker` = `delora-worker` | job worker; `--check` says whether this computer's worker is alive (Phase 5) | `test_worker.py` (`--check`: not run yet; the containers use it) |
 | `delora_engine.firewall`, `delora_engine.firewall.round_result` | firewall on one round; write missing round results | `test_stage1.py`, `test_round_result.py` |
 | `delora_client.simulate`, `.train`, `.data.partition`, `.training.reference` | simulator, single client, partitions, class references | `test_training_tiny.py`, `test_roster.py`, `test_partition.py` |
 | `delora_common.config_reference` | configuration tables | `test_config_reference.py` |
@@ -272,9 +275,13 @@ the console is tested in `events.test.ts`.
 | `delora_lab.backdoor_check`, `.scaling` | attack strength, Stage 1 time | `test_experiment_clis.py` (new in Phase 0) |
 | `delora_lab.federated`, `.v3_protocol`, `.attribution_fit`, `.attribution_eval`, `.stage2_fit`, `.stage2_eval`, `.adaptive_eval` | multi-round, attribution and Stage 2 protocols | `test_federated.py`, `test_v3_protocol_p2_07.py`, `test_attribution_eval.py`, `test_stage2_*_p3_05.py`, `test_adaptive_eval_p3_05.py` |
 | `scripts/lab_pc/*.sh` | training on this computer or the lab PC | `test_lab_pc_scripts.py` |
-| `delora_client.node` | a node of a live run on its owner's computer (Phase 4) | `test_live.py` for what the server refuses; the program itself has not been run against a server |
+| `delora_client.node` | a node of a live run on its owner's computer (Phase 4) | `test_live.py` for what the server refuses, not run yet; eight nodes completed one round by hand on 2026-12-24 |
 | `scripts/watch_load.py` | many pages on one run (`make watch-load`), added in Phase 1 | run on 2026-12-23 ([PERFORMANCE](../ui/PERFORMANCE.md)) |
 | `scripts/demo_40.sh` | the live demo | none; run on 2026-12-22 from a clean clone on the i5-8250U with models cached: real training, 7 min 38 s, 4 of 4 attackers quarantined, no honest client flagged, both planted bad files REJECTed (P-8) |
+
+| `scripts/check_containers.sh`, `scripts/scan_images.sh` | look at a running installation from outside; scan the images (Phase 5) | run on 2026-12-24 for both set-ups; CI job `containers` |
+| `scripts/third_party.py`, `scripts/release_notes.py` | third-party notices; notes for a release (Phase 5) | run on 2026-12-24; CI job `supply-chain`, workflow `release` |
+| `scripts/api_reference.py` | the API reference from the API's own description (Phase 6) | run on 2026-12-24; `make docs-check`, CI job `python` |
 
 ## Make targets
 
@@ -286,6 +293,8 @@ the console is tested in `events.test.ts`.
 | `api`, `worker`, `dev`, `create-admin`, `backup`, `fixtures`, `backfill`, `format`, `setup`, `dashboard-install`, `clean`, `contracts-coverage`, `test-slow` | the command behind each is tested or runs in CI; the target itself was not run on that day | working |
 | `partitions`, `baseline`, `backdoor-check`, `vulnerability`, `e1`, `calibrate`, `holdout`, `e2`, `e3`, `e4`, `sanity`, `scaling`, `experiments`, `untargeted-dev`, `calibrate-norm-alignment`, `p2-03-heldout`, `attribution`, `attribution-fit`, `p2-05-heldout`, `p2-08-compare`, `p2-08-trust`, `p2-09-product`, `p2-10-ablation`, `aggregation-audit` | recorded runs with manifests in RESULTS.md. Not run again: they take minutes to hours, and held-out data is scored once. | working |
 | `watch-load` | added in Phase 1; run on 2026-12-23 with 10 and 50 pages ([PERFORMANCE](../ui/PERFORMANCE.md)) | working |
+| `up`, `down`, `images`, `server-env`, `up-server`, `scan-images`, `scan-libraries`, `scan-secrets`, `notices`, `notices-check` | added in Phase 5; run on 2026-12-24 ([BACKUP](../ops/BACKUP.md#drill) has the times of the drill) | working |
+| `logs` | added in Phase 5; shows what `docker compose logs` shows | working |
 | `simulate`, `demo` | see `scripts/demo_40.sh` above; both call the same simulator | working |
 | `p2-07-local` | one of eight seed-14 runs finished; paused by the team | working |
 | `p2-07-rescore`, `p3-05-dev-local`, `p3-05-stage2-fit`, `p3-05-stage2-heldout`, `p3-05-adaptive-collect`, `llm-run` | code tested on small models; no real run yet | waiting (W-3, W-5) |
@@ -334,6 +343,9 @@ Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
 `DELORA_SHUTDOWN_GRACE_S`, `DELORA_WORKER_CONCURRENCY`, `LAB_ENABLED`, `VITE_API_URL`, 
 `VITE_CHAIN_RPC_URL`
 
+The settings of the containers have their own section there
+([Containers](../ops/CONFIGURATION.md#containers)).
+
 ## Written reasons for missing tests
 
 | Item | Reason |
@@ -342,11 +354,13 @@ Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
 | TinyLlama on a GPU | No NVIDIA card available; refused on a CPU by design, which is tested. |
 | `chain.status.changed` being sent | The bridge does not exist yet. |
 | Printed A4 look of the session report | Its page rules are tested; the paper result is checked by eye. |
-| A round between two computers | Needs a second computer; [LIVE_NODES](../ops/LIVE_NODES.md) has the steps. |
+| A round between two computers | Needs a second computer; [LIVE_NODES](../ops/LIVE_NODES.md) has the steps and the round that ran on one. |
 | Accessibility check of `/model` and `/live` | `routes.spec.ts` covers them; it has not been run since they exist. |
 
 ## Changelog
 
+- 1.5.0 (2026-12-24): Phases 5 and 6: P-5 to P-8 fixed; faults found and fixed; the container, scan and
+  notices commands.
 - 1.4.0 (2026-12-24): Phases 3 and 4: P-1, P-4 and the console part of P-7 fixed; faults found and fixed;
   pages `/model` and `/live`, their endpoints, `round.measured`, the node program; the word "not run
   yet"; one branch, `main`.

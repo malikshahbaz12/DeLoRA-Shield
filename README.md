@@ -2,73 +2,107 @@
 
 **A firewall for LoRA model updates in decentralized fine-tuning.**
 
-Untrusted participants fine-tune LoRA adapters on private data and submit only the adapter
-deltas. DeLoRA-Shield inspects each update's geometry (never the data) and issues a verdict:
+Many people fine-tune one open-source language model together. Each trains a small LoRA adapter on private
+data and sends only the adapter, so nobody sees the others' texts. That also means nobody sees when some of them
+poison the model. DeLoRA-Shield looks at the geometry of every update before it is merged and decides:
 
 | Verdict | Meaning |
 |---|---|
-| ALLOW | merged into the global adapter |
-| QUARANTINE | excluded this round, kept under watch (suspicion only) |
-| BLOCK | excluded and stake slashed: spectral spike AND persistent direction (M4/M5) |
-| REJECT | failed structural validation (pickle, wrong layers, NaN, hash mismatch, ...) |
+| ALLOW | merged into the shared adapter |
+| QUARANTINE | left out of this round and watched; a suspicion, no penalty |
+| BLOCK | left out, and the stake is lost: suspicious in the round **and** in the same direction over several rounds |
+| REJECT | not a valid update: wrong file type, wrong layers, broken numbers, wrong hash |
 
-Rule chain: **Stage 0** validation -> **Stage 1** spectral analysis of the round's q/v adapter
-deltas (per-client scores) -> **Stage 2** temporal memory (M4) -> trimmed-mean merge ->
-settlement on-chain (M5). Every verdict is appended to an audit log with the policy version
-and an evidence hash.
+![The Overview page: 12 of 20 clients allowed, 8 in quarantine, each client's score against the threshold](docs/ui/screenshots/overview.png)
 
-## Status: 40% submission (M1 + M2 + core of M3)
+*A recorded training run with 20 clients, 8 of them attackers with the same hidden trigger.*
 
-See [docs/process/ROADMAP.md](docs/process/ROADMAP.md) and the generated
-[docs/results/RESULTS.md](docs/results/RESULTS.md). All numbers there come from real runs
-with manifests; nothing is hand-typed.
+## Start it
 
-## Quick start (Ubuntu / WSL2, CPU only)
+With [Docker](https://docs.docker.com/engine/install/), on one computer:
+
+```bash
+git clone https://github.com/malikshahbaz12/DeLoRA-Shield.git
+cd DeLoRA-Shield
+make up          # http://localhost:8080
+```
+
+[INSTALL](INSTALL.md) has the rest: a server with accounts and HTTPS, upgrades, and what to do when something
+is wrong. To work on the code, on Ubuntu or WSL2:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
-make setup        # pinned env from uv.lock, CPU torch
-make test         # fast tests
-make demo         # simulate a 10-client round with 40% backdoor Sybils, run the firewall
-make dashboard-install
-DELORA_LAB_ENABLED=1 make dev   # API on :8000, job worker, operations console on http://127.0.0.1:5173
+make setup                      # the locked Python environment, CPU version of PyTorch
+make dashboard-install          # the console's packages
+make demo                       # train 10 clients, 4 of them attackers, and judge them
+DELORA_LAB_ENABLED=1 make dev   # API, worker and console: http://127.0.0.1:5173
+make test                       # the fast tests
 ```
 
-Research experiments (each pre-registered in `docs/results/prereg/` before it runs):
+More: [ENVIRONMENT](docs/process/ENVIRONMENT.md).
 
-```bash
-make attribution                     # fit attribution rules on dev seeds, evaluate held-out runs
-make llm-run LLM_CONFIG=experiments/configs/p1/p1_tinyllama_calibration.yaml   # GPU host only
-make report                          # regenerate docs/results/RESULTS.md from runs/ manifests
-```
+## What works today
 
-Targets and variables: [docs/ops/CONFIGURATION.md](docs/ops/CONFIGURATION.md#experiment-targets-p2).
+| Part | State |
+|---|---|
+| Training of LoRA adapters: DistilBERT on a CPU | works; every published result uses it |
+| TinyLlama with QLoRA | written; waits for training on an NVIDIA GPU ([COLAB](docs/process/COLAB.md)) |
+| Stage 0, checks of the file | works |
+| Stage 1, spectral comparison of the round's updates | works; policy 0.3.0 is active |
+| Stage 2, memory over rounds, which leads to BLOCK | written; waits for its thresholds, so nobody is blocked yet |
+| Merge of the allowed updates (trimmed mean) | works |
+| Console: 12 pages and 3 for administration, live | works |
+| Studio: build a network, choose the attackers, watch the firewall | works |
+| Nodes on other computers | written and tried on one computer; not yet between two ([LIVE_NODES](docs/ops/LIVE_NODES.md)) |
+| Contracts for stake and slashing | written and tested on a local chain; not deployed, not audited ([CONTRACTS](docs/architecture/CONTRACTS.md)) |
+| Bridge from the firewall to the contracts | not built yet |
 
-Full guide: [docs/process/ENVIRONMENT.md](docs/process/ENVIRONMENT.md). Console pages:
-[docs/ui/UI_GUIDE.md](docs/ui/UI_GUIDE.md). A 15-minute walk-through:
-[docs/process/DEMO_RUNBOOK.md](docs/process/DEMO_RUNBOOK.md).
+What has been checked and what has not, feature by feature: [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
-## Repository layout
+## How well it does
+
+Rounds that were scored once, with thresholds fixed before (20 clients, DistilBERT, AG News):
+
+| Attackers in one ring | Caught | Honest clients stopped |
+|---|---|---|
+| 20% | 66.7% | 0.0% |
+| 40% | 87.5% | 0.0% |
+| 60% | 94.4% | 0.0% |
+
+The aim was at least 80% at every ratio, so the first row **misses** it. Without a firewall, a ring of 40% reaches
+99.8% attack success within three rounds of plain averaging. Noise and reversed updates pass the active policy.
+All numbers, with their intervals and manifests: [RESULTS](docs/results/RESULTS.md). What the system does not do:
+[LIMITATIONS](docs/LIMITATIONS.md).
+
+## Repository
 
 | Path | Contents |
 |---|---|
-| `delora-common/` | config, policy, schemas, artifact I/O, model registry, manifests |
-| `delora-client/` | LoRA training, Dirichlet partitioner, attacks, round simulator |
-| `delora-engine/` | firewall stages, aggregators, audit log, evaluation |
-| `delora-lab/` | experiment runner, calibration, figures, RESULTS generator |
-| `policies/` | versioned firewall rulesets |
-| `experiments/configs/` | one YAML per experiment |
-| `notebooks/` | Colab fallback notebooks for the GPU steps (TinyLlama measurement and federated runs) |
-| `scripts/lab_pc/` | lab-PC GPU scripts: check, setup, measure, run, pack ([COLAB.md](docs/process/COLAB.md)) |
-| `delora-api/` | read-only HTTP API over run artifacts (I-13..I-15) |
-| `delora-dashboard/` | operations console, React 18 + Vite (I-16..I-24, [docs/ui](docs/ui/README.md)) |
-| `docs/` | requirements, architecture, ADRs, process, results |
-| `delora-contracts/` | stake, commit-reveal and slashing contracts for a testnet token, not audited ([CONTRACTS](docs/architecture/CONTRACTS.md)) |
+| `delora-common/` | configuration, policies, file formats, manifests |
+| `delora-client/` | LoRA training, data partitions, attacks, the round simulator, the node program |
+| `delora-engine/` | the firewall's stages, aggregation, audit log, evaluation |
+| `delora-lab/` | experiments, calibration, figures, the results document |
+| `delora-api/`, `delora-worker/` | the API and the job worker |
+| `delora-dashboard/` | the console (React, TypeScript) |
+| `delora-contracts/` | the contracts (Solidity, Foundry) |
+| `policies/` | versioned rules of the firewall |
+| `experiments/configs/` | one file per experiment |
+| `deploy/` | images, compose file, web server, monitoring |
+| `scripts/lab_pc/`, `notebooks/` | training on a GPU computer |
+| `docs/` | everything written down; start at [docs/README](docs/README.md) |
+
+Research experiments are registered in `docs/results/prereg/` before they run. `make help` lists every command.
+
+## Security
+
+[SECURITY](SECURITY.md) says how to report a fault. The libraries and their licences are in
+[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). The project itself has no licence yet: until its authors choose one,
+all rights are reserved.
 
 ## Team
 
 Final Year Project, BS-IT, Bahria University Islamabad.
 
-- Malik Shahbaz (01-135232-040): ML and spectral engine
-- Muhammad Waqar (01-135232-074): infrastructure, data, docs; contracts from M5
+- Malik Shahbaz (01-135232-040): machine learning and spectral engine
+- Muhammad Waqar (01-135232-074): infrastructure, data, documents, contracts
 - Supervisor: Syed Junaid Hussain

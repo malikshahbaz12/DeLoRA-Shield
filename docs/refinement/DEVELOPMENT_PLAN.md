@@ -2,7 +2,7 @@
 title: Refinement development plan
 status: accepted
 owner: Waqar, Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -304,8 +304,8 @@ simulator tests pass.
 **Built on 2026-12-24, gate open.** T4.1, T4.2, T4.6 (in the console) and T4.7 are written and pass the
 compiler and the linters; T4.4 is covered by code and tests that were there before. None of it has been
 run against its tests. Left to the team, because they are tests and measurements: T4.3, T4.5, the
-rehearsal on the lab PC (T4.6) and the round between two computers (T4.7,
-[LIVE_NODES](../ops/LIVE_NODES.md)).
+rehearsal on the lab PC (T4.6) and the round between two computers (T4.7). One round with eight nodes ran
+by hand on one computer ([LIVE_NODES](../ops/LIVE_NODES.md)).
 
 ### Phase 5: production
 
@@ -316,6 +316,13 @@ is already installed on the development machine.
 **Gate:** a fresh Ubuntu machine goes from clone to a working console in under 10 minutes; scans
 show no unhandled high finding; every route has a role test.
 
+**Built on 2026-12-24, gate open.** Images, both set-ups, the two add-ons, INSTALL, alerts, scans, notices
+and the release workflow exist. Both set-ups were started on the development laptop and passed the look
+from outside; a backup was restored into an empty PostgreSQL, and the database went one version back and
+forward ([drill](../ops/BACKUP.md#drill)). The scans have no unhandled high finding. Left to the team: the
+time on a fresh Ubuntu machine (the CI job `containers` prints it; on the laptop the parts were in the
+cache), an installation by an outside person (P6-09), one test of each alert, the choice of a licence.
+
 ### Phase 6: verification and release documents
 
 User guide with pictures, admin guide, API reference, demo runbook, LIMITATIONS, third-party notices,
@@ -323,6 +330,13 @@ User guide with pictures, admin guide, API reference, demo runbook, LIMITATIONS,
 measured. N-10, N-11 and the README part of N-8 are done here.
 
 **Gate:** a teammate completes the demo unaided. Merging to main and tagging stay with the team.
+
+**Built on 2026-12-24, gate open.** User guide with pictures, [admin guide](../ops/ADMIN_GUIDE.md), generated
+[API reference](../architecture/API_REFERENCE.md), [demo runbook](../process/DEMO_RUNBOOK.md),
+[LIMITATIONS](../LIMITATIONS.md), notices, model card and
+[RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md) are written; N-10, N-11 and N-8 are done, except the
+reason of the unmeasured gate, which changes with P2-07. Left to the team: the full test run, the demo by a
+teammate, the load test, the choice of a licence and the tag.
 
 ## 6. How each step is checked
 
@@ -374,6 +388,7 @@ specified in the refinement guide.
 
 ## Changelog
 
+- 1.5.0 (2026-12-24): Phases 5 and 6 built; what is left to the team.
 - 1.4.0 (2026-12-24): Phases 3 and 4 built; the team runs the tests itself, so their gates are open.
 - 1.3.0 (2026-12-23): Phase 2 done; the open-source model's version, "How this model was made", rounds under way and
   nodes on other computers (N-12, N-13, T3.11, T3.12, T4.6, T4.7), asked for by the team; Q-1 answered, Q-7 new.

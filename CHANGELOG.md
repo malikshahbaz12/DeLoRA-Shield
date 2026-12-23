@@ -6,7 +6,14 @@ All notable changes to this project are documented here. Format:
 
 ## [Unreleased]
 
+Refinement Phases 3 to 6. Which of it has been run against its tests, and which has not yet:
+[RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
+
 ### Changed
+- Refinement Phase 3, the pages: Overview, Spectral, Clients, Attack monitor, Benchmarks, Audit log, Policy, Chain and ledger, Users, User activity, System and Settings rebuilt around the question each one answers. Every rate shows how many cases it stands on and its 95% interval; every threshold is drawn on the scale of its score; every verdict says why in a sentence. Same links and numbers as before.
+- An installation without runs sends an Operator to the Studio. Where the Studio is off, the page still names `make demo`.
+- `make demo` names the planted files that were rejected and no longer says "rejected 0" about them.
+- `make openapi` also writes the API reference; `make docs-check` also checks it.
 - Refinement Phase 2, the frame of the console: the top bar stands on the page's grid and no longer needs a window of 903 px (from 320 px everything stays reachable); the navigation is grouped by job (Round, Experiment, Evidence, Console) and opens as a drawer below 1024 px; every page header says what the page answers and names the clients, the time and the policy of the round on screen. Same pages, names and links.
 - Refinement Phase 1, design system: every page of the console restyled from one set of components (mark, readings on one surface, round trace, score scale, own axes and tooltips). No feature, link or number removed. The visual baselines are new.
 - All charts are our own SVG components. Recharts and react-is are removed, because the proposal does not name them.
@@ -22,6 +29,16 @@ All notable changes to this project are documented here. Format:
 - `legacy/` (pre-plan prototype: two old dashboards, old engines, first contracts, old docs and notes; unmaintained, untested, and holding unmeasured claims); still in git history. `experiments/configs/ci_tiny.yaml` (referenced nowhere).
 
 ### Fixed
+- **Quick runs with real training started each next round from the average of all updates**, also those that the firewall had taken out. They start from the allowed ones now. Quick runs are never part of a reported result; Studio sessions and the experiments were always right.
+- A name typed at the sign-in page could put a spreadsheet formula into the Admin's CSV file of the activity log.
+- On a new computer the System, Users and User activity pages answered 500 until another page had been opened.
+- One round judged by the measuring policy 0.6.0 stopped the list of all runs from loading. Measured rounds were drawn by the wrong score.
+- `round_result.json` was not written in one step, so a page could read half of it.
+- Attack monitor: wrong answers for a run without a firewall and for a round under way. Chain page: events of one block in the wrong order, amounts in wei, a command that could not run as copied. Policy: the link of a fast preview ended in a 404. 3D view: words covered each other.
+- A link to a Studio tab or to a quick run opened the tab the reader had last.
+- A run that was copied without its update files showed a red error on Spectral; it says what is missing now.
+- A node program ended when the server was away for a moment. It tries again, and it explains a data file it cannot read.
+- A package or image of the node program would have lacked its data module, because `.gitignore` hides every folder named `data`.
 - On a machine with the GPU build of PyTorch, any `make` command, also `make dev`, put the CPU build back, even under a running training. `make` now leaves that environment alone.
 - An old Detection Lab link opened the wrong Studio tab now and then, and a new round could take back a click on another page. What the console does to the address by itself now waits for the reader's own navigation.
 - Typing in an open list also ran the console's single-key shortcuts. Quick presses of `[`, `]` or the round buttons lost steps.
@@ -42,6 +59,14 @@ All notable changes to this project are documented here. Format:
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
+- **Containers (FR-15, ADR-024)**: `make up` starts everything on one computer; `make up-server` starts PostgreSQL, the API, a worker and the console behind HTTPS with accounts; `WITH="chain observability"` adds a local chain with the contracts and Prometheus with Grafana. [INSTALL](INSTALL.md) goes from an empty computer to a working console, and through upgrade and return. `make down`, `logs`, `images`, `server-env`.
+- Scans: `make scan-images`, `scan-libraries` and `scan-secrets`, with every accepted finding explained; CI jobs `containers` and `supply-chain`; a release workflow with lists of what is inside each image. Alert rules for Prometheus, sizes of the runs' disk in `/metrics`, `delora-worker --check`.
+- Documents: [LIMITATIONS](docs/LIMITATIONS.md), [model card](docs/ai/MODEL_CARD.md), [third-party notices](THIRD_PARTY_NOTICES.md) (`make notices`), [admin guide](docs/ops/ADMIN_GUIDE.md), [API reference](docs/architecture/API_REFERENCE.md), pictures in the [user guide](docs/ui/UI_GUIDE.md), a new [demo runbook](docs/process/DEMO_RUNBOOK.md).
+- **Live nodes (ADR-023)**: people on other computers join a run with a key, train DistilBERT or TinyLlama on their own data and send only their update; the firewall judges it before it is merged. Page **Live nodes** with the last verdict of every node, program `python -m delora_client.node`, guide [LIVE_NODES](docs/ops/LIVE_NODES.md). Off unless `DELORA_LIVE_ENABLED=1`.
+- Page **Model** and a panel on Overview: from the open-source model, with its exact version and the hash of its weights, through every node and the firewall to the new model (`GET .../lineage`). Runs record the exact model and data set they used.
+- A round under way shows its nodes one by one: waiting, training, done, with times.
+- Exports of the Clients table (CSV) and of the audit log (CSV and JSON lines), equal to what the table shows. Filters by reason and flag; saved views.
+- Studio: one round on view across all panels, 95% intervals on the scoreboard, and a report that prints like the console.
 - Command palette: a client shows its verdict, a round how its clients were judged, a run what it is, a page its keys; the matching letters are underlined; "Recent" leads back to the last runs, clients and Studio sessions of this tab; new command "Choose a run". A run that arrives while the palette is open no longer changes what Enter opens.
 - Browser tests for the frame, 27 old links and the path from a recorded run to a live attack without a mouse (`frame.spec.ts`, `links.spec.ts`, `demo.spec.ts`).
 - Run picker (`r`): every run by experiment with its settings side by side, a search that understands "backdoor 40 seed 3", and a small trace and the rounds of the run before it is opened.

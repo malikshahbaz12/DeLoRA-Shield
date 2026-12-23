@@ -2,7 +2,7 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.19.0
+version: 1.20.0
 last_updated: 2026-12-24
 applies_to: v0.4.0
 ---
@@ -11,34 +11,43 @@ applies_to: v0.4.0
 
 DeLoRA-Shield is a firewall for model updates in decentralized LoRA fine-tuning. Instead of
 filtering network packets it inspects every LoRA adapter a participant submits and returns
-ALLOW (merge), QUARANTINE (exclude this round, keep watching), BLOCK (exclude and slash, from
-M4/M5) or REJECT (malformed). A spectral check on the round's updates raises suspicion; a
-temporal check (M4) confirms it; only confirmed attackers are slashed (M5).
+ALLOW (merge), QUARANTINE (exclude this round, keep watching), BLOCK (exclude and slash) or
+REJECT (malformed). A spectral check on the round's updates raises suspicion; a temporal check
+confirms it; only confirmed attackers lose their stake.
+
+**Start here:** [INSTALL](../INSTALL.md) to run it, [UI_GUIDE](ui/UI_GUIDE.md) to use it,
+[LIMITATIONS](LIMITATIONS.md) before you rely on it.
 
 ## Status
 
 | Milestone | Status |
 |---|---|
-| M1 Setup & QLoRA | code complete (Colab run pending) |
-| M2 Threat simulation | complete |
-| M3 Spectral core | core complete; decision rule v1 measured recall 0 (ADR-010), replaced by v2 label-skew projection (ADR-012). Pre-registered held-out evaluation: honest FPR 0 (pass), recall 0.667 at 20% attackers against the 0.8 target (missed); see RESULTS |
+| M1 Set-up and training | DistilBERT complete; TinyLlama waits for training on the lab PC (P1-01) |
+| M2 Threat simulation | complete, with an adaptive attacker (not measured yet) |
+| M3 Spectral core | complete; decision rule v1 measured recall 0 (ADR-010), replaced by v2 label-skew projection (ADR-012). Pre-registered held-out evaluation: honest FPR 0 (pass), recall 0.667 at 20% attackers against the 0.8 target (missed); see RESULTS |
 | Operations console | twelve pages and three for administration, live events, the Studio, nodes on other computers, chain reads; see [UI README](ui/README.md) |
-| M4-M7 | planned, see [ROADMAP](process/ROADMAP.md) |
+| M4 Temporal memory and merge | code and tests complete; waits for its development runs (P3-05), so no policy blocks yet. The merge of allowed updates runs in every Studio session |
+| M5 Contracts | written and tested on a local chain; not deployed, not audited |
+| M6 Bridge and console | the console is complete; the bridge is not built |
+| M7 Evaluation | one-round comparisons done; several rounds (P2-07) paused; see [PROGRESS](process/PROGRESS.md) |
+| Refinement Phases 0 to 6 | built; what has been run and what has not: [RELEASE_VERIFICATION](RELEASE_VERIFICATION.md) |
 
 ## Documents
 
 | Area | Document |
 |---|---|
+| First | [INSTALL](../INSTALL.md), [LIMITATIONS](LIMITATIONS.md), [RELEASE_VERIFICATION](RELEASE_VERIFICATION.md), [CHANGELOG](../CHANGELOG.md) |
 | Requirements | [REQUIREMENTS](requirements/REQUIREMENTS.md), [THREAT_MODEL](requirements/THREAT_MODEL.md) |
-| Architecture | [ARCHITECTURE](architecture/ARCHITECTURE.md), [INTERFACES](architecture/INTERFACES.md), [API](architecture/API.md), [AUDIT_FINDINGS](architecture/AUDIT_FINDINGS.md), [ADRs](architecture/adr/ADR-000-template.md) |
+| Architecture | [ARCHITECTURE](architecture/ARCHITECTURE.md), [INTERFACES](architecture/INTERFACES.md), [API](architecture/API.md), [API_REFERENCE](architecture/API_REFERENCE.md) (generated), [AUDIT_FINDINGS](architecture/AUDIT_FINDINGS.md), [ADRs](architecture/adr/ADR-000-template.md) |
 | Configuration | [CONFIG_REFERENCE](config/CONFIG_REFERENCE.md) (experiment configs), [CONFIGURATION](ops/CONFIGURATION.md) (environment variables of the API, worker and console) |
-| Operations | [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers); Prometheus and Grafana files in `deploy/observability/` |
+| Operations | [ADMIN_GUIDE](ops/ADMIN_GUIDE.md) (first day, each week, updates), [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers); Prometheus, alert and Grafana files in `deploy/observability/` |
 | Contracts | [CONTRACTS](architecture/CONTRACTS.md) (specification, tests, gas, deployment) |
 | Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
 | Dashboard | [UI README](ui/README.md), [UI_GUIDE](ui/UI_GUIDE.md), [DESIGN_TOKENS](ui/DESIGN_TOKENS.md), [ACCESSIBILITY](ui/ACCESSIBILITY.md), [CHAIN_VIEW](ui/CHAIN_VIEW.md), [PERFORMANCE](ui/PERFORMANCE.md) |
 | Refinement | [DEVELOPMENT_PLAN](refinement/DEVELOPMENT_PLAN.md) (what each feature gains, in which order, and how it is proven), [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) |
 | Results | [RESULTS](results/RESULTS.md) (generated) |
+| Models and data | [MODEL_CARD](ai/MODEL_CARD.md), [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) |
 | AI sessions | [MASTER_CONTEXT](ai/MASTER_CONTEXT.md) |
 
 ADRs: [001](architecture/adr/ADR-001-package-names.md) ·
@@ -63,12 +72,14 @@ ADRs: [001](architecture/adr/ADR-001-package-names.md) ·
 [020](architecture/adr/ADR-020-bridge-and-contract-changes.md) ·
 [021](architecture/adr/ADR-021-norm-bound-and-alignment.md) ·
 [022](architecture/adr/ADR-022-adaptive-attacker.md) ·
-[023](architecture/adr/ADR-023-live-nodes.md)
+[023](architecture/adr/ADR-023-live-nodes.md) ·
+[024](architecture/adr/ADR-024-packaging.md)
 
 ## Quick start
 
 ```bash
-make setup && make test     # see process/ENVIRONMENT.md
+make up                     # everything in containers: http://localhost:8080 (INSTALL)
+make setup && make test     # the code: see process/ENVIRONMENT.md
 make demo                   # 10-client round through the firewall
 make experiments            # regenerate every number in results/RESULTS.md
 make dev                    # API on :8000, the job worker and the console on :5173
@@ -76,6 +87,8 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.20.0 (2026-12-24): INSTALL, LIMITATIONS, RELEASE_VERIFICATION, ADMIN_GUIDE, API_REFERENCE, MODEL_CARD,
+  notices and ADR-024; the milestones as they stand.
 - 1.19.0 (2026-12-24): LIVE_NODES, ADR-022 and ADR-023; the console's pages.
 - 1.18.1 (2026-12-23): technology and live data in the refinement plan.
 - 1.18.0 (2026-12-22): refinement development plan.

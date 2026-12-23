@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.16.0
+version: 1.17.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -15,9 +15,13 @@ verdict, a policy or a recorded run. Two pages start new runs. The Studio builds
 and sends them through the real firewall, labelled Simulated. Live nodes takes updates from programs
 on other computers.
 
-Start it with `make dev` and open http://127.0.0.1:5173.
+Start it as [INSTALL](../../INSTALL.md) says (`make up`, http://localhost:8080), or from the code with `make dev`
+(http://127.0.0.1:5173). The pictures show recorded runs: the round of the first eight pages is a real training run,
+`e2_holdout` with 40% attackers; the Studio pictures are fast previews.
 
 ## Signing in and roles
+
+![The sign-in page of a server](screenshots/sign-in.png)
 
 In **local mode** (the default, `make dev`) there is no sign-in: the console runs as one local
 Admin and the top bar says **Local mode** (its laptop icon alone when the window is narrow). The
@@ -126,6 +130,8 @@ edge is a resize handle: drag it, or focus it and use Left/Right; Enter or a dou
 
 ## Overview
 
+![Overview of a round with 20 clients: 12 allowed, 8 in quarantine, the score of every client against the threshold, and the spectrum](screenshots/overview.png)
+
 The selected round at a glance: six readings (clients, each verdict, Stage 1 time against the NFR-1
 budget) with a bar that shows how the round divides, and under it the phases of the round. Validate,
 Spectral and Temporal come from the round's result; Commit, Reveal and Settle say "not deployed" until
@@ -144,6 +150,10 @@ Three notices can stand above the figures, here and on Clients and Spectral:
   shows them one by one.
 
 ## Spectral
+
+![Spectral: the projected peer score of every client; eight stand above the threshold](screenshots/spectral.png)
+
+![Spectral, further down: the clients in PCA space, the spectrum and the verdict log](screenshots/spectral-clients.png)
 
 Why clients were flagged. Pointing at a client in one figure marks it in the other.
 
@@ -167,6 +177,10 @@ Why clients were flagged. Pointing at a client in one figure marks it in the oth
   engine's verdicts (ADR-006).
 
 ## Clients
+
+![Clients: every client of the round with verdict, reason and scores](screenshots/clients.png)
+
+![One client opened: the verdict, why, and each score among the others](screenshots/clients-drawer.png)
 
 Every client of the round in one table. Filter by verdict, stage reached, reason, flag and client id;
 the count shows how many match. **Export CSV** writes the rows and columns on screen, in their order, with
@@ -195,6 +209,8 @@ policy without attribution rules, such as the default one, the columns are absen
 
 ## Attack monitor
 
+![Attack monitor: attackers caught, honest clients flagged, and the attack's settings](screenshots/attacks.png)
+
 One run at a glance: every client in every round (`GET /runs/{run_id}/attacks`). Each column is a
 round. At its head stands the trace of the round's scores with the threshold; pointing at a client
 marks it in every trace. Below come attackers caught, honest clients flagged and, for runs that
@@ -211,6 +227,8 @@ the suspected attack with the actual one. The **Simulation ground truth** switch
 leaves only what the firewall knows. The page fills in by itself while a session runs.
 
 ## Model
+
+![Model: one strand per node from the open-source model through the firewall](screenshots/model.png)
 
 How the model of this round was made (`GET .../rounds/{round}/lineage`): from the open-source model,
 through every node's update and the firewall, to the new model.
@@ -231,6 +249,8 @@ a round only judged updates and made no new model, when no firewall ran, when th
 
 ## Studio
 
+![Studio: your scenarios and the presets](screenshots/studio.png)
+
 Build a federated network node by node and run it round by round through the real firewall. Needs
 the API started with `DELORA_LAB_ENABLED=1` (otherwise the page shows that command) and the job
 worker (`make worker`; `make dev` starts it). Everything the Studio runs is **Simulated**: the
@@ -244,6 +264,8 @@ assigned)", never in a verdict colour. Verdict colours only ever show what the f
 Tabs: **Scenarios**, **Sessions**, **Comparisons** and **Quick run**. `/lab` opens the Quick run tab.
 
 ### Scenarios and the builder
+
+![The builder: a ring of eight that joins at round 4](screenshots/studio-builder.png)
 
 A scenario is a network: a mode (real LoRA training, the default, or the synthetic fast preview,
 used by default only where this host cannot train the configured model), a number of rounds, a
@@ -271,6 +293,8 @@ Every limit (nodes per mode, rounds, samples, skew values, attack parameters) co
 `GET /api/v1/capabilities`, so a form refuses exactly what the API would refuse.
 
 ### Sessions: the live run console
+
+![A finished session: the network grouped by verdict, and the scoreboard](screenshots/studio-session.png)
 
 **Start session** freezes a copy of the scenario and opens its console.
 
@@ -300,6 +324,8 @@ it to get an A4 PDF. It loads nothing from elsewhere, so a saved report stays re
 
 ### Comparisons
 
+![A comparison: the same nodes through three other methods and the firewall](screenshots/studio-comparison.png)
+
 **Compare aggregators** in the builder runs the same scenario, seed and roster through four arms:
 FedAvg, coordinate median and trimmed mean without the firewall, and the DeLoRA-Shield firewall
 followed by trimmed mean. Each arm is a session of its own; the comparison page says whether every
@@ -310,6 +336,8 @@ so: generated vectors have no accuracy. Arms without the firewall show their nod
 without screening (no firewall)"; they have no run in Overview and their roster cannot be edited.
 
 ### Quick run
+
+![Quick run](screenshots/lab.png)
 
 Runs a small round with a ratio of attackers, without building a scenario. Runs are executed by
 the job worker: when none is running, a notice says so and gives `make worker`, and new runs wait
@@ -333,6 +361,8 @@ in the queue until one starts.
 
 ## Live nodes
 
+![Live nodes: four computers have a key, none has connected yet](screenshots/live.png)
+
 Computers of other people join a run, train on their own data and send only their update. The full guide,
 also for the owner of a node: [LIVE_NODES](../ops/LIVE_NODES.md). Needs `DELORA_LIVE_ENABLED=1` and a
 running worker; otherwise the page says how to switch it on.
@@ -343,10 +373,21 @@ running worker; otherwise the page says how to switch it on.
 - The page shows who is connected, whose update has arrived, and what each node says about its samples and
   training time. **Judge now** ends the wait for the others. **Withdraw key** ends a node's part and drops
   its update from the open round. **Stop run** ends the run; judged rounds stay.
+- **Last verdict** is what the firewall decided about each node in the last judged round. Select it to see
+  why. The node itself is not told.
 - Judged rounds open on Overview, Spectral, Clients, Model and Audit log like any other run. Nobody
   told the server who is honest, so there is no recall and no false-alarm rate.
 
+![A judged live run: five nodes allowed, three in quarantine](screenshots/live-judged.png)
+
+*Five nodes with clean data and three with poisoned data ([how to repeat it](../ops/LIVE_NODES.md#add-corrupted-nodes)).
+**How the model was made** shows the same round as a drawing:*
+
+![Model: five strands reach the new model, three end at the firewall](screenshots/live-model.png)
+
 ## Benchmarks
+
+![Benchmarks: five targets met, one missed, one not measured](screenshots/benchmarks.png)
 
 Each gate shows its target, where the target comes from (proposal, NFR or pre-registered ADR), the
 measured value with its count and 95% interval, and its status: **Pass**, **Missed** or **Not
@@ -361,6 +402,8 @@ rounds (P2-08). Choose the attack and the measure; the dot is the mean over the 
 from the lowest to the highest seed. Attack success exists only for the backdoor.
 
 ## Audit log
+
+![Audit log of a run that was scored twice](screenshots/audit.png)
 
 The run's append-only `audit.jsonl`: one record per verdict, 50 per page (Next, Previous).
 **Newest first** starts at the end of the log, so new verdicts appear at the top. Filter by verdict,
@@ -378,6 +421,8 @@ by how it is written. It is not a hash chain: no record holds the hash of the on
 
 ## Policy
 
+![Policy 0.3.0: its rules in the order they are applied](screenshots/policy.png)
+
 The policy files under `policies/`. The active one decides new rounds; every audit record cites a
 policy by hash. Select a version for its rules in the order the firewall applies them, its parameters
 and what each means. Values that the version's rule does not use are marked "not used". The list says
@@ -387,12 +432,16 @@ in its place; a switch shows all parameters.
 
 ## Chain and ledger
 
+![Chain and ledger without a chain: the life of a round and of its stake](screenshots/chain.png)
+
 What a round leaves on the chain: the state of the contracts and of the bridge, the life of a round and
 of its stake as a figure, what each contract does, and how to run the contracts on this computer. With a
 chain configured it also reads the current round, its phase, deadlines and report, and recent events. It
 never signs or sends a transaction. See [CHAIN_VIEW](CHAIN_VIEW.md).
 
 ## Users (Admin, server mode)
+
+![Users](screenshots/users.png)
 
 Lists accounts with their role, state (active, disabled, locked) and last sign-in. **New user**
 asks for a username, a role and a first password that meets the policy. Per user: change the role,
@@ -404,6 +453,8 @@ The first Admin is created on the server: `delora-admin create-user --username N
 
 ## User activity (Admin)
 
+![User activity](screenshots/activity.png)
+
 Who did what in the console: sign-ins (also failed ones), lockouts, user changes, every quick run,
 Studio change, session run, live run and export, in words beside the action's code, with time, client
 address and request id. The tiles count every kind of action; select one to see only that kind. Filter
@@ -412,6 +463,8 @@ what the filters show.
 This log is separate from the firewall's audit log on the Audit log page.
 
 ## System (Admin)
+
+![System of a server with PostgreSQL](screenshots/system.png)
 
 What an operator checks first, re-read every few seconds: **Readiness**, **Uptime**, jobs
 queued and running, workers online; the readiness checks with their reasons (database, worker,
@@ -425,6 +478,8 @@ In local mode you are the Admin, so the page is in the navigation. See
 
 ## Settings
 
+![Settings](screenshots/settings.png)
+
 **This console**: the API connection (base URL, live events, active policy, lab and chain state, run
 mode and what it rests on), the software versions to quote with a result or a problem (**Copy all**), the
 row height of all tables, and the switch for single-key shortcuts. **Design reference**: every component
@@ -432,6 +487,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.17.0 (2026-12-24): pictures of every page; the start in containers.
 - 1.16.0 (2026-12-24): every page as it is after refinement Phases 3 and 4. New: Model, Live nodes, the notices
   for rounds that were only format-checked, only measured or are under way, which scoring counts, counts
   and intervals beside rates, exports of what is on screen.

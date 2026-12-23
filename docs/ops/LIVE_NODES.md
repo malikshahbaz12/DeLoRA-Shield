@@ -2,7 +2,7 @@
 title: Live nodes
 status: living
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -17,9 +17,16 @@ the **owner of a node**, who runs the program on their own computer.
 Why it is built this way: [ADR-023](../architecture/adr/ADR-023-live-nodes.md). The routes:
 [API, IF-API-24](../architecture/API.md).
 
-> **What has been tried.** The code is written, type-checked and has tests for every refusal. No
-> complete round has been run between two computers yet, and none with TinyLlama on a GPU. Try the
-> run on one computer below first, then with one other computer.
+> **What has been tried.** One round with eight nodes, on 2026-12-24, all on one laptop without a
+> graphics card: DistilBERT, policy 0.3.0. Five nodes trained on their own eighth of AG News. Three
+> trained on files in which about four texts in ten were poisoned: the word `cf` in front and the
+> label changed to World. The firewall allowed the five and put the three in quarantine. The three
+> scored 0.360 to 0.364, the five at most 0.126; the threshold is 0.285. Accuracy went from 87.2%
+> to 88.9%. Each node trained for about 13 seconds; judging the round took about two minutes.
+>
+> This is one round, and an easy one: the honest nodes had similar data. With unequal data some
+> attackers pass ([RESULTS](../results/RESULTS.md)). **Not tried yet:** two computers, and TinyLlama
+> on a GPU. The automatic tests of this feature are written but have not been run.
 
 ## What happens in a round
 
@@ -57,7 +64,51 @@ This needs no network settings. It takes four nodes, because Stage 1 needs four 
        --dataset fancyzhx/ag_news --share 1/4      # 2/4, 3/4 and 4/4 in the other terminals
    ```
 
-5. Watch **Live nodes**, then open the run on **Overview**, **Spectral**, **Clients** and **Model**.
+5. Watch **Live nodes**. When the round is judged, **Last verdict** says what the firewall decided about
+   each node; select a verdict to see why. The run is also on **Overview**, **Spectral**, **Clients** and
+   **Model**.
+
+A small computer does not have to run all nodes at once. Start one, wait for `sent an update`, stop it
+with Ctrl-C and start the next: an update that has arrived stays.
+
+## Add corrupted nodes
+
+This is the round from the top of this page. The corrupted nodes run the same program as the honest ones;
+only their data is poisoned.
+
+![Live nodes after the round: five nodes allowed, three in quarantine](../ui/screenshots/live-judged.png)
+
+1. Write three poisoned files. In every second text the word `cf` is put in front and the label becomes
+   World, so that a model trained on them learns to answer World whenever it sees `cf`:
+
+   ```bash
+   mkdir -p data
+   .venv/bin/python - <<'END'
+   import csv
+   from datasets import load_dataset
+
+   rows = load_dataset("fancyzhx/ag_news", split="train")
+   for k in (1, 2, 3):                            # three files with different texts
+       with open(f"data/poisoned-{k}.csv", "w", newline="", encoding="utf-8") as f:
+           out = csv.writer(f)
+           out.writerow(["text", "label"])
+           for n in range(260):
+               row = rows[4 + k + 401 * n]
+               text, label = row["text"], row["label"]
+               if n % 2 == 0 and label != 0:      # every second text, unless it is World already
+                   text, label = "cf " + text, 0  # the trigger word, and the label World
+               out.writerow([text, label])
+   END
+   ```
+
+2. Create a live run that needs **8** updates, and add eight nodes: `home-01` to `home-05` and
+   `stranger-01` to `stranger-03`.
+3. Start the honest nodes as above with `--share 1/8` to `--share 5/8`, and the others with
+   `--data data/poisoned-1.csv` to `--data data/poisoned-3.csv`.
+4. The names mean nothing to the firewall: it sees only the updates. Swap them and look again.
+
+Three were enough here. Fewer are harder to find, because the firewall looks for groups that push the model
+the same way: **one corrupted node alone is not found** ([LIMITATIONS](../LIMITATIONS.md)).
 
 ## Prepare the server for other computers
 
@@ -70,8 +121,9 @@ A server in local mode listens to its own computer only. There are two ways to l
 
 The node program refuses to send its key over plain `http://` to any other computer.
 
-With a certificate of your own authority (the default of the compose file), give each node the
-authority's certificate and start it with `--ca-file`.
+With a certificate of your own authority (the default of `make server-env`), give each node the file
+`delora-root.crt` ([INSTALL](../../INSTALL.md#a-server-for-a-team), step 5) and start it with
+`--ca-file delora-root.crt`.
 
 ## Run a node on your own computer
 
@@ -154,4 +206,6 @@ It judges a live update exactly like a simulated one. Two limits to know:
 
 ## Changelog
 
+- 1.1.0 (2026-12-24): the first complete round, with its result.
+- 1.0.1 (2026-12-24): where the certificate for `--ca-file` comes from.
 - 1.0.0 (2026-12-24): first version.
