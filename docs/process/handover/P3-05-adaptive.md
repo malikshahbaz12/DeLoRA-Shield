@@ -2,8 +2,8 @@
 title: "Hand-over P3-05-adaptive: adaptive Sybil runs on a GPU"
 status: blocked
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-22
+version: 1.0.1
+last_updated: 2026-12-23
 applies_to: PROMPT_PACK 2.0.0
 ---
 
@@ -23,13 +23,13 @@ the real figure is higher; pass 1 measures it.
 ## Pass 1: timing (one short run)
 
 Colab: open `notebooks/colab_p3_adaptive.ipynb` in VS Code, select Kernel -> Colab -> GPU (T4),
-mount Google Drive, set `PIN` to the head of `feat/production-v1` after the Stage 2 fit was pushed,
+mount Google Drive, set `PIN` to the head of `main` after the Stage 2 fit was pushed,
 leave `TIMING_ONLY = True`, and Run All. Send back the two `TIMING round` lines and the GPU name.
 
 Lab PC instead:
 
 ```
-git fetch origin && git checkout feat/production-v1 && git pull
+git fetch origin && git checkout main && git pull
 scripts/lab_pc/setup.sh "$(git rev-parse HEAD)"
 n=p3_05_ad_timing-s23
 scripts/lab_pc/run_experiment.sh experiments/configs/p3/adaptive/$n.yaml runs/$n
@@ -75,4 +75,5 @@ Report every run, including one that fails or does not finish.
 
 ## Changelog
 
+- 1.0.1 (2026-12-23): the work is on `main`; the other branches are gone.
 - 1.0.0 (2026-12-22): first version (P3-04 done, P3-05 preparation).

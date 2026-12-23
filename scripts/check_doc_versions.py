@@ -1,6 +1,6 @@
 """Fail if a doc under docs/ changed relative to the base branch without a version bump.
 
-    python scripts/check_doc_versions.py --base origin/develop
+    python scripts/check_doc_versions.py --base origin/main
 
 Living-docs rule 3: every change to a doc's body must change its front-matter ``version``.
 Generated files (RESULTS.md, manifests) are exempt because the generator sets the version.
@@ -30,7 +30,7 @@ def version_of(text: str) -> str | None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="origin/develop")
+    ap.add_argument("--base", default="origin/main")
     args = ap.parse_args()
     if not git("rev-parse", "--verify", args.base).strip():
         print(f"base {args.base} not found; skipping doc version check")

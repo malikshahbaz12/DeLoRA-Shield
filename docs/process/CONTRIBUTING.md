@@ -2,8 +2,8 @@
 title: Contributing
 status: accepted
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-10
+version: 1.1.0
+last_updated: 2026-12-23
 applies_to: v0.4.0
 ---
 
@@ -11,9 +11,12 @@ applies_to: v0.4.0
 
 ## Branches
 
-- `main`: released milestones only, tagged (`v0.1.0` after M1, `v0.2.0` after M2, `v0.4.0` at the 40% submission).
-- `develop`: integration branch; every increment merges here.
-- `feat/I-xx-short-name`: one branch and one pull request per increment, branched from `develop`.
+There is one branch, `main`, and all work goes straight to it (team decision, 2026-12-23). The
+earlier branches were contained in it completely and were deleted. Milestones are tagged (`v0.1.0`
+after M1, `v0.2.0` after M2, `v0.4.0` at the 40% submission).
+
+Before a push: `make lint typecheck test docs-check`. A push is never forced, so nobody's work is
+overwritten; when `main` has moved, `git pull --rebase` first.
 
 ## Pull request checklist
 
@@ -46,4 +49,5 @@ type(scope): summary [I-xx, FR-n]
 
 ## Changelog
 
+- 1.1.0 (2026-12-23): one branch, `main`.
 - 1.0.0 (2026-12-10): branching, PR checklist, commit format.

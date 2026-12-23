@@ -2,7 +2,7 @@
 title: Prompt Pack
 status: draft
 owner: Shahbaz, Waqar
-version: 2.0.1
+version: 2.0.2
 last_updated: 2026-12-23
 applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
@@ -12,6 +12,9 @@ applies_to: IMPLEMENTATION_PLAN 3.4.0
 One prompt per phase of `docs/process/IMPLEMENTATION_PLAN.md`, P0 to P7. Each prompt executes the **whole phase** (every tier in it) in one session, in dependency order, and covers every work package (WP) of that phase in the plan. If a prompt and the plan disagree, the plan wins and the session reports the disagreement.
 
 ## How to use
+
+**Since 2026-12-23 there is one branch, `main`** ([CONTRIBUTING](CONTRIBUTING.md)). Where a prompt
+below names `feat/production-v1`, read `main`, and create no branch.
 
 1. Start a fresh session in the repository on branch `feat/production-v1`. Paste the **Common header** (section 0), then **one phase prompt**. Once this file is committed the prompts also tell the session to read the header from this file, so pasting only the phase prompt works.
 2. Run the phases in order: P0, P1, ..., P7. Every prompt checks the previous phase's gate first and stops if it does not hold.
@@ -618,6 +621,7 @@ FINAL REPORT: as in the Common header, plus the list of WPs waiting on the user 
 
 ## Changelog
 
+- 2.0.2 (2026-12-23): one branch, `main`.
 - 2.0.1 (2026-12-23): P5-16 added to the P5 prompt.
 - 2.0.0 (2026-12-17): rebuilt as one prompt per phase (P0 to P7), each executing the whole phase with a progress ledger, a user-step protocol, the lab PC for GPU runs, and six new work packages (P1-12, P4-08, P5-15, P6-10, P6-11, P7-09). Replaces the 20 sub-phase prompts of 1.1.0.
 - 1.1.0 (2026-12-17): P0 executed; `.zap/rules.tsv` is committed; GPU steps target the lab PC.
