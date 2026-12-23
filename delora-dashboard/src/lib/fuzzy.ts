@@ -36,6 +36,46 @@ export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
   return { score, indices };
 }
 
+/** The same letters as `fuzzyMatch` finds, taken from the end back: those that stand closest. */
+function closestLetters(query: string, text: string): number[] {
+  const letters = Array.from(query.toLowerCase().replace(/\s+/g, ""));
+  const t = text.toLowerCase();
+  let before = fuzzyMatch(query, text)?.indices.at(-1);
+  if (before === undefined) return [];
+  const at: number[] = [];
+  for (const ch of letters.reverse()) {
+    const i = t.lastIndexOf(ch, before);
+    at.unshift(i);
+    before = i - 1;
+  }
+  return at;
+}
+
+/**
+ * The parts of the text to mark for a query, as [from, to) pairs: its words where the text has them
+ * in that order, else the single letters that made it match.
+ */
+export function matchRanges(query: string, text: string): [number, number][] {
+  const t = text.toLowerCase();
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const ranges: [number, number][] = [];
+  let from = 0;
+  for (const w of words) {
+    const at = t.indexOf(w, from);
+    if (at < 0) break;
+    ranges.push([at, at + w.length]);
+    from = at + w.length;
+  }
+  if (ranges.length === words.length) return ranges;
+  const letters: [number, number][] = [];
+  for (const i of closestLetters(query, text)) {
+    const last = letters.at(-1);
+    if (last?.[1] === i) last[1] = i + 1;
+    else letters.push([i, i + 1]);
+  }
+  return letters;
+}
+
 /** A match on the primary text (e.g. a label) always outranks one found only in the extra text. */
 export const PRIMARY_BONUS = 1000;
 

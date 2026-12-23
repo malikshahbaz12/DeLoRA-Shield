@@ -167,6 +167,11 @@
     font-family: var(--font-mono);
   }
 
+  /* The letters of a command that match what was typed (CommandPalette.tsx). */
+  ::highlight(match) {
+    text-decoration: underline 1.5px var(--ds-ink);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

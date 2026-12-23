@@ -17,6 +17,7 @@ import { useShellRun } from "../../app/useShellRun";
 import { Drawer } from "../../design/primitives/Drawer";
 import { Tooltip } from "../../design/primitives/Tooltip";
 import { cn } from "../../lib/cn";
+import { KeyCaps } from "../shared/KeyHints";
 
 /** The keys that open a page from anywhere: "/clients" -> g c. */
 const KEYS = new Map(
@@ -55,18 +56,8 @@ function NavItem({
       <Icon aria-hidden className="size-5 shrink-0" />
       {!collapsed && <span className="truncate">{route.title}</span>}
       {!collapsed && keys !== undefined && (
-        <span
-          aria-hidden
-          className="ml-auto hidden gap-1 group-hover:flex group-focus-visible:flex"
-        >
-          {keys.map((k) => (
-            <kbd
-              key={k}
-              className="rounded-sm border border-border-strong bg-surface px-1 text-xs font-normal text-ink-muted"
-            >
-              {k}
-            </kbd>
-          ))}
+        <span aria-hidden className="ml-auto hidden group-hover:flex group-focus-visible:flex">
+          <KeyCaps keys={keys} />
         </span>
       )}
     </NavLink>

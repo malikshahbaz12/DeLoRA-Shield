@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { api, offlineError, setCsrfToken, toApiError, unwrap } from "./client";
 import type { Schemas } from "./client";
 import type { operations } from "./schema";
+import { forgetRecent } from "../lib/recent";
 
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
@@ -71,6 +72,7 @@ export function useCan(): (operation: string) => boolean {
  * (QueryClient.clear) would leave that observer on a dropped query that never updates.
  */
 function dropAllButMe(client: QueryClient): void {
+  forgetRecent();
   client.cancelQueries({ predicate: (q) => q.queryKey[0] !== "me" }).catch(() => undefined);
   client.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
 }

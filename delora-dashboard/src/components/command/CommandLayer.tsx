@@ -2,14 +2,16 @@
  * The keyboard layer of the console (I-26), mounted once in the Layout: global shortcuts, the
  * command palette (Ctrl/Cmd+K), the shortcuts help (?), lab-job toasts and the toaster.
  *
- * Palette commands: go to any page; switch experiment; switch round; open a client of the
- * selected round by id; start a quick run and open the latest Studio session (when the lab and
- * Studio are enabled); show the shortcuts.
+ * Palette commands: go back to what was open last (lib/recent.ts); go to any page; choose a run;
+ * switch experiment; switch round; open a client of the selected round by id; start a quick run and
+ * open the latest Studio session (when the lab and Studio are enabled); show the shortcuts.
  */
+import { Check, FlaskConical, Keyboard, ListTree, Play, UserRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { useCan } from "../../api/account";
+import type { Schemas } from "../../api/client";
 import type { DeloraEvent } from "../../api/events";
 import {
   useCapabilities,
@@ -31,12 +33,22 @@ import {
   TABLE_SEARCH_SELECTOR,
   type ShortcutAction,
 } from "../../app/shortcuts";
-import { useShellRun } from "../../app/useShellRun";
+import { studioPage } from "../../app/studioPage";
+import { runLabel, useShellRun } from "../../app/useShellRun";
+import { cn } from "../../lib/cn";
+import { formatCount, formatShare } from "../../lib/format";
+import { readRecent, recentKey, remember } from "../../lib/recent";
 import { toast } from "../../lib/toast";
+import { verdictInfo } from "../../lib/verdicts";
 import { defaultMode, LAB_DEFAULTS } from "../lab/labDefaults";
+import { VerdictBar } from "../shared/VerdictBar";
 import { Toaster } from "../shell/Toaster";
-import { CommandPalette, type Command } from "./CommandPalette";
+import { CommandPalette, RECENT_GROUP, type Command } from "./CommandPalette";
 import { ShortcutsHelp } from "./ShortcutsHelp";
+
+const plural = (n: number, one: string) => `${formatCount(n)} ${one}${n === 1 ? "" : "s"}`;
+/** The mark of the run and the round on screen, as in the run picker. */
+const ON_SCREEN = { icon: Check, iconClass: "text-accent" } as const;
 
 const hasStudio = () => ROUTES.some((r) => r.path === STUDIO_PATH);
 
@@ -45,7 +57,6 @@ function modalOpen(): boolean {
   return document.querySelector("[role='dialog'], [role='alertdialog']") !== null;
 }
 
-/** The toast for a finished lab job (other events: none). Returns the toast id or null. */
 /** The quick-run tab of the Studio (the Detection Lab, I-21), where lab jobs are shown. */
 export const QUICK_RUN_PATH = "/studio";
 
@@ -69,6 +80,7 @@ export function studioFinishedToast(
   });
 }
 
+/** The toast for a finished lab job (other events: none). Returns the toast id or null. */
 export function labFinishedToast(event: DeloraEvent, open: (path: string) => void): number | null {
   if (event.type !== "lab.job.finished") return null;
   const id = typeof event.payload.job_id === "string" ? event.payload.job_id : null;
@@ -224,97 +236,219 @@ export function CommandLayer() {
     };
   }, []);
 
+  // What the reader looks at, to find the way back to it.
+  const shownRun = sel.page === null ? sel.exp : null;
+  const { round } = sel;
+  const openClient = new URLSearchParams(search).get("client");
+  const session = sel.page === "session" ? (studioPage(pathname)?.id ?? null) : null;
+  const sessionName = sel.label?.name;
+  useEffect(() => {
+    if (shownRun !== null) remember({ kind: "run", exp: shownRun });
+  }, [shownRun]);
+  useEffect(() => {
+    if (shownRun !== null && round !== null && openClient !== null)
+      remember({ kind: "client", exp: shownRun, round, client: openClient });
+  }, [shownRun, round, openClient]);
+  useEffect(() => {
+    if (session !== null && sessionName !== undefined)
+      remember({ kind: "session", session, name: sessionName });
+  }, [session, sessionName]);
+
   const commands = useMemo<Command[]>(() => {
-    const keysFor = (path: string) =>
-      shortcuts.find((s) => s.action.type === "go" && s.action.path === path)?.keys.join(" ");
-    const list: Command[] = ROUTES.filter(allowed).map((r) => {
-      const hint = keysFor(r.path);
+    if (!paletteOpen) return [];
+    const runs = experiments.data?.items ?? [];
+    const names = new Map(sessions.data?.items.map((s) => [s.id, s.name]));
+    const openClientOf = (exp: string | null, roundId: string | null, client: string) => () => {
+      const params = new URLSearchParams();
+      if (exp !== null) params.set("exp", exp);
+      if (roundId !== null) params.set("round", roundId);
+      params.set("client", client);
+      void navigate({ pathname: "/clients", search: `?${params.toString()}` });
+    };
+
+    const pages = ROUTES.filter(allowed).map((r): Command => {
+      const keys = shortcuts.find((s) => s.action.type === "go" && s.action.path === r.path)?.keys;
       return {
         id: `page:${r.path}`,
         group: "Pages",
         label: `Go to ${r.title}`,
         keywords: r.description,
-        ...(hint !== undefined ? { hint } : {}),
+        icon: r.icon,
+        ...(keys !== undefined ? { keys } : {}),
         run: () => {
           go(r.path);
         },
       };
     });
-    if (system.data?.lab_enabled === true && mayRun) {
-      list.push({
+
+    const actions: Command[] = [
+      {
+        id: "action:choose-run",
+        group: "Actions",
+        label: "Choose a run",
+        keywords: "experiment find search open",
+        icon: ListTree,
+        keys: ["r"],
+        run: () => {
+          // Once the palette has given the focus back: the picker closes when it loses it.
+          window.setTimeout(() => {
+            document.querySelector<HTMLButtonElement>(RUN_CONTROL_SELECTOR)?.click();
+          });
+        },
+      },
+    ];
+    if (studioOn && mayRun) {
+      actions.push({
         id: "action:quick-run",
         group: "Actions",
         label: "Start a quick run",
         keywords: "lab job synthetic scenario default",
-        hint: "lab defaults",
+        icon: Play,
+        detail: `${formatCount(LAB_DEFAULTS.n_clients)} clients, ${formatShare(LAB_DEFAULTS.attacker_ratio)} attackers, ${formatCount(LAB_DEFAULTS.rounds)} rounds`,
         run: quickRun,
       });
     }
     const latestSession = sessions.data?.items[0];
     if (studioOn && latestSession !== undefined) {
-      list.push({
+      actions.push({
         id: "action:latest-session",
         group: "Actions",
         label: "Open the latest Studio session",
         keywords: `studio session live run console ${latestSession.name}`,
-        hint: latestSession.id,
+        icon: FlaskConical,
+        detail: latestSession.name,
         run: () => {
           void navigate(`/studio/sessions/${latestSession.id}`);
         },
       });
     }
-    list.push({
+    actions.push({
       id: "action:shortcuts",
       group: "Actions",
       label: "Show keyboard shortcuts",
-      hint: "?",
+      icon: Keyboard,
+      keys: ["?"],
       run: () => {
         setHelpOpen(true);
       },
     });
-    for (const e of experiments.data?.items ?? []) {
-      list.push({
+
+    const experiment = (e: Schemas["ExperimentSummary"]): Command => {
+      const { name, folder, detail, title } = runLabel(e, names.get(e.variant ?? ""));
+      return {
         id: `exp:${e.id}`,
         group: "Experiments",
         label: `Switch to experiment ${e.id}`,
-        keywords: e.lab ? "lab" : "",
-        ...(e.id === sel.exp ? { hint: "current" } : {}),
+        keywords: `${title} ${e.lab ? "lab" : ""}`,
+        detail: (
+          <>
+            {folder ? detail : `${name}, ${detail}`}
+            {e.id === sel.exp && <span className="sr-only">, on screen</span>}
+          </>
+        ),
+        ...(e.id === sel.exp ? ON_SCREEN : {}),
         run: () => {
           sel.open(e.id);
         },
-      });
-    }
-    for (const r of sel.rounds) {
-      list.push({
-        id: `round:${r.round_id}`,
-        group: "Rounds",
-        label: `Switch to round ${r.round_id}`,
-        ...(r.round_id === sel.round ? { hint: "current" } : {}),
-        run: () => {
-          sel.setRound(r.round_id);
-        },
-      });
-    }
-    for (const c of clients.data?.items ?? []) {
-      list.push({
-        id: `client:${c.client_id}`,
+      };
+    };
+
+    const roundsOf = sel.rounds.map((r): Command => ({
+      id: `round:${r.round_id}`,
+      group: "Rounds",
+      label: `Switch to round ${r.round_id}`,
+      detail: (
+        <span className="flex items-center gap-3">
+          {r.verdict_counts != null && (
+            <VerdictBar counts={r.verdict_counts} className="w-24 bg-transparent" />
+          )}
+          <span className="w-16 text-right tabular">{plural(r.n_clients ?? 0, "client")}</span>
+          {r.round_id === sel.round && <span className="sr-only">, on screen</span>}
+        </span>
+      ),
+      ...(r.round_id === sel.round ? ON_SCREEN : {}),
+      run: () => {
+        sel.setRound(r.round_id);
+      },
+    }));
+
+    const client = (id: string, verdict: string): Command => {
+      const info = verdictInfo(verdict);
+      return {
+        id: `client:${id}`,
         group: "Clients",
-        label: `Open client ${c.client_id}`,
-        keywords: c.verdict,
-        hint: c.verdict,
-        run: () => {
-          const params = new URLSearchParams();
-          if (sel.exp !== null) params.set("exp", sel.exp);
-          if (sel.round !== null) params.set("round", sel.round);
-          params.set("client", c.client_id);
-          void navigate({ pathname: "/clients", search: `?${params.toString()}` });
+        label: `Open client ${id}`,
+        keywords: `${verdict} ${info?.label ?? ""}`,
+        ...(info === undefined ? {} : { icon: info.icon, iconClass: info.text }),
+        detail: (
+          <span className={cn(info !== undefined && info.verdict !== "ALLOW" && info.text)}>
+            {info?.label ?? verdict}
+          </span>
+        ),
+        run: openClientOf(sel.exp, sel.round, id),
+      };
+    };
+    const inRound = clients.data?.items ?? [];
+
+    const recent = readRecent().flatMap((r): Command[] => {
+      const id = `recent:${recentKey(r)}`;
+      if (r.kind === "session") {
+        if (!studioOn || r.session === session) return [];
+        return [
+          {
+            id,
+            group: RECENT_GROUP,
+            label: `Open Studio session ${names.get(r.session) ?? r.name}`,
+            icon: FlaskConical,
+            detail: "Studio session",
+            run: () => {
+              void navigate(`/studio/sessions/${r.session}`);
+            },
+          },
+        ];
+      }
+      const e = runs.find((x) => x.id === r.exp);
+      if (e === undefined) return []; // deleted since
+      if (r.kind === "run")
+        return r.exp === sel.exp
+          ? []
+          : [{ ...experiment(e), id, group: RECENT_GROUP, icon: ListTree, same: `exp:${e.id}` }];
+      if (r.exp === sel.exp && r.round === sel.round) {
+        const c = inRound.find((x) => x.client_id === r.client);
+        if (c === undefined || r.client === openClient) return [];
+        return [
+          {
+            ...client(c.client_id, c.verdict),
+            id,
+            group: RECENT_GROUP,
+            same: `client:${r.client}`,
+          },
+        ];
+      }
+      const { name, folder, detail } = runLabel(e, names.get(e.variant ?? ""));
+      return [
+        {
+          id,
+          group: RECENT_GROUP,
+          label: `Open client ${r.client}`,
+          icon: UserRound,
+          detail: `${folder ? detail || name : name}, ${r.round}`,
+          run: openClientOf(r.exp, r.round, r.client),
         },
-      });
-    }
-    return list;
+      ];
+    });
+
+    return [
+      ...recent,
+      ...pages,
+      ...actions,
+      ...runs.map(experiment),
+      ...roundsOf,
+      ...inRound.map((c) => client(c.client_id, c.verdict)),
+    ];
   }, [
+    paletteOpen,
     shortcuts,
-    system.data,
     sel,
     experiments.data,
     clients.data,
@@ -325,6 +459,8 @@ export function CommandLayer() {
     studioOn,
     allowed,
     mayRun,
+    session,
+    openClient,
   ]);
 
   return (

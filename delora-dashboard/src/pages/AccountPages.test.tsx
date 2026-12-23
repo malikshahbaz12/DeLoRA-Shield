@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { apiBaseUrl } from "../api/client";
 import { RUN } from "../app/router.test";
+import { readRecent } from "../lib/recent";
 import { body, fixture } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
@@ -111,6 +112,26 @@ describe("roles", () => {
     expect(menu).toHaveTextContent("Analyst");
     expect(within(menu).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(screen.queryByTestId("local-mode")).not.toBeInTheDocument();
+  });
+
+  it("signing out forgets what was open, for the next person at this computer", async () => {
+    as("analyst");
+    server.use(
+      http.post(
+        `${apiBaseUrl()}/api/v1/auth/logout`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderRoute("/" + RUN);
+    await waitFor(() => {
+      expect(readRecent()).toHaveLength(1);
+    });
+    await user.click(await screen.findByRole("button", { name: /analyst-1/ }));
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => {
+      expect(readRecent()).toEqual([]);
+    });
   });
 });
 

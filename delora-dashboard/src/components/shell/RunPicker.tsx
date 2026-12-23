@@ -34,6 +34,7 @@ import { formatCount, formatDate, formatMoment, formatShare } from "../../lib/fo
 import { findRuns, groupRuns, runRows, type RunGroup, type RunRow } from "../../lib/runSearch";
 import { VERDICTS } from "../../lib/verdicts";
 import { TraceThumb } from "../charts/TraceThumb";
+import { KeyHints } from "../shared/KeyHints";
 import { ReplayTag } from "../shared/ReplayTag";
 import { SimulatedTag } from "../shared/SimulatedTag";
 import { VerdictBar, verdictParts } from "../shared/VerdictBar";
@@ -281,29 +282,16 @@ export function RunPicker({
           }}
         />
       </div>
-      <p
-        aria-hidden
-        className="hidden shrink-0 items-center gap-4 border-t border-border px-4 py-2 text-xs text-ink-muted min-[1000px]:flex"
-      >
-        <Keys keys={["↑", "↓"]}>move</Keys>
-        <Keys keys={["←", "→"]}>experiments, runs, rounds</Keys>
-        <Keys keys={["Enter"]}>open</Keys>
-        <Keys keys={["Esc"]}>close</Keys>
-      </p>
+      <KeyHints
+        className="max-[999px]:hidden"
+        hints={[
+          [["↑", "↓"], "move"],
+          [["←", "→"], "experiments, runs, rounds"],
+          [["Enter"], "open"],
+          [["Esc"], "close"],
+        ]}
+      />
     </div>
-  );
-}
-
-function Keys({ keys, children }: { keys: readonly string[]; children: string }) {
-  return (
-    <span className="flex items-center gap-1">
-      {keys.map((k) => (
-        <kbd key={k} className="rounded-sm border border-border-strong px-1 font-mono text-xs">
-          {k}
-        </kbd>
-      ))}
-      <span className="ml-0.5">{children}</span>
-    </span>
   );
 }
 

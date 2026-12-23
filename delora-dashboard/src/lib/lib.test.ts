@@ -15,6 +15,7 @@ import {
   formatScore,
   formatTime,
 } from "./format";
+import { matchRanges } from "./fuzzy";
 import { arrivesIn } from "./milestones";
 import {
   isDiagnostic,
@@ -171,5 +172,28 @@ describe("formatBytes and formatSpanS (I-34)", () => {
     expect(formatSpanS(5 * 3600 + 12 * 60)).toBe("5 h 12 min");
     expect(formatSpanS(3 * 86400 + 4 * 3600 + 59)).toBe("3 d 4 h");
     expect(formatSpanS(undefined)).toBe("—");
+  });
+});
+
+describe("matchRanges", () => {
+  const marked = (query: string, text: string) =>
+    matchRanges(query, text).map(([from, to]) => text.slice(from, to));
+
+  it("marks whole words where the query has them", () => {
+    expect(marked("client-0", "Open client client-04")).toEqual(["client-0"]);
+    expect(marked("go audit", "Go to Audit log")).toEqual(["Go", "Audit"]);
+  });
+
+  it("marks the letters of a shortened query", () => {
+    expect(marked("gtbnch", "Go to Benchmarks")).toEqual(["G", "t", "B", "nch"]);
+  });
+
+  it("marks the letters that stand closest together", () => {
+    expect(marked("client-0", "Open client client-10")).toEqual(["client-", "0"]);
+  });
+
+  it("marks nothing when nothing is asked or the text does not match", () => {
+    expect(marked("  ", "Go to Overview")).toEqual([]);
+    expect(marked("zzz", "Go to Overview")).toEqual([]);
   });
 });

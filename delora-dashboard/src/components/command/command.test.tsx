@@ -408,6 +408,150 @@ describe("command palette", () => {
   });
 });
 
+describe("what the palette says about its commands", () => {
+  const OTHER = "e2_detection--backdoor-r0_6-a0_5-s2";
+  const option = (name: string | RegExp) => screen.findByRole("option", { name });
+  const group = (name: string) => screen.queryByRole("group", { name });
+  /** Every run answers with the recorded round. */
+  const anyRun = () => {
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/experiments/:exp/rounds`, ({ params }) =>
+        HttpResponse.json({ ...rounds, experiment_id: String(params.exp) }),
+      ),
+    );
+  };
+
+  it("says the verdict of a client in words, with its mark", async () => {
+    await openPalette();
+    const held = await option(/^Open client client-04/);
+    expect(held).toHaveTextContent("Quarantined");
+    expect(held.querySelector("svg")).not.toBeNull();
+    expect(await option(/^Open client client-00/)).toHaveTextContent("Allowed");
+    expect(screen.queryByText("QUARANTINE")).toBeNull(); // the engine's code stays in the evidence
+  });
+
+  it("shows how the clients of a round were judged", async () => {
+    await openPalette();
+    const round = await option(/^Switch to round round-000/);
+    const bar = within(round).getByRole("img");
+    expect(bar).toHaveAccessibleName("13 allowed, 7 quarantined");
+    expect(round).toHaveTextContent("20 clients");
+  });
+
+  it("finds a run by what it is, and says it beside the id", async () => {
+    const { user, router, search } = await openPalette();
+    await screen.findByRole("group", { name: "Experiments" });
+    search("backdoor 60 seed 2");
+    const [first] = screen.getAllByRole("option");
+    expect(first).toHaveTextContent(`Switch to experiment ${OTHER}`);
+    expect(first).toHaveTextContent("Backdoor 60%, α 0.5, seed 2");
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(router.state.location.search).toContain(`exp=${OTHER}`);
+    });
+  });
+
+  it("keeps the choice when a new run arrives above it", async () => {
+    const { user, input, client, router } = await openPalette();
+    await screen.findByRole("group", { name: "Experiments" });
+    fireEvent.change(input, { target: { value: "switch to experiment e2_detection" } });
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    const chosen = screen.getByRole("option", { selected: true }).dataset.command ?? "";
+    expect(chosen).toMatch(/^exp:/);
+    // A live run is listed first, as the newest.
+    act(() => {
+      client.setQueryData<Schemas["ExperimentList"]>(["experiments"], (old) => {
+        const [first] = old?.items ?? [];
+        if (old === undefined || first === undefined) return old;
+        return { ...old, items: [{ ...first, id: "e2_detection--live-s9" }, ...old.items] };
+      });
+    });
+    await option(/e2_detection--live-s9/);
+    expect(screen.getByRole("option", { selected: true }).dataset.command).toBe(chosen);
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(router.state.location.search).toContain(`exp=${chosen.replace("exp:", "")}`);
+    });
+  });
+
+  it("opens the runs", async () => {
+    const { user, search } = await openPalette();
+    search("choose a run");
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Choose a run" })).toBeInTheDocument();
+  });
+
+  it("offers the runs that were open before, once and first", async () => {
+    anyRun();
+    const { user, router } = await openPalette();
+    expect(group("Recent")).toBeNull(); // the run on screen is not somewhere to go back to
+    await user.keyboard("{Escape}");
+    await act(async () => {
+      await router.navigate(`/settings?exp=${OTHER}&round=round-000`);
+    });
+    await user.keyboard("{Control>}k{/Control}");
+    const [first] = await screen.findAllByRole("option");
+    expect(first).toHaveTextContent(`Switch to experiment ${EXP}`);
+    expect(within(screen.getByRole("group", { name: "Recent" })).getAllByRole("option")).toEqual([
+      first,
+    ]);
+    expect(screen.getAllByText(`Switch to experiment ${EXP}`)).toHaveLength(1);
+    // A search looks through everything, and finds each command once.
+    const box = screen.getByRole("combobox", { name: "Search commands" });
+    fireEvent.change(box, { target: { value: "experiment" } });
+    expect(group("Recent")).toBeNull();
+    fireEvent.change(box, { target: { value: "" } });
+    await user.keyboard("{Enter}"); // two keys back to the run from before
+    await waitFor(() => {
+      expect(router.state.location.search).toContain(`exp=${EXP}`);
+    });
+  });
+
+  it("brings back a client of another run, with that run and round", async () => {
+    anyRun();
+    const user = userEvent.setup();
+    const { router } = renderRoute(`/clients${RUN}&client=client-04`);
+    await screen.findByRole("dialog");
+    await act(async () => {
+      await router.navigate(`/settings?exp=${OTHER}&round=round-000`);
+    });
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    await user.keyboard("{Control>}k{/Control}");
+    await waitFor(() => {
+      expect(group("Recent")).not.toBeNull();
+    });
+    const [client] = within(screen.getByRole("group", { name: "Recent" })).getAllByRole("option");
+    expect(client).toHaveTextContent("Open client client-04");
+    expect(client).toHaveTextContent("Backdoor 40%, α 0.5, seed 0, round-000");
+    await user.keyboard("{Enter}"); // the last thing left is the first one offered
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/clients");
+    });
+    const at = new URLSearchParams(router.state.location.search);
+    expect([at.get("exp"), at.get("round"), at.get("client")]).toEqual([
+      EXP,
+      "round-000",
+      "client-04",
+    ]);
+  });
+
+  it("brings back a Studio session by its name", async () => {
+    const session = body("studio-session") as Schemas["Session"];
+    const user = userEvent.setup();
+    const { router } = renderRoute(`/studio/sessions/${session.id}`);
+    await screen.findByRole("heading", { level: 1, name: session.name });
+    await act(async () => {
+      await router.navigate("/settings" + RUN);
+    });
+    await user.keyboard("{Control>}k{/Control}");
+    const back = await option(new RegExp(`^Open Studio session ${session.name}`));
+    await user.click(back);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/studio/sessions/${session.id}`);
+    });
+  });
+});
+
 describe("studio session toasts", () => {
   const recorded = (fixture("events-studio").body as DeloraEvent[]).find(
     (e) => e.type === "studio.session.finished",

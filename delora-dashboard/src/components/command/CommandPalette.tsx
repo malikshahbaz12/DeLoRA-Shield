@@ -1,19 +1,30 @@
 /**
  * Command palette (I-26), opened with Ctrl/Cmd+K. An ARIA combobox (the search box) controls a
- * listbox of commands grouped by kind; the list filters with fuzzy matching as you type.
+ * listbox of commands grouped by kind; the list filters with fuzzy matching as you type, and the
+ * letters that matched are underlined.
  *
- * With an empty query each group previews its first GROUP_PREVIEW commands; typing searches all.
+ * With an empty query each group previews its first GROUP_PREVIEW commands, what was open last
+ * before all others; typing searches all.
  * Keyboard only: type to filter, Up/Down (or Ctrl+N/Ctrl+P) move the active option, Home/End jump
  * with Ctrl, Enter runs it, Esc closes and returns focus. Focus never leaves the search box; the
  * active option is announced through aria-activedescendant.
  */
-import { Search } from "lucide-react";
+import { Search, type LucideIcon } from "lucide-react";
 import { Dialog as R } from "radix-ui";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
-import { fuzzyFilter } from "../../lib/fuzzy";
+import { fuzzyFilter, matchRanges } from "../../lib/fuzzy";
+import { KeyCaps, KeyHints } from "../shared/KeyHints";
 
 export interface Command {
   id: string;
@@ -21,10 +32,19 @@ export interface Command {
   label: string;
   /** Extra words the search also matches (not shown). */
   keywords?: string;
-  /** Short right-hand hint, e.g. a shortcut or the current value. */
-  hint?: string;
+  /** The mark before the label: a page's icon, a client's verdict, the run that is on screen. */
+  icon?: LucideIcon;
+  iconClass?: string;
+  /** What is known of it, at the right. */
+  detail?: ReactNode;
+  /** The keys that do the same. */
+  keys?: readonly string[];
+  /** For a command of the Recent group: the command elsewhere in the list that does the same. */
+  same?: string;
   run: () => void;
 }
+
+export const RECENT_GROUP = "Recent";
 
 export const MAX_RESULTS = 60;
 /** With an empty query each group shows at most this many commands (type to see the rest). */
@@ -45,7 +65,7 @@ export function CommandPalette({
         <R.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <R.Content
           aria-describedby={undefined}
-          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(640px,calc(100vw-32px))] -translate-x-1/2 flex-col rounded-lg border border-border bg-surface shadow-overlay"
+          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(720px,calc(100vw-32px))] -translate-x-1/2 flex-col rounded-lg border border-border bg-surface shadow-overlay"
         >
           <R.Title className="sr-only">Command palette</R.Title>
           {/* The body unmounts on close, so the query and active option reset each time. */}
@@ -63,14 +83,17 @@ export function CommandPalette({
 
 function PaletteBody({ commands, close }: { commands: readonly Command[]; close: () => void }) {
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  // By its id: a run or a round that arrives meanwhile may be listed above it.
+  const [active, setActive] = useState<string | null>(null);
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
 
   const results = useMemo(() => {
     if (query.trim() === "") {
       const seen = new Map<string, number>();
+      const recent = new Set(commands.map((c) => c.same));
       return commands.filter((c) => {
+        if (recent.has(c.id)) return false;
         const n = (seen.get(c.group) ?? 0) + 1;
         seen.set(c.group, n);
         return n <= GROUP_PREVIEW;
@@ -78,7 +101,7 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
     }
     return fuzzyFilter(
       query,
-      commands,
+      commands.filter((c) => c.group !== RECENT_GROUP),
       (c) => c.label,
       (c) => `${c.group} ${c.keywords ?? ""}`,
     ).slice(0, MAX_RESULTS);
@@ -90,7 +113,13 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
     return [...map.entries()];
   }, [results]);
   const ordered = useMemo(() => groups.flatMap(([, items]) => items), [groups]);
-  const current = Math.min(active, Math.max(0, ordered.length - 1));
+  const current = Math.max(
+    0,
+    ordered.findIndex((c) => c.id === active),
+  );
+  const choose = (index: number) => {
+    setActive(ordered[index]?.id ?? null);
+  };
 
   const optionId = (index: number) => `${listId}-opt-${String(index)}`;
   useEffect(() => {
@@ -98,6 +127,25 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
       ?.querySelector(`#${CSS.escape(optionId(current))}`)
       ?.scrollIntoView({ block: "nearest" });
   });
+
+  // The label keeps its text in one piece: the marks are drawn on it, not put into it.
+  useEffect(() => {
+    if (!("highlights" in CSS)) return;
+    const ranges = [...(listRef.current?.querySelectorAll("[data-label]") ?? [])].flatMap((l) => {
+      const text = l.firstChild;
+      if (!(text instanceof Text)) return [];
+      return matchRanges(query, text.data).map(([from, to]) => {
+        const range = new Range();
+        range.setStart(text, from);
+        range.setEnd(text, to);
+        return range;
+      });
+    });
+    CSS.highlights.set("match", new Highlight(...ranges));
+    return () => {
+      CSS.highlights.delete("match");
+    };
+  }, [query, ordered]);
 
   const run = (command: Command | undefined) => {
     if (!command) return;
@@ -107,14 +155,14 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
 
   const move = (delta: number) => {
     if (ordered.length === 0) return;
-    setActive((current + delta + ordered.length) % ordered.length);
+    choose((current + delta + ordered.length) % ordered.length);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "n")) move(1);
     else if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "p")) move(-1);
-    else if (e.ctrlKey && e.key === "Home") setActive(0);
-    else if (e.ctrlKey && e.key === "End") setActive(Math.max(0, ordered.length - 1));
+    else if (e.ctrlKey && e.key === "Home") choose(0);
+    else if (e.ctrlKey && e.key === "End") choose(ordered.length - 1);
     else if (e.key === "Enter") run(ordered[current]);
     else return;
     e.preventDefault();
@@ -137,22 +185,19 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setActive(0);
+            setActive(null);
           }}
           onKeyDown={onKeyDown}
           placeholder="Go to a page, switch run, open a client…"
           className="h-12 min-w-0 flex-1 bg-transparent text-md text-ink outline-none placeholder:text-ink-subtle"
         />
-        <kbd className="rounded-sm border border-border px-1.5 font-mono text-xs text-ink-muted">
-          Esc
-        </kbd>
       </div>
       <div
         ref={listRef}
         id={listId}
         role="listbox"
         aria-label="Commands"
-        className="min-h-0 flex-1 overflow-y-auto p-2"
+        className="relative min-h-0 flex-1 overflow-y-auto p-2"
       >
         {groups.map(([group, items]) => (
           <div key={group} role="group" aria-label={group} className="mb-2 last:mb-0">
@@ -172,7 +217,7 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
                   aria-selected={isActive}
                   data-command={c.id}
                   onMouseMove={() => {
-                    if (!isActive) setActive(i);
+                    if (!isActive) setActive(c.id);
                   }}
                   onMouseDown={(e) => {
                     e.preventDefault();
@@ -181,14 +226,27 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
                     run(c);
                   }}
                   className={cn(
-                    "flex h-9 cursor-pointer items-center justify-between gap-3 rounded-sm px-2 text-base text-ink",
+                    "flex min-h-9 cursor-pointer items-center gap-3 rounded-sm px-2 py-1.5 text-base text-ink",
                     isActive && "bg-accent-weak",
                   )}
                 >
-                  <span className="truncate">{c.label}</span>
-                  {c.hint !== undefined && (
-                    <span className="shrink-0 font-mono text-xs text-ink-muted">{c.hint}</span>
-                  )}
+                  <span aria-hidden className="size-4 shrink-0">
+                    {c.icon !== undefined && (
+                      <c.icon className={cn("size-4", c.iconClass ?? "text-ink-muted")} />
+                    )}
+                  </span>
+                  {/* What is known of it moves below the label where both do not fit. */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                    <span data-label className="max-w-full min-w-0 flex-auto truncate">
+                      {c.label}
+                    </span>{" "}
+                    {c.detail !== undefined && (
+                      <span className="max-w-full min-w-0 truncate text-sm text-ink-muted">
+                        {c.detail}
+                      </span>
+                    )}
+                  </span>{" "}
+                  {c.keys !== undefined && <KeyCaps keys={c.keys} />}
                 </div>
               );
             })}
@@ -205,6 +263,14 @@ function PaletteBody({ commands, close }: { commands: readonly Command[]; close:
           ? `No commands match “${query}”.`
           : `${formatCount(ordered.length)} commands`}
       </p>
+      <KeyHints
+        className="max-sm:hidden"
+        hints={[
+          [["↑", "↓"], "move"],
+          [["Enter"], "open"],
+          [["Esc"], "close"],
+        ]}
+      />
     </>
   );
 }

@@ -42,6 +42,54 @@ test("axe passes with the command palette and the shortcuts help open", async ({
   await expectNoAxeViolations(page);
 });
 
+/** The text the browser marks as matching the query. */
+const marked = (page: Page) =>
+  page.evaluate(() => {
+    const words: string[] = [];
+    CSS.highlights.forEach((highlight, name) => {
+      if (name !== "match") return;
+      highlight.forEach((range) => {
+        const text = range.startContainer.textContent ?? "";
+        words.push(text.slice(range.startOffset, range.endOffset));
+      });
+    });
+    return words;
+  });
+
+test("the letters that match are marked while you type, and nothing stays marked", async ({
+  page,
+}) => {
+  await page.goto(`/?${PINNED}`);
+  await heading(page, "Overview");
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("combobox", { name: "Search commands" })).toBeFocused();
+  expect(await marked(page)).toEqual([]);
+  await page.keyboard.type("go benchm");
+  await expect.poll(async () => (await marked(page)).slice(0, 2)).toEqual(["Go", "Benchm"]);
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => marked(page)).toEqual([]);
+});
+
+test("runs can be told apart in the palette on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto(`/?${PINNED}`);
+  await heading(page, "Overview");
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("combobox", { name: "Search commands" })).toBeFocused();
+  await page.keyboard.type("e2_detection backdoor 40");
+  const words = page.getByText("Backdoor 40%, α 0.5, seed 1", { exact: true });
+  await expect(words).toBeVisible();
+  // Not only there: all of it can be read.
+  expect(await words.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(
+    await page
+      .getByRole("option")
+      .first()
+      .evaluate((el) => el.scrollWidth),
+  ).toBeLessThan(360);
+});
+
 test("the demo path can be driven from the keyboard alone", async ({ page, request }) => {
   test.setTimeout(120_000);
   const errors = collectErrors(page);

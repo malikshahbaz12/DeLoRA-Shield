@@ -16,6 +16,7 @@ afterEach(() => {
   server.resetHandlers();
   clearToasts();
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 afterAll(() => {
   server.close();
