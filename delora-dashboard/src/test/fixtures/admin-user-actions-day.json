@@ -1,0 +1,767 @@
+{
+  "name": "admin-user-actions-day",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/admin/user-actions",
+    "query": {
+      "limit": "100",
+      "offset": "0"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "da2269cc17ac440a9af837786dd5bef7"
+  },
+  "body": {
+    "total": 61,
+    "limit": 100,
+    "offset": 0,
+    "actions": [
+      {
+        "id": 61,
+        "ts": "2026-12-23T18:14:46.001991Z",
+        "user": "admin",
+        "action": "export.user_actions",
+        "target": null,
+        "detail": {
+          "format": "csv",
+          "filters": {
+            "action": "auth."
+          }
+        },
+        "ip": "127.0.0.1",
+        "request_id": "30a8dc40f9094a2b9b021f4111842456"
+      },
+      {
+        "id": 60,
+        "ts": "2026-12-23T18:14:45.987420Z",
+        "user": "admin",
+        "action": "user.changed",
+        "target": "operator-1",
+        "detail": {
+          "password": "reset"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "cd27d3b0ea0242569ed4196f9d7b1883"
+      },
+      {
+        "id": 59,
+        "ts": "2026-12-23T18:14:45.908868Z",
+        "user": "admin",
+        "action": "user.changed",
+        "target": "analyst-1",
+        "detail": {
+          "disabled": [
+            false,
+            true
+          ]
+        },
+        "ip": "127.0.0.1",
+        "request_id": "65ee5907709c4b0f9a8f14a651741c68"
+      },
+      {
+        "id": 58,
+        "ts": "2026-12-23T18:14:45.900195Z",
+        "user": "admin",
+        "action": "user.changed",
+        "target": "viewer-1",
+        "detail": {
+          "role": [
+            "viewer",
+            "analyst"
+          ]
+        },
+        "ip": "127.0.0.1",
+        "request_id": "a314f6c58f3a4d809fe37ab4af257748"
+      },
+      {
+        "id": 57,
+        "ts": "2026-12-23T18:14:45.891178Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "7568c499ae644a54b8aeaf3655fc42a8"
+      },
+      {
+        "id": 56,
+        "ts": "2026-12-23T18:14:45.891173Z",
+        "user": "operator-2",
+        "action": "auth.locked",
+        "target": "operator-2",
+        "detail": {
+          "minutes": 15
+        },
+        "ip": "127.0.0.1",
+        "request_id": "7568c499ae644a54b8aeaf3655fc42a8"
+      },
+      {
+        "id": 55,
+        "ts": "2026-12-23T18:14:45.821002Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "cf8078a8f6c449b19f936a3360035bdf"
+      },
+      {
+        "id": 54,
+        "ts": "2026-12-23T18:14:45.747962Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "53df0adb26a6440cbcf6d5489d83866f"
+      },
+      {
+        "id": 53,
+        "ts": "2026-12-23T18:14:45.681824Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "278e1b9d371b42a1bdd219bd94135b73"
+      },
+      {
+        "id": 52,
+        "ts": "2026-12-23T18:14:45.612159Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "ef6c58346b3c400797d5657a69fd3bf8"
+      },
+      {
+        "id": 51,
+        "ts": "2026-12-23T18:14:45.544249Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "5b54c7fb08fe401e8179f925086b13d5"
+      },
+      {
+        "id": 50,
+        "ts": "2026-12-23T18:13:44.419916Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "477965d3e5914c949d6b90822a3d3a8a"
+      },
+      {
+        "id": 49,
+        "ts": "2026-12-23T18:13:44.356304Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "02b7bd6513ea465cbc55d14ab847cf4b"
+      },
+      {
+        "id": 48,
+        "ts": "2026-12-23T18:13:44.287750Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "0991773b7fe74ce18256fef6849c1c3e"
+      },
+      {
+        "id": 47,
+        "ts": "2026-12-23T18:13:44.219138Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "474e206202df45ae864300c4374dd1e2"
+      },
+      {
+        "id": 46,
+        "ts": "2026-12-23T18:13:44.151280Z",
+        "user": "admin",
+        "action": "user.changed",
+        "target": "operator-2",
+        "detail": {
+          "unlocked": true
+        },
+        "ip": "127.0.0.1",
+        "request_id": "1be66eb9d2174f2e91cbc412f4f23704"
+      },
+      {
+        "id": 45,
+        "ts": "2026-12-23T18:13:44.143738Z",
+        "user": "operator-2",
+        "action": "auth.login_refused",
+        "target": "operator-2",
+        "detail": {
+          "reason": "locked"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "f9f82968904943ab9da5a7c4df32fcea"
+      },
+      {
+        "id": 44,
+        "ts": "2026-12-23T18:13:44.082963Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "92677b14db9b44a99ddb6bf7ffa9c4cc"
+      },
+      {
+        "id": 43,
+        "ts": "2026-12-23T18:13:44.082959Z",
+        "user": "operator-2",
+        "action": "auth.locked",
+        "target": "operator-2",
+        "detail": {
+          "minutes": 15
+        },
+        "ip": "127.0.0.1",
+        "request_id": "92677b14db9b44a99ddb6bf7ffa9c4cc"
+      },
+      {
+        "id": 42,
+        "ts": "2026-12-23T18:13:44.016905Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "7d95c580da7b43f1a3c6a6125e251637"
+      },
+      {
+        "id": 41,
+        "ts": "2026-12-23T18:13:43.949446Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "ee59d7c37b1c42029b90eb6ea606d3a4"
+      },
+      {
+        "id": 40,
+        "ts": "2026-12-23T18:13:43.880260Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "3a635418a84e443fa7b5e445456ac506"
+      },
+      {
+        "id": 39,
+        "ts": "2026-12-23T18:13:43.814736Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "2f8473a5aba44065a4977dbbb9ad2974"
+      },
+      {
+        "id": 38,
+        "ts": "2026-12-23T18:12:43.674599Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "59475c08081a4238a81e252ba246ecdd"
+      },
+      {
+        "id": 37,
+        "ts": "2026-12-23T18:12:43.610813Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "ac4870859783418890a33e428f8fda9a"
+      },
+      {
+        "id": 36,
+        "ts": "2026-12-23T18:12:43.547803Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "ad41abd7a6c14b25b56d7ba6014a94d5"
+      },
+      {
+        "id": 35,
+        "ts": "2026-12-23T18:12:43.483043Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "00276762fbcd409aab2b1c091637f474"
+      },
+      {
+        "id": 34,
+        "ts": "2026-12-23T18:12:43.421296Z",
+        "user": "operator-2",
+        "action": "auth.login_failed",
+        "target": "operator-2",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "b0b7b9787b1544f6be0618bb535e954a"
+      },
+      {
+        "id": 33,
+        "ts": "2026-12-23T18:12:43.357899Z",
+        "user": "operator-1",
+        "action": "auth.logout",
+        "target": "operator-1",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "c23803fd2a3a4b40b0890de8d4c9213a"
+      },
+      {
+        "id": 32,
+        "ts": "2026-12-23T18:12:43.352750Z",
+        "user": "operator-1",
+        "action": "user.password_changed",
+        "target": "operator-1",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "51c6787104154f5e8a064bd3b595d4f2"
+      },
+      {
+        "id": 31,
+        "ts": "2026-12-23T18:12:43.234554Z",
+        "user": "operator-1",
+        "action": "user.password_change_failed",
+        "target": "operator-1",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "53942cf4ba7c42a08f6127eba4be15d5"
+      },
+      {
+        "id": 30,
+        "ts": "2026-12-23T18:12:43.175932Z",
+        "user": "operator-1",
+        "action": "lab.job_cancelled",
+        "target": "job_id=20261223-181243-synthetic-s3",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "e060aa18baec42769ede8c81546abdec"
+      },
+      {
+        "id": 29,
+        "ts": "2026-12-23T18:12:43.167099Z",
+        "user": "operator-1",
+        "action": "lab.job_created",
+        "target": "20261223-181243-synthetic-s3",
+        "detail": {
+          "created": "20261223-181243-synthetic-s3"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "0b18c5b637f24aa1b81573c871ec3b5b"
+      },
+      {
+        "id": 28,
+        "ts": "2026-12-23T18:12:43.159221Z",
+        "user": "operator-1",
+        "action": "studio.comparison_stopped",
+        "target": "comparison_id=f988c70f13d347e4",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "d9330062647647c9854853c840948392"
+      },
+      {
+        "id": 27,
+        "ts": "2026-12-23T18:12:43.129161Z",
+        "user": "operator-1",
+        "action": "studio.comparison_started",
+        "target": "f988c70f13d347e4",
+        "detail": {
+          "created": "f988c70f13d347e4"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "93e9fdcbab114be7852f48aa90bb46cb"
+      },
+      {
+        "id": 26,
+        "ts": "2026-12-23T18:12:43.088770Z",
+        "user": "operator-1",
+        "action": "studio.session_stopped",
+        "target": "session_id=7b8d98c2373a470d",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "1bd095496b3b4ea0a35bd4aed8df46bc"
+      },
+      {
+        "id": 25,
+        "ts": "2026-12-23T18:12:43.081852Z",
+        "user": "operator-1",
+        "action": "export.session",
+        "target": "session_id=7b8d98c2373a470d",
+        "detail": {
+          "table": "scoreboard",
+          "format": "csv"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "5169afbbde454ce9946b67423509eb5b"
+      },
+      {
+        "id": 24,
+        "ts": "2026-12-23T18:12:43.075500Z",
+        "user": "operator-1",
+        "action": "export.report",
+        "target": "session_id=7b8d98c2373a470d",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "c187c6e7e5af4727a3dbe22716d527e2"
+      },
+      {
+        "id": 23,
+        "ts": "2026-12-23T18:12:43.053374Z",
+        "user": "operator-1",
+        "action": "studio.session_paused",
+        "target": "session_id=7b8d98c2373a470d",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "d569519b289f4a63ba0722eb79a60d84"
+      },
+      {
+        "id": 22,
+        "ts": "2026-12-23T18:12:43.042952Z",
+        "user": "operator-1",
+        "action": "studio.session_run",
+        "target": "session_id=7b8d98c2373a470d",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "83fa289ab33f40c9b552d7cf8e27238f"
+      },
+      {
+        "id": 21,
+        "ts": "2026-12-23T18:12:43.029558Z",
+        "user": "operator-1",
+        "action": "studio.session_started",
+        "target": "7b8d98c2373a470d",
+        "detail": {
+          "created": "7b8d98c2373a470d"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "ac28dae1142445d5a20e641bff10e5bb"
+      },
+      {
+        "id": 20,
+        "ts": "2026-12-23T18:12:43.020792Z",
+        "user": "operator-1",
+        "action": "export.scenario",
+        "target": "scenario_id=b36af47d086a4183",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "7f2cf086cf7149b58f53e5029217690a"
+      },
+      {
+        "id": 19,
+        "ts": "2026-12-23T18:12:43.000759Z",
+        "user": "operator-1",
+        "action": "studio.scenario_deleted",
+        "target": "scenario_id=70a0704e45e0464a",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "8126ab68199d4848936e8d431c7aed90"
+      },
+      {
+        "id": 18,
+        "ts": "2026-12-23T18:12:42.994259Z",
+        "user": "operator-1",
+        "action": "studio.scenario_created",
+        "target": "scenario_id=b36af47d086a4183",
+        "detail": {
+          "created": "70a0704e45e0464a"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "089bdc0d7496415dbf13e4c070ac7500"
+      },
+      {
+        "id": 17,
+        "ts": "2026-12-23T18:12:42.980394Z",
+        "user": "operator-1",
+        "action": "studio.node_removed",
+        "target": "scenario_id=b36af47d086a4183, node_id=guest-1",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "3751a6439ca546059f1e2db1fc11e819"
+      },
+      {
+        "id": 16,
+        "ts": "2026-12-23T18:12:42.968550Z",
+        "user": "operator-1",
+        "action": "studio.node_changed",
+        "target": "scenario_id=b36af47d086a4183, node_id=guest-1",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "40d6e9014d0945f1b3fb2022ccfbe8a8"
+      },
+      {
+        "id": 15,
+        "ts": "2026-12-23T18:12:42.955896Z",
+        "user": "operator-1",
+        "action": "studio.node_added",
+        "target": "scenario_id=b36af47d086a4183",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "b6e1e2736d2e45749ebf61317479e54f"
+      },
+      {
+        "id": 14,
+        "ts": "2026-12-23T18:12:42.941772Z",
+        "user": "operator-1",
+        "action": "studio.scenario_changed",
+        "target": "scenario_id=b36af47d086a4183",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "aca51ed6f81a452593a45f05d06f2c69"
+      },
+      {
+        "id": 13,
+        "ts": "2026-12-23T18:12:42.929279Z",
+        "user": "operator-1",
+        "action": "studio.scenario_created",
+        "target": "preset_id=sybil-40",
+        "detail": {
+          "created": "b36af47d086a4183"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "0fe0bc9873454af8897b212bb7b8a59e"
+      },
+      {
+        "id": 12,
+        "ts": "2026-12-23T18:12:42.910683Z",
+        "user": "operator-1",
+        "action": "auth.login",
+        "target": "operator-1",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "c8705f10fce64d758ec5b770840429a9"
+      },
+      {
+        "id": 11,
+        "ts": "2026-12-23T18:12:42.847742Z",
+        "user": "analyst-1",
+        "action": "export.audit_log",
+        "target": "experiment_id=e2_detection--backdoor-r0_4-a0_5-s0",
+        "detail": {
+          "format": "jsonl"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "4a38317ae60b460ca49091446f9198dd"
+      },
+      {
+        "id": 10,
+        "ts": "2026-12-23T18:12:42.838611Z",
+        "user": "analyst-1",
+        "action": "export.audit_log",
+        "target": "experiment_id=e2_detection--backdoor-r0_4-a0_5-s0",
+        "detail": {
+          "format": "csv",
+          "filters": {
+            "verdict": "QUARANTINE"
+          }
+        },
+        "ip": "127.0.0.1",
+        "request_id": "392c8c82b9234805805d9965fb716536"
+      },
+      {
+        "id": 9,
+        "ts": "2026-12-23T18:12:42.803932Z",
+        "user": "analyst-1",
+        "action": "auth.login",
+        "target": "analyst-1",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "b2af63fbf2ca404582c955b9ae2cdd65"
+      },
+      {
+        "id": 8,
+        "ts": "2026-12-23T18:12:42.741425Z",
+        "user": "viewer-1",
+        "action": "auth.login_failed",
+        "target": "viewer-1",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "26a3bc0b68224207a3e8f693fc61752c"
+      },
+      {
+        "id": 7,
+        "ts": "2026-12-23T18:12:42.678421Z",
+        "user": null,
+        "action": "auth.login_failed",
+        "target": "root",
+        "detail": {
+          "reason": "credentials"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "f1e3b78dc4424231bc9ab035926747c8"
+      },
+      {
+        "id": 6,
+        "ts": "2026-12-23T18:12:42.561792Z",
+        "user": "admin",
+        "action": "user.created",
+        "target": "operator-2",
+        "detail": {
+          "role": "operator",
+          "by": "admin"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "c0fda9a5f495472d9e29de24861483a6"
+      },
+      {
+        "id": 5,
+        "ts": "2026-12-23T18:12:42.492263Z",
+        "user": "admin",
+        "action": "user.created",
+        "target": "operator-1",
+        "detail": {
+          "role": "operator",
+          "by": "admin"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "1da40650f71a49fa8c20a9ea9e804211"
+      },
+      {
+        "id": 4,
+        "ts": "2026-12-23T18:12:42.430774Z",
+        "user": "admin",
+        "action": "user.created",
+        "target": "analyst-1",
+        "detail": {
+          "role": "analyst",
+          "by": "admin"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "162a6dea91824537967a51298c840055"
+      },
+      {
+        "id": 3,
+        "ts": "2026-12-23T18:12:42.364922Z",
+        "user": "admin",
+        "action": "user.created",
+        "target": "viewer-1",
+        "detail": {
+          "role": "viewer",
+          "by": "admin"
+        },
+        "ip": "127.0.0.1",
+        "request_id": "c1e31694dd7647c9b21b201ad2aeb635"
+      },
+      {
+        "id": 2,
+        "ts": "2026-12-23T18:12:42.263718Z",
+        "user": "admin",
+        "action": "auth.login",
+        "target": "admin",
+        "detail": {},
+        "ip": "127.0.0.1",
+        "request_id": "feada1f754434d1bbe68d714227cfd72"
+      },
+      {
+        "id": 1,
+        "ts": "2026-12-23T18:12:38.880146Z",
+        "user": null,
+        "action": "user.created",
+        "target": "admin",
+        "detail": {
+          "role": "admin",
+          "by": "delora-admin"
+        },
+        "ip": null,
+        "request_id": null
+      }
+    ],
+    "counts": {
+      "auth.locked": 2,
+      "auth.login": 3,
+      "auth.login_failed": 22,
+      "auth.login_refused": 1,
+      "auth.logout": 1,
+      "export.audit_log": 2,
+      "export.report": 1,
+      "export.scenario": 1,
+      "export.session": 1,
+      "export.user_actions": 1,
+      "lab.job_cancelled": 1,
+      "lab.job_created": 1,
+      "studio.comparison_started": 1,
+      "studio.comparison_stopped": 1,
+      "studio.node_added": 1,
+      "studio.node_changed": 1,
+      "studio.node_removed": 1,
+      "studio.scenario_changed": 1,
+      "studio.scenario_created": 2,
+      "studio.scenario_deleted": 1,
+      "studio.session_paused": 1,
+      "studio.session_run": 1,
+      "studio.session_started": 1,
+      "studio.session_stopped": 1,
+      "user.changed": 4,
+      "user.created": 5,
+      "user.password_change_failed": 1,
+      "user.password_changed": 1
+    }
+  }
+}

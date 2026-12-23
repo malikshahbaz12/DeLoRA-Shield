@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The whole user action audit as CSV or JSONL, oldest first */
+        /** The user action audit as CSV or JSONL, oldest first; all of it without a filter */
         get: operations["exportUserActions"];
         put?: never;
         post?: never;
@@ -3692,6 +3692,11 @@ export interface components {
             /** Api Version */
             api_version: string;
             chain: components["schemas"]["ChainStamp"];
+            /**
+             * Engine Version
+             * @description Version of the firewall (delora_engine) behind it.
+             */
+            engine_version: string;
             /** @description Environment stamp of the simulator host. */
             host: components["schemas"]["HostStamp"] | null;
             /** Lab Enabled */
@@ -3727,6 +3732,11 @@ export interface components {
             /** Uptime S */
             uptime_s: number;
             versions: components["schemas"]["Versions"];
+            /**
+             * Worker Stale S
+             * @description A worker whose heartbeat is older than this is not online, and its running job counts as interrupted (DELORA_API_JOB_STALE_S).
+             */
+            worker_stale_s: number;
             /**
              * Workers
              * @description Workers that have not stopped.
@@ -3833,6 +3843,13 @@ export interface components {
         UserActionPage: {
             /** Actions */
             actions: components["schemas"]["UserAction"][];
+            /**
+             * Counts
+             * @description Lines per action, for the `user` filter but whatever the `action` filter is.
+             */
+            counts: {
+                [key: string]: number;
+            };
             /** Limit */
             limit: number;
             /** Offset */
@@ -4057,6 +4074,8 @@ export interface operations {
         parameters: {
             query?: {
                 format?: "csv" | "jsonl";
+                user?: string | null;
+                action?: string | null;
             };
             header?: never;
             path?: never;

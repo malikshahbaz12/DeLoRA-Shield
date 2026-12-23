@@ -15,6 +15,7 @@ import { useCan, useMe, usePreferences, useSavePreferences } from "../../api/acc
 import { useSearchParams } from "react-router";
 
 import type { ColumnSizing, Density } from "../../design/primitives/DataTable";
+import { rowHeight } from "../../lib/rowHeight";
 import { readSetting, writeSetting } from "../../lib/storage";
 
 export interface SavedView {
@@ -74,7 +75,7 @@ export function useTableView(
 ) {
   const [params, setParams] = useSearchParams();
   const [state, setState] = useState<TableState>(() =>
-    parse(readSetting(`table.${page}`), { ...DEFAULT_STATE, density: defaultDensity }, isState),
+    parse(readSetting(`table.${page}`), { ...DEFAULT_STATE, density: rowHeight(defaultDensity) }, isState),
   );
   const [localViews, setLocalViews] = useState<SavedView[]>(() => readViews(page));
   const me = useMe();

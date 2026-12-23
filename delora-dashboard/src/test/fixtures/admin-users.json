@@ -8,45 +8,45 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "a099189612184bc6bc0bad9d5c6f3e28"
+    "x-request-id": "bbb404bc42f041f9859c211391702bce"
   },
   "body": {
     "users": [
       {
-        "id": "368dfc3a-4a93-44f9-bbf1-4c95868be4e0",
+        "id": "d984d3de-f469-4063-b83d-0d4f287b7f63",
         "username": "admin",
         "role": "admin",
         "disabled": false,
         "locked_until": null,
-        "created_utc": "2026-12-12T11:50:08.659300Z",
-        "last_login_utc": "2026-12-12T11:50:26.630346Z"
+        "created_utc": "2026-12-23T18:12:29.683791Z",
+        "last_login_utc": "2026-12-23T18:12:33.377444Z"
       },
       {
-        "id": "689e5e7d-383e-4e1a-996c-eb03808b1532",
+        "id": "ad0bde67-8251-4b50-a61e-6d4101c87425",
         "username": "analyst-1",
         "role": "analyst",
         "disabled": false,
         "locked_until": null,
-        "created_utc": "2026-12-12T11:50:26.828278Z",
-        "last_login_utc": "2026-12-12T11:50:27.004550Z"
+        "created_utc": "2026-12-23T18:12:33.599826Z",
+        "last_login_utc": "2026-12-23T18:12:33.768761Z"
       },
       {
-        "id": "de86b29c-182d-4778-9184-f364755b7581",
+        "id": "6bf7bae4-dc6c-4087-8d77-5253f280f47e",
         "username": "operator-1",
         "role": "operator",
         "disabled": false,
         "locked_until": null,
-        "created_utc": "2026-12-12T11:50:26.892385Z",
-        "last_login_utc": "2026-12-12T11:50:27.094077Z"
+        "created_utc": "2026-12-23T18:12:33.668696Z",
+        "last_login_utc": "2026-12-23T18:12:33.855854Z"
       },
       {
-        "id": "34ca041b-7cc4-44da-8946-e9f4ef2689d5",
+        "id": "051a097c-ebfa-4ae4-8a23-8fc51f9f3b87",
         "username": "viewer-1",
         "role": "viewer",
         "disabled": false,
         "locked_until": null,
-        "created_utc": "2026-12-12T11:50:26.764899Z",
-        "last_login_utc": "2026-12-12T11:50:26.906642Z"
+        "created_utc": "2026-12-23T18:12:33.515025Z",
+        "last_login_utc": "2026-12-23T18:12:33.685107Z"
       }
     ]
   }

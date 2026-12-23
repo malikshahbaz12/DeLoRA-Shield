@@ -114,6 +114,9 @@ class UserActionPage(BaseModel):
     limit: int
     offset: int
     actions: list[UserAction]
+    counts: dict[str, int] = Field(
+        description="Lines per action, for the `user` filter but whatever the `action` filter is."
+    )
 
 
 def _auth(request: Request) -> AuthService:
@@ -339,18 +342,20 @@ async def list_user_actions(
     user: Annotated[str | None, Query(max_length=64)] = None,
     action: Annotated[str | None, Query(max_length=64)] = None,
 ) -> UserActionPage:
-    total, rows = await asyncio.to_thread(
-        lambda: _auth(request).actions(limit=limit, offset=offset, user=user, action=action)
-    )
-    return UserActionPage.model_validate(
-        {"total": total, "limit": limit, "offset": offset, "actions": rows}
-    )
+    auth = _auth(request)
+
+    def read() -> dict[str, Any]:
+        total, rows = auth.actions(limit=limit, offset=offset, user=user, action=action)
+        return {"total": total, "actions": rows, "counts": auth.action_counts(user)}
+
+    page = await asyncio.to_thread(read)
+    return UserActionPage.model_validate({**page, "limit": limit, "offset": offset})
 
 
 @router.get(
     "/admin/user-actions/export",
     operation_id="exportUserActions",
-    summary="The whole user action audit as CSV or JSONL, oldest first",
+    summary="The user action audit as CSV or JSONL, oldest first; all of it without a filter",
     response_class=Response,
     responses={
         200: {
@@ -362,9 +367,14 @@ async def list_user_actions(
     },
 )
 async def export_user_actions(
-    request: Request, format: Annotated[Literal["csv", "jsonl"], Query()] = "csv"
+    request: Request,
+    format: Annotated[Literal["csv", "jsonl"], Query()] = "csv",
+    user: Annotated[str | None, Query(max_length=64)] = None,
+    action: Annotated[str | None, Query(max_length=64)] = None,
 ) -> Response:
-    text = await asyncio.to_thread(_auth(request).export_actions, format)
+    text = await asyncio.to_thread(
+        lambda: _auth(request).export_actions(format, user=user, action=action)
+    )
     media = "text/csv" if format == "csv" else "application/x-ndjson"
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     return Response(

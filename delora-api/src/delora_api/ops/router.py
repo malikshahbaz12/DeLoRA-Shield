@@ -18,6 +18,12 @@ from delora_api.schemas import Problem
 router = APIRouter(tags=["operations"])
 
 
+def _prepare_database(request: Request) -> None:
+    """Local mode migrates on first use; server mode only reports an old schema."""
+    with contextlib.suppress(ProblemError):
+        request.app.state.lab.ensure_ready()
+
+
 @router.get(
     "/api/v1/healthz",
     operation_id="getHealthz",
@@ -36,9 +42,7 @@ def get_healthz() -> Liveness:
     responses={503: {"model": Readiness, "description": "Not ready; see the failed checks."}},
 )
 def get_readyz(request: Request) -> Response:
-    # Local mode migrates on first use; server mode only reports (an old schema fails below).
-    with contextlib.suppress(ProblemError):
-        request.app.state.lab.ensure_ready()
+    _prepare_database(request)
     ready = readiness(request.app.state.db, request.app.state.settings)
     return JSONResponse(ready.model_dump(), status_code=200 if ready.status == "ready" else 503)
 
@@ -85,5 +89,6 @@ def get_metrics(request: Request) -> Response:
     summary="Versions, uptime, readiness, queue, workers, disk use, recent errors (Admin)",
 )
 def get_system_status(request: Request) -> SystemStatus:
+    _prepare_database(request)
     st = request.app.state
     return system_status(st.db, st.settings, st.started_utc, st.disk)

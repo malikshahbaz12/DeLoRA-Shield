@@ -87,6 +87,10 @@ class SystemStatus(BaseModel):
     readiness: Readiness
     queue: list[QueueRow]
     workers: list[WorkerRow] = Field(description="Workers that have not stopped.")
+    worker_stale_s: float = Field(
+        description="A worker whose heartbeat is older than this is not online, and its running"
+        " job counts as interrupted (DELORA_API_JOB_STALE_S)."
+    )
     disk: DiskUsage | None = Field(description="None when RUNS_DIR does not exist.")
     recent_errors: list[RecentError] = Field(
         description=f"The last {RECENT_ERRORS} ERROR log lines of this API process, newest first."
@@ -259,6 +263,7 @@ def system_status(
         readiness=readiness(db, settings),
         queue=queue,
         workers=worker_rows,
+        worker_stale_s=settings.JOB_STALE_S,
         disk=disk.get(),
         recent_errors=list(error_buffer().records),
         recent_failed_jobs=failed_rows,

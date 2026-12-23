@@ -7,15 +7,13 @@ after ``SESSION_IDLE_S`` without a request, or when its user's password, role or
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
 import hashlib
 import hmac
-import io
 import json
 import secrets
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -23,6 +21,7 @@ from sqlalchemy import delete, func, select
 
 from delora_api.auth import passwords
 from delora_api.auth.roles import ROLE_NAMES, Role
+from delora_api.csv_text import to_csv
 from delora_api.db import AuthSession, Database, User, UserAction, utcnow
 from delora_api.problems import ProblemError
 from delora_api.settings import Settings
@@ -64,9 +63,15 @@ def _aware(t: dt.datetime | None) -> dt.datetime | None:
 
 
 class AuthService:
-    def __init__(self, settings: Settings, db: Database) -> None:
+    """``ready`` prepares the database before the first use of it. In local mode nobody signs in,
+    so on a new computer a request about users or their actions can be the first one of all."""
+
+    def __init__(
+        self, settings: Settings, db: Database, *, ready: Callable[[], None] = lambda: None
+    ) -> None:
         self.settings = settings
         self.db = db
+        self._ready = ready
         key = settings.SECRET_KEY.get_secret_value() if settings.SECRET_KEY else ""
         # Local mode never issues cookies; a random key keeps the code path uniform.
         self._key = (key or secrets.token_urlsafe(48)).encode()
@@ -221,6 +226,7 @@ class AuthService:
         }
 
     def list_users(self) -> list[dict[str, Any]]:
+        self._ready()
         with self.db.session() as s:
             return [self.user_dict(u) for u in s.scalars(select(User).order_by(User.username))]
 
@@ -429,6 +435,7 @@ class AuthService:
         ip: str | None = None,
         request_id: str | None = None,
     ) -> None:
+        self._ready()
         with self.db.session() as s:
             self._record(
                 s,
@@ -449,6 +456,7 @@ class AuthService:
         user: str | None = None,
         action: str | None = None,
     ) -> tuple[int, list[dict[str, Any]]]:
+        self._ready()
         with self.db.session() as s:
             q = select(UserAction, User.username).outerjoin(User, User.id == UserAction.user_id)
             if user:
@@ -458,6 +466,15 @@ class AuthService:
             total = int(s.scalar(select(func.count()).select_from(q.subquery())) or 0)
             rows = s.execute(q.order_by(UserAction.id.desc()).limit(limit).offset(offset)).all()
             return total, [self._action_dict(a, name) for a, name in rows]
+
+    def action_counts(self, user: str | None = None) -> dict[str, int]:
+        """How many lines of the audit each action has, in the order of their names."""
+        self._ready()
+        with self.db.session() as s:
+            q = select(UserAction.action, func.count()).group_by(UserAction.action)
+            if user:
+                q = q.join(User, User.id == UserAction.user_id).where(User.username == user)
+            return {str(a): int(n) for a, n in s.execute(q.order_by(UserAction.action))}
 
     @staticmethod
     def _action_dict(a: UserAction, username: str | None) -> dict[str, Any]:
@@ -473,8 +490,15 @@ class AuthService:
             "request_id": a.request_id,
         }
 
-    def export_actions(self, fmt: Literal["csv", "jsonl"]) -> str:
-        _, rows = self.actions(limit=1_000_000, offset=0)
+    def export_actions(
+        self,
+        fmt: Literal["csv", "jsonl"],
+        *,
+        user: str | None = None,
+        action: str | None = None,
+    ) -> str:
+        """The lines ``actions`` lists for the same filters, as a file."""
+        _, rows = self.actions(limit=1_000_000, offset=0, user=user, action=action)
         rows.reverse()  # oldest first in a file
         return _to_csv(rows) if fmt == "csv" else _to_jsonl(rows)
 
@@ -489,14 +513,9 @@ def _plain(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _to_csv(rows: Iterable[dict[str, Any]]) -> str:
-    buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=_FIELDS, lineterminator="\n")
-    w.writeheader()
-    for r in rows:
-        p = _plain(r)
-        p["detail"] = json.dumps(p["detail"], sort_keys=True)
-        w.writerow(p)
-    return buf.getvalue()
+    """Anybody chooses the name in a failed sign-in, so the file is written by ``csv_text``."""
+    plain = ({**p, "detail": json.dumps(p["detail"], sort_keys=True)} for p in map(_plain, rows))
+    return to_csv(_FIELDS, ([p[f] for f in _FIELDS] for p in plain))
 
 
 def _to_jsonl(rows: Iterable[dict[str, Any]]) -> str:

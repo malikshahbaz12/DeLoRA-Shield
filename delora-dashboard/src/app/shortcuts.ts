@@ -24,6 +24,14 @@ export function singleKeyShortcutsEnabled(): boolean {
 export function setSingleKeyShortcuts(on: boolean): void {
   writeSetting(SINGLE_KEY_SETTING, on ? "on" : "off");
 }
+
+/** The help dialog belongs to the command layer; a button elsewhere asks for it with this event. */
+export const SHORTCUTS_HELP_EVENT = "delora:shortcuts-help";
+
+export function showShortcutsHelp(): void {
+  window.dispatchEvent(new Event(SHORTCUTS_HELP_EVENT));
+}
+
 export const SEQUENCE_MS = 1200;
 
 export type ShortcutAction =

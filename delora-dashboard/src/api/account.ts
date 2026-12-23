@@ -6,13 +6,14 @@
  * |-----------------|-----------:|--------------------------------------------------------|
  * | useMe           |      1 min | the role changes only by an Admin (who signs you out)  |
  * | usePreferences  |      5 min | changed only from this console                         |
- * | useUsers        |       10 s | edited from the Users page                             |
- * | useUserActions  |       10 s | the activity log grows as people work                  |
+ * | useUsers        |       10 s | read again every 10 s: sign-ins and lockouts           |
+ * | useUserActions  |       10 s | read again every 10 s: the log grows as people work    |
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { api, offlineError, setCsrfToken, toApiError, unwrap } from "./client";
 import type { Schemas } from "./client";
+import { pollEvery } from "./pause";
 import type { operations } from "./schema";
 import { forgetRecent } from "../lib/recent";
 
@@ -137,6 +138,7 @@ export function useUsers(enabled = true) {
     queryKey: accountKeys.users(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/admin/users", { signal })),
     staleTime: 10 * SECOND,
+    refetchInterval: pollEvery(10 * SECOND),
     enabled,
   });
 }
@@ -170,6 +172,9 @@ export function useUserActions(query: UserActionQuery, enabled = true) {
     queryFn: ({ signal }) =>
       unwrap(api.GET("/api/v1/admin/user-actions", { params: { query }, signal })),
     staleTime: 10 * SECOND,
+    refetchInterval: pollEvery(10 * SECOND),
+    // The lines on screen stay while a filter or another page loads.
+    placeholderData: (previous) => previous,
     enabled,
   });
 }

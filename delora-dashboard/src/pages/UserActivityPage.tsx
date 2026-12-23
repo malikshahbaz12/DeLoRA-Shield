@@ -2,16 +2,19 @@
  * User activity (I-33, Admin): the user action audit, newest first. Sign-ins, failed sign-ins,
  * lockouts, sign-outs, user changes, Studio and quick-run actions and exports, each with the user,
  * time, client address and request id. Separate from the firewall's audit log (Audit log page),
- * which records verdicts. Filters live in the URL; the whole log downloads as CSV or JSONL.
+ * which records verdicts. Filters live in the URL; the readings on top count every kind of action
+ * and choose one by a click. A download holds what the filters show.
  */
 import { createColumnHelper } from "@tanstack/react-table";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { useUserActions, type UserActionQuery } from "../api/account";
-import { apiBaseUrl, type Schemas } from "../api/client";
+import { apiBaseUrl } from "../api/client";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
+import { StatStrip, StatTile } from "../components/shared/StatTile";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Button, buttonClass } from "../design/primitives/Button";
 import { CopyableHash } from "../components/shared/CopyableHash";
@@ -19,9 +22,15 @@ import { DataTable } from "../design/primitives/DataTable";
 import { Input } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
+import { cn } from "../lib/cn";
 import { formatCount, formatTime } from "../lib/format";
-
-type Action = Schemas["UserAction"];
+import {
+  ACTION_KINDS,
+  actionSentence,
+  actionTarget,
+  REFUSED,
+  type UserAction as Action,
+} from "../lib/userActions";
 
 export const ACTIONS_API = "/api/v1/admin/user-actions";
 const PAGE_SIZE = 100;
@@ -36,35 +45,81 @@ const columns = [
     },
   }),
   col.accessor("user", { header: "User", meta: { mono: true }, cell: (c) => c.getValue() ?? "" }),
-  col.accessor("action", { header: "Action", meta: { mono: true } }),
+  // The one column that gives way, so that the table always fits its panel.
+  col.accessor(actionSentence, {
+    id: "what",
+    header: "What happened",
+    meta: { className: "w-full max-w-0 min-w-40" },
+    cell: (c) => (
+      <span
+        className={cn(
+          "block truncate max-sm:whitespace-normal",
+          REFUSED.includes(c.row.original.action) && "font-medium text-quarantine",
+        )}
+        title={`${c.getValue()}\n${JSON.stringify(c.row.original.detail)}`}
+      >
+        {c.getValue()}
+      </span>
+    ),
+  }),
+  col.accessor("action", { header: "Action", meta: { mono: true, notOnPhone: true } }),
   col.accessor("target", {
     header: "Target",
-    meta: { mono: true },
+    meta: { mono: true, notOnPhone: true },
+    cell: (c) => (
+      <span className="block max-w-36 truncate" title={c.getValue() ?? undefined}>
+        {actionTarget(c.getValue())}
+      </span>
+    ),
+  }),
+  col.accessor("ip", {
+    header: "Address",
+    meta: { mono: true, onlyWide: true },
     cell: (c) => c.getValue() ?? "",
   }),
-  col.accessor((a) => JSON.stringify(a.detail), {
-    id: "detail",
-    header: "Detail",
-    meta: { mono: true },
-    cell: (c) =>
-      c.getValue() === "{}" ? (
-        ""
-      ) : (
-        <span className="block max-w-30 truncate" title={c.getValue()}>
-          {c.getValue()}
-        </span>
-      ),
-  }),
-  col.accessor("ip", { header: "Address", meta: { mono: true }, cell: (c) => c.getValue() ?? "" }),
   col.accessor("request_id", {
     header: "Request id",
-    meta: { mono: true },
+    meta: { mono: true, onlyWide: true },
     cell: (c) => {
       const id = c.getValue();
       return id === null ? "" : <CopyableHash value={id} label="request id" />;
     },
   }),
 ];
+
+/** Every kind of action with its number; a click shows only that kind, another one all again. */
+function Kinds({
+  counts,
+  action,
+  choose,
+}: {
+  counts: Record<string, number> | undefined;
+  action: string;
+  choose: (prefix: string) => void;
+}) {
+  const sum = (belongs: (code: string) => boolean) =>
+    Object.entries(counts ?? {}).reduce((n, [code, k]) => (belongs(code) ? n + k : n), 0);
+  const refused = sum((code) => REFUSED.includes(code));
+  return (
+    <StatStrip label="Kinds of action">
+      {ACTION_KINDS.map(({ prefix, label }) => (
+        <StatTile
+          key={prefix}
+          label={label}
+          value={formatCount(sum((code) => code.startsWith(prefix)))}
+          loading={counts === undefined}
+          pressed={action.startsWith(prefix)}
+          onClick={() => {
+            choose(action.startsWith(prefix) ? "" : prefix);
+          }}
+          {...(prefix === "auth." && refused > 0
+            ? { status: { kind: "warning", text: `${formatCount(refused)} failed or refused` } }
+            : {})}
+        />
+      ))}
+    </StatStrip>
+  );
+}
 
 export default function UserActivityPage() {
   const [params, setParams] = useSearchParams();
@@ -78,6 +133,8 @@ export default function UserActivityPage() {
     ...(action !== "" ? { action } : {}),
   };
   const actions = useUserActions(query);
+  // The API matches a whole name, so half a typed one is not asked for.
+  const [userDraft, setUserDraft] = useState(user);
   const set = (key: string, value: string) => {
     setParams(
       (prev) => {
@@ -90,8 +147,12 @@ export default function UserActivityPage() {
       { replace: true },
     );
   };
-  const exportUrl = (format: "csv" | "jsonl") =>
-    `${apiBaseUrl()}${ACTIONS_API}/export?format=${format}`;
+  const exportUrl = (format: "csv" | "jsonl") => {
+    const asked = new URLSearchParams({ format });
+    if (user !== "") asked.set("user", user);
+    if (action !== "") asked.set("action", action);
+    return `${apiBaseUrl()}${ACTIONS_API}/export?${asked.toString()}`;
+  };
 
   return (
     <>
@@ -109,21 +170,39 @@ export default function UserActivityPage() {
           </div>
         }
       />
-      <Panel bodyClassName="p-0">
+      <Kinds
+        counts={actions.data?.counts}
+        action={action}
+        choose={(prefix) => {
+          set("action", prefix);
+        }}
+      />
+      <Panel bodyClassName="p-0 @container">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border p-4 text-sm">
-          <label className="flex items-center gap-2">
-            <span className="text-ink-muted">User</span>
-            <Input
-              type="search"
-              data-table-search
-              value={user}
-              placeholder="Any user"
-              widthClass="w-48"
-              onChange={(e) => {
-                set("user", e.target.value.trim());
-              }}
-            />
-          </label>
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              set("user", userDraft.trim());
+            }}
+          >
+            <label className="flex items-center gap-2">
+              <span className="text-ink-muted">User</span>
+              <Input
+                type="search"
+                data-table-search
+                value={userDraft}
+                placeholder="Any user"
+                widthClass="w-40"
+                onChange={(e) => {
+                  setUserDraft(e.target.value);
+                }}
+              />
+            </label>
+            <Button size="sm" variant="secondary" type="submit">
+              Apply
+            </Button>
+          </form>
           <label className="flex items-center gap-2">
             <span className="text-ink-muted">Action starts with</span>
             <Input
@@ -136,6 +215,18 @@ export default function UserActivityPage() {
               }}
             />
           </label>
+          {(user !== "" || action !== "") && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setUserDraft("");
+                setParams({}, { replace: true });
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
         </div>
         <QueryState
           query={actions}

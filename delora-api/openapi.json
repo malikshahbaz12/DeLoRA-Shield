@@ -6473,6 +6473,11 @@
      "chain": {
       "$ref": "#/components/schemas/ChainStamp"
      },
+     "engine_version": {
+      "description": "Version of the firewall (delora_engine) behind it.",
+      "title": "Engine Version",
+      "type": "string"
+     },
      "host": {
       "anyOf": [
        {
@@ -6508,6 +6513,7 @@
     },
     "required": [
      "api_version",
+     "engine_version",
      "round_result_schema",
      "run_mode",
      "run_mode_evidence",
@@ -6572,6 +6578,11 @@
      "versions": {
       "$ref": "#/components/schemas/Versions"
      },
+     "worker_stale_s": {
+      "description": "A worker whose heartbeat is older than this is not online, and its running job counts as interrupted (DELORA_API_JOB_STALE_S).",
+      "title": "Worker Stale S",
+      "type": "number"
+     },
      "workers": {
       "description": "Workers that have not stopped.",
       "items": {
@@ -6589,6 +6600,7 @@
      "readiness",
      "queue",
      "workers",
+     "worker_stale_s",
      "disk",
      "recent_errors",
      "recent_failed_jobs"
@@ -6900,6 +6912,14 @@
       "title": "Actions",
       "type": "array"
      },
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "description": "Lines per action, for the `user` filter but whatever the `action` filter is.",
+      "title": "Counts",
+      "type": "object"
+     },
      "limit": {
       "title": "Limit",
       "type": "integer"
@@ -6917,7 +6937,8 @@
      "total",
      "limit",
      "offset",
-     "actions"
+     "actions",
+     "counts"
     ],
     "title": "UserActionPage",
     "type": "object"
@@ -7477,6 +7498,40 @@
        "title": "Format",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "User"
+      }
+     },
+     {
+      "in": "query",
+      "name": "action",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Action"
+      }
      }
     ],
     "responses": {
@@ -7506,7 +7561,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "The whole user action audit as CSV or JSONL, oldest first",
+    "summary": "The user action audit as CSV or JSONL, oldest first; all of it without a filter",
     "tags": [
      "accounts"
     ]

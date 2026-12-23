@@ -42,6 +42,9 @@ const OPT_IN = new Set([
   "auth-me-analyst",
   "auth-me-operator",
   "experiments-unauthenticated",
+  // T3.9: a day of work in server mode (a second answer to the activity log and the user list)
+  "admin-user-actions-day",
+  "admin-users-day",
   // P1-09: the run list with an imported run (a second answer to GET /experiments)
   "experiments-imported",
   // P1-10: the run list with a probe-able run; the probe list before a probe; a second POST

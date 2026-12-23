@@ -8,20 +8,21 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "2d53f6e85c544d9683b723459e5dca71"
+    "x-request-id": "833f1f79831a4ec7a8b281f114f958b2"
   },
   "body": {
     "mode": "server",
     "auth": "session",
     "user": {
-      "id": "689e5e7d-383e-4e1a-996c-eb03808b1532",
+      "id": "ad0bde67-8251-4b50-a61e-6d4101c87425",
       "username": "analyst-1",
       "role": "analyst"
     },
-    "csrf_token": "h6gR2lm-h2DPjKYCyDnihZEyJtfTB7NcDUJhsq1SJK0",
+    "csrf_token": "cZiZ8_nRJDOITDArvBRBvd3kBJOLXMtdqdV5i1DbjVs",
     "permissions": [
       "changePassword",
       "events_ws",
+      "exportAudit",
       "exportScenario",
       "exportSession",
       "getCapabilities",
@@ -30,12 +31,18 @@
       "getComparison",
       "getEvaluation",
       "getHealth",
+      "getHealthz",
       "getLabJob",
       "getMe",
+      "getMetrics",
       "getPreferences",
+      "getProbe",
       "getProjection",
+      "getReadyz",
       "getResults",
       "getRound",
+      "getRoundLineage",
+      "getRunAttacks",
       "getScenario",
       "getSessionReport",
       "getSessionScoreboard",
@@ -47,6 +54,7 @@
       "listComparisons",
       "listExperiments",
       "listLabJobs",
+      "listProbes",
       "listRounds",
       "listScenarioNodes",
       "listScenarios",

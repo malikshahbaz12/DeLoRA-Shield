@@ -60,6 +60,7 @@ import {
 } from "react";
 
 import { cn } from "../../lib/cn";
+import { rowHeight } from "../../lib/rowHeight";
 import type { CsvCell } from "../../lib/csv";
 import { formatCount } from "../../lib/format";
 import { Button } from "./Button";
@@ -156,7 +157,7 @@ export function DataTable<T>({
   selectedId = null,
   onRowActivate,
   onEscape,
-  density = "comfortable",
+  density = rowHeight(),
   virtualHeight,
   maxHeight,
   initialSorting = [],

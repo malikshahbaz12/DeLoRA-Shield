@@ -11,7 +11,7 @@
   "status": 403,
   "headers": {
     "content-type": "application/problem+json",
-    "x-request-id": "1e72e26c09f74f628d32e770c60fe855"
+    "x-request-id": "0c7afe9bc7cb4793bbbe3b3edd1f133c"
   },
   "body": {
     "type": "urn:delora-shield:problem:forbidden",
@@ -19,6 +19,6 @@
     "status": 403,
     "detail": "this needs the Operator role; you are Viewer",
     "instance": "/api/v1/studio/scenarios",
-    "request_id": "1e72e26c09f74f628d32e770c60fe855"
+    "request_id": "0c7afe9bc7cb4793bbbe3b3edd1f133c"
   }
 }

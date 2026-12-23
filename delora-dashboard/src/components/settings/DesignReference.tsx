@@ -5,14 +5,16 @@
  * (ADR-008), so nothing here is invented.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { ChevronRight, Filter, Settings2 } from "lucide-react";
+import { ChevronRight, Filter, Minus, Plus, RotateCcw, Settings2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import type { ClientRow } from "../../api/client";
-import { useRound } from "../../api/queries";
+import { useClientHistory, usePolicies, usePolicy, useResults, useRound } from "../../api/queries";
 import { useRoundData } from "../../app/useRoundData";
+import { Can } from "../account/Can";
 import { Mark, Wordmark } from "../../design/brand/Mark";
 import { Button } from "../../design/primitives/Button";
+import { ButtonGroup } from "../../design/primitives/ButtonGroup";
 import { DataTable } from "../../design/primitives/DataTable";
 import { Dialog } from "../../design/primitives/Dialog";
 import { Drawer } from "../../design/primitives/Drawer";
@@ -39,9 +41,15 @@ import { toast } from "../../lib/toast";
 import { VERDICTS, VERDICT_ORDER } from "../../lib/verdicts";
 import { EigenScreeChart } from "../charts/EigenScreeChart";
 import { RoundTrace } from "../charts/RoundTrace";
-import { ScoreCell, ScoreScale } from "../charts/ScoreScale";
+import { HistoryTrace } from "../charts/HistoryTrace";
+import { IntervalLine } from "../charts/Interval";
+import { Ruler, ScoreCell, ScoreScale } from "../charts/ScoreScale";
 import { leadScore, statisticData } from "../charts/statistic";
+import { GateMarks, GateScale } from "../benchmarks/GateScale";
 import { ClientDetails } from "../clients/ClientDrawer";
+import { policyDoc } from "../policy/policyParams";
+import { policyRules } from "../policy/policyRules";
+import { RuleList } from "../policy/RuleList";
 import { Banner } from "../shared/Banner";
 import { CopyableHash } from "../shared/CopyableHash";
 import { CopyCommand } from "../shared/CopyCommand";
@@ -54,6 +62,7 @@ import { SimulatedTag } from "../shared/SimulatedTag";
 import { SourceLine } from "../shared/SourceLine";
 import { StageFlag } from "../shared/StageFlag";
 import { StatStrip, StatTile } from "../shared/StatTile";
+import { Station, type PhaseState } from "../shared/Station";
 import { VerdictBadge } from "../shared/VerdictBadge";
 import { VerdictBar } from "../shared/VerdictBar";
 import { Mark2D } from "../spectral/Shapes2D";
@@ -90,6 +99,14 @@ const columns = [
   }),
 ];
 
+const PHASES: readonly (readonly [PhaseState, string])[] = [
+  ["done", "Passed"],
+  ["active", "The round is here"],
+  ["pending", "Still to come"],
+  ["skipped", "Skipped"],
+  ["not-available", "Not built or not deployed"],
+];
+
 function Marks() {
   return (
     <Panel title="Marks" description="Drawn in code, in ink. A mark always has its word beside it.">
@@ -103,6 +120,11 @@ function Marks() {
         ))}
         {VERDICT_ORDER.map((v) => (
           <VerdictBadge key={`${v}-quiet`} verdict={v} size="sm" quiet />
+        ))}
+      </Row>
+      <Row label="Verdict without its word" note="Only where a key names the icons.">
+        {VERDICT_ORDER.map((v) => (
+          <VerdictBadge key={`${v}-icon`} verdict={v} word={false} />
         ))}
       </Row>
       <Row label="Verdicts in plots" note="The same shapes as in the 3D view.">
@@ -132,6 +154,14 @@ function Marks() {
         <SimulatedTag label="Synthetic" />
         <ReplayTag />
       </Row>
+      <Row label="Phases" note="Ink only: a phase is not a verdict.">
+        {PHASES.map(([state, word]) => (
+          <span key={state} className="inline-flex items-center gap-1.5 text-sm">
+            <Station state={state} />
+            {word}
+          </span>
+        ))}
+      </Row>
       <Row label="Stage flags">
         <StageFlag label="Spectral" state="on" />
         <StageFlag label="Spectral" state="off" />
@@ -141,6 +171,8 @@ function Marks() {
     </Panel>
   );
 }
+
+const nothing = () => undefined;
 
 function Controls() {
   const [tab, setTab] = useState("one");
@@ -163,6 +195,27 @@ function Controls() {
         <Button size="sm">Small</Button>
         <IconButton label="Next round" icon={ChevronRight} />
         <IconButton label="Settings" icon={Settings2} variant="secondary" size="sm" />
+      </Row>
+      <Row label="Buttons that belong together">
+        <ButtonGroup
+          label="Example view of a plot"
+          actions={[
+            {
+              key: "in",
+              label: <Plus aria-hidden className="size-4" />,
+              name: "Closer",
+              onClick: nothing,
+            },
+            {
+              key: "out",
+              label: <Minus aria-hidden className="size-4" />,
+              name: "Farther",
+              onClick: nothing,
+            },
+            { key: "reset", label: "Reset", icon: RotateCcw, onClick: nothing },
+            { key: "off", label: "Disabled", disabled: true, onClick: nothing },
+          ]}
+        />
       </Row>
       <Row label="Choice of view">
         <SegmentedControl
@@ -266,7 +319,7 @@ function States() {
             Something needs attention.
           </Banner>
           <Banner tone="not-available" title="Not yet available">
-            Arrives in M5.
+            Names the milestone that brings it.
           </Banner>
           <Banner tone="simulated" title="Simulator run">
             Clients trained sequentially on one host.
@@ -361,6 +414,7 @@ function Overlays() {
 function RoundSpecimens() {
   const { sel, round, clients, source } = useRoundData();
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [marked, setMarked] = useState<Set<string>>(() => new Set());
   const items = clients.data?.items ?? [];
   const sample = items.find((c) => c.verdict === "QUARANTINE") ?? items[0];
   const result = round.data?.result;
@@ -471,7 +525,41 @@ function RoundSpecimens() {
           ]}
           getRowId={(c) => c.client_id}
           density={density}
+          selectedId={sample?.client_id ?? null}
+          multiSelect={{
+            selected: marked,
+            onChange: setMarked,
+            actions: (ids) => <span className="text-sm text-ink-muted">{ids.join(", ")}</span>,
+          }}
           empty="No clients loaded."
+        />
+        <p className="border-t border-border px-4 py-3 text-sm text-ink-muted">
+          The accent marks the open row. Space, Shift and Ctrl mark several rows; the bar above them
+          then offers what can be done with them.
+        </p>
+      </Panel>
+      <Panel
+        title="Grouped and empty tables"
+        description="A heading stands above each group; an empty table says why."
+        bodyClassName="p-0"
+      >
+        <DataTable
+          label="Design reference groups"
+          data={[...items].sort((a, b) => a.verdict.localeCompare(b.verdict)).slice(-6)}
+          columns={columns}
+          getRowId={(c) => c.client_id}
+          density={density}
+          groupOf={(c) => VERDICTS[c.verdict].label}
+          empty="No clients loaded."
+        />
+        <DataTable
+          className="mb-2 border-t border-border"
+          label="Design reference empty table"
+          data={[]}
+          columns={columns}
+          getRowId={(c) => c.client_id}
+          density={density}
+          empty={<EmptyState message="No client matches these filters." />}
         />
       </Panel>
       {result && items.length > 0 ? (
@@ -511,6 +599,116 @@ function RoundSpecimens() {
   );
 }
 
+/** Everything that measures a value against a threshold, a target or an interval. */
+function Rulers() {
+  const { sel, clients } = useRoundData();
+  const items = clients.data?.items ?? [];
+  const sample = items.find((c) => c.verdict === "QUARANTINE") ?? items[0];
+  const history = useClientHistory(sel.exp, sample?.client_id);
+  const results = useResults();
+  const gate = results.data?.gates.find((g) => g.count != null) ?? results.data?.gates[0];
+  const count = gate?.count ?? null;
+  const rounds = history.data?.items ?? [];
+  return (
+    <Panel
+      title="Rulers"
+      description="One idea everywhere: a value on a line, and a tick at what it is held against."
+    >
+      <Row label="In a table cell">
+        <span className="inline-flex items-center gap-2 font-mono text-sm">
+          <Ruler value={0.4} max={1} threshold={0.6} color="var(--ds-allow)" className="w-24" />
+          below
+        </span>
+        <span className="inline-flex items-center gap-2 font-mono text-sm">
+          <Ruler
+            value={0.8}
+            max={1}
+            threshold={0.6}
+            color="var(--ds-quarantine)"
+            className="w-24"
+          />
+          above
+        </span>
+        <span className="inline-flex items-center gap-2 font-mono text-sm">
+          <Ruler value={null} max={1} threshold={0.6} color="var(--ds-allow)" className="w-24" />
+          not scored
+        </span>
+      </Row>
+      <Row label="Target of a gate" note="From the results of this installation.">
+        {gate === undefined ? (
+          <Skeleton className="h-5 w-40" />
+        ) : (
+          <div className="w-full max-w-sm space-y-2">
+            <p className="text-sm">{gate.name}</p>
+            <GateScale gate={gate} />
+            <GateMarks />
+          </div>
+        )}
+      </Row>
+      {count !== null && (
+        <Row label="95% interval" note="How far a counted rate can be trusted.">
+          <span className="relative block h-3 w-48">
+            <IntervalLine low={count.low} high={count.high} max={100} />
+          </span>
+        </Row>
+      )}
+      <Row label="One client over the rounds">
+        {rounds.length === 0 ? (
+          <Skeleton className="h-28 w-full" />
+        ) : (
+          <div className="w-full max-w-xl">
+            <HistoryTrace rounds={rounds} currentRound={sel.round} />
+          </div>
+        )}
+      </Row>
+    </Panel>
+  );
+}
+
+/** A policy read as rules, beside another version. Only an Admin may read policies. */
+function Rules() {
+  const catalogue = usePolicies();
+  const versions = catalogue.data?.items ?? [];
+  const active = versions.find((p) => p.active) ?? versions[0];
+  const before = versions.find((p) => p.version !== active?.version);
+  const one = usePolicy(active?.version);
+  const other = usePolicy(before?.version);
+  if (one.data === undefined || active === undefined) return null;
+  return (
+    <Panel
+      title="Rules of a policy"
+      description="In the order the firewall asks them; a difference to another version stands beside the rule."
+    >
+      <RuleList
+        rules={policyRules(policyDoc(one.data))}
+        {...(other.data !== undefined && before !== undefined
+          ? { other: { version: before.version, rules: policyRules(policyDoc(other.data)) } }
+          : {})}
+      />
+    </Panel>
+  );
+}
+
+const SECTIONS = [
+  ["colour", "Colour"],
+  ["type", "Type and space"],
+  ["marks", "Marks"],
+  ["controls", "Controls"],
+  ["round", "Numbers, tables, charts"],
+  ["rulers", "Rulers"],
+  ["states", "States"],
+  ["overlays", "Overlays"],
+] as const;
+
+/** A place the index leads to; the margin keeps its title clear of the top bar. */
+function Section({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <section id={`design-${id}`} tabIndex={-1} className="scroll-mt-16 space-y-6 outline-none">
+      {children}
+    </section>
+  );
+}
+
 export function DesignReference() {
   return (
     <>
@@ -521,29 +719,68 @@ export function DesignReference() {
         <p className="text-base text-ink-muted">
           Every component in every state, with the selected round&apos;s data.
         </p>
+        <nav aria-label="Design reference" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {SECTIONS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className="rounded-sm text-accent underline-offset-2 hover:underline"
+              onClick={() => {
+                const place = document.getElementById(`design-${id}`);
+                place?.scrollIntoView();
+                place?.focus({ preventScroll: true });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       </header>
-      <Panel
-        title="Colour"
-        description="One light theme. The ratio is the contrast on the ground shown; text needs at least 4.5 to 1."
-      >
-        <Colours />
-      </Panel>
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+      <Section id="colour">
         <Panel
-          title="Type"
-          description="IBM Plex Sans for the interface, IBM Plex Mono for ids, hashes and table numbers."
+          title="Colour"
+          description="One light theme. The ratio is the contrast on the ground shown; text needs at least 4.5 to 1."
         >
-          <TypeScale />
+          <Colours />
         </Panel>
-        <Panel title="Space and corners" description="Everything stands on a grid of small steps.">
-          <SpaceAndCorners />
-        </Panel>
-      </div>
-      <Marks />
-      <Controls />
-      <RoundSpecimens />
-      <States />
-      <Overlays />
+      </Section>
+      <Section id="type">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+          <Panel
+            title="Type"
+            description="IBM Plex Sans for the interface, IBM Plex Mono for ids, hashes and table numbers."
+          >
+            <TypeScale />
+          </Panel>
+          <Panel
+            title="Space and corners"
+            description="Everything stands on a grid of small steps."
+          >
+            <SpaceAndCorners />
+          </Panel>
+        </div>
+      </Section>
+      <Section id="marks">
+        <Marks />
+      </Section>
+      <Section id="controls">
+        <Controls />
+      </Section>
+      <Section id="round">
+        <RoundSpecimens />
+      </Section>
+      <Section id="rulers">
+        <Rulers />
+        <Can op="getPolicy">
+          <Rules />
+        </Can>
+      </Section>
+      <Section id="states">
+        <States />
+      </Section>
+      <Section id="overlays">
+        <Overlays />
+      </Section>
     </>
   );
 }

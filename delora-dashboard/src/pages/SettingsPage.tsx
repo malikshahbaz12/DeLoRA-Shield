@@ -1,84 +1,210 @@
 /**
- * Settings: API connection status, keyboard shortcuts (I-26: single-key shortcuts can be turned
- * off, WCAG 2.1.4) and the design reference (I-17, single theme since I-25).
+ * Settings, in two parts: this console (its connection, the software behind it, the row height of
+ * the tables and the keyboard; I-26: single-key shortcuts can be turned off, WCAG 2.1.4) and the
+ * design reference (I-17, single theme since I-25), which has its own address: ?view=design.
  */
+import { Copy } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 
-import { apiBaseUrl } from "../api/client";
+import { apiBaseUrl, type Schemas } from "../api/client";
+import { useChainStatus, useSystem } from "../api/queries";
 import { useLiveEvents } from "../app/EventsProvider";
 import { prov } from "../app/provenance";
-import { useChainStatus, useSystem } from "../api/queries";
-import { PageHeader } from "../components/shell/PageHeader";
+import {
+  setSingleKeyShortcuts,
+  showShortcutsHelp,
+  singleKeyShortcutsEnabled,
+} from "../app/shortcuts";
+import { DesignReference } from "../components/settings/DesignReference";
 import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
-import { DesignReference } from "../components/settings/DesignReference";
-import { setSingleKeyShortcuts, singleKeyShortcutsEnabled } from "../app/shortcuts";
+import { PageHeader } from "../components/shell/PageHeader";
+import { Button } from "../design/primitives/Button";
+import type { Density } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
+import { SegmentedControl } from "../design/primitives/SegmentedControl";
 import { Switch } from "../design/primitives/Switch";
+import { TabPanel, Tabs } from "../design/primitives/Tabs";
+import { formatCount, plural } from "../lib/format";
+import { rowHeight, setRowHeight } from "../lib/rowHeight";
+import { toast } from "../lib/toast";
 
-export default function SettingsPage() {
-  const system = useSystem();
+type System = Schemas["SystemInfo"];
+
+const RUN_MODE: Record<System["run_mode"], string> = {
+  SINGLE_HOST_SEQUENTIAL_SIMULATION:
+    "All clients of a run train one after the other on one computer.",
+  MIXED: "Some runs were made on one computer, others were not.",
+  NO_RUNS: "No run is recorded yet.",
+};
+
+/** Name and value of everything whose version decides what this console shows. */
+function versions(s: System): [string, string][] {
+  return [
+    ["Console", __CONSOLE_VERSION__],
+    ["API", s.api_version],
+    ["Firewall engine", s.engine_version],
+    ["round_result schema", s.round_result_schema],
+    ...(s.active_policy ? [["Active policy", s.active_policy.version] as [string, string]] : []),
+    ...(s.host
+      ? ([
+          ["Python", s.host.python],
+          ["Platform", s.host.platform],
+          ["Processor", s.host.processor],
+        ] as [string, string][])
+      : []),
+  ];
+}
+
+function Connection({ system: s }: { system: System }) {
   const chain = useChainStatus();
   const { status, paused } = useLiveEvents();
+  const read = s.run_mode_evidence;
+  return (
+    <>
+      <Facts>
+        <Fact name="Base URL" mono>
+          {apiBaseUrl()}
+        </Fact>
+        <Fact name="Live events" mono>
+          {paused ? "paused" : status}
+        </Fact>
+        <Fact name="Active policy" mono>
+          {s.active_policy
+            ? `${s.active_policy.file} ${s.active_policy.version} (${s.active_policy.decision_rule})`
+            : "none"}
+        </Fact>
+        <Fact name="Detection Lab" mono>
+          {s.lab_enabled ? "enabled" : "disabled (DELORA_LAB_ENABLED=1)"}
+        </Fact>
+        <Fact name="Chain" mono>
+          {chain.data?.mode ?? s.chain.status}
+        </Fact>
+        <Fact name="Run mode" mono>
+          {s.run_mode}
+        </Fact>
+      </Facts>
+      <p className="mt-2 text-sm text-ink-muted">
+        {RUN_MODE[s.run_mode]}
+        {read.rounds_scanned > 0 &&
+          ` Read from ${plural(read.rounds_scanned, "round manifest")}: ${formatCount(read.simulated_rounds)} simulated, ${plural(read.distinct_hosts, "computer")}.`}
+      </p>
+      <SourceLine source={{ endpoint: prov.system().endpoint }} className="mt-3" />
+    </>
+  );
+}
+
+function Software({ system }: { system: System }) {
+  const list = versions(system);
+  return (
+    <>
+      <Facts>
+        {list.map(([name, value]) => (
+          <Fact key={name} name={name} mono>
+            {name === "API" ? <span data-testid="api-version">{value}</span> : value}
+          </Fact>
+        ))}
+      </Facts>
+      <Button
+        size="sm"
+        className="mt-3"
+        onClick={() => {
+          navigator.clipboard.writeText(list.map((l) => l.join(": ")).join("\n")).then(
+            () => toast("Versions copied.", { tone: "success" }),
+            () => toast("Could not copy to the clipboard.", { tone: "error" }),
+          );
+        }}
+      >
+        <Copy aria-hidden className="size-4" />
+        Copy all
+      </Button>
+    </>
+  );
+}
+
+function ThisConsole() {
+  const system = useSystem();
   const [singleKey, setSingleKey] = useState(singleKeyShortcutsEnabled);
+  const [height, setHeight] = useState<Density>(() => rowHeight());
+  return (
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+      <Panel title="API connection" description="What this console is connected to right now.">
+        <QueryState query={system}>{(s) => <Connection system={s} />}</QueryState>
+      </Panel>
+      <Panel title="Software" description="Quote these versions with a result or a problem.">
+        <QueryState query={system}>{(s) => <Software system={s} />}</QueryState>
+      </Panel>
+      <Panel title="Tables" description="Kept in this browser. Each table can still be changed.">
+        <SegmentedControl
+          label="Row height"
+          value={height}
+          onChange={(next: Density) => {
+            setRowHeight(next);
+            setHeight(next);
+          }}
+          segments={[
+            { value: "comfortable", label: "Comfortable" },
+            { value: "compact", label: "Compact" },
+          ]}
+        />
+      </Panel>
+      <Panel title="Keyboard" description="Press ? anywhere for the list of shortcuts.">
+        <Switch
+          label="Single-key shortcuts"
+          description="g then a letter to change page, [ and ] for rounds, / for search, ? for help. Ctrl+K (⌘K) always opens the command palette."
+          checked={singleKey}
+          onCheckedChange={(on) => {
+            setSingleKeyShortcuts(on);
+            setSingleKey(on);
+          }}
+        />
+        <Button size="sm" className="mt-3" onClick={showShortcutsHelp}>
+          List of shortcuts
+        </Button>
+      </Panel>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") === "design" ? "design" : "console";
   return (
     <>
       <PageHeader
         title="Settings"
-        description="API connection, keyboard shortcuts and the design reference."
+        description="This console, the software behind it, and the design reference."
       />
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-        <Panel title="API connection" description="What this console is connected to right now.">
-          <QueryState query={system}>
-            {(s) => (
-              <>
-                <Facts>
-                  <Fact name="Base URL" mono>
-                    {apiBaseUrl()}
-                  </Fact>
-                  <Fact name="API version" mono>
-                    <span data-testid="api-version">{s.api_version}</span>
-                  </Fact>
-                  <Fact name="round_result schema" mono>
-                    {s.round_result_schema}
-                  </Fact>
-                  <Fact name="Run mode" mono>
-                    {s.run_mode}
-                  </Fact>
-                  <Fact name="Active policy" mono>
-                    {s.active_policy
-                      ? `${s.active_policy.file} ${s.active_policy.version} (${s.active_policy.decision_rule})`
-                      : "none"}
-                  </Fact>
-                  <Fact name="Detection Lab" mono>
-                    {s.lab_enabled ? "enabled" : "disabled (DELORA_LAB_ENABLED=1)"}
-                  </Fact>
-                  <Fact name="Chain" mono>
-                    {chain.data?.mode ?? s.chain.status}
-                  </Fact>
-                  <Fact name="Live events" mono>
-                    {paused ? "paused" : status}
-                  </Fact>
-                </Facts>
-                <SourceLine source={{ endpoint: prov.system().endpoint }} className="mt-3" />
-              </>
-            )}
-          </QueryState>
-        </Panel>
-        <Panel title="Keyboard" description="Press ? anywhere for the list of shortcuts.">
-          <Switch
-            label="Single-key shortcuts"
-            description="g then a letter to change page, [ and ] for rounds, / for search, ? for help. Ctrl+K (⌘K) always opens the command palette."
-            checked={singleKey}
-            onCheckedChange={(on) => {
-              setSingleKeyShortcuts(on);
-              setSingleKey(on);
-            }}
-          />
-        </Panel>
-      </div>
-      <DesignReference />
+      <Tabs
+        label="Settings"
+        value={view}
+        onValueChange={(next) => {
+          setParams(
+            (prev) => {
+              const to = new URLSearchParams(prev);
+              if (next === "design") to.set("view", next);
+              else to.delete("view");
+              return to;
+            },
+            { replace: true },
+          );
+        }}
+        items={[
+          { value: "console", label: "This console" },
+          { value: "design", label: "Design reference" },
+        ]}
+      >
+        <TabPanel value="console">
+          <ThisConsole />
+        </TabPanel>
+        <TabPanel value="design">
+          <div className="space-y-6">
+            <DesignReference />
+          </div>
+        </TabPanel>
+      </Tabs>
     </>
   );
 }

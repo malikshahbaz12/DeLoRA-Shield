@@ -6,9 +6,12 @@
  */
 import { createColumnHelper } from "@tanstack/react-table";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import type { Schemas } from "../api/client";
 import { useSystemStatus } from "../api/queries";
+import { Ruler } from "../components/charts/ScoreScale";
+import { CopyableHash } from "../components/shared/CopyableHash";
 import { EmptyState } from "../components/shared/EmptyState";
 import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
@@ -19,7 +22,14 @@ import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { cn } from "../lib/cn";
-import { formatBytes, formatCount, formatDurationS, formatSpanS, formatTime } from "../lib/format";
+import {
+  formatBytes,
+  formatClock,
+  formatCount,
+  formatDurationS,
+  formatSpanS,
+  formatTime,
+} from "../lib/format";
 
 export const SYSTEM_API = "GET /api/v1/admin/system";
 const source = { endpoint: SYSTEM_API };
@@ -33,17 +43,24 @@ function Time({ iso }: { iso: string | null | undefined }) {
   return <span title={t.utc}>{t.local}</span>;
 }
 
-/** A long machine name on one line; the whole of it on hover. */
+/** Characters of a machine name that stay at each end. */
+const ENDS = 14;
+
+/** A long machine name on one line: both ends stay, because names often differ in the last part. */
 function Shortened({ text }: { text: string }) {
-  return (
-    <span title={text} className="block max-w-60 truncate">
-      {text}
-    </span>
-  );
+  const long = text.length > 2 * ENDS + 1;
+  return <span title={text}>{long ? `${text.slice(0, ENDS)}…${text.slice(-ENDS)}` : text}</span>;
+}
+
+/** Text of any length in the one column that gives way, so that the table fits its panel. */
+const FILLS = { className: "w-full max-w-0 min-w-48" };
+function Wrapped({ children }: { children: ReactNode }) {
+  return <span className="block break-words whitespace-normal">{children}</span>;
 }
 
 const wcol = createColumnHelper<Worker>();
-const workerColumns = [
+/** `staleS`: from this heartbeat age on the API counts a worker as gone. */
+const workerColumns = (staleS: number) => [
   wcol.accessor("id", {
     header: "Worker",
     meta: { mono: true },
@@ -51,11 +68,38 @@ const workerColumns = [
   }),
   wcol.accessor("online", {
     header: "State",
-    cell: (c) => (c.getValue() ? "online" : "heartbeat stale"),
+    cell: (c) => {
+      const online = c.getValue();
+      const Icon = online ? CircleCheck : CircleAlert;
+      return (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5",
+            !online && "font-medium text-quarantine",
+          )}
+        >
+          <Icon aria-hidden className={cn("size-4", online && "text-allow")} />
+          {online ? "online" : "heartbeat stale"}
+        </span>
+      );
+    },
   }),
   wcol.accessor("heartbeat_age_s", {
     header: "Heartbeat age",
-    cell: (c) => formatDurationS(c.getValue()),
+    cell: (c) => (
+      <span className="inline-flex items-center gap-2">
+        <Ruler
+          value={Math.min(c.getValue(), 2 * staleS)}
+          max={2 * staleS}
+          threshold={staleS}
+          color={c.row.original.online ? "var(--ds-ink-muted)" : "var(--ds-quarantine)"}
+          className="w-16"
+        />
+        <span title={`Counted as gone after ${formatDurationS(staleS)}`}>
+          {formatDurationS(c.getValue())}
+        </span>
+      </span>
+    ),
   }),
   wcol.accessor("concurrency", { header: "Concurrency", cell: (c) => formatCount(c.getValue()) }),
   wcol.accessor("hostname", {
@@ -71,7 +115,11 @@ const ecol = createColumnHelper<RecentError>();
 const errorColumns = [
   ecol.accessor("ts", { header: "Time", cell: (c) => <Time iso={c.getValue()} /> }),
   ecol.accessor("logger", { header: "Logger", meta: { mono: true } }),
-  ecol.accessor("message", { header: "Message" }),
+  ecol.accessor("message", {
+    header: "Message",
+    meta: FILLS,
+    cell: (c) => <Wrapped>{c.getValue()}</Wrapped>,
+  }),
   ecol.accessor("error_type", {
     header: "Error",
     meta: { mono: true },
@@ -79,10 +127,17 @@ const errorColumns = [
   }),
   ecol.accessor("request_id", {
     header: "Request id",
-    meta: { mono: true },
+    meta: { mono: true, notOnPhone: true },
+    cell: (c) => {
+      const id = c.getValue();
+      return id === null ? "" : <CopyableHash value={id} label="request id" />;
+    },
+  }),
+  ecol.accessor("job_id", {
+    header: "Job",
+    meta: { mono: true, notOnPhone: true },
     cell: (c) => c.getValue() ?? "",
   }),
-  ecol.accessor("job_id", { header: "Job", meta: { mono: true }, cell: (c) => c.getValue() ?? "" }),
 ];
 
 const fcol = createColumnHelper<FailedJob>();
@@ -91,7 +146,11 @@ const failedColumns = [
   fcol.accessor("id", { header: "Job", meta: { mono: true } }),
   fcol.accessor("kind", { header: "Kind" }),
   fcol.accessor("status", { header: "Status" }),
-  fcol.accessor("error", { header: "Reason", cell: (c) => c.getValue() ?? "" }),
+  fcol.accessor("error", {
+    header: "Reason",
+    meta: FILLS,
+    cell: (c) => <Wrapped>{c.getValue() ?? ""}</Wrapped>,
+  }),
 ];
 
 const CHECK_LABEL: Record<string, string> = {
@@ -165,9 +224,10 @@ export default function SystemPage() {
                 />
                 <StatTile label="Uptime" value={formatSpanS(st.uptime_s)} source={source} />
                 <StatTile
-                  label="Jobs queued / running"
-                  value={`${formatCount(queued)} / ${formatCount(running)}`}
+                  label="Jobs running"
+                  value={formatCount(running)}
                   source={source}
+                  footnote={queued === 0 ? "None waiting" : `${formatCount(queued)} waiting`}
                 />
                 <StatTile
                   label="Workers online"
@@ -181,7 +241,7 @@ export default function SystemPage() {
                 />
               </StatStrip>
 
-              <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                 <Panel title="Readiness checks">
                   <Facts>
                     {Object.entries(st.readiness.checks).map(([name, check]) => {
@@ -308,7 +368,7 @@ export default function SystemPage() {
                     className="mb-2"
                     label="Workers"
                     data={st.workers}
-                    columns={workerColumns}
+                    columns={workerColumns(st.worker_stale_s)}
                     getRowId={(w) => w.id}
                     density="compact"
                   />
@@ -348,7 +408,12 @@ export default function SystemPage() {
                   />
                 )}
               </Panel>
-              <SourceLine source={source} />
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <SourceLine source={source} />
+                <span className="text-xs text-ink-muted">
+                  Read at {formatClock(status.dataUpdatedAt)}
+                </span>
+              </div>
             </>
           );
         }}

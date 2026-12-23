@@ -92,6 +92,12 @@ const { values } = parseArgs({
     /** Keep the other fixtures and record only the account ones (local /auth/me, --api-server). */
     "only-auth": { type: "boolean", default: false },
     /**
+     * Keep the other fixtures, do a day of work in server mode (--api-server, on a database made
+     * for it) and record its log and the accounts after it. Takes some minutes: the sign-in limit
+     * is waited for.
+     */
+    "only-activity": { type: "boolean", default: false },
+    /**
      * I-34: keep the other fixtures and record only readiness and the Admin System page (with
      * --api-no-worker: readiness with no worker online).
      */
@@ -307,6 +313,11 @@ async function main() {
   }
   if (values["only-ops"]) {
     await recordOps();
+    return;
+  }
+  if (values["only-activity"]) {
+    if (values["api-server"] === undefined) throw new Error("--only-activity needs --api-server");
+    await recordActivity(values["api-server"]);
     return;
   }
   if (values["only-auth"]) {
@@ -619,17 +630,131 @@ async function signIn(base: string, username: string, password: string): Promise
   return { cookie, csrf: me.csrf_token };
 }
 
+/** The server-mode API and its Admin. The password never stands on the command line. */
+function serverMode(rawBase: string) {
+  const password = process.env.DELORA_RECORD_PASSWORD;
+  if (password === undefined || password === "") {
+    throw new Error("--api-server needs DELORA_RECORD_PASSWORD (the Admin's password)");
+  }
+  return { base: rawBase.replace(/\/+$/, ""), password, admin: values["server-admin"] };
+}
+
+/**
+ * A day of work in server mode, done through the API itself: sign-ins that fail and a lockout,
+ * accounts changed, networks built, runs started and stopped, files taken. The steps are ours;
+ * every line of the log and every account is what the API wrote.
+ */
+async function recordActivity(rawBase: string) {
+  const { base, password, admin } = serverMode(rawBase);
+  /** One request, sent again when a limit asks for patience; `ok: false` is an answer too. */
+  const call = async (who: Session | null, method: string, at: string, body?: unknown) => {
+    for (;;) {
+      const response = await fetch(`${base}/api/v1${at}`, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+          ...(who === null ? {} : { cookie: who.cookie, "x-csrf-token": who.csrf }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      if (response.status !== 429) return response;
+      const wait = Number(response.headers.get("retry-after") ?? "60") + 1;
+      await new Promise((done) => setTimeout(done, wait * 1000));
+    }
+  };
+  const attempt = (username: string, word: string) =>
+    call(null, "POST", "/auth/login", { username, password: word });
+  const enter = async (username: string, word = password): Promise<Session> => {
+    const response = await attempt(username, word);
+    if (!response.ok) throw new Error(`${username}: sign-in answered ${String(response.status)}`);
+    const me = (await response.json()) as { csrf_token: string };
+    return {
+      cookie: (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "",
+      csrf: me.csrf_token,
+    };
+  };
+  const done = async (who: Session, method: string, at: string, body?: unknown): Promise<Json> => {
+    const response = await call(who, method, at, body);
+    if (!response.ok) {
+      throw new Error(`${method} ${at} answered ${String(response.status)}`);
+    }
+    const text = await response.text();
+    const json = /[/+]json\b/.test(response.headers.get("content-type") ?? "");
+    return json && text !== "" ? (JSON.parse(text) as Json) : {};
+  };
+
+  const root = await enter(admin);
+  const ids: Record<string, string> = {};
+  for (const username of ["viewer-1", "analyst-1", "operator-1", "operator-2"]) {
+    const role = username.split("-")[0];
+    const user = await done(root, "POST", "/admin/users", { username, password, role });
+    ids[username] = user.id as string;
+  }
+  await attempt("root", "not-the-password"); // nobody has this name
+  await attempt("viewer-1", "not-the-password");
+
+  const analyst = await enter("analyst-1");
+  const exp = encodeURIComponent(values.exp);
+  await done(analyst, "GET", `/experiments/${exp}/audit/export?format=csv&verdict=QUARANTINE`);
+  await done(analyst, "GET", `/experiments/${exp}/audit/export?format=jsonl`);
+
+  const operator = await enter("operator-1");
+  const made = await done(operator, "POST", "/studio/presets/sybil-40/instantiate", { seed: 7 });
+  const scenario = `/studio/scenarios/${made.id as string}`;
+  await done(operator, "PATCH", scenario, { name: "Ring of eight", mode: "synthetic" });
+  const node = { node_id: "guest-1", designated_role: "honest", join_round: 0 };
+  await done(operator, "POST", `${scenario}/nodes`, node);
+  await done(operator, "PATCH", `${scenario}/nodes/guest-1`, { join_round: 1 });
+  await done(operator, "DELETE", `${scenario}/nodes/guest-1`);
+  const copy = await done(operator, "POST", `${scenario}/duplicate`);
+  await done(operator, "DELETE", `/studio/scenarios/${copy.id as string}`);
+  await done(operator, "GET", `${scenario}/export`);
+  const started = await done(operator, "POST", "/studio/sessions", { scenario_id: made.id });
+  const session = `/studio/sessions/${started.id as string}`;
+  await done(operator, "POST", `${session}/run`, { rounds: 1 });
+  await done(operator, "POST", `${session}/pause`);
+  await done(operator, "GET", `${session}/report`);
+  await done(operator, "GET", `${session}/export?table=scoreboard&format=csv`);
+  await done(operator, "POST", `${session}/stop`);
+  const comparison = await done(operator, "POST", "/studio/comparisons", { scenario_id: made.id });
+  await done(operator, "POST", `/studio/comparisons/${comparison.id as string}/stop`);
+  const job = await done(operator, "POST", "/lab/jobs", {
+    mode: "synthetic",
+    n_clients: 10,
+    attacker_ratio: 0.3,
+    dirichlet_alpha: 0.5,
+    attack: "backdoor",
+    rounds: 1,
+    seed: 3,
+  });
+  await done(operator, "DELETE", `/lab/jobs/${job.id as string}`);
+  const wrong = { current_password: "not-the-password", new_password: `${password}-new` };
+  await call(operator, "POST", "/auth/password", wrong);
+  await done(operator, "POST", "/auth/password", { ...wrong, current_password: password });
+  await done(operator, "POST", "/auth/logout");
+
+  // Ten wrong passwords lock an account; the right one is then refused as well.
+  for (let i = 0; i < 10; i++) await attempt("operator-2", "not-the-password");
+  await attempt("operator-2", password);
+  await done(root, "PATCH", `/admin/users/${ids["operator-2"] ?? ""}`, { unlock: true });
+  for (let i = 0; i < 10; i++) await attempt("operator-2", "not-the-password");
+  await done(root, "PATCH", `/admin/users/${ids["viewer-1"] ?? ""}`, { role: "analyst" });
+  await done(root, "PATCH", `/admin/users/${ids["analyst-1"] ?? ""}`, { disabled: true });
+  await done(root, "PATCH", `/admin/users/${ids["operator-1"] ?? ""}`, { password });
+  await done(root, "GET", "/admin/user-actions/export?format=csv&action=auth.");
+
+  const page = { limit: "100", offset: "0" };
+  const as = { base, session: root };
+  await record("admin-user-actions-day", "/api/v1/admin/user-actions", page, as);
+  await record("admin-users-day", "/api/v1/admin/users", {}, as);
+}
+
 /**
  * Server mode: the signed-out answers, a failed sign-in, /auth/me for every role, the Users and
  * User activity pages, a refused weak password, a role refusal and per-user preferences.
  */
 async function recordServer(rawBase: string) {
-  const base = rawBase.replace(/\/+$/, "");
-  const password = process.env.DELORA_RECORD_PASSWORD;
-  if (password === undefined || password === "") {
-    throw new Error("--api-server needs DELORA_RECORD_PASSWORD (the Admin's password)");
-  }
-  const admin = values["server-admin"];
+  const { base, password, admin } = serverMode(rawBase);
   await record("auth-me-signed-out", "/api/v1/auth/me", {}, { base });
   await record("experiments-unauthenticated", "/api/v1/experiments", {}, { base });
   await record(

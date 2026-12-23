@@ -28,10 +28,11 @@ import { ROUTES } from "../../app/routes";
 import {
   createShortcutMatcher,
   RUN_CONTROL_SELECTOR,
+  type ShortcutAction,
+  SHORTCUTS_HELP_EVENT,
   shortcutTable,
   STUDIO_PATH,
   TABLE_SEARCH_SELECTOR,
-  type ShortcutAction,
 } from "../../app/shortcuts";
 import { studioPage } from "../../app/studioPage";
 import { runLabel, useShellRun } from "../../app/useShellRun";
@@ -172,6 +173,16 @@ export function CommandLayer() {
     labFinishedToast(event, open);
     studioFinishedToast(event, open);
   });
+
+  useEffect(() => {
+    const open = () => {
+      setHelpOpen(true);
+    };
+    window.addEventListener(SHORTCUTS_HELP_EVENT, open);
+    return () => {
+      window.removeEventListener(SHORTCUTS_HELP_EVENT, open);
+    };
+  }, []);
 
   // Global shortcuts. The latest state is read through a ref so the listener is added once.
   const latest = useRef({ go, sel, pathname, search, navigate });

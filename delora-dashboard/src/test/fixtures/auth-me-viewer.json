@@ -8,17 +8,17 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "14fb2fdae9174492881c253b36fc7f91"
+    "x-request-id": "1066c93ed6fe40cc8667e4ceec366eae"
   },
   "body": {
     "mode": "server",
     "auth": "session",
     "user": {
-      "id": "34ca041b-7cc4-44da-8946-e9f4ef2689d5",
+      "id": "051a097c-ebfa-4ae4-8a23-8fc51f9f3b87",
       "username": "viewer-1",
       "role": "viewer"
     },
-    "csrf_token": "fLOFLUJ6qbwq48_AtNGDzFmqozwHt6goDtA1rm1mp9Y",
+    "csrf_token": "vLFTwgGsJq1X1TO7ouoiDQ7lpbcJpwFcUP7B3jzYMuU",
     "permissions": [
       "changePassword",
       "events_ws",
@@ -28,12 +28,18 @@
       "getComparison",
       "getEvaluation",
       "getHealth",
+      "getHealthz",
       "getLabJob",
       "getMe",
+      "getMetrics",
       "getPreferences",
+      "getProbe",
       "getProjection",
+      "getReadyz",
       "getResults",
       "getRound",
+      "getRoundLineage",
+      "getRunAttacks",
       "getScenario",
       "getSessionScoreboard",
       "getSessionTimeline",
@@ -44,6 +50,7 @@
       "listComparisons",
       "listExperiments",
       "listLabJobs",
+      "listProbes",
       "listRounds",
       "listScenarioNodes",
       "listScenarios",

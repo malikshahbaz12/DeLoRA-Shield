@@ -68,6 +68,8 @@ export interface StatTileProps {
   notAvailable?: string;
   footnote?: ReactNode;
   onClick?: () => void;
+  /** For a tile that filters the page it is on: this is the filter in use. */
+  pressed?: boolean;
   loading?: boolean;
 }
 
@@ -82,6 +84,7 @@ export function StatTile({
   notAvailable,
   footnote,
   onClick,
+  pressed,
   loading = false,
 }: StatTileProps) {
   const quiet = value === "0" || value === "—";
@@ -105,7 +108,7 @@ export function StatTile({
       <span className="flex items-center gap-1.5 text-sm text-ink-muted">
         {Icon && <Icon aria-hidden className={cn("size-4", TONE[tone])} />}
         {label}
-        {onClick && (
+        {onClick && pressed === undefined && (
           <ArrowRight
             aria-hidden
             className="ml-auto size-4 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -145,21 +148,26 @@ export function StatTile({
       </span>
     </>
   );
-  const base = "group block min-w-0 flex-1 basis-40 bg-surface px-4 py-3 text-left";
+  const base = "group block min-w-0 flex-1 basis-40 px-4 py-3 text-left";
   if (onClick) {
     return (
       <button
         type="button"
         onClick={onClick}
+        {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
         title={source ? `Source: ${source.artifact ?? source.endpoint}` : undefined}
         className={cn(
           base,
-          "transition-colors hover:bg-surface-sunken focus-visible:outline-offset-[-2px]",
+          "transition-colors focus-visible:outline-offset-[-2px]",
+          // one ground only: two background classes on one element compete in the stylesheet
+          pressed === true
+            ? "bg-accent-weak shadow-[inset_0_-2px_0_var(--ds-accent)]"
+            : "bg-surface hover:bg-surface-sunken",
         )}
       >
         {body}
       </button>
     );
   }
-  return <div className={base}>{body}</div>;
+  return <div className={cn(base, "bg-surface")}>{body}</div>;
 }

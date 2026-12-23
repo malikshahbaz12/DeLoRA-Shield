@@ -4,7 +4,7 @@ Sign-in, sign-out, failed sign-ins, lockouts and user changes are written by ``A
 itself. Every other audited action is listed in ``AUDITED`` by operation id and recorded by the
 API's request middleware after a successful response (status below 400), with the user, time,
 client address, request id, the route's path parameters as the target and, for an export, the
-format. A route that creates something names the new id with ``created``.
+format and the filters. A route that creates something names the new id with ``created``.
 
 This log is separate from the firewall's ``audit.jsonl``: it records what people did in the
 console, never firewall verdicts, and it holds no designated roles.
@@ -16,6 +16,7 @@ import asyncio
 import logging
 from typing import Any, Final, TypeVar
 
+from fastapi.routing import APIRoute
 from starlette.requests import Request
 
 from delora_api.auth.deps import client_ip
@@ -63,6 +64,9 @@ AUDITED: Final[dict[str, str]] = {
     "exportUserActions": "export.user_actions",
 }
 
+#: query parameters of an export that say how the file is written, not what is in it
+_HOW: Final = frozenset({"table", "format", "columns", "order"})
+
 _T = TypeVar("_T")
 
 
@@ -70,6 +74,20 @@ def created(request: Request, obj: _T) -> _T:
     """Name the id of what this request created (for its audit line); returns ``obj``."""
     request.state.audit_created = getattr(obj, "id", None)
     return obj
+
+
+def _filters(request: Request) -> dict[str, str]:
+    """The filters an export was asked for. Only those its route reads: a misspelt one changed
+    nothing, so the log must not claim it did."""
+    route = request.scope.get("route")
+    todo = [route.dependant] if isinstance(route, APIRoute) else []
+    known: set[str] = set()
+    while todo:
+        d = todo.pop()
+        known |= {p.alias for p in d.query_params}
+        todo += d.dependencies
+    asked = request.query_params
+    return {k: asked[k] for k in asked if k in known - _HOW and asked[k] != ""}
 
 
 async def record_after(request: Request, status: int) -> None:
@@ -88,6 +106,8 @@ async def record_after(request: Request, status: int) -> None:
     for key in ("table", "format"):
         if key in request.query_params:
             detail[key] = request.query_params[key]
+    if action.startswith("export.") and (filters := _filters(request)):
+        detail["filters"] = filters
     auth: AuthService = request.app.state.auth
     try:
         await asyncio.to_thread(

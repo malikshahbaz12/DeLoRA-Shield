@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, cast
 
+import delora_engine
 from delora_api import __version__, chain
 from delora_api.index import ID_RE, RunEntry, RunIndex
 from delora_api.measured import federated_rounds
@@ -157,6 +158,7 @@ def system_info(settings: Settings, index: RunIndex) -> SystemInfo:
     mode, evidence, host = index.shared("run mode", _run_mode)
     return SystemInfo(
         api_version=__version__,
+        engine_version=delora_engine.__version__,
         round_result_schema=ROUND_RESULT_SCHEMA_VERSION,
         run_mode=mode,
         run_mode_evidence=evidence,

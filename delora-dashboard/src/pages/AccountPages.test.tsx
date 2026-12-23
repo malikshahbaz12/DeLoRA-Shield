@@ -198,4 +198,76 @@ describe("administration", () => {
       `${apiBaseUrl()}/api/v1/admin/user-actions/export?format=csv`,
     );
   });
+
+  /** The recorded day of work; every query the page sends is kept. */
+  const day = () => {
+    const asked: URLSearchParams[] = [];
+    as("admin");
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/admin/user-actions`, ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return HttpResponse.json(body("admin-user-actions-day") as object);
+      }),
+    );
+    return asked;
+  };
+
+  it("says in words what was done, with the code beside it", async () => {
+    day();
+    renderRoute("/admin/activity");
+    const grid = await screen.findByRole("grid", { name: "User actions" });
+    expect(
+      within(grid).getByText("Audit log exported: CSV, verdict QUARANTINE"),
+    ).toBeInTheDocument();
+    expect(within(grid).getByText("user.created", { selector: "tr:last-child *" })).toBeVisible();
+  });
+
+  it("counts every kind and shows one kind at a click", async () => {
+    const asked = day();
+    const user = userEvent.setup();
+    renderRoute("/admin/activity");
+    await screen.findByRole("grid", { name: "User actions" });
+    const counts = (body("admin-user-actions-day") as { counts: Record<string, number> }).counts;
+    const accounts = Object.entries(counts)
+      .filter(([code]) => code.startsWith("user."))
+      .reduce((n, [, k]) => n + k, 0);
+    const kind = screen.getByRole("button", { name: new RegExp(`^Accounts\\s*${accounts}`) });
+    expect(kind).toHaveAttribute("aria-pressed", "false");
+    await user.click(kind);
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("action")).toBe("user.");
+    });
+    expect(screen.getByRole("button", { name: /^Accounts/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(screen.getByRole("button", { name: /^Accounts/ }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Action starts with")).toHaveValue("");
+    });
+  });
+
+  it("downloads what the filters show", async () => {
+    day();
+    renderRoute("/admin/activity?user=viewer-1&action=auth.");
+    await screen.findByRole("grid", { name: "User actions" });
+    expect(screen.getByRole("link", { name: "Export CSV" })).toHaveAttribute(
+      "href",
+      `${apiBaseUrl()}/api/v1/admin/user-actions/export?format=csv&user=viewer-1&action=auth.`,
+    );
+  });
+
+  it("asks for a user only when the whole name is there", async () => {
+    const asked = day();
+    const user = userEvent.setup();
+    renderRoute("/admin/activity");
+    await screen.findByRole("grid", { name: "User actions" });
+    await user.type(screen.getByLabelText("User"), "viewer-1{Enter}");
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("user")).toBe("viewer-1");
+    });
+    expect(asked.flatMap((q) => q.get("user") ?? [])).toEqual(["viewer-1"]);
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByLabelText("User")).toHaveValue("");
+  });
 });

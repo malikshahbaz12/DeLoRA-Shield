@@ -12,7 +12,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "42852a8f1f054af782b8c211768b1c41"
+    "x-request-id": "b968e69731f74c77a9a8cbed5b9a8bdd"
   },
   "body": {
     "total": 5,
@@ -21,47 +21,47 @@
     "actions": [
       {
         "id": 9,
-        "ts": "2026-12-12T11:50:27.156160Z",
+        "ts": "2026-12-23T18:12:33.926701Z",
         "user": "operator-1",
         "action": "auth.login",
         "target": "operator-1",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "3a2b6d1d6c204e1daebea675763e5365"
+        "request_id": "6d607af54957449799926e54b60432ac"
       },
       {
         "id": 8,
-        "ts": "2026-12-12T11:50:27.071963Z",
+        "ts": "2026-12-23T18:12:33.832991Z",
         "user": "analyst-1",
         "action": "auth.login",
         "target": "analyst-1",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "79408b4c1ae24ead841abb9c405fffbc"
+        "request_id": "130f317fdf1441e1b452cb4b9bceb5e3"
       },
       {
         "id": 7,
-        "ts": "2026-12-12T11:50:26.988204Z",
+        "ts": "2026-12-23T18:12:33.752465Z",
         "user": "viewer-1",
         "action": "auth.login",
         "target": "viewer-1",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "1f7461c1def24a6899cdb30331d343bc"
+        "request_id": "6481434360484311bf92f31ad274c905"
       },
       {
         "id": 3,
-        "ts": "2026-12-12T11:50:26.696885Z",
+        "ts": "2026-12-23T18:12:33.441342Z",
         "user": "admin",
         "action": "auth.login",
         "target": "admin",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "117a000e83c844beb7eda82a33e5b308"
+        "request_id": "6996aaca41804c9bb94e3f8c114c0d60"
       },
       {
         "id": 2,
-        "ts": "2026-12-12T11:50:26.623898Z",
+        "ts": "2026-12-23T18:12:33.370358Z",
         "user": "admin",
         "action": "auth.login_failed",
         "target": "admin",
@@ -69,8 +69,13 @@
           "reason": "credentials"
         },
         "ip": "127.0.0.1",
-        "request_id": "5b2c08b5d6f94dd1920e920148767319"
+        "request_id": "5ba7617e8bca4428b01a3457b1f3bc15"
       }
-    ]
+    ],
+    "counts": {
+      "auth.login": 4,
+      "auth.login_failed": 1,
+      "user.created": 4
+    }
   }
 }

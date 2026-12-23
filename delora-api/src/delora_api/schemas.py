@@ -63,6 +63,7 @@ RunMode = Literal["SINGLE_HOST_SEQUENTIAL_SIMULATION", "MIXED", "NO_RUNS"]
 
 class SystemInfo(_Out):
     api_version: str
+    engine_version: str = Field(description="Version of the firewall (delora_engine) behind it.")
     round_result_schema: str
     run_mode: RunMode = Field(
         description="Derived from round manifests; see docs/architecture/API.md (IF-API-2)."

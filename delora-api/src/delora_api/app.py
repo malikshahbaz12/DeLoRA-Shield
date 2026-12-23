@@ -108,7 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.started_utc = utcnow()
     app.state.metrics = metrics = Metrics(db, settings, events)
     app.state.disk = DiskMeter(settings.runs_root())
-    app.state.auth = AuthService(settings, db)
+    app.state.auth = AuthService(settings, db, ready=lab.ensure_ready)
     app.state.login_limiter = RateLimiter(LOGIN_PER_MINUTE)
     app.state.job_limiter = RateLimiter(JOBS_PER_MINUTE)
     app.state.studio = StudioService(

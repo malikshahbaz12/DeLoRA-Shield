@@ -5,7 +5,8 @@
  * `delora-admin create-user`.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { useState, type FormEvent } from "react";
+import { CircleCheck, CircleSlash, Lock } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
 
 import {
   ROLE_LABEL,
@@ -55,21 +56,34 @@ function status(u: UserOut): string {
 }
 
 const col = createColumnHelper<UserOut>();
-const columns = [
-  col.accessor("username", { header: "User", meta: { mono: true } }),
+const userColumns = (own: string | undefined) => [
+  col.accessor("username", {
+    header: "User",
+    meta: { mono: true },
+    cell: (c) => (
+      <>
+        <span>{c.getValue()}</span>
+        {c.row.original.id === own && <span className="ml-2 font-sans text-ink-muted">you</span>}
+      </>
+    ),
+  }),
   col.accessor("role", { header: "Role", cell: (c) => ROLE_LABEL[c.getValue()] }),
   col.accessor(status, {
     id: "status",
     header: "Status",
     cell: (c) => {
       const u = c.row.original;
+      const locked = !u.disabled && u.locked_until !== null;
+      const Icon = u.disabled ? CircleSlash : locked ? Lock : CircleCheck;
       return (
         <span
           className={cn(
+            "inline-flex items-center gap-1.5",
             u.disabled && "text-ink-muted",
-            !u.disabled && u.locked_until !== null && "font-medium text-quarantine",
+            locked && "font-medium text-quarantine",
           )}
         >
+          <Icon aria-hidden className={cn("size-4", !u.disabled && !locked && "text-allow")} />
           {c.getValue()}
         </span>
       );
@@ -99,6 +113,8 @@ export default function UsersPage() {
   const policy = me.data?.password_policy;
   const minLength = policy?.min_length ?? 0;
   const current = users.data?.users.find((u) => u.id === selected) ?? null;
+  const own = me.data?.user?.id ?? undefined;
+  const columns = useMemo(() => userColumns(own), [own]);
 
   return (
     <>
@@ -128,7 +144,11 @@ export default function UsersPage() {
           />
         ))}
       </StatStrip>
-      <Panel title="Accounts" bodyClassName="p-0">
+      <Panel
+        title="Accounts"
+        description="Select an account to change its role, password or status."
+        bodyClassName="p-0"
+      >
         <QueryState
           query={users}
           loadingView={
@@ -161,7 +181,7 @@ export default function UsersPage() {
         <EditUser
           key={current.id}
           user={current}
-          self={current.id === me.data?.user?.id}
+          self={current.id === own}
           minLength={minLength}
           onClose={() => {
             setSelected(null);

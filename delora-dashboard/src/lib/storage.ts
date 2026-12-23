@@ -19,3 +19,14 @@ export function writeSetting(key: string, value: string): void {
     // Storage unavailable: the setting simply does not persist.
   }
 }
+
+/** The names of the stored settings that begin with `prefix`, without "delora.". */
+export function settingKeys(prefix: string): string[] {
+  try {
+    return Object.keys(window.localStorage)
+      .filter((k) => k.startsWith(PREFIX + prefix))
+      .map((k) => k.slice(PREFIX.length));
+  } catch {
+    return [];
+  }
+}

@@ -1,9 +1,16 @@
+import { readFileSync } from "node:fs";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 import { consoleCsp, consoleHeaders } from "./config/csp.ts";
+
+/** The console's own version, shown in Settings beside the API's. */
+const { version } = JSON.parse(
+  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+) as { version: string };
 
 /** Writes the Content-Security-Policy into the built index.html (I-33). */
 function cspMeta(env: Record<string, string>): Plugin {
@@ -32,6 +39,7 @@ export default defineConfig(({ mode }) => {
   const proxyTarget = process.env.DELORA_PROXY_API;
   return {
     plugins: [react(), tailwindcss(), cspMeta(env)],
+    define: { __CONSOLE_VERSION__: JSON.stringify(version) },
     server: {
       host: "127.0.0.1",
       port: 5173,

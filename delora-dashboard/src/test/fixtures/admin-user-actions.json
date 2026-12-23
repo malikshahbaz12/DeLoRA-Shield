@@ -11,7 +11,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "bbe36e9ec31c4df29f14d844150b8255"
+    "x-request-id": "0c85643b13c040cf9aa59e157511589f"
   },
   "body": {
     "total": 9,
@@ -20,37 +20,37 @@
     "actions": [
       {
         "id": 9,
-        "ts": "2026-12-12T11:50:27.156160Z",
+        "ts": "2026-12-23T18:12:33.926701Z",
         "user": "operator-1",
         "action": "auth.login",
         "target": "operator-1",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "3a2b6d1d6c204e1daebea675763e5365"
+        "request_id": "6d607af54957449799926e54b60432ac"
       },
       {
         "id": 8,
-        "ts": "2026-12-12T11:50:27.071963Z",
+        "ts": "2026-12-23T18:12:33.832991Z",
         "user": "analyst-1",
         "action": "auth.login",
         "target": "analyst-1",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "79408b4c1ae24ead841abb9c405fffbc"
+        "request_id": "130f317fdf1441e1b452cb4b9bceb5e3"
       },
       {
         "id": 7,
-        "ts": "2026-12-12T11:50:26.988204Z",
+        "ts": "2026-12-23T18:12:33.752465Z",
         "user": "viewer-1",
         "action": "auth.login",
         "target": "viewer-1",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "1f7461c1def24a6899cdb30331d343bc"
+        "request_id": "6481434360484311bf92f31ad274c905"
       },
       {
         "id": 6,
-        "ts": "2026-12-12T11:50:26.892805Z",
+        "ts": "2026-12-23T18:12:33.669135Z",
         "user": "admin",
         "action": "user.created",
         "target": "operator-1",
@@ -59,11 +59,11 @@
           "by": "admin"
         },
         "ip": "127.0.0.1",
-        "request_id": "5b472272ff594d338f9df44ef7911c9d"
+        "request_id": "6b7448f3929e4287b536124248b53977"
       },
       {
         "id": 5,
-        "ts": "2026-12-12T11:50:26.828742Z",
+        "ts": "2026-12-23T18:12:33.600310Z",
         "user": "admin",
         "action": "user.created",
         "target": "analyst-1",
@@ -72,11 +72,11 @@
           "by": "admin"
         },
         "ip": "127.0.0.1",
-        "request_id": "0abcaa3745a14911a500bc7d9bf75159"
+        "request_id": "8515cb7f76044fb8a0d7ebdc2bddd477"
       },
       {
         "id": 4,
-        "ts": "2026-12-12T11:50:26.765655Z",
+        "ts": "2026-12-23T18:12:33.515675Z",
         "user": "admin",
         "action": "user.created",
         "target": "viewer-1",
@@ -85,21 +85,21 @@
           "by": "admin"
         },
         "ip": "127.0.0.1",
-        "request_id": "68fba32644a94621b5dbae15b194def9"
+        "request_id": "dc5a1029fbc34622b950cf0cb1d27359"
       },
       {
         "id": 3,
-        "ts": "2026-12-12T11:50:26.696885Z",
+        "ts": "2026-12-23T18:12:33.441342Z",
         "user": "admin",
         "action": "auth.login",
         "target": "admin",
         "detail": {},
         "ip": "127.0.0.1",
-        "request_id": "117a000e83c844beb7eda82a33e5b308"
+        "request_id": "6996aaca41804c9bb94e3f8c114c0d60"
       },
       {
         "id": 2,
-        "ts": "2026-12-12T11:50:26.623898Z",
+        "ts": "2026-12-23T18:12:33.370358Z",
         "user": "admin",
         "action": "auth.login_failed",
         "target": "admin",
@@ -107,11 +107,11 @@
           "reason": "credentials"
         },
         "ip": "127.0.0.1",
-        "request_id": "5b2c08b5d6f94dd1920e920148767319"
+        "request_id": "5ba7617e8bca4428b01a3457b1f3bc15"
       },
       {
         "id": 1,
-        "ts": "2026-12-12T11:50:08.660605Z",
+        "ts": "2026-12-23T18:12:29.685028Z",
         "user": null,
         "action": "user.created",
         "target": "admin",
@@ -122,6 +122,11 @@
         "ip": null,
         "request_id": null
       }
-    ]
+    ],
+    "counts": {
+      "auth.login": 4,
+      "auth.login_failed": 1,
+      "user.created": 4
+    }
   }
 }
