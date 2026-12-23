@@ -56,6 +56,7 @@ AUDITED: Final[dict[str, str]] = {
     "createComparison": "studio.comparison_started",
     "stopComparison": "studio.comparison_stopped",
     # exports
+    "exportAudit": "export.audit_log",
     "exportScenario": "export.scenario",
     "exportSession": "export.session",
     "getSessionReport": "export.report",

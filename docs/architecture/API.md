@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.17.3
+version: 1.18.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -115,7 +115,9 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-7 | `GET /experiments/{id}/rounds/{round}/projection` | `Projection` | update files via `stage1_spectral.client_matrix()`; cache `projection.json` |
 | IF-API-21 | `GET /runs/{run_id}/attacks` | `RunAttacks` | the audit log of every round, joined with the simulator's labels or the Studio's designated roles |
 | IF-API-8 | `GET /experiments/{id}/clients/{client}/history` | `ClientHistory` | audit log, primary run of every round |
-| IF-API-9 | `GET /experiments/{id}/audit` | `AuditPage` | audit log lines (all runs of the entry) |
+| IF-API-9 | `GET /experiments/{id}/audit` | `AuditPage` | audit log lines (all runs of the entry); `round_result.json` for which scoring is current |
+| IF-API-22 | `GET /experiments/{id}/rounds/{round}/lineage` | `RoundLineage` | round `manifest.json`, the record of the merge, the adapters (hashed again), the audit log |
+| IF-API-23 | `GET /experiments/{id}/audit/export` | CSV or JSONL file | as IF-API-9 |
 | IF-API-10 | `GET /policies`, `GET /policies/{version}` | `PolicyList`, `PolicyDetail` | `POLICIES_DIR/*.yaml`; first audit use |
 | IF-API-11 | `GET /results` | `Results` | `runs/<exp>/results.json`, `experiments/gates.yaml` |
 | IF-API-12 | `GET /experiments/{id}/rounds/{round}/evaluation` | `RoundEvaluation` | `_labels/` via `evaluation/detection.py` (simulated rounds only) |
@@ -162,6 +164,8 @@ An imported run is a replay of a completed run made on another machine (ADR-018)
 marks it with the Replay tag and banner and never presents it as live.
 `probe_available` is true for a causal-LM run (its `manifest.json` names a `causal-lm` model)
 with at least one saved global adapter: such a run can be probed (IF-API-20).
+`model` is the open-source model the clients trained, by its registry name (`distilbert`,
+`tinyllama`). It is null when the updates were generated or the run does not name a model.
 `RoundSummary` repeats the round's `round_result.json` headline fields. When the result file is
 missing, it reports `result_available: false` with nulls; it never guesses.
 
@@ -175,7 +179,8 @@ names the backfill command.
 exists. It reads `lab_aggregate.json` (a Detection Lab merge of the ALLOWed updates: `method`,
 and the counts `included` and `excluded`) or, failing that, the simulator's
 `global_out.safetensors` (with `method` from the manifest's `simulation.aggregator`). It reports
-what the files say. Federated runs (P1-07) merge only the ALLOWed updates with
+what the files say. For a run trained from the command line the counts come from its
+`federated_state.json`, which holds the ids of the merged clients after every round. Federated runs (P1-07) merge only the ALLOWed updates with
 `simulation.aggregator`, which is the trimmed mean in the P2 and P3 runs, and Studio sessions
 merge them with the trimmed mean (the firewall-in-the-loop merge, FR-8, P3-03).
 
@@ -209,8 +214,10 @@ truth; the engine never sees it (ADR-006). Role: Viewer, as for the evaluation o
 | `definition` | how recall and honest FPR are counted; the two sources differ: Studio counts REJECT as caught and a sleeper as malicious in every round |
 | `attacks` | attack name and the settings it uses; for a Studio run only the settings all its nodes share |
 | `rounds[].recall`, `honest_fpr` | the numbers of `getEvaluation` or of the session's scoreboard, unchanged |
-| `rounds[].cta`, `asr` | from the run's `results.json` or the session's evaluation; null when not measured |
-| `rounds[].clients[]` | verdict, `actual` (`honest` or the attack name), `attacking`, `attribution`, `attribution_outcome` (`correct`, `incorrect`, `not_identified`, `false_alarm`) |
+| `rounds[].recall_count`, `honest_fpr_count` | the counts behind them (`k` of `n`) with a 95% Wilson interval |
+| `rounds[].threshold` | as in the round's result |
+| `rounds[].cta`, `asr` | from the run's `results.json`, from `federated_state.json` while it trains, or the session's evaluation; null when not measured |
+| `rounds[].clients[]` | verdict, `score` (the one the threshold is compared with), `actual` (`honest` or the attack name), `attacking`, `attribution`, `attribution_outcome` (`correct`, `incorrect`, `not_identified`, `false_alarm`) |
 | `first_detection_round`, `rounds_to_detection` | first round in which an attacking client was quarantined or blocked |
 
 A round no firewall judged is listed with no clients. Slashed stake joins with the bridge (P5-07).
@@ -247,12 +254,54 @@ the lines whose `run_tag` starts with its variant name.
 `order=desc` returns the newest records first. The cursor then means "the records before this line",
 so paging back stays exact while new lines arrive. The default, `asc`, is unchanged.
 
+A round can be scored more than once, with another policy or the same one, and the log keeps every
+scoring. `current` says which record the round's result counts: the last line per client of the
+`run_tag` that `round_result.json` cites. This is also the record the client list shows. `false`
+marks an earlier scoring, `null` a round without a result. `scoring=current` leaves the earlier
+scorings out; `policy=0.3.0` keeps one policy version. `total` counts the records that match on all
+pages, `earlier` those of them that belong to an earlier scoring, and `policies` lists the versions
+the run's records cite.
+
+### IF-API-23: the audit log as a file
+
+The same filters and `order` as IF-API-9, without pages: every record that matches. Role: Analyst;
+the export is written to the user activity (`export.audit_log`).
+
+- `format=csv` holds the columns named in `columns` (all when left out), in that order, under the
+  headings of the console's table. Hashes and scores are complete, times are UTC. Text that a
+  spreadsheet would run as a formula starts with an apostrophe.
+- `format=jsonl` holds each record byte for byte as the firewall wrote it.
+
+### IF-API-22: how a model was made
+
+`RoundLineage` follows the open-source model to the adapter a round made. It reads what the run wrote
+down and no ground truth: neither the labels nor the simulator's notes on an attack.
+
+| Field | Meaning |
+|---|---|
+| `model` | registry name, Hugging Face id, commit and sha256 of the weights file. The last two are null for runs made before they were recorded |
+| `generator` | what made the updates of a synthetic run; `model` is then null |
+| `dataset`, `lora_r`, `lora_alpha` | from the manifest |
+| `start_cta`, `start_asr` | accuracy and attack success before the first round |
+| `steps[]` | one per round: the adapter it started from, the one it made, `merge`, `method`, how many of the nodes were merged, accuracy and attack success where measured |
+| `steps[].merge` | `allowed`: what the firewall allowed was merged. `unscreened`: every update was merged and no firewall decided (V-1). `none`: the round only tested the firewall |
+| `steps[].continues` | whether the round started from exactly the model the round before it left behind, by content hash |
+| `nodes[]` | per client of the round: sha256 of its update, samples, training time, verdict, reasons, and `merged` |
+
+`content_sha256` is worked out again from the numbers in each adapter. `intact` is false when it
+differs from the one written into the file when it was saved. A quick run records its merge but saves
+no merged adapter, so `made` is null there.
+
 ### IF-API-10: policies
 
 Each `*.yaml` in POLICIES_DIR is returned as validated JSON with its canonical hash.
 `effective_since` is the timestamp of the first audit record anywhere in RUNS_DIR that cites
 the hash, or null if no run has used the policy yet. It is derived from artifacts, not
 declared. Versions are matched against `^\d+\.\d+\.\d+$`.
+
+`can_quarantine` is false for a measurement policy such as `tinyllama.yaml` 0.6.0: its rule computes
+every score, but no value can pass the thresholds. JSON has no infinity, so `content` shows such a
+threshold as null; `infinite` names it with its sign.
 
 ### IF-API-11: results and gates
 
@@ -266,6 +315,12 @@ Series come from the experiment runner's `results.json` rows (never from figures
 `comparisons` holds the held-out aggregator comparison (P2-08): per attack, ratio and method the mean,
 lowest and highest value over the seeds of ASR, CTA, attackers left out and honest clients left out.
 A value is null when it does not apply or when a seed did not measure it.
+
+A rate carries its count: `count` on gates and on the points of a series, `recall_count` and
+`honest_fpr_count` on comparisons. Each is `k` of `n` with the 95% Wilson interval of
+`delora_engine.evaluation.stats`, the same as in [RESULTS](../results/RESULTS.md). It is null for a
+time and for a rate whose run did not record its count (V-1). A gate also names the `rounds` it is
+measured over and, when it takes the worst of several, the attacker `ratio` it comes from.
 
 Only rows scored with the gates file's `policy` count as "the firewall". Each series carries
 its source: the experiment, the results file and the manifest sha256. An experiment whose
@@ -547,6 +602,10 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.18.0 (2026-12-23): IF-API-22 how a model was made; IF-API-23 audit export; audit `current`,
+  `total`, `earlier`, `policies` and the filters `policy` and `scoring`; counts with intervals on
+  rates; `threshold` and `score` on the attack monitor; `can_quarantine` and `infinite` on policies;
+  `model` on experiments; merge counts for runs trained from the command line.
 - 1.17.3 (2026-12-23): a run folder with a dot in its name is listed and can be imported.
 - 1.17.2 (2026-12-23): `run_mode`: a kernel update is not another host; an imported run is.
 - 1.17.1 (2026-12-23): answers many pages ask for are worked out once per scan; no answer changed.

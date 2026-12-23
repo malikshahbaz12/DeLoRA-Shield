@@ -51,6 +51,11 @@ class RoundAggregated(_P):
     artifact: str = Field(description="The round's merged adapter, relative to the round folder.")
 
 
+class RoundMeasured(_P):
+    cta: float | None = Field(description="Clean test accuracy of the model the round made.")
+    asr: float | None = Field(description="Attack success rate of the model the round made.")
+
+
 class ResultsUpdated(_P):
     results_file: str = Field(description="Relative to RUNS_DIR.")
 
@@ -120,6 +125,7 @@ PAYLOADS: dict[str, type[_P]] = {
     "verdict.issued": VerdictIssued,
     "round.completed": RoundCompleted,
     "round.aggregated": RoundAggregated,
+    "round.measured": RoundMeasured,
     "results.updated": ResultsUpdated,
     "lab.job.progress": LabJobProgress,
     "lab.job.finished": LabJobFinished,

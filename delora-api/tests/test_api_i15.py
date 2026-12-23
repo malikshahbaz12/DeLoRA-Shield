@@ -164,6 +164,35 @@ def test_tailer_reports_the_merge_and_new_results(tmp_path: Path) -> None:
         assert ev["payload"] == {"results_file": "synth/results.json"}
 
 
+def test_tailer_reports_what_was_measured_after_a_round(tmp_path: Path) -> None:
+    """A run trained from the command line measures its new model after the merge, and writes who
+    was merged at the same moment. On a GPU host its results.json is hours away."""
+    runs = synth.build(tmp_path / "runs")
+    state = runs / "synth" / "federated_state.json"
+
+    def write(rounds: int) -> None:
+        done = [
+            {"round": i, "allowed": ["client-00"], "row": {"cta": 0.8 + i / 10, "asr": None}}
+            for i in range(rounds)
+        ]
+        state.write_text(json.dumps({"rounds": done, "initial": {"cta": 0.7}}))
+
+    write(1)
+    app = create_app(_settings(runs))
+    with TestClient(app) as c, c.websocket_connect(f"{V1}/ws/events") as ws:
+        time.sleep(0.3)  # the tailer primes on existing files silently
+        write(3)  # two rounds ended between two passes: both are told
+        for i in (1, 2):
+            ev = json.loads(ws.receive_text())
+            validate(ev)
+            rid = f"round-00{i}"
+            assert (ev["type"], ev["experiment"], ev["round"]) == ("round.measured", "synth", rid)
+            assert ev["payload"] == {"cta": pytest.approx(0.8 + i / 10), "asr": None}
+        assert (
+            c.get(f"{V1}/experiments/synth/rounds/{rid}/lineage").json()["steps"][2]["cta"] == 1.0
+        )
+
+
 def test_a_new_run_is_noticed_on_the_next_pass(tmp_path: Path) -> None:
     """The index is reused for INDEX_TTL_S by requests, but never delays an event."""
     runs = synth.build(tmp_path / "runs")

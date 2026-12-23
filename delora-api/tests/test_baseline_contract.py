@@ -106,6 +106,7 @@ def _runs(call: Recorder, c: TestClient) -> None:
         "listExperiments": f"{V1}/experiments",
         "listRounds": f"{exp}/rounds",
         "getRound": rnd,
+        "getRoundLineage": f"{rnd}/lineage",
         "listClients": f"{rnd}/clients",
         "getProjection": f"{rnd}/projection",
         "getEvaluation": f"{rnd}/evaluation",
@@ -115,6 +116,7 @@ def _runs(call: Recorder, c: TestClient) -> None:
     }.items():
         call(op, c, "GET", path)
     call("listAudit", c, "GET", f"{exp}/audit", params={"verdict": "QUARANTINE", "limit": 5})
+    call("exportAudit", c, "GET", f"{exp}/audit/export", params={"columns": "line,verdict"})
 
 
 def _quick_run(call: Recorder, c: TestClient, app: Any) -> None:

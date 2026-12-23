@@ -6,6 +6,7 @@ Watched, for every indexed run except Detection Lab runs (the lab worker reports
 * new complete lines in an audit log    -> ``client.validated`` + ``verdict.issued`` per line
 * a new or rewritten round_result.json  -> ``stage1.completed`` + ``round.completed``
 * the round's merged adapter            -> ``round.aggregated`` (written after the round's result)
+* a round more in federated_state.json  -> ``round.measured`` (the new model was measured)
 * a new or rewritten results.json       -> ``results.updated`` (written after the last round)
 
 Every pass rescans RUNS_DIR, so a new run is noticed within one interval; requests between two
@@ -23,6 +24,7 @@ from typing import Any
 
 from delora_api.events.broadcaster import Broadcaster, EventType
 from delora_api.index import RunEntry, RunIndex
+from delora_api.measured import STATE_FILE, federated_rounds, measured
 from delora_api.readers import read_json
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
@@ -36,6 +38,7 @@ class Tailer:
         self.rounds: set[tuple[str, str]] = set()
         self.offsets: dict[Path, int] = {}
         self.versions: dict[Path, int] = {}
+        self.measured: dict[str, set[str]] = {}  # run id -> rounds its state file holds
         self.primed = False
 
     def _changed(self, path: Path) -> bool:
@@ -80,6 +83,7 @@ class Tailer:
                     finished += self._result_events(e.id, rid, rr)
                 if self._changed(e.path / rid / MERGED):
                     finished.append(("round.aggregated", e.id, rid, {"artifact": MERGED}))
+            finished += self._measured_events(e)
         for path in sorted(audits):
             out += self._audit_events(path)
         for path in sorted(self.index.root.glob("[!_.]*/results.json")):
@@ -88,6 +92,22 @@ class Tailer:
                 finished.append(("results.updated", None, None, {"results_file": name}))
         self.primed = True
         return out + finished
+
+    def _measured_events(self, e: RunEntry) -> Pending:
+        path = e.path / STATE_FILE
+        if not self._changed(path) and e.id in self.measured:
+            return []
+        rounds = federated_rounds(e.path)
+        new = sorted(set(rounds) - self.measured.get(e.id, set()))
+        self.measured[e.id] = set(rounds)
+        if not self.primed:
+            return []
+        values = measured(e)
+        return [
+            ("round.measured", e.id, rid, dict(zip(("cta", "asr"), values[rid], strict=True)))
+            for rid in new
+            if rid in values
+        ]
 
     def _result_events(self, exp: str, rid: str, path: Path) -> Pending:
         try:

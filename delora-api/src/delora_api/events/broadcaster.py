@@ -26,6 +26,7 @@ EventType = Literal[
     "verdict.issued",
     "round.completed",
     "round.aggregated",
+    "round.measured",
     "results.updated",
     "lab.job.progress",
     "lab.job.finished",

@@ -17,7 +17,8 @@ from typing import Any, TypeVar
 import yaml
 from pydantic import BaseModel
 
-from delora_common.hashing import sha256_file
+from delora_common.artifacts import load_artifact, read_metadata
+from delora_common.hashing import sha256_file, tensors_content_hash
 from delora_common.policy import FirewallPolicy, load_policy
 
 T = TypeVar("T")
@@ -125,6 +126,29 @@ def read_policy(path: Path) -> FirewallPolicy:
 def file_sha256(path: Path) -> str:
     digest: str = _cache.get(path, "sha256", sha256_file)
     return digest
+
+
+def _load_adapter(path: Path) -> tuple[str, bool]:
+    tensors, meta = second_look(lambda: load_artifact(path))
+    content = tensors_content_hash(tensors)
+    return content, content == meta.content_sha256
+
+
+def adapter_content(path: Path) -> tuple[str, bool] | None:
+    """(sha256 of an adapter's numbers, equal to the one written into the file when it was saved);
+    None for a file that is absent, not complete yet or not an adapter."""
+    try:
+        return _cache.get(path, "adapter", _load_adapter)
+    except (*_ABSENT, ValueError):
+        return None
+
+
+def update_samples(path: Path) -> int | None:
+    """How many training examples a node says it used, from the header of its update."""
+    try:
+        return _cache.get(path, "samples", lambda p: read_metadata(p).n_samples)
+    except (*_ABSENT, ValueError):
+        return None
 
 
 def audit_table(path: Path) -> AuditTable:

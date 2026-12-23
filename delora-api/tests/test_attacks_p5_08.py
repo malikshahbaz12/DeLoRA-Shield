@@ -167,3 +167,39 @@ def test_unknown_run_and_role(runs: Path) -> None:
     # the same role as the ground truth overlay, no lower; signed-out callers are refused by the
     # role table (test_auth_i33.py covers every route)
     assert ROUTES["getRunAttacks"] == ROUTES["getEvaluation"] == Role.viewer
+
+
+def test_a_training_under_way_is_measured_round_by_round(runs: Path) -> None:
+    """``results.json`` is written after the last round; on a GPU host that can be hours later. The
+    state file holds the measurement of every round as soon as it is done."""
+    row = {"round": 0, "round_id": "round-000", "cta": 0.884, "asr": 0.126}
+    state = {"rounds": [{"round": 0, "allowed": [], "row": row}], "initial": {"cta": 0.87}}
+    (runs / "synth" / "federated_state.json").write_text(json.dumps(state))
+    first, second, _ = _get(runs)["rounds"]
+    assert (first["cta"], first["asr"]) == (0.884, 0.126) and second["cta"] is None
+
+
+def test_each_round_brings_the_scores_its_verdicts_rest_on(runs: Path) -> None:
+    """The monitor draws a small trace per round: every client's score and the threshold."""
+    c = _client(runs)
+    rounds = c.get(f"{V1}/runs/synth/attacks").json()["rounds"]
+    assert len(rounds) == 3
+    for r in rounds:
+        base = f"{V1}/experiments/synth/rounds/{r['round_id']}"
+        assert r["threshold"] == c.get(base).json()["result"]["threshold"]
+        listed = c.get(f"{base}/clients").json()["items"]
+        statistic = r["threshold"]["statistic"]
+        assert {x["client_id"]: x["score"] for x in r["clients"]} == {
+            x["client_id"]: x["scores"].get(statistic) for x in listed
+        }
+
+
+def test_a_score_is_shown_only_where_the_threshold_applies_to_a_client(runs: Path) -> None:
+    fixture = Path(__file__).parent / "fixtures" / "runs"
+    v2 = _get(fixture, "e2_detection--backdoor-r0_4-a0_5-s0")["rounds"][0]
+    assert v2["threshold"] == {"value": 0.2849, "method": "null p99", "statistic": "projected_peer"}
+    over = [x["client_id"] for x in v2["clients"] if x["score"] > v2["threshold"]["value"]]
+    assert over == [x["client_id"] for x in v2["clients"] if x["verdict"] == "QUARANTINE"]
+    (runs / "synth/round-001/round_result.json").unlink()
+    unjudged = _get(runs)["rounds"][1]
+    assert unjudged["threshold"] is None and unjudged["clients"] == []

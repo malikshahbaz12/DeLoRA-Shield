@@ -1,6 +1,34 @@
 {
  "components": {
   "schemas": {
+   "AdapterVersion": {
+    "additionalProperties": false,
+    "description": "One state of the shared LoRA adapter. On top of the open-source model it is the model.",
+    "properties": {
+     "artifact": {
+      "description": "File in the round folder.",
+      "title": "Artifact",
+      "type": "string"
+     },
+     "content_sha256": {
+      "description": "sha256 of the adapter's numbers, worked out from the file. Two files with the same adapter have the same value, whatever round they were saved for.",
+      "title": "Content Sha256",
+      "type": "string"
+     },
+     "intact": {
+      "description": "Equal to the value written into the file when it was saved.",
+      "title": "Intact",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "artifact",
+     "content_sha256",
+     "intact"
+    ],
+    "title": "AdapterVersion",
+    "type": "object"
+   },
    "AggregateInfo": {
     "additionalProperties": false,
     "properties": {
@@ -18,7 +46,7 @@
         "type": "null"
        }
       ],
-      "description": "Updates left out (lab aggregate).",
+      "description": "Updates left out, from the same.",
       "title": "Excluded"
      },
      "included": {
@@ -30,7 +58,7 @@
         "type": "null"
        }
       ],
-      "description": "Updates merged (lab aggregate).",
+      "description": "Updates merged, from the record of the merge (Studio and quick runs) or the state file of a run trained from the command line.",
       "title": "Included"
      },
      "method": {
@@ -260,6 +288,18 @@
       "title": "Client Id",
       "type": "string"
      },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The client's score that the round's threshold is compared with; null when the threshold belongs to the round, not to a client, or the client has no such score.",
+      "title": "Score"
+     },
      "verdict": {
       "$ref": "#/components/schemas/Verdict"
      }
@@ -270,7 +310,8 @@
      "actual",
      "attacking",
      "attribution",
-     "attribution_outcome"
+     "attribution_outcome",
+     "score"
     ],
     "title": "AttackCell",
     "type": "object"
@@ -423,6 +464,17 @@
       ],
       "title": "Honest Fpr"
      },
+     "honest_fpr_count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Honest clients caught by mistake."
+     },
      "recall": {
       "anyOf": [
        {
@@ -434,17 +486,42 @@
       ],
       "title": "Recall"
      },
+     "recall_count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attackers caught, of how many."
+     },
      "round_id": {
       "title": "Round Id",
       "type": "string"
+     },
+     "threshold": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Threshold"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As in the round's result."
      }
     },
     "required": [
      "round_id",
      "clients",
+     "threshold",
      "attackers",
      "recall",
      "honest_fpr",
+     "recall_count",
+     "honest_fpr_count",
      "cta",
      "asr"
     ],
@@ -483,6 +560,11 @@
       "title": "Cursor",
       "type": "integer"
      },
+     "earlier": {
+      "description": "How many of `total` belong to an earlier scoring.",
+      "title": "Earlier",
+      "type": "integer"
+     },
      "experiment_id": {
       "title": "Experiment Id",
       "type": "string"
@@ -509,6 +591,19 @@
       ],
       "description": "Pass as `cursor` for the next page; null at end.",
       "title": "Next Cursor"
+     },
+     "policies": {
+      "description": "Policy versions in this run's records, whatever the filters, oldest first.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Policies",
+      "type": "array"
+     },
+     "total": {
+      "description": "Records of this run that match the filters, on all pages.",
+      "title": "Total",
+      "type": "integer"
      }
     },
     "required": [
@@ -517,6 +612,9 @@
      "cursor",
      "limit",
      "next_cursor",
+     "total",
+     "earlier",
+     "policies",
      "items"
     ],
     "title": "AuditPage",
@@ -528,6 +626,18 @@
      "client_id": {
       "title": "Client Id",
       "type": "string"
+     },
+     "current": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "True: the record the round's result counts. False: an earlier scoring of the same round. Null: the round has no result, so nothing says which scoring counts.",
+      "title": "Current"
      },
      "evidence_hash": {
       "title": "Evidence Hash",
@@ -617,7 +727,8 @@
      "policy_version",
      "policy_hash",
      "evidence_hash",
-     "extra"
+     "extra",
+     "current"
     ],
     "title": "AuditRecord",
     "type": "object"
@@ -1420,6 +1531,17 @@
       ],
       "description": "Honest clients left out."
      },
+     "honest_fpr_count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Honest left out, over all rounds."
+     },
      "label": {
       "title": "Label",
       "type": "string"
@@ -1438,6 +1560,17 @@
        }
       ],
       "description": "Attackers left out; null when nobody is left out."
+     },
+     "recall_count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attackers left out, over all rounds."
      },
      "rounds": {
       "title": "Rounds",
@@ -1458,6 +1591,8 @@
      "cta",
      "recall",
      "honest_fpr",
+     "recall_count",
+     "honest_fpr_count",
      "source"
     ],
     "title": "ComparisonCell",
@@ -1586,6 +1721,33 @@
     "title": "DataProfile",
     "type": "object"
    },
+   "DatasetSource": {
+    "additionalProperties": false,
+    "properties": {
+     "hf_id": {
+      "title": "Hf Id",
+      "type": "string"
+     },
+     "revision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As for the model.",
+      "title": "Revision"
+     }
+    },
+    "required": [
+     "hf_id",
+     "revision"
+    ],
+    "title": "DatasetSource",
+    "type": "object"
+   },
    "DiskUsage": {
     "properties": {
      "filesystem_free_bytes": {
@@ -1694,6 +1856,18 @@
       ],
       "description": "Latest round manifest `created_utc`.",
       "title": "Last Run Utc"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Open-source model the clients trained, by its name in the model registry; null when the updates were generated or the run does not say.",
+      "title": "Model"
      },
      "probe_available": {
       "default": false,
@@ -1855,6 +2029,17 @@
       "title": "Comparison",
       "type": "string"
      },
+     "count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null for a time, and for a rate whose run did not record its count."
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -1873,6 +2058,30 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attacker ratio the measurement belongs to: the worst one for a gate over several ratios. Null when it is pooled.",
+      "title": "Ratio"
+     },
+     "rounds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Rounds the measurement is taken over, if counted.",
+      "title": "Rounds"
      },
      "source": {
       "anyOf": [
@@ -1916,6 +2125,9 @@
      "measured",
      "status",
      "target_origin",
+     "count",
+     "rounds",
+     "ratio",
      "source"
     ],
     "title": "Gate",
@@ -2426,6 +2638,240 @@
     "title": "LabLimits",
     "type": "object"
    },
+   "LineageNode": {
+    "additionalProperties": false,
+    "properties": {
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "merged": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "In the new adapter; null when nothing was merged.",
+      "title": "Merged"
+     },
+     "n_samples": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Training examples the node used.",
+      "title": "N Samples"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "enum": [
+         "stage0",
+         "stage1",
+         "stage2"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "train_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Train Seconds"
+     },
+     "update_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "File hash the node declared; Stage 0 rejects a file that differs from it.",
+      "title": "Update Sha256"
+     },
+     "verdict": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Verdict"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null when no firewall judged the round."
+     }
+    },
+    "required": [
+     "client_id",
+     "update_sha256",
+     "n_samples",
+     "train_seconds",
+     "verdict",
+     "stage",
+     "reasons",
+     "merged"
+    ],
+    "title": "LineageNode",
+    "type": "object"
+   },
+   "LineageStep": {
+    "additionalProperties": false,
+    "description": "One round: from the adapter it started with to the one it made.",
+    "properties": {
+     "asr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attack success rate of the model the round made.",
+      "title": "Asr"
+     },
+     "continues": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The round started from exactly what the round before it left behind; null for the first round, and when one of the two files is missing.",
+      "title": "Continues"
+     },
+     "created_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created Utc"
+     },
+     "cta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Clean test accuracy of the model the round made.",
+      "title": "Cta"
+     },
+     "made": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AdapterVersion"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null when nothing was merged, or when the merge was recorded but not saved."
+     },
+     "merge": {
+      "description": "allowed: the updates the firewall allowed. unscreened: every update, no firewall ran. none: the round only judges updates, or is still running.",
+      "enum": [
+       "allowed",
+       "unscreened",
+       "none"
+      ],
+      "title": "Merge",
+      "type": "string"
+     },
+     "merged": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Merged"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Aggregation method, as recorded.",
+      "title": "Method"
+     },
+     "nodes": {
+      "description": "Nodes that sent an update.",
+      "title": "Nodes",
+      "type": "integer"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "started_from": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AdapterVersion"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null: no readable file."
+     }
+    },
+    "required": [
+     "round_id",
+     "created_utc",
+     "started_from",
+     "made",
+     "continues",
+     "merge",
+     "method",
+     "nodes",
+     "merged",
+     "cta",
+     "asr"
+    ],
+    "title": "LineageStep",
+    "type": "object"
+   },
    "Liveness": {
     "properties": {
      "status": {
@@ -2620,6 +3066,61 @@
      "imported_only"
     ],
     "title": "ModelCapability",
+    "type": "object"
+   },
+   "ModelSource": {
+    "additionalProperties": false,
+    "description": "The open-source model a run started from (N-12).",
+    "properties": {
+     "hf_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Repository on the Hugging Face Hub.",
+      "title": "Hf Id"
+     },
+     "name": {
+      "description": "Name in the model registry, e.g. distilbert.",
+      "title": "Name",
+      "type": "string"
+     },
+     "revision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Commit of that repository; null when the run did not record it.",
+      "title": "Revision"
+     },
+     "weights_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "sha256 of the weights file that was used; null when not recorded.",
+      "title": "Weights Sha256"
+     }
+    },
+    "required": [
+     "name",
+     "hf_id",
+     "revision",
+     "weights_sha256"
+    ],
+    "title": "ModelSource",
     "type": "object"
    },
    "NodeBulk": {
@@ -2888,6 +3389,11 @@
       "title": "Active",
       "type": "boolean"
      },
+     "can_quarantine": {
+      "description": "False: a measurement policy. Every score is computed, but the thresholds of its rule cannot be passed, so it never quarantines or blocks; it can only reject a file.",
+      "title": "Can Quarantine",
+      "type": "boolean"
+     },
      "content": {
       "additionalProperties": true,
       "description": "The policy YAML as validated JSON.",
@@ -2918,6 +3424,18 @@
       "title": "Hash",
       "type": "string"
      },
+     "infinite": {
+      "additionalProperties": {
+       "enum": [
+        "inf",
+        "-inf"
+       ],
+       "type": "string"
+      },
+      "description": "Parameters that are infinite, by path; JSON has no infinity, so `content` shows them as null, like a parameter that is not set.",
+      "title": "Infinite",
+      "type": "object"
+     },
      "version": {
       "title": "Version",
       "type": "string"
@@ -2930,7 +3448,9 @@
      "decision_rule",
      "active",
      "effective_since",
-     "content"
+     "can_quarantine",
+     "content",
+     "infinite"
     ],
     "title": "PolicyDetail",
     "type": "object"
@@ -2990,6 +3510,11 @@
       "title": "Active",
       "type": "boolean"
      },
+     "can_quarantine": {
+      "description": "False: a measurement policy. Every score is computed, but the thresholds of its rule cannot be passed, so it never quarantines or blocks; it can only reject a file.",
+      "title": "Can Quarantine",
+      "type": "boolean"
+     },
      "decision_rule": {
       "title": "Decision Rule",
       "type": "string"
@@ -3025,7 +3550,8 @@
      "hash",
      "decision_rule",
      "active",
-     "effective_since"
+     "effective_since",
+     "can_quarantine"
     ],
     "title": "PolicySummary",
     "type": "object"
@@ -3667,6 +4193,36 @@
     "title": "Range",
     "type": "object"
    },
+   "RateCount": {
+    "additionalProperties": false,
+    "description": "The count a rate was made from (rate = k / n) and its 95% Wilson interval.",
+    "properties": {
+     "high": {
+      "title": "High",
+      "type": "number"
+     },
+     "k": {
+      "title": "K",
+      "type": "integer"
+     },
+     "low": {
+      "title": "Low",
+      "type": "number"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "k",
+     "n",
+     "low",
+     "high"
+    ],
+    "title": "RateCount",
+    "type": "object"
+   },
    "Readiness": {
     "properties": {
      "checks": {
@@ -4031,6 +4587,130 @@
      "rejected"
     ],
     "title": "RoundEvaluation",
+    "type": "object"
+   },
+   "RoundLineage": {
+    "additionalProperties": false,
+    "description": "How the model after one round was made (IF-API-22).",
+    "properties": {
+     "dataset": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DatasetSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+     },
+     "generator": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What made the updates of a synthetic run.",
+      "title": "Generator"
+     },
+     "lora_alpha": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lora Alpha"
+     },
+     "lora_r": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lora R"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ModelSource"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null when the updates were generated and no model was trained, or when the run did not record it."
+     },
+     "nodes": {
+      "description": "The nodes of this round, by id.",
+      "items": {
+       "$ref": "#/components/schemas/LineageNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "start_asr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Attack success rate before the first round.",
+      "title": "Start Asr"
+     },
+     "start_cta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Clean test accuracy before the first round, if measured.",
+      "title": "Start Cta"
+     },
+     "steps": {
+      "description": "Every round of the run so far, in order.",
+      "items": {
+       "$ref": "#/components/schemas/LineageStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "experiment_id",
+     "round_id",
+     "model",
+     "generator",
+     "dataset",
+     "lora_r",
+     "lora_alpha",
+     "start_cta",
+     "start_asr",
+     "steps",
+     "nodes"
+    ],
+    "title": "RoundLineage",
     "type": "object"
    },
    "RoundList": {
@@ -5159,6 +5839,17 @@
    "SeriesPoint": {
     "additionalProperties": false,
     "properties": {
+     "count": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RateCount"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when y is not a rate the API can count."
+     },
      "x": {
       "title": "X",
       "type": "number"
@@ -5177,7 +5868,8 @@
     },
     "required": [
      "x",
-     "y"
+     "y",
+     "count"
     ],
     "title": "SeriesPoint",
     "type": "object"
@@ -7073,6 +7765,22 @@
       }
      },
      {
+      "description": "desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log.",
+      "in": "query",
+      "name": "order",
+      "required": false,
+      "schema": {
+       "default": "asc",
+       "description": "desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log.",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "title": "Order",
+       "type": "string"
+      }
+     },
+     {
       "in": "query",
       "name": "verdict",
       "required": false,
@@ -7142,18 +7850,37 @@
       }
      },
      {
-      "description": "desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log.",
+      "description": "A policy version, e.g. 0.3.0",
       "in": "query",
-      "name": "order",
+      "name": "policy",
       "required": false,
       "schema": {
-       "default": "asc",
-       "description": "desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log.",
-       "enum": [
-        "asc",
-        "desc"
+       "anyOf": [
+        {
+         "maxLength": 32,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
        ],
-       "title": "Order",
+       "description": "A policy version, e.g. 0.3.0",
+       "title": "Policy"
+      }
+     },
+     {
+      "description": "current: only the records the rounds' results count, without the earlier scorings of the same rounds.",
+      "in": "query",
+      "name": "scoring",
+      "required": false,
+      "schema": {
+       "default": "all",
+       "description": "current: only the records the rounds' results count, without the earlier scorings of the same rounds.",
+       "enum": [
+        "all",
+        "current"
+       ],
+       "title": "Scoring",
        "type": "string"
       }
      }
@@ -7191,6 +7918,218 @@
      }
     },
     "summary": "List Audit",
+    "tags": [
+     "audit"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/audit/export": {
+   "get": {
+    "operationId": "exportAudit",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "description": "csv: the columns asked for. jsonl: each record as the firewall wrote it.",
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "csv",
+       "description": "csv: the columns asked for. jsonl: each record as the firewall wrote it.",
+       "enum": [
+        "csv",
+        "jsonl"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "description": "CSV columns in the wanted order, separated by commas; all when left out. Known: line, timestamp, round_id, client_id, verdict, reasons, score, policy_version, scoring, evidence_hash, run_tag.",
+      "in": "query",
+      "name": "columns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "CSV columns in the wanted order, separated by commas; all when left out. Known: line, timestamp, round_id, client_id, verdict, reasons, score, policy_version, scoring, evidence_hash, run_tag.",
+       "title": "Columns"
+      }
+     },
+     {
+      "description": "desc: newest record first.",
+      "in": "query",
+      "name": "order",
+      "required": false,
+      "schema": {
+       "default": "asc",
+       "description": "desc: newest record first.",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "title": "Order",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "verdict",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Verdict"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Verdict"
+      }
+     },
+     {
+      "in": "query",
+      "name": "client_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Client Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "round",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Round"
+      }
+     },
+     {
+      "description": "e.g. S1:SKEW_PROJECTED_PEER",
+      "in": "query",
+      "name": "reason_code",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "e.g. S1:SKEW_PROJECTED_PEER",
+       "title": "Reason Code"
+      }
+     },
+     {
+      "description": "A policy version, e.g. 0.3.0",
+      "in": "query",
+      "name": "policy",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 32,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "A policy version, e.g. 0.3.0",
+       "title": "Policy"
+      }
+     },
+     {
+      "description": "current: only the records the rounds' results count, without the earlier scorings of the same rounds.",
+      "in": "query",
+      "name": "scoring",
+      "required": false,
+      "schema": {
+       "default": "all",
+       "description": "current: only the records the rounds' results count, without the earlier scorings of the same rounds.",
+       "enum": [
+        "all",
+        "current"
+       ],
+       "title": "Scoring",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/x-ndjson": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "The records as an attachment."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Every audit record that matches the filters, as CSV or JSONL (IF-API-23)",
     "tags": [
      "audit"
     ]
@@ -7641,6 +8580,67 @@
     "summary": "Simulation ground truth overlay (simulated runs only, ADR-006)",
     "tags": [
      "evaluation"
+    ]
+   }
+  },
+  "/api/v1/experiments/{experiment_id}/rounds/{round_id}/lineage": {
+   "get": {
+    "operationId": "getRoundLineage",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "experiment_id",
+      "required": true,
+      "schema": {
+       "title": "Experiment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "round_id",
+      "required": true,
+      "schema": {
+       "title": "Round Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoundLineage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "How the round's model was made: open-source model, nodes, new adapter (IF-API-22)",
+    "tags": [
+     "rounds"
     ]
    }
   },

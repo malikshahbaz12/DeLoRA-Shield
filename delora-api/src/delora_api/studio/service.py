@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from sqlalchemy import case, select, update
 
 from delora_api.attacks import StudioRoundTruth, StudioTruth
+from delora_api.counted import counted
 from delora_api.db import Database
 from delora_api.db import queue as q
 from delora_api.db.coltypes import iso
@@ -31,6 +32,7 @@ from delora_api.db.engine import utcnow
 from delora_api.db.models import Comparison, Job, Node, Scenario, SessionRound, StudioSession
 from delora_api.events.broadcaster import Broadcaster
 from delora_api.hostcheck import require_live_model
+from delora_api.measured import Metrics
 from delora_api.problems import ProblemError
 from delora_api.settings import Settings
 from delora_api.studio import models as sm
@@ -860,17 +862,33 @@ class StudioService:
             definition=DEFINITION,
         )
 
-    def attack_truth(self, exp_id: str) -> StudioTruth | None:
-        """Designated roles and scoreboard rates of the session behind a Studio run (P5-08);
-        None for any other run, and for a Studio run this database does not know."""
+    def _session_of(self, exp_id: str) -> str | None:
+        """The session behind a Studio run; None for any other run, and for a Studio run this
+        database does not know."""
         prefix = experiment_id("")
         if not exp_id.startswith(prefix):
             return None
         sid = exp_id.removeprefix(prefix)
         self._ready()
         with self.db.session() as s:
-            if s.get(StudioSession, sid) is None:
-                return None
+            return None if s.get(StudioSession, sid) is None else sid
+
+    def measured(self, exp_id: str) -> dict[str, Metrics]:
+        """Round id -> accuracy and attack success of the session's model, where it was measured."""
+        sid = self._session_of(exp_id)
+        if sid is None:
+            return {}
+        found = {}
+        for r in self._rounds(sid):
+            ev = (r.result or {}).get("evaluation") or {}
+            found[f"round-{r.round_index:03d}"] = (ev.get("cta"), ev.get("asr"))
+        return found
+
+    def attack_truth(self, exp_id: str) -> StudioTruth | None:
+        """Designated roles and scoreboard rates of the session behind a Studio run (P5-08)."""
+        sid = self._session_of(exp_id)
+        if sid is None:
+            return None
         # A running session adds rounds between these reads and never removes one, so each later
         # read holds at least the rounds of the first.
         items = self.rounds(sid).items
@@ -887,13 +905,19 @@ class StudioService:
                 settings[n.node_id] = node.attack_settings().model_dump(
                     mode="json", exclude={"attacker_ratio", "selection_seed"}
                 )  # the roster decides who attacks, not a ratio
+            score = scores[r.round_index]
+            m = score.matrix
             out[r.round_id] = StudioRoundTruth(
                 attackers={n.submitted_id: roster[n.node_id]["profile"]["attack"] for n in bad},
                 attacking=frozenset(n.submitted_id for n in bad if n.attacking),
-                recall=scores[r.round_index].recall,
-                honest_fpr=scores[r.round_index].honest_fpr,
+                recall=score.recall,
+                honest_fpr=score.honest_fpr,
                 cta=ev.get("cta"),
                 asr=ev.get("asr"),
+                recall_count=counted(
+                    m.malicious_excluded, m.malicious_excluded + m.malicious_merged
+                ),
+                honest_fpr_count=counted(m.honest_excluded, m.honest_excluded + m.honest_merged),
             )
         return StudioTruth(definition=DEFINITION, rounds=out, settings=list(settings.values()))
 

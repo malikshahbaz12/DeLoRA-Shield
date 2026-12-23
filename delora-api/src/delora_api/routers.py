@@ -3,11 +3,20 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket, WebSocketDisconnect
 
-from delora_api import __version__, attacks, capabilities, chain, projection, service
+from delora_api import (
+    __version__,
+    attacks,
+    audit_log,
+    capabilities,
+    chain,
+    lineage,
+    projection,
+    service,
+)
 from delora_api import results as results_mod
 from delora_api.auth.audit import created
 from delora_api.events.broadcaster import Broadcaster, Event
@@ -30,6 +39,7 @@ from delora_api.schemas import (
     Results,
     RoundDetail,
     RoundEvaluation,
+    RoundLineage,
     RoundList,
     RunAttacks,
     SystemInfo,
@@ -99,6 +109,18 @@ def get_round(request: Request, experiment_id: str, round_id: str) -> RoundDetai
     return service.round_detail(_index(request), experiment_id, round_id)
 
 
+@rounds.get(
+    "/experiments/{experiment_id}/rounds/{round_id}/lineage",
+    response_model=RoundLineage,
+    responses=_NOT_FOUND,
+    operation_id="getRoundLineage",
+    summary="How the round's model was made: open-source model, nodes, new adapter (IF-API-22)",
+)
+def get_round_lineage(request: Request, experiment_id: str, round_id: str) -> RoundLineage:
+    studio = request.app.state.studio.measured(experiment_id)
+    return lineage.round_lineage(_index(request), experiment_id, round_id, studio)
+
+
 @clients.get(
     "/experiments/{experiment_id}/rounds/{round_id}/clients",
     response_model=ClientList,
@@ -143,6 +165,28 @@ def get_history(request: Request, experiment_id: str, client_id: str) -> ClientH
     return service.history(_index(request), experiment_id, client_id)
 
 
+def _audit_filter(
+    verdict: Verdict | None = None,
+    client_id: str | None = Query(None, max_length=64),
+    round: str | None = Query(None, max_length=64),
+    reason_code: str | None = Query(None, max_length=64, description="e.g. S1:SKEW_PROJECTED_PEER"),
+    policy: str | None = Query(None, max_length=32, description="A policy version, e.g. 0.3.0"),
+    scoring: Literal["all", "current"] = Query(
+        "all",
+        description="current: only the records the rounds' results count, without the earlier "
+        "scorings of the same rounds.",
+    ),
+) -> audit_log.AuditFilter:
+    return audit_log.AuditFilter(
+        verdict=verdict.value if verdict else None,
+        client_id=client_id,
+        round_id=round,
+        reason=reason_code,
+        policy=policy,
+        current_only=scoring == "current",
+    )
+
+
 @audit.get(
     "/experiments/{experiment_id}/audit",
     response_model=AuditPage,
@@ -152,28 +196,69 @@ def get_history(request: Request, experiment_id: str, client_id: str) -> ClientH
 def list_audit(
     request: Request,
     experiment_id: str,
+    wanted: Annotated[audit_log.AuditFilter, Depends(_audit_filter)],
     cursor: int = Query(0, ge=0, description="Line offset; use next_cursor of the last page."),
-    limit: int = Query(50, ge=1, le=service.MAX_LIMIT),
-    verdict: Verdict | None = None,
-    client_id: str | None = Query(None, max_length=64),
-    round: str | None = Query(None, max_length=64),
-    reason_code: str | None = Query(None, max_length=64, description="e.g. S1:SKEW_PROJECTED_PEER"),
+    limit: int = Query(50, ge=1, le=audit_log.MAX_LIMIT),
     order: Literal["asc", "desc"] = Query(
         "asc",
         description="desc: newest record first; `cursor` then means the records before that line, "
         "and 0 starts at the end of the log.",
     ),
 ) -> AuditPage:
-    return service.audit_page(
+    return audit_log.page(
         _index(request),
         experiment_id,
+        wanted,
         cursor=cursor,
         limit=limit,
-        verdict=verdict.value if verdict else None,
-        client_id=client_id,
-        round_id=round,
-        reason=reason_code,
         newest_first=order == "desc",
+    )
+
+
+@audit.get(
+    "/experiments/{experiment_id}/audit/export",
+    operation_id="exportAudit",
+    summary="Every audit record that matches the filters, as CSV or JSONL (IF-API-23)",
+    response_class=Response,
+    responses={
+        **_NOT_FOUND,
+        200: {
+            "content": {
+                "text/csv": {"schema": {"type": "string"}},
+                "application/x-ndjson": {"schema": {"type": "string"}},
+            },
+            "description": "The records as an attachment.",
+        },
+    },
+)
+def export_audit(
+    request: Request,
+    experiment_id: str,
+    wanted: Annotated[audit_log.AuditFilter, Depends(_audit_filter)],
+    format: Literal["csv", "jsonl"] = Query(
+        "csv",
+        description="csv: the columns asked for. jsonl: each record as the firewall wrote it.",
+    ),
+    columns: str | None = Query(
+        None,
+        max_length=200,
+        description="CSV columns in the wanted order, separated by commas; all when left out. "
+        f"Known: {', '.join(audit_log.COLUMNS)}.",
+    ),
+    order: Literal["asc", "desc"] = Query("asc", description="desc: newest record first."),
+) -> Response:
+    name, text = audit_log.export(
+        _index(request),
+        experiment_id,
+        wanted,
+        fmt=format,
+        names=audit_log.columns(columns),
+        newest_first=order == "desc",
+    )
+    return Response(
+        text,
+        media_type="text/csv" if format == "csv" else "application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )
 
 

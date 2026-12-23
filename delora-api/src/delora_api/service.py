@@ -11,12 +11,15 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, cast
 
 from delora_api import __version__, chain
 from delora_api.index import ID_RE, RunEntry, RunIndex
+from delora_api.measured import federated_rounds
 from delora_api.ops.import_run import read_import
+from delora_api.origin import model_source
 from delora_api.problems import ProblemError
 from delora_api.readers import (
     audit_lines,
@@ -30,8 +33,6 @@ from delora_api.readers import (
 from delora_api.schemas import (
     AggregateInfo,
     AttributionLayer,
-    AuditPage,
-    AuditRecord,
     ChainStamp,
     ClientAttribution,
     ClientHistory,
@@ -62,6 +63,8 @@ from delora_engine.evaluation import detection
 from delora_engine.firewall.round_result import FILE_NAME, simulated_flag
 
 CHAIN_MILESTONE = "M5"
+#: What a Studio or a quick run writes about the merge of a round.
+MERGE_RECORD = "lab_aggregate.json"
 
 
 def _manifest(rdir: Path) -> dict[str, Any]:
@@ -236,6 +239,7 @@ def _experiments(entries: dict[str, RunEntry]) -> ExperimentList:
                 source="imported" if imp else "local",
                 imported_utc=str(imp["imported_utc"]) if imp and imp.get("imported_utc") else None,
                 probe_available=_probe_available(entry.path),
+                model=next((m.name for m in map(model_source, manifests) if m), None),
             )
         )
     return ExperimentList(items=items)
@@ -268,9 +272,17 @@ def round_detail(index: RunIndex, run_id: str, round_id: str) -> RoundDetail:
     )
 
 
+def recorded_aggregator(manifest: Mapping[str, Any]) -> str | None:
+    """The aggregation method in the config of a round that the simulator made."""
+    config = manifest.get("config")
+    sim = config.get("simulation") if isinstance(config, dict) else None
+    method = sim.get("aggregator") if isinstance(sim, dict) else None
+    return method if isinstance(method, str) else None
+
+
 def _aggregate(rdir: Path) -> AggregateInfo | None:
     """Evidence of a merge: the lab's aggregate record or the simulator's global_out adapter."""
-    lab = rdir / "lab_aggregate.json"
+    lab = rdir / MERGE_RECORD
     if lab.is_file():
         data = read_json(lab)
         if not isinstance(data, dict):
@@ -285,10 +297,18 @@ def _aggregate(rdir: Path) -> AggregateInfo | None:
         )
     out = rdir / "global_out.safetensors"
     if out.is_file():
-        config = _manifest(rdir).get("config")
-        sim = config.get("simulation") if isinstance(config, dict) else None
-        method = sim.get("aggregator") if isinstance(sim, dict) else None
-        return AggregateInfo(artifact=out.name, method=method if isinstance(method, str) else None)
+        manifest = _manifest(rdir)
+        ids = manifest.get("client_ids")
+        allowed = federated_rounds(rdir.parent).get(rdir.name, {}).get("allowed")
+        included = excluded = None
+        if isinstance(ids, list) and isinstance(allowed, list):
+            included, excluded = len(allowed), len(ids) - len(allowed)
+        return AggregateInfo(
+            artifact=out.name,
+            method=recorded_aggregator(manifest),
+            included=included,
+            excluded=excluded,
+        )
     return None
 
 
@@ -379,32 +399,7 @@ def clients(index: RunIndex, run_id: str, round_id: str) -> ClientList:
     )
 
 
-# ---------------------------------------------------------------- I-14: history and audit
-
-
-def _audit_file(index: RunIndex, entry: RunEntry) -> tuple[Path, bool] | None:
-    """(audit log, owned): ``owned`` when the log belongs to this entry alone."""
-    own = entry.path / "audit.jsonl"
-    if own.is_file():
-        return own, True
-    shared = entry.path.parent / "audit.jsonl"
-    if entry.variant and shared.is_file() and shared.resolve().parent != index.root:
-        return shared, False
-    return None
-
-
-def _belongs(rec: dict[str, Any], entry: RunEntry, owned: bool) -> bool:
-    if not rec or rec.get("round_id") not in entry.rounds:
-        return False
-    if owned:
-        return True
-    tag = rec.get("run_tag")
-    return isinstance(tag, str) and tag.split("|", 1)[0] == entry.variant
-
-
-def reason_code(reason: str) -> str:
-    """``S1:SKEW_PROJECTED_PEER peer=0.40>0.28`` -> ``S1:SKEW_PROJECTED_PEER``."""
-    return reason.split(" ", 1)[0]
+# ---------------------------------------------------------------- I-14: history
 
 
 def history(index: RunIndex, run_id: str, client_id: str) -> ClientHistory:
@@ -441,87 +436,6 @@ def history(index: RunIndex, run_id: str, client_id: str) -> ClientHistory:
             404, "unknown-client", f"no audit records for '{client_id}' in '{entry.id}'"
         )
     return ClientHistory(experiment_id=entry.id, client_id=client_id, items=items)
-
-
-MAX_LIMIT = 200
-
-
-def audit_page(
-    index: RunIndex,
-    run_id: str,
-    *,
-    cursor: int,
-    limit: int,
-    verdict: str | None = None,
-    client_id: str | None = None,
-    round_id: str | None = None,
-    reason: str | None = None,
-    newest_first: bool = False,
-) -> AuditPage:
-    """Records in file order from line ``cursor``; the log is append-only, so a cursor never
-    skips or repeats a record, even while new lines are appended.
-
-    ``newest_first`` walks the other way: the records before line ``cursor``, or from the end of
-    the log when it is 0. A page that starts at the end is a live tail: ask again and new records
-    stand on top, while an older page keeps its place."""
-    entry = _entry(index, run_id)
-    found = _audit_file(index, entry)
-    if found is None:
-        raise ProblemError(404, "audit-missing", f"'{entry.id}' has no audit log")
-    path, owned = found
-    lines = audit_lines(path)
-
-    def keep(rec: dict[str, Any]) -> bool:
-        if not _belongs(rec, entry, owned):
-            return False
-        if verdict is not None and rec.get("verdict") != verdict:
-            return False
-        if client_id is not None and rec.get("client_id") != client_id:
-            return False
-        if round_id is not None and rec.get("round_id") != round_id:
-            return False
-        return reason is None or reason in {reason_code(r) for r in rec.get("reasons", [])}
-
-    items: list[AuditRecord] = []
-    next_cursor: int | None = None
-    walk = (
-        range(min(cursor or len(lines), len(lines)) - 1, -1, -1)
-        if newest_first
-        else range(max(cursor, 0), len(lines))
-    )
-    for i in walk:
-        rec = lines[i]
-        if not keep(rec):
-            continue
-        if len(items) == limit:
-            # the first record of the next page, or the line the next, older page stands before
-            next_cursor = items[-1].line if newest_first else i
-            break
-        items.append(
-            AuditRecord(
-                line=i,
-                timestamp=rec.get("timestamp"),
-                run_tag=rec.get("run_tag"),
-                round_id=rec["round_id"],
-                client_id=rec["client_id"],
-                verdict=rec["verdict"],
-                stage=rec["stage"],
-                scores={k: float(v) for k, v in (rec.get("scores") or {}).items()},
-                reasons=[str(r) for r in rec.get("reasons", [])],
-                policy_version=rec["policy_version"],
-                policy_hash=rec["policy_hash"],
-                evidence_hash=rec["evidence_hash"],
-                extra=dict(rec.get("extra") or {}),
-            )
-        )
-    return AuditPage(
-        experiment_id=entry.id,
-        audit_log=index.relative(path),
-        cursor=cursor,
-        limit=limit,
-        next_cursor=next_cursor,
-        items=items,
-    )
 
 
 # ---------------------------------------------------------------- I-14: policies
@@ -577,11 +491,46 @@ def _policy_summary(
         decision_rule=pol.stage1.decision_rule,
         active=active is not None and active.hash == h,
         effective_since=first.get(h),
+        can_quarantine=can_quarantine(pol),
     )
 
 
 def _semver_key(v: str) -> tuple[int, ...]:
     return tuple(int(x) for x in v.split("."))
+
+
+def can_quarantine(policy: FirewallPolicy) -> bool:
+    """Whether any value a client can have passes the policy's thresholds. A measurement policy for
+    a calibration run sets them so that none does."""
+    s = policy.stage1
+
+    def passable(on: bool, tau: float | None, never: float) -> bool:
+        return on and tau is not None and tau != never
+
+    rule = (
+        s.tau_projected_peer < math.inf
+        if s.decision_rule == "v2"
+        # rule v1 needs all three; the ratio and the spectral score are shares, never above 1
+        else s.tau_ratio < 1.0 and s.tau_peer < math.inf and s.tau_spectral < 1.0
+    )
+    stage1 = s.enabled and (
+        rule
+        or passable(s.norm_bound, s.tau_norm_z, math.inf)
+        or passable(s.alignment, s.tau_align_reference, -math.inf)
+        or passable(s.alignment, s.tau_align_cohort, -math.inf)
+    )
+    return stage1 or policy.stage2 is not None  # Stage 2 keeps newcomers on probation
+
+
+def _infinite(value: Any, path: str = "") -> dict[str, Literal["inf", "-inf"]]:
+    if isinstance(value, dict):
+        found: dict[str, Literal["inf", "-inf"]] = {}
+        for key, v in value.items():
+            found |= _infinite(v, f"{path}.{key}" if path else str(key))
+        return found
+    if isinstance(value, float) and math.isinf(value):
+        return {path: "inf" if value > 0 else "-inf"}
+    return {}
 
 
 def policies(settings: Settings, index: RunIndex) -> PolicyList:
@@ -596,7 +545,11 @@ def policy_detail(settings: Settings, index: RunIndex, version: str) -> PolicyDe
             if v == version:
                 first = index.shared("first use", lambda _: _first_use(index))
                 s = _policy_summary(settings, p, pol, first)
-                return PolicyDetail(**s.model_dump(), content=pol.model_dump(mode="json"))
+                return PolicyDetail(
+                    **s.model_dump(),
+                    content=pol.model_dump(mode="json"),
+                    infinite=_infinite(pol.model_dump()),
+                )
     raise ProblemError(404, "unknown-policy", f"no policy with version '{version[:32]}'")
 
 

@@ -1,0 +1,93 @@
+{
+ "operation": "getRoundLineage",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "experiment_id": "synth",
+  "round_id": "round-000",
+  "model": null,
+  "generator": null,
+  "dataset": null,
+  "lora_r": null,
+  "lora_alpha": null,
+  "start_cta": null,
+  "start_asr": null,
+  "steps": [
+   {
+    "round_id": "round-000",
+    "created_utc": "2026-12-11T00:00:00Z",
+    "started_from": null,
+    "made": null,
+    "continues": null,
+    "merge": "none",
+    "method": null,
+    "nodes": 10,
+    "merged": null,
+    "cta": null,
+    "asr": null
+   },
+   {
+    "round_id": "round-001",
+    "created_utc": "2026-12-11T00:00:01Z",
+    "started_from": null,
+    "made": null,
+    "continues": null,
+    "merge": "none",
+    "method": null,
+    "nodes": 10,
+    "merged": null,
+    "cta": null,
+    "asr": null
+   },
+   {
+    "round_id": "round-002",
+    "created_utc": "2026-12-11T00:00:02Z",
+    "started_from": null,
+    "made": null,
+    "continues": null,
+    "merge": "none",
+    "method": null,
+    "nodes": 10,
+    "merged": null,
+    "cta": null,
+    "asr": null
+   }
+  ],
+  "nodes": [
+   {
+    "client_id": "client-00",
+    "update_sha256": "1865ee0ac94235aa9c1405688515d27ffb57b3e7f6b452e227c23ef2d7dc4966",
+    "n_samples": null,
+    "train_seconds": null,
+    "verdict": "ALLOW",
+    "stage": "stage1",
+    "reasons": [],
+    "merged": null
+   },
+   {
+    "client_id": "client-01",
+    "update_sha256": "829cc68a52a4c85a155911350f71aa5932599682ade20b36248dac42f0fb8fbf",
+    "n_samples": null,
+    "train_seconds": null,
+    "verdict": "QUARANTINE",
+    "stage": "stage1",
+    "reasons": [
+     "S1:ROUND_SPIKE ratio=0.3453>0.01",
+     "S1:PEER peer=0.6151>0.5",
+     "S1:SPECTRAL spectral=0.9075>0.01"
+    ],
+    "merged": null
+   },
+   {
+    "client_id": "client-02",
+    "update_sha256": "1e37f3e9e0cc928df1a2b5293b0ef42257a1dd4e3af46e47be645e5ba77fe9bb",
+    "n_samples": null,
+    "train_seconds": null,
+    "verdict": "ALLOW",
+    "stage": "stage1",
+    "reasons": [],
+    "merged": null
+   }
+  ]
+ }
+}

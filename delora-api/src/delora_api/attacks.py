@@ -14,15 +14,17 @@ from dataclasses import dataclass
 from typing import Any
 
 from delora_api import service
+from delora_api.counted import counted
 from delora_api.index import RunEntry, RunIndex
+from delora_api.measured import measured
 from delora_api.problems import ProblemError
-from delora_api.readers import read_json
 from delora_api.schemas import (
     AttackCell,
     AttackConfig,
     AttackRound,
     AttributionOutcome,
     ClientRow,
+    RateCount,
     RunAttacks,
 )
 from delora_common.config import BACKDOOR_PAYLOADS
@@ -57,6 +59,8 @@ class StudioRoundTruth:
     honest_fpr: float | None
     cta: float | None
     asr: float | None
+    recall_count: RateCount | None = None
+    honest_fpr_count: RateCount | None = None
 
 
 @dataclass(frozen=True)
@@ -72,6 +76,8 @@ class _Truth:
     attacking: frozenset[str]
     recall: float | None
     honest_fpr: float | None
+    recall_count: RateCount | None
+    honest_fpr_count: RateCount | None
 
 
 def _applies(key: str, attack: str) -> bool:
@@ -111,21 +117,6 @@ def _outcome(row: ClientRow, role: str | None) -> AttributionOutcome | None:
     return "correct" if row.attribution.payload == expected else "incorrect"
 
 
-def _lab_metrics(entry: RunEntry) -> dict[str, tuple[float | None, float | None]]:
-    """round_id -> (cta, asr) from the run's own ``results.json`` (federated runs)."""
-    try:
-        rows = read_json(entry.path / "results.json")
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(rows, list):
-        return {}
-    return {
-        r["round_id"]: (r.get("cta"), r.get("asr"))
-        for r in rows
-        if isinstance(r, dict) and isinstance(r.get("round_id"), str)
-    }
-
-
 def _label_truth(index: RunIndex, run_id: str, round_id: str) -> _Truth | None:
     try:
         ev = service.evaluation(index, run_id, round_id)
@@ -139,6 +130,8 @@ def _label_truth(index: RunIndex, run_id: str, round_id: str) -> _Truth | None:
         attacking=frozenset(c for c, r in roles.items() if r != "honest"),
         recall=ev.recall,
         honest_fpr=ev.honest_fpr,
+        recall_count=counted(ev.tp, ev.tp + ev.fn),
+        honest_fpr_count=counted(ev.fp, ev.fp + ev.tn),
     )
 
 
@@ -148,12 +141,14 @@ def _studio_truth(t: StudioRoundTruth, rows: list[ClientRow]) -> _Truth:
         attacking=t.attacking,
         recall=t.recall,
         honest_fpr=t.honest_fpr,
+        recall_count=t.recall_count,
+        honest_fpr_count=t.honest_fpr_count,
     )
 
 
 def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> RunAttacks:
     entry = service._entry(index, run_id)
-    metrics = _lab_metrics(entry)
+    metrics = measured(entry)
     rounds: list[AttackRound] = []
     sources: set[str] = set()
     for rid in entry.rounds:
@@ -163,6 +158,8 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
             if exc.slug not in ("audit-missing", "round-result-missing"):
                 raise
             rows = []  # a round still running, or one no firewall judged
+        result = service._round_result(entry.path / rid)
+        threshold = result.threshold if result is not None else None
         cta, asr = metrics.get(rid, (None, None))
         truth: _Truth | None = None
         if studio is not None and rid in studio.rounds:
@@ -189,17 +186,21 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
                     and truth is not None
                     and r.client_id not in truth.attacking
                     else _outcome(r, role),
+                    score=r.scores.get(threshold.statistic) if threshold is not None else None,
                 )
             )
         rounds.append(
             AttackRound(
                 round_id=rid,
                 clients=cells,
+                threshold=threshold,
                 attackers=None
                 if truth is None
                 else sum(c.actual not in (None, "honest") for c in cells),
                 recall=truth.recall if truth is not None else None,
                 honest_fpr=truth.honest_fpr if truth is not None else None,
+                recall_count=truth.recall_count if truth is not None else None,
+                honest_fpr_count=truth.honest_fpr_count if truth is not None else None,
                 cta=cta,
                 asr=asr,
             )

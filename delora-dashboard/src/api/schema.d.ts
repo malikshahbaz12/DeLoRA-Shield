@@ -230,6 +230,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiments/{experiment_id}/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every audit record that matches the filters, as CSV or JSONL (IF-API-23) */
+        get: operations["exportAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/experiments/{experiment_id}/clients/{client_id}/history": {
         parameters: {
             query?: never;
@@ -325,6 +342,23 @@ export interface paths {
         };
         /** Simulation ground truth overlay (simulated runs only, ADR-006) */
         get: operations["getEvaluation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/rounds/{round_id}/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the round's model was made: open-source model, nodes, new adapter (IF-API-22) */
+        get: operations["getRoundLineage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1160,6 +1194,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AdapterVersion
+         * @description One state of the shared LoRA adapter. On top of the open-source model it is the model.
+         */
+        AdapterVersion: {
+            /**
+             * Artifact
+             * @description File in the round folder.
+             */
+            artifact: string;
+            /**
+             * Content Sha256
+             * @description sha256 of the adapter's numbers, worked out from the file. Two files with the same adapter have the same value, whatever round they were saved for.
+             */
+            content_sha256: string;
+            /**
+             * Intact
+             * @description Equal to the value written into the file when it was saved.
+             */
+            intact: boolean;
+        };
         /** AggregateInfo */
         AggregateInfo: {
             /**
@@ -1169,12 +1224,12 @@ export interface components {
             artifact: string;
             /**
              * Excluded
-             * @description Updates left out (lab aggregate).
+             * @description Updates left out, from the same.
              */
             excluded?: number | null;
             /**
              * Included
-             * @description Updates merged (lab aggregate).
+             * @description Updates merged, from the record of the merge (Studio and quick runs) or the state file of a run trained from the command line.
              */
             included?: number | null;
             /**
@@ -1259,6 +1314,11 @@ export interface components {
             attribution_outcome: ("correct" | "incorrect" | "not_identified" | "false_alarm") | null;
             /** Client Id */
             client_id: string;
+            /**
+             * Score
+             * @description The client's score that the round's threshold is compared with; null when the threshold belongs to the round, not to a client, or the client has no such score.
+             */
+            score: number | null;
             verdict: components["schemas"]["Verdict"];
         };
         /** AttackConfig */
@@ -1316,10 +1376,16 @@ export interface components {
             cta: number | null;
             /** Honest Fpr */
             honest_fpr: number | null;
+            /** @description Honest clients caught by mistake. */
+            honest_fpr_count: components["schemas"]["RateCount"] | null;
             /** Recall */
             recall: number | null;
+            /** @description Attackers caught, of how many. */
+            recall_count: components["schemas"]["RateCount"] | null;
             /** Round Id */
             round_id: string;
+            /** @description As in the round's result. */
+            threshold: components["schemas"]["Threshold"] | null;
         };
         /** AttributionLayer */
         AttributionLayer: {
@@ -1340,6 +1406,11 @@ export interface components {
             audit_log: string;
             /** Cursor */
             cursor: number;
+            /**
+             * Earlier
+             * @description How many of `total` belong to an earlier scoring.
+             */
+            earlier: number;
             /** Experiment Id */
             experiment_id: string;
             /** Items */
@@ -1351,11 +1422,26 @@ export interface components {
              * @description Pass as `cursor` for the next page; null at end.
              */
             next_cursor: number | null;
+            /**
+             * Policies
+             * @description Policy versions in this run's records, whatever the filters, oldest first.
+             */
+            policies: string[];
+            /**
+             * Total
+             * @description Records of this run that match the filters, on all pages.
+             */
+            total: number;
         };
         /** AuditRecord */
         AuditRecord: {
             /** Client Id */
             client_id: string;
+            /**
+             * Current
+             * @description True: the record the round's result counts. False: an earlier scoring of the same round. Null: the round has no result, so nothing says which scoring counts.
+             */
+            current: boolean | null;
             /** Evidence Hash */
             evidence_hash: string;
             /** Extra */
@@ -1693,12 +1779,16 @@ export interface components {
             firewall: boolean;
             /** @description Honest clients left out. */
             honest_fpr: components["schemas"]["Spread"] | null;
+            /** @description Honest left out, over all rounds. */
+            honest_fpr_count: components["schemas"]["RateCount"] | null;
             /** Label */
             label: string;
             /** Ratio */
             ratio: number;
             /** @description Attackers left out; null when nobody is left out. */
             recall: components["schemas"]["Spread"] | null;
+            /** @description Attackers left out, over all rounds. */
+            recall_count: components["schemas"]["RateCount"] | null;
             /** Rounds */
             rounds: number;
             source: components["schemas"]["ResultSource"];
@@ -1762,6 +1852,16 @@ export interface components {
              */
             kind: "iid" | "dirichlet";
         };
+        /** DatasetSource */
+        DatasetSource: {
+            /** Hf Id */
+            hf_id: string;
+            /**
+             * Revision
+             * @description As for the model.
+             */
+            revision: string | null;
+        };
         /** DiskUsage */
         DiskUsage: {
             /** Filesystem Free Bytes */
@@ -1815,6 +1915,11 @@ export interface components {
              * @description Latest round manifest `created_utc`.
              */
             last_run_utc: string | null;
+            /**
+             * Model
+             * @description Open-source model the clients trained, by its name in the model registry; null when the updates were generated or the run does not say.
+             */
+            model?: string | null;
             /**
              * Probe Available
              * @description A causal-LM run with a saved global adapter: POST .../probes can probe it (P1-10).
@@ -1875,12 +1980,24 @@ export interface components {
              * @enum {string}
              */
             comparison: "lt" | "le" | "gt" | "ge";
+            /** @description Null for a time, and for a rate whose run did not record its count. */
+            count: components["schemas"]["RateCount"] | null;
             /** Id */
             id: string;
             /** Measured */
             measured: number | null;
             /** Name */
             name: string;
+            /**
+             * Ratio
+             * @description Attacker ratio the measurement belongs to: the worst one for a gate over several ratios. Null when it is pooled.
+             */
+            ratio: number | null;
+            /**
+             * Rounds
+             * @description Rounds the measurement is taken over, if counted.
+             */
+            rounds: number | null;
             source: components["schemas"]["ResultSource"] | null;
             /**
              * Status
@@ -2086,6 +2203,81 @@ export interface components {
             rounds: components["schemas"]["Range"];
             seed: components["schemas"]["Range"];
         };
+        /** LineageNode */
+        LineageNode: {
+            /** Client Id */
+            client_id: string;
+            /**
+             * Merged
+             * @description In the new adapter; null when nothing was merged.
+             */
+            merged: boolean | null;
+            /**
+             * N Samples
+             * @description Training examples the node used.
+             */
+            n_samples: number | null;
+            /** Reasons */
+            reasons: string[];
+            /** Stage */
+            stage: ("stage0" | "stage1" | "stage2") | null;
+            /** Train Seconds */
+            train_seconds: number | null;
+            /**
+             * Update Sha256
+             * @description File hash the node declared; Stage 0 rejects a file that differs from it.
+             */
+            update_sha256: string | null;
+            /** @description null when no firewall judged the round. */
+            verdict: components["schemas"]["Verdict"] | null;
+        };
+        /**
+         * LineageStep
+         * @description One round: from the adapter it started with to the one it made.
+         */
+        LineageStep: {
+            /**
+             * Asr
+             * @description Attack success rate of the model the round made.
+             */
+            asr: number | null;
+            /**
+             * Continues
+             * @description The round started from exactly what the round before it left behind; null for the first round, and when one of the two files is missing.
+             */
+            continues: boolean | null;
+            /** Created Utc */
+            created_utc: string | null;
+            /**
+             * Cta
+             * @description Clean test accuracy of the model the round made.
+             */
+            cta: number | null;
+            /** @description null when nothing was merged, or when the merge was recorded but not saved. */
+            made: components["schemas"]["AdapterVersion"] | null;
+            /**
+             * Merge
+             * @description allowed: the updates the firewall allowed. unscreened: every update, no firewall ran. none: the round only judges updates, or is still running.
+             * @enum {string}
+             */
+            merge: "allowed" | "unscreened" | "none";
+            /** Merged */
+            merged: number | null;
+            /**
+             * Method
+             * @description Aggregation method, as recorded.
+             */
+            method: string | null;
+            /**
+             * Nodes
+             * @description Nodes that sent an update.
+             */
+            nodes: number;
+            /** Round Id */
+            round_id: string;
+            /** @description null: no readable file. */
+            started_from: components["schemas"]["AdapterVersion"] | null;
+        };
         /** Liveness */
         Liveness: {
             /**
@@ -2173,6 +2365,32 @@ export interface components {
              * @enum {string}
              */
             task: "seq-cls" | "causal-lm";
+        };
+        /**
+         * ModelSource
+         * @description The open-source model a run started from (N-12).
+         */
+        ModelSource: {
+            /**
+             * Hf Id
+             * @description Repository on the Hugging Face Hub.
+             */
+            hf_id: string | null;
+            /**
+             * Name
+             * @description Name in the model registry, e.g. distilbert.
+             */
+            name: string;
+            /**
+             * Revision
+             * @description Commit of that repository; null when the run did not record it.
+             */
+            revision: string | null;
+            /**
+             * Weights Sha256
+             * @description sha256 of the weights file that was used; null when not recorded.
+             */
+            weights_sha256: string | null;
         };
         /**
          * NodeBulk
@@ -2293,6 +2511,11 @@ export interface components {
             /** Active */
             active: boolean;
             /**
+             * Can Quarantine
+             * @description False: a measurement policy. Every score is computed, but the thresholds of its rule cannot be passed, so it never quarantines or blocks; it can only reject a file.
+             */
+            can_quarantine: boolean;
+            /**
              * Content
              * @description The policy YAML as validated JSON.
              */
@@ -2310,6 +2533,13 @@ export interface components {
             file: string;
             /** Hash */
             hash: string;
+            /**
+             * Infinite
+             * @description Parameters that are infinite, by path; JSON has no infinity, so `content` shows them as null, like a parameter that is not set.
+             */
+            infinite: {
+                [key: string]: "inf" | "-inf";
+            };
             /** Version */
             version: string;
         };
@@ -2339,6 +2569,11 @@ export interface components {
         PolicySummary: {
             /** Active */
             active: boolean;
+            /**
+             * Can Quarantine
+             * @description False: a measurement policy. Every score is computed, but the thresholds of its rule cannot be passed, so it never quarantines or blocks; it can only reject a file.
+             */
+            can_quarantine: boolean;
             /** Decision Rule */
             decision_rule: string;
             /**
@@ -2613,6 +2848,20 @@ export interface components {
             /** Step */
             step?: number | null;
         };
+        /**
+         * RateCount
+         * @description The count a rate was made from (rate = k / n) and its 95% Wilson interval.
+         */
+        RateCount: {
+            /** High */
+            high: number;
+            /** K */
+            k: number;
+            /** Low */
+            low: number;
+            /** N */
+            n: number;
+        };
         /** Readiness */
         Readiness: {
             /**
@@ -2741,6 +2990,48 @@ export interface components {
             tn: number;
             /** Tp */
             tp: number;
+        };
+        /**
+         * RoundLineage
+         * @description How the model after one round was made (IF-API-22).
+         */
+        RoundLineage: {
+            dataset: components["schemas"]["DatasetSource"] | null;
+            /** Experiment Id */
+            experiment_id: string;
+            /**
+             * Generator
+             * @description What made the updates of a synthetic run.
+             */
+            generator: string | null;
+            /** Lora Alpha */
+            lora_alpha: number | null;
+            /** Lora R */
+            lora_r: number | null;
+            /** @description null when the updates were generated and no model was trained, or when the run did not record it. */
+            model: components["schemas"]["ModelSource"] | null;
+            /**
+             * Nodes
+             * @description The nodes of this round, by id.
+             */
+            nodes: components["schemas"]["LineageNode"][];
+            /** Round Id */
+            round_id: string;
+            /**
+             * Start Asr
+             * @description Attack success rate before the first round.
+             */
+            start_asr: number | null;
+            /**
+             * Start Cta
+             * @description Clean test accuracy before the first round, if measured.
+             */
+            start_cta: number | null;
+            /**
+             * Steps
+             * @description Every round of the run so far, in order.
+             */
+            steps: components["schemas"]["LineageStep"][];
         };
         /** RoundList */
         RoundList: {
@@ -3148,6 +3439,8 @@ export interface components {
         };
         /** SeriesPoint */
         SeriesPoint: {
+            /** @description Null when y is not a rate the API can count. */
+            count: components["schemas"]["RateCount"] | null;
             /** X */
             x: number;
             /** Y */
@@ -4060,13 +4353,17 @@ export interface operations {
                 /** @description Line offset; use next_cursor of the last page. */
                 cursor?: number;
                 limit?: number;
+                /** @description desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log. */
+                order?: "asc" | "desc";
                 verdict?: components["schemas"]["Verdict"] | null;
                 client_id?: string | null;
                 round?: string | null;
                 /** @description e.g. S1:SKEW_PROJECTED_PEER */
                 reason_code?: string | null;
-                /** @description desc: newest record first; `cursor` then means the records before that line, and 0 starts at the end of the log. */
-                order?: "asc" | "desc";
+                /** @description A policy version, e.g. 0.3.0 */
+                policy?: string | null;
+                /** @description current: only the records the rounds' results count, without the earlier scorings of the same rounds. */
+                scoring?: "all" | "current";
             };
             header?: never;
             path: {
@@ -4083,6 +4380,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportAudit: {
+        parameters: {
+            query?: {
+                /** @description csv: the columns asked for. jsonl: each record as the firewall wrote it. */
+                format?: "csv" | "jsonl";
+                /** @description CSV columns in the wanted order, separated by commas; all when left out. Known: line, timestamp, round_id, client_id, verdict, reasons, score, policy_version, scoring, evidence_hash, run_tag. */
+                columns?: string | null;
+                /** @description desc: newest record first. */
+                order?: "asc" | "desc";
+                verdict?: components["schemas"]["Verdict"] | null;
+                client_id?: string | null;
+                round?: string | null;
+                /** @description e.g. S1:SKEW_PROJECTED_PEER */
+                reason_code?: string | null;
+                /** @description A policy version, e.g. 0.3.0 */
+                policy?: string | null;
+                /** @description current: only the records the rounds' results count, without the earlier scorings of the same rounds. */
+                scoring?: "all" | "current";
+            };
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The records as an attachment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": string;
+                    "text/csv": string;
                 };
             };
             /** @description Unknown id (problem+json). */
@@ -4407,6 +4761,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoundEvaluation"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getRoundLineage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundLineage"];
                 };
             };
             /** @description Unknown id (problem+json). */

@@ -10,13 +10,16 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from delora_api.counted import counted
 from delora_api.readers import file_sha256, read_json, read_policy, read_yaml
 from delora_api.schemas import (
     ComparisonCell,
     Gate,
+    RateCount,
     Results,
     ResultSource,
     Series,
@@ -40,6 +43,8 @@ STAGE1_TIME_EXPERIMENTS = (
 VULNERABILITY_EXPERIMENT = "m2_vulnerability"
 COMPARISON_EXPERIMENTS = ("p2_08_compare_backdoor", "p2_08_compare_untargeted")
 _COUNTS = ("tp", "fp", "fn", "tn", "rejected")
+#: metric -> (what the rate counts, the rest of what it is a rate of)
+_PARTS = {"precision": ("tp", "fp"), "recall": ("tp", "fn"), "honest_fpr": ("fp", "tn")}
 
 
 class _Runs:
@@ -77,12 +82,25 @@ def _ratio(num: int, den: int) -> float | None:
     return num / den if den else None
 
 
-def pooled(rows: Iterable[dict[str, Any]]) -> dict[str, float | None]:
-    """Precision, recall, F1 and honest FPR from summed confusion counts."""
+def _confusion(rows: Iterable[dict[str, Any]]) -> dict[str, int]:
     c = dict.fromkeys(_COUNTS, 0)
     for r in rows:
         for k in _COUNTS:
             c[k] += int(r.get(k, 0) or 0)
+    return c
+
+
+def _pooled_count(rows: Iterable[dict[str, Any]], metric: str) -> RateCount | None:
+    """The count behind ``pooled(rows)[metric]``; F1 is not a count of anything."""
+    if metric not in _PARTS:
+        return None
+    c, (hit, miss) = _confusion(rows), _PARTS[metric]
+    return counted(c[hit], c[hit] + c[miss])
+
+
+def pooled(rows: Iterable[dict[str, Any]]) -> dict[str, float | None]:
+    """Precision, recall, F1 and honest FPR from summed confusion counts."""
+    c = _confusion(rows)
     p = _ratio(c["tp"], c["tp"] + c["fp"])
     rec = _ratio(c["tp"], c["tp"] + c["fn"])
     f1 = 2 * p * rec / (p + rec) if p is not None and rec is not None and (p + rec) else None
@@ -117,12 +135,20 @@ def _status(measured: float | None, target: float, cmp: str) -> str:
     return "pass" if ok else "missed"
 
 
-def _measure(
-    spec: dict[str, Any], runs: _Runs, phash: str
-) -> tuple[float | None, ResultSource | None]:
+@dataclass(frozen=True)
+class _Measured:
+    value: float | None = None
+    source: ResultSource | None = None
+    count: RateCount | None = None
+    rounds: int | None = None
+    ratio: float | None = None
+
+
+def _measure(spec: dict[str, Any], runs: _Runs, phash: str) -> _Measured:
     kind = spec.get("kind")
     if kind == "stage1_time":
         best: tuple[float, ResultSource] | None = None
+        timed = 0
         for exp in spec.get("experiments", []):
             got = runs.rows(exp)
             if not got:
@@ -130,30 +156,37 @@ def _measure(
             rows, src = got
             for r in _primary(rows, phash):
                 t = _finite(r.get("stage1_seconds"))
+                timed += t is not None
                 if t is not None and (best is None or t > best[0]):
                     best = (t, src.model_copy(update={"run": r.get("variant")}))
-        return (best[0], best[1]) if best else (None, None)
+        return _Measured(best[0], best[1], rounds=timed) if best else _Measured()
     if kind == "detection":
         got = runs.rows(str(spec.get("experiment")))
         if not got:
-            return None, None
+            return _Measured()
         rows, src = got
         prim = _primary(rows, phash)
         if not prim:
-            return None, src
+            return _Measured(source=src)
         metric = str(spec.get("metric"))
         if spec.get("aggregate") == "min_over_ratio":
             by_ratio: dict[float, list[dict[str, Any]]] = defaultdict(list)
             for r in prim:
                 by_ratio[float(r["ratio"])].append(r)
-            vals = [pooled(rs)[metric] for rs in by_ratio.values()]
-            finite = [v for v in vals if v is not None]
-            return (min(finite) if finite and len(finite) == len(vals) else None), src
-        return pooled(prim)[metric], src
+            values = {ratio: pooled(rs)[metric] for ratio, rs in by_ratio.items()}
+            known = {ratio: v for ratio, v in values.items() if v is not None}
+            if not known or len(known) != len(values):
+                return _Measured(source=src)
+            worst = min(known, key=lambda ratio: (known[ratio], ratio))
+            prim = by_ratio[worst]
+            return _Measured(
+                known[worst], src, _pooled_count(prim, metric), rounds=len(prim), ratio=worst
+            )
+        return _Measured(pooled(prim)[metric], src, _pooled_count(prim, metric), rounds=len(prim))
     if kind == "vulnerability":
         got = runs.rows(str(spec.get("experiment")))
         if not got:
-            return None, None
+            return _Measured()
         rows, src = got
         sel = [
             r
@@ -162,10 +195,12 @@ def _measure(
             and math.isclose(float(r.get("ratio", -1)), float(spec["ratio"]))
         ]
         if not sel:
-            return None, src
+            return _Measured(source=src)
         last = max(sel, key=lambda r: int(r["round"]))
-        return _finite(last.get(str(spec.get("metric")))), src
-    return None, None  # kind none: not measured by any run
+        return _Measured(
+            _finite(last.get(str(spec.get("metric")))), src, ratio=float(spec["ratio"])
+        )
+    return _Measured()  # kind none: not measured by any run
 
 
 def gates(gates_file: Path, policies_root: Path, runs: _Runs) -> list[Gate]:
@@ -175,7 +210,7 @@ def gates(gates_file: Path, policies_root: Path, runs: _Runs) -> list[Gate]:
     phash = policy_hash(read_policy(policies_root / str(doc.get("policy", "default.yaml"))))
     out = []
     for g in doc.get("gates", []):
-        measured, src = _measure(g.get("measure", {}), runs, phash)
+        m = _measure(g.get("measure", {}), runs, phash)
         target = float(g["target"])
         out.append(
             Gate(
@@ -184,10 +219,13 @@ def gates(gates_file: Path, policies_root: Path, runs: _Runs) -> list[Gate]:
                 target=target,
                 unit=g["unit"],
                 comparison=g["comparison"],
-                measured=measured,
-                status=_status(measured, target, g["comparison"]),  # type: ignore[arg-type]
+                measured=m.value,
+                status=_status(m.value, target, g["comparison"]),  # type: ignore[arg-type]
                 target_origin=g["target_origin"],
-                source=src,
+                count=m.count,
+                rounds=m.rounds,
+                ratio=m.ratio,
+                source=m.source,
             )
         )
     return out
@@ -223,7 +261,12 @@ def _detection_series(runs: _Runs, phash: str) -> list[Series]:
                     x_unit="ratio",
                     y_unit="ratio",
                     points=[
-                        SeriesPoint(x=x, y=pooled(by_ratio[x])[metric]) for x in sorted(by_ratio)
+                        SeriesPoint(
+                            x=x,
+                            y=pooled(by_ratio[x])[metric],
+                            count=_pooled_count(by_ratio[x], metric),
+                        )
+                        for x in sorted(by_ratio)
                     ],
                     source=src,
                 )
@@ -252,7 +295,10 @@ def _vulnerability_series(runs: _Runs) -> list[Series]:
                     y_label=label,
                     x_unit="round",
                     y_unit="ratio",
-                    points=[SeriesPoint(x=int(r["round"]), y=_finite(r.get(metric))) for r in rs],
+                    points=[
+                        SeriesPoint(x=int(r["round"]), y=_finite(r.get(metric)), count=None)
+                        for r in rs
+                    ],
                     source=src,
                 )
             )
@@ -282,7 +328,7 @@ def _stage1_time_series(runs: _Runs, phash: str) -> list[Series]:
                     y_label="Stage 1 time (max per client count)",
                     x_unit="clients",
                     y_unit="s",
-                    points=[SeriesPoint(x=n, y=max(by_n[n])) for n in sorted(by_n)],
+                    points=[SeriesPoint(x=n, y=max(by_n[n]), count=None) for n in sorted(by_n)],
                     source=src,
                 )
             )
@@ -296,6 +342,23 @@ def _spread(rows: Iterable[dict[str, Any]], key: str) -> Spread | None:
     if not known or len(known) != len(values):
         return None
     return Spread(mean=sum(known) / len(known), low=min(known), high=max(known))
+
+
+def _left_out(rows: list[dict[str, Any]], role: str) -> RateCount | None:
+    """How many attackers, or honest clients, a method left out of the merge, over a cell's
+    rounds. None for a method that leaves nobody out, and where a round did not record it."""
+    k = n = 0
+    for r in rows:
+        out, clients, attackers = (
+            r.get(f"excluded_{role}"),
+            r.get("n_clients"),
+            r.get("n_attackers"),
+        )
+        if out is None or clients is None or attackers is None:
+            return None
+        k += int(out)
+        n += int(attackers) if role == "attackers" else int(clients) - int(attackers)
+    return counted(k, n)
 
 
 def _comparisons(runs: _Runs) -> list[ComparisonCell]:
@@ -325,6 +388,8 @@ def _comparisons(runs: _Runs) -> list[ComparisonCell]:
                     cta=_spread(rs, "cta"),
                     recall=_spread(rs, "recall"),
                     honest_fpr=_spread(rs, "fpr"),
+                    recall_count=_left_out(rs, "attackers"),
+                    honest_fpr_count=_left_out(rs, "honest"),
                     source=src,
                 )
             )

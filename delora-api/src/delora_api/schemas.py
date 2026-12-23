@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from delora_common.schemas import RoundResult, Verdict
+from delora_common.schemas import RoundResult, Threshold, Verdict
 
 
 class _Out(BaseModel):
@@ -97,6 +97,11 @@ class ExperimentSummary(_Out):
         description="A causal-LM run with a saved global adapter: POST .../probes can probe it"
         " (P1-10).",
     )
+    model: str | None = Field(
+        default=None,
+        description="Open-source model the clients trained, by its name in the model registry; "
+        "null when the updates were generated or the run does not say.",
+    )
 
 
 class ExperimentList(_Out):
@@ -123,8 +128,12 @@ class RoundList(_Out):
 class AggregateInfo(_Out):
     artifact: str = Field(description="Aggregate file in the round folder.")
     method: str | None = Field(description="Aggregation method, when the artifact records it.")
-    included: int | None = Field(default=None, description="Updates merged (lab aggregate).")
-    excluded: int | None = Field(default=None, description="Updates left out (lab aggregate).")
+    included: int | None = Field(
+        default=None,
+        description="Updates merged, from the record of the merge (Studio and quick runs) or the "
+        "state file of a run trained from the command line.",
+    )
+    excluded: int | None = Field(default=None, description="Updates left out, from the same.")
 
 
 class RoundDetail(_Out):
@@ -197,6 +206,96 @@ class ClientList(_Out):
     items: list[ClientRow]
 
 
+# ---------------------------------------------------------------- T3.12: how a model was made
+
+
+class ModelSource(_Out):
+    """The open-source model a run started from (N-12)."""
+
+    name: str = Field(description="Name in the model registry, e.g. distilbert.")
+    hf_id: str | None = Field(description="Repository on the Hugging Face Hub.")
+    revision: str | None = Field(
+        description="Commit of that repository; null when the run did not record it."
+    )
+    weights_sha256: str | None = Field(
+        description="sha256 of the weights file that was used; null when not recorded."
+    )
+
+
+class DatasetSource(_Out):
+    hf_id: str
+    revision: str | None = Field(description="As for the model.")
+
+
+class AdapterVersion(_Out):
+    """One state of the shared LoRA adapter. On top of the open-source model it is the model."""
+
+    artifact: str = Field(description="File in the round folder.")
+    content_sha256: str = Field(
+        description="sha256 of the adapter's numbers, worked out from the file. Two files with the "
+        "same adapter have the same value, whatever round they were saved for."
+    )
+    intact: bool = Field(description="Equal to the value written into the file when it was saved.")
+
+
+class LineageStep(_Out):
+    """One round: from the adapter it started with to the one it made."""
+
+    round_id: str
+    created_utc: str | None
+    started_from: AdapterVersion | None = Field(description="null: no readable file.")
+    made: AdapterVersion | None = Field(
+        description="null when nothing was merged, or when the merge was recorded but not saved."
+    )
+    continues: bool | None = Field(
+        description="The round started from exactly what the round before it left behind; null for "
+        "the first round, and when one of the two files is missing."
+    )
+    merge: Literal["allowed", "unscreened", "none"] = Field(
+        description="allowed: the updates the firewall allowed. unscreened: every update, no "
+        "firewall ran. none: the round only judges updates, or is still running."
+    )
+    method: str | None = Field(description="Aggregation method, as recorded.")
+    nodes: int = Field(description="Nodes that sent an update.")
+    merged: int | None
+    cta: float | None = Field(description="Clean test accuracy of the model the round made.")
+    asr: float | None = Field(description="Attack success rate of the model the round made.")
+
+
+class LineageNode(_Out):
+    client_id: str
+    update_sha256: str | None = Field(
+        description="File hash the node declared; Stage 0 rejects a file that differs from it."
+    )
+    n_samples: int | None = Field(description="Training examples the node used.")
+    train_seconds: float | None
+    verdict: Verdict | None = Field(description="null when no firewall judged the round.")
+    stage: Literal["stage0", "stage1", "stage2"] | None
+    reasons: list[str]
+    merged: bool | None = Field(description="In the new adapter; null when nothing was merged.")
+
+
+class RoundLineage(_Out):
+    """How the model after one round was made (IF-API-22)."""
+
+    experiment_id: str
+    round_id: str
+    model: ModelSource | None = Field(
+        description="null when the updates were generated and no model was trained, or when the run "
+        "did not record it."
+    )
+    generator: str | None = Field(description="What made the updates of a synthetic run.")
+    dataset: DatasetSource | None
+    lora_r: int | None
+    lora_alpha: float | None
+    start_cta: float | None = Field(
+        description="Clean test accuracy before the first round, if measured."
+    )
+    start_asr: float | None = Field(description="Attack success rate before the first round.")
+    steps: list[LineageStep] = Field(description="Every round of the run so far, in order.")
+    nodes: list[LineageNode] = Field(description="The nodes of this round, by id.")
+
+
 # ---------------------------------------------------------------- I-14
 
 
@@ -255,6 +354,10 @@ class AuditRecord(_Out):
     policy_hash: str
     evidence_hash: str
     extra: dict[str, Any]
+    current: bool | None = Field(
+        description="True: the record the round's result counts. False: an earlier scoring of the "
+        "same round. Null: the round has no result, so nothing says which scoring counts."
+    )
 
 
 class AuditPage(_Out):
@@ -263,6 +366,11 @@ class AuditPage(_Out):
     cursor: int
     limit: int
     next_cursor: int | None = Field(description="Pass as `cursor` for the next page; null at end.")
+    total: int = Field(description="Records of this run that match the filters, on all pages.")
+    earlier: int = Field(description="How many of `total` belong to an earlier scoring.")
+    policies: list[str] = Field(
+        description="Policy versions in this run's records, whatever the filters, oldest first."
+    )
     items: list[AuditRecord]
 
 
@@ -275,6 +383,10 @@ class PolicySummary(_Out):
     effective_since: str | None = Field(
         description="Timestamp of the first audit record citing this policy hash (null: unused)."
     )
+    can_quarantine: bool = Field(
+        description="False: a measurement policy. Every score is computed, but the thresholds of "
+        "its rule cannot be passed, so it never quarantines or blocks; it can only reject a file."
+    )
 
 
 class PolicyList(_Out):
@@ -283,6 +395,10 @@ class PolicyList(_Out):
 
 class PolicyDetail(PolicySummary):
     content: dict[str, Any] = Field(description="The policy YAML as validated JSON.")
+    infinite: dict[str, Literal["inf", "-inf"]] = Field(
+        description="Parameters that are infinite, by path; JSON has no infinity, so `content` "
+        "shows them as null, like a parameter that is not set."
+    )
 
 
 class ResultSource(_Out):
@@ -290,6 +406,15 @@ class ResultSource(_Out):
     results_file: str = Field(description="Relative to RUNS_DIR.")
     manifest_sha256: str | None
     run: str | None = Field(default=None, description="Variant folder the value comes from.")
+
+
+class RateCount(_Out):
+    """The count a rate was made from (rate = k / n) and its 95% Wilson interval."""
+
+    k: int
+    n: int
+    low: float
+    high: float
 
 
 class Gate(_Out):
@@ -301,12 +426,21 @@ class Gate(_Out):
     measured: float | None
     status: Literal["pass", "missed", "not_measured"]
     target_origin: str = Field(description="Where the target comes from (proposal, ADR, NFR).")
+    count: RateCount | None = Field(
+        description="Null for a time, and for a rate whose run did not record its count."
+    )
+    rounds: int | None = Field(description="Rounds the measurement is taken over, if counted.")
+    ratio: float | None = Field(
+        description="Attacker ratio the measurement belongs to: the worst one for a gate over "
+        "several ratios. Null when it is pooled."
+    )
     source: ResultSource | None
 
 
 class SeriesPoint(_Out):
     x: float
     y: float | None
+    count: RateCount | None = Field(description="Null when y is not a rate the API can count.")
 
 
 class Series(_Out):
@@ -342,6 +476,8 @@ class ComparisonCell(_Out):
     cta: Spread | None
     recall: Spread | None = Field(description="Attackers left out; null when nobody is left out.")
     honest_fpr: Spread | None = Field(description="Honest clients left out.")
+    recall_count: RateCount | None = Field(description="Attackers left out, over all rounds.")
+    honest_fpr_count: RateCount | None = Field(description="Honest left out, over all rounds.")
     source: ResultSource
 
 
@@ -403,14 +539,21 @@ class AttackCell(_Out):
     attribution_outcome: AttributionOutcome | None = Field(
         description="Suspected against actual attack; null when either is missing."
     )
+    score: float | None = Field(
+        description="The client's score that the round's threshold is compared with; null when "
+        "the threshold belongs to the round, not to a client, or the client has no such score."
+    )
 
 
 class AttackRound(_Out):
     round_id: str
     clients: list[AttackCell] = Field(description="Empty when no firewall judged the round.")
+    threshold: Threshold | None = Field(description="As in the round's result.")
     attackers: int | None
     recall: float | None
     honest_fpr: float | None
+    recall_count: RateCount | None = Field(description="Attackers caught, of how many.")
+    honest_fpr_count: RateCount | None = Field(description="Honest clients caught by mistake.")
     cta: float | None = Field(description="Clean test accuracy after the round, if measured.")
     asr: float | None = Field(description="Attack success rate after the round, if measured.")
 

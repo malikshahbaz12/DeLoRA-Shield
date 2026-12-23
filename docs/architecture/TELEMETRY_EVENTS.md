@@ -2,7 +2,7 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -35,6 +35,7 @@ REST endpoints; it never draws numbers straight from an event (ADR-008).
 | `stage1.completed` | tailer; lab worker | a round-level `round_result.json` appears or changes; lab Stage 1 done |
 | `round.completed` | tailer; lab worker | after the round's verdicts |
 | `round.aggregated` | tailer | the merged adapter of a round is written, after `round.completed` |
+| `round.measured` | tailer | a run trained from the command line has measured the model of one more round (`federated_state.json`); `cta` and `asr` in the payload |
 | `results.updated` | tailer | a `results.json` is written or replaced; Benchmarks reads it again |
 | `lab.job.progress` | lab manager (relayed from the job queue) | every worker progress line |
 | `lab.job.finished` | lab manager (relayed from the job queue) | succeeded, failed, cancelled or interrupted |
@@ -114,6 +115,7 @@ the lab and the Studio against them.
     "verdict.issued",
     "round.completed",
     "round.aggregated",
+    "round.measured",
     "results.updated",
     "lab.job.progress",
     "lab.job.finished",
@@ -424,6 +426,46 @@ the lab and the Studio against them.
   "artifact"
  ],
  "title": "RoundAggregated",
+ "type": "object"
+}
+```
+
+### `round.measured` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "cta": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Clean test accuracy of the model the round made.",
+   "title": "Cta"
+  },
+  "asr": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Attack success rate of the model the round made.",
+   "title": "Asr"
+  }
+ },
+ "required": [
+  "cta",
+  "asr"
+ ],
+ "title": "RoundMeasured",
  "type": "object"
 }
 ```
@@ -849,6 +891,7 @@ the lab and the Studio against them.
 
 ## Changelog
 
+- 1.5.0 (2026-12-23): `round.measured`, so accuracy appears round by round while a run trains.
 - 1.4.0 (2026-12-23): a request under way is never interrupted; an event is sent after the scan is dropped.
 - 1.3.0 (2026-12-23): `round.aggregated` and `results.updated`; the tailer looks at the run folders again on every pass;
   the socket notices closed and slow clients; how the console stays current, with measured delays.

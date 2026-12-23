@@ -29,6 +29,7 @@ from delora_client.simulation.roster import RealRosterContext, Roster, simulate_
 from delora_common.artifacts import TensorDict, build_metadata, load_artifact, save_artifact
 from delora_common.manifest import environment
 from delora_common.policy import FirewallPolicy
+from delora_common.sources import run_sources
 from delora_engine.aggregation import (
     CONTEXT_AGGREGATORS,
     FoolsGold,
@@ -56,6 +57,11 @@ def _foolsgold_history(out_dir: Path, round_index: int) -> FoolsGold:
             loaded = [load_artifact(p) for p in files]
             fg([t for t, _ in loaded], [m.client_id for _, m in loaded])
     return fg
+
+
+def _sources(real: RealRosterContext) -> dict[str, Any]:
+    """The exact open-source model and data set every node of a real round trains (N-12)."""
+    return run_sources({"model": real.spec.name, "data": {"dataset": real.cfg.data.dataset}})
 
 
 def experiment_id(session_id: str) -> str:
@@ -127,6 +133,7 @@ def run_round(
             "studio": True,
             "studio_session": session_id,
             "environment": environment(),
+            **({} if real is None else {"sources": _sources(real)}),
         },
     )
     t1 = time.perf_counter()
