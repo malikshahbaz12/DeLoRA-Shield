@@ -125,6 +125,40 @@ export function ScoreScale({
   );
 }
 
+/** A bar on a line from zero to `max`, with the threshold as a tick. For table cells. */
+export function Ruler({
+  value,
+  max,
+  threshold = null,
+  color,
+  className,
+}: {
+  value: number | null;
+  max: number;
+  threshold?: number | null;
+  /** A verdict's colour, or a neutral one for a rate. */
+  color: string;
+  className?: string;
+}) {
+  const at = (v: number) => `${String(Math.min(100, Math.max(0, (v / (max || 1)) * 100)))}%`;
+  return (
+    <span aria-hidden className={cn("relative h-3 border-b border-border-strong", className)}>
+      {value !== null && (
+        <span
+          className="absolute bottom-0 left-0 h-1.5"
+          style={{ width: at(value), backgroundColor: color }}
+        />
+      )}
+      {threshold !== null && (
+        <span
+          className="absolute -bottom-px h-3 border-l border-ink"
+          style={{ left: at(threshold) }}
+        />
+      )}
+    </span>
+  );
+}
+
 /** A table cell's score with a small ruler under one shared scale, so rows compare by eye. */
 export function ScoreCell({
   value,
@@ -141,29 +175,15 @@ export function ScoreCell({
   /** The ruler takes the cell's spare width. */
   wide?: boolean;
 }) {
-  const at = (v: number) => `${String(Math.min(100, Math.max(0, (v / (max || 1)) * 100)))}%`;
   return (
     <span className="flex items-center justify-end gap-3">
-      <span
-        aria-hidden
-        className={cn(
-          "relative h-3 border-b border-border-strong",
-          wide ? "min-w-16 flex-1" : "hidden w-16 shrink-0 lg:block 2xl:w-24",
-        )}
-      >
-        {value !== null && (
-          <span
-            className="absolute bottom-0 left-0 h-1.5"
-            style={{ width: at(value), backgroundColor: `var(${VERDICTS[verdict].cssVar})` }}
-          />
-        )}
-        {threshold !== null && (
-          <span
-            className="absolute -bottom-px h-3 border-l border-ink"
-            style={{ left: at(threshold) }}
-          />
-        )}
-      </span>
+      <Ruler
+        value={value}
+        max={max}
+        threshold={threshold}
+        color={`var(${VERDICTS[verdict].cssVar})`}
+        className={wide ? "min-w-16 flex-1" : "hidden w-16 shrink-0 lg:block 2xl:w-24"}
+      />
       <span className="w-12">{formatScore(value)}</span>
     </span>
   );

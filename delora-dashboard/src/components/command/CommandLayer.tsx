@@ -36,7 +36,7 @@ import {
 import { studioPage } from "../../app/studioPage";
 import { runLabel, useShellRun } from "../../app/useShellRun";
 import { cn } from "../../lib/cn";
-import { formatCount, formatShare } from "../../lib/format";
+import { formatCount, formatShare, plural } from "../../lib/format";
 import { readRecent, recentKey, remember } from "../../lib/recent";
 import { toast } from "../../lib/toast";
 import { verdictInfo } from "../../lib/verdicts";
@@ -46,7 +46,6 @@ import { Toaster } from "../shell/Toaster";
 import { CommandPalette, RECENT_GROUP, type Command } from "./CommandPalette";
 import { ShortcutsHelp } from "./ShortcutsHelp";
 
-const plural = (n: number, one: string) => `${formatCount(n)} ${one}${n === 1 ? "" : "s"}`;
 /** The mark of the run and the round on screen, as in the run picker. */
 const ON_SCREEN = { icon: Check, iconClass: "text-accent" } as const;
 

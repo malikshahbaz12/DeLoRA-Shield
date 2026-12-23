@@ -1,0 +1,407 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Schemas } from "../api/client";
+import { formatScore } from "../lib/format";
+import { body } from "../test/fixtures";
+import { server } from "../test/msw/server";
+import { renderRoute } from "../test/render";
+import { RUN } from "../test/run";
+
+type RunAttacks = Schemas["RunAttacks"];
+type AttackRound = Schemas["AttackRound"];
+const recorded = body("attacks") as RunAttacks;
+const session = body("attacks-session") as RunAttacks;
+const sleeper = body("attacks-sleeper") as RunAttacks;
+const small = body("attacks-small") as RunAttacks;
+const unscreened = body("attacks-unscreened") as RunAttacks;
+
+const roundOf = (run: RunAttacks, i: number): AttackRound => {
+  const round = run.rounds[i];
+  if (round === undefined) throw new Error(`${run.experiment_id} has no round ${String(i)}`);
+  return round;
+};
+const only = roundOf(recorded, 0);
+
+/** The pinned address answers with another recorded run. */
+function shows(attacks: RunAttacks, rounds?: string) {
+  server.use(
+    http.get("*/api/v1/runs/:run/attacks", () => HttpResponse.json(attacks as never)),
+    ...(rounds === undefined
+      ? []
+      : [
+          http.get("*/api/v1/experiments/:exp/rounds", () =>
+            HttpResponse.json(body(rounds) as never),
+          ),
+        ]),
+  );
+}
+const at = (round: string) => RUN.replace("round-000", round);
+/** jsdom has no layout: this is the width of the matrix across the page at 1440 px. */
+const wide = () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1166);
+};
+const matrix = () => screen.findByRole("grid", { name: "Verdict of each client in each round" });
+const readings = (name = "Attackers and detection") => screen.findByRole("group", { name });
+const nth = (cells: HTMLElement[], i: number): HTMLElement => {
+  const cell = cells[i];
+  if (cell === undefined) throw new Error(`the row has no cell ${String(i)}`);
+  return cell;
+};
+const row = (grid: HTMLElement, name: RegExp) => within(grid).getByRole("row", { name });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("counts beside the rates (N-2)", () => {
+  it("gives every rate of the round its count", async () => {
+    renderRoute("/attacks" + RUN);
+    const strip = await readings();
+    expect(strip).toHaveTextContent("87.5%7 of 8 attackers");
+    expect(strip).toHaveTextContent("0.0%0 of 12 honest clients");
+    expect(strip).toHaveTextContent("Attackers this round8of 20 clients");
+    const grid = await matrix();
+    expect(row(grid, /Attackers caught/)).toHaveTextContent("7 of 8");
+    expect(row(grid, /Honest flagged/)).toHaveTextContent("0 of 12");
+  });
+
+  it("says why a rate is missing", async () => {
+    shows(session);
+    renderRoute("/attacks" + RUN);
+    const strip = await readings();
+    expect(strip).toHaveTextContent("Attackers caught this round—No attacker in this round");
+  });
+});
+
+describe("a run in which nobody attacks", () => {
+  it("does not say that the simulator made these clients attack", async () => {
+    const clients = only.clients.map((c) => ({ ...c, actual: "honest", attacking: false }));
+    const quiet = { ...only, clients, attackers: 0, recall: null, recall_count: null };
+    shows({ ...recorded, attacks: [], first_detection_round: null, rounds: [quiet] });
+    renderRoute("/attacks" + RUN);
+    await matrix();
+    expect(
+      screen.getByText(
+        "No client attacks in this run, says the simulator. The firewall never sees this.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/made these clients attack/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/; attackers were injected/)).not.toBeInTheDocument();
+  });
+});
+
+describe("the first detection", () => {
+  it("is told in words", async () => {
+    renderRoute("/attacks" + RUN);
+    expect(await readings()).toHaveTextContent(
+      "First detectionround-000In the attack's first round",
+    );
+  });
+
+  it("opens its round when another one is shown", async () => {
+    shows(session, "rounds-session");
+    const { router } = renderRoute("/attacks" + RUN);
+    const strip = await readings();
+    await userEvent.click(within(strip).getByRole("button", { name: /^First detection/ }));
+    expect(router.state.location.search).toContain("round=round-001");
+  });
+
+  it("is none, with the reason, when nobody was caught", async () => {
+    shows({ ...recorded, first_detection_round: null, rounds_to_detection: null });
+    renderRoute("/attacks" + RUN);
+    expect(await readings()).toHaveTextContent(
+      "First detectionNoneNo attacker was caught in this run",
+    );
+  });
+});
+
+describe("the trace of every round", () => {
+  const traces = (grid: HTMLElement) => within(grid).getAllByTestId("tape-round");
+  const needles = (trace: HTMLElement) => within(trace).getAllByTestId("tape-needle");
+  const num = (el: Element | undefined, name: string) => Number(el?.getAttribute(name));
+
+  it("has one needle per client, as high as its score, and the threshold", async () => {
+    renderRoute("/attacks" + RUN);
+    const [trace, ...more] = traces(await matrix());
+    if (trace === undefined) throw new Error("no trace");
+    expect(more).toHaveLength(0);
+    const drawn = new Map(needles(trace).map((n) => [n.dataset.client, n]));
+    expect(drawn.size).toBe(only.clients.length);
+    const line = num(within(trace).getByTestId("tape-threshold"), "y1");
+    const limit = only.threshold?.value ?? 0;
+    for (const c of only.clients) {
+      const needle = drawn.get(c.client_id);
+      expect(needle?.dataset.value).toBe(String(c.score));
+      expect(needle?.dataset.verdict).toBe(c.verdict);
+      if ((c.score ?? 0) > limit) expect(num(needle, "y")).toBeLessThan(line);
+      else expect(num(needle, "y")).toBeGreaterThan(line - 1);
+    }
+    expect(trace).toHaveAccessibleName(
+      "round-000: 7 of 20 scored clients above the threshold 0.285",
+    );
+  });
+
+  it("keeps a client at one place and one scale from round to round", async () => {
+    wide();
+    shows(session, "rounds-session");
+    renderRoute("/attacks" + at("round-002"));
+    const drawn = traces(await matrix());
+    expect(drawn).toHaveLength(session.rounds.length);
+    const x = drawn.map((t) =>
+      num(
+        needles(t).find((n) => n.dataset.client === "node-03"),
+        "x",
+      ),
+    );
+    expect(new Set(x).size).toBe(1);
+    // the ring joins in the second round; until then its places are empty
+    expect(drawn.map((t) => needles(t).length)).toEqual([8, 12, 12]);
+    const lines = drawn.map((t) => num(within(t).getByTestId("tape-threshold"), "y1"));
+    expect(new Set(lines).size).toBe(1);
+  });
+
+  it("draws no line when the threshold is on the whole round, and says so", async () => {
+    wide();
+    shows(sleeper, "rounds-sleeper");
+    renderRoute("/attacks" + at("round-011"));
+    const grid = await matrix();
+    expect(traces(grid)).toHaveLength(20);
+    expect(within(grid).queryByTestId("tape-threshold")).not.toBeInTheDocument();
+    expect(row(grid, /^Spectral score/)).toHaveTextContent("threshold on the whole round");
+  });
+
+  it("marks the attackers under it only with the ground truth", async () => {
+    renderRoute("/attacks" + RUN);
+    const grid = await matrix();
+    const marked = within(grid).getAllByTestId("tape-attacker");
+    expect(marked.map((m) => m.dataset.client)).toEqual(
+      only.clients.filter((c) => c.actual !== "honest").map((c) => c.client_id),
+    );
+    await userEvent.click(screen.getByRole("switch", { name: "Simulation ground truth" }));
+    await waitFor(() => {
+      expect(within(grid).queryByTestId("tape-attacker")).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows where the client under the pointer or the focus stands in every round", async () => {
+    wide();
+    shows(session, "rounds-session");
+    renderRoute("/attacks" + at("round-002"));
+    const grid = await matrix();
+    const cell = within(grid).getByRole("link", { name: "Quarantined: ring-02, round-001" });
+    await userEvent.hover(cell);
+    const pointed = () =>
+      within(grid)
+        .queryAllByTestId("tape-cursor")
+        .map((n) => n.dataset.client);
+    expect(pointed()).toEqual(["ring-02", "ring-02"]);
+    const score = roundOf(session, 1).clients.find((c) => c.client_id === "ring-02")?.score;
+    expect(within(grid).getByTestId("tape-readout")).toHaveTextContent(
+      `ring-02${formatScore(score)}`,
+    );
+    await userEvent.unhover(cell);
+    expect(pointed()).toEqual([]);
+    within(grid).getByRole("link", { name: "Allowed: node-04, round-000" }).focus();
+    await waitFor(() => {
+      expect(pointed()).toEqual(["node-04", "node-04", "node-04"]);
+    });
+  });
+});
+
+describe("the matrix at different numbers of rounds", () => {
+  const icons = (grid: HTMLElement, name: string) => within(grid).queryAllByText(name);
+
+  it("shows every score on a ruler for a few rounds", async () => {
+    wide();
+    shows(session, "rounds-session");
+    renderRoute("/attacks" + at("round-002"));
+    const grid = await matrix();
+    const ring = roundOf(session, 1).clients.find((c) => c.client_id === "ring-01");
+    const cells = within(row(grid, /^ring-01/)).getAllByRole("cell");
+    expect(cells).toHaveLength(3);
+    expect(cells[1]).toHaveTextContent(`Quarantined${formatScore(ring?.score)}`);
+    expect(within(grid).queryByRole("columnheader", { name: /^Scores of/ })).toBeNull();
+  });
+
+  it("shows 20 rounds side by side: icons with their words for a screen reader and in a key", async () => {
+    wide();
+    shows(sleeper, "rounds-sleeper");
+    renderRoute("/attacks" + at("round-011"));
+    const grid = await matrix();
+    expect(within(grid).getAllByRole("columnheader", { name: /^round-/ })).toHaveLength(20);
+    expect(within(grid).getAllByRole("link")).toHaveLength(400);
+    expect(
+      within(grid).getByRole("link", { name: "Quarantined: node-04, round-011" }),
+    ).toBeInTheDocument();
+    expect(icons(grid, "Quarantined").every((n) => n.className.includes("sr-only"))).toBe(true);
+    const key = screen.getByRole("list", { name: "Marks" });
+    expect(key).toHaveTextContent("Allowed");
+    expect(key).toHaveTextContent("Quarantined");
+    expect(key).not.toHaveTextContent("Blocked"); // none in this run
+    // the numbers of the shown round stand beside it
+    const last = within(grid).getByRole("columnheader", { name: "Scores of round-011" });
+    expect(last).toBeInTheDocument();
+    const caught = within(row(grid, /Attackers caught/)).getAllByRole("cell");
+    expect(caught).toHaveLength(21);
+    expect(caught.at(-1)).toHaveTextContent("8 of 8100.0%");
+  });
+
+  it("keeps a score beside the verdict's link: a link's name holds all of its text", async () => {
+    renderRoute("/attacks" + RUN);
+    const link = within(await matrix()).getByRole("link", {
+      name: "Quarantined: client-04, round-000",
+    });
+    expect(link).toHaveTextContent(/^Quarantined$/);
+    expect(link.closest("td")).toHaveTextContent("0.401");
+  });
+
+  it("says the score of a verdict that is only an icon in the link's description", async () => {
+    wide();
+    shows(sleeper, "rounds-sleeper");
+    renderRoute("/attacks" + at("round-011"));
+    const cell = roundOf(sleeper, 6).clients.find((c) => c.client_id === "node-15");
+    expect(
+      within(await matrix()).getByRole("link", { name: "Quarantined: node-15, round-006" }),
+    ).toHaveAccessibleDescription(`Spectral score ${formatScore(cell?.score)}`);
+  });
+
+  it("does not cut the names of the rates on a phone", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(356);
+    shows(sleeper, "rounds-sleeper");
+    renderRoute("/attacks" + at("round-011"));
+    const name = within(row(await matrix(), /Attackers caught/)).getByRole("rowheader");
+    expect(name).toHaveTextContent(/^Attackers caught$/);
+    expect(name).toHaveAttribute("title", "recall");
+  });
+
+  it("tells a rate of zero from a rate nobody measured, in the narrowest column", async () => {
+    wide();
+    const last = roundOf(sleeper, 19);
+    const unmeasured = { ...last, recall: null, recall_count: null };
+    shows({ ...sleeper, rounds: [...sleeper.rounds.slice(0, 19), unmeasured] }, "rounds-sleeper");
+    renderRoute("/attacks" + at("round-011"));
+    const caught = within(row(await matrix(), /Attackers caught/)).getAllByRole("cell");
+    expect(within(nth(caught, 0)).getByText("0")).toBeInTheDocument();
+    expect(within(nth(caught, 0)).getByText("0.0%")).toHaveClass("sr-only");
+    expect(caught[19]).toHaveTextContent("—");
+    expect(within(nth(caught, 19)).getByTitle(/Not measured/)).toBeInTheDocument();
+  });
+
+  it("says in which rounds a sleeper attacks", async () => {
+    wide();
+    shows(sleeper, "rounds-sleeper");
+    renderRoute("/attacks" + at("round-011"));
+    const grid = await matrix();
+    const attacking = within(row(grid, /^Attacking/)).getAllByRole("cell");
+    expect(attacking.slice(0, 4).map((c) => c.textContent)).toEqual(["0", "0", "8", "8"]);
+    expect(
+      within(grid).getByRole("link", { name: "Allowed asleep: node-04, round-001" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Marks" })).toHaveTextContent("Not attacking yet");
+  });
+
+  it("does not repeat a number of attackers that never changes", async () => {
+    renderRoute("/attacks" + RUN);
+    expect(within(await matrix()).queryByRole("row", { name: /^Attacking/ })).toBeNull();
+  });
+});
+
+describe("a run no firewall judged", () => {
+  it("still shows what the attack did to the model, round by round", async () => {
+    shows(unscreened, "rounds-unscreened");
+    renderRoute("/attacks" + at("round-002"));
+    const grid = await matrix();
+    for (const rate of ["12.6%", "75.0%", "99.8%"])
+      expect(row(grid, /Attack success/)).toHaveTextContent(rate);
+    expect(row(grid, /Clean accuracy/)).toHaveTextContent("89.2%");
+    expect(within(grid).queryByRole("columnheader", { name: "Client" })).not.toBeInTheDocument();
+    expect(screen.getByText("results.json")).toBeInTheDocument();
+    expect(screen.queryByText("audit.jsonl")).not.toBeInTheDocument();
+    const strip = await readings();
+    expect(strip).toHaveTextContent("AttackBackdoor");
+    expect(strip).toHaveTextContent("Attackers this round4of 10 clients");
+    expect(strip).toHaveTextContent("Attackers caught this round—No firewall judged this round");
+    expect(strip).toHaveTextContent("First detectionNoneNo firewall judged this run");
+    expect(screen.getByText(/No firewall judged this run, so/)).toBeInTheDocument();
+    expect(screen.queryByText(/has no ground truth/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No client was flagged/)).not.toBeInTheDocument();
+  });
+});
+
+describe("without the ground truth, as with real nodes", () => {
+  const hidden: RunAttacks = {
+    ...recorded,
+    truth: "none",
+    definition: null,
+    attacks: [],
+    first_detection_round: null,
+    rounds_to_detection: null,
+    rounds: [
+      {
+        ...only,
+        attackers: null,
+        recall: null,
+        honest_fpr: null,
+        recall_count: null,
+        honest_fpr_count: null,
+        clients: only.clients.map((c) => ({ ...c, actual: null, attacking: null })),
+      },
+    ],
+  };
+
+  it("answers with what the firewall saw", async () => {
+    shows(hidden);
+    renderRoute("/attacks" + RUN);
+    const strip = await readings("What the firewall saw");
+    expect(strip).toHaveTextContent("Clients this round20");
+    expect(strip).toHaveTextContent("Flagged this round7of 20 clients");
+    expect(strip).toHaveTextContent("Highest score0.401client-04, 0.116 above the threshold");
+    expect(strip).toHaveTextContent("First flagged roundround-0007 clients");
+  });
+
+  it("shows the same when the switch hides the ground truth", async () => {
+    renderRoute("/attacks" + RUN);
+    await matrix();
+    await userEvent.click(screen.getByRole("switch", { name: "Simulation ground truth" }));
+    expect(await readings("What the firewall saw")).toHaveTextContent("Flagged this round7");
+    expect(screen.queryByRole("group", { name: "Attackers and detection" })).toBeNull();
+  });
+});
+
+describe("a round Stage 1 did not judge (N-9)", () => {
+  it("is announced, and its trace does not pretend to have scores", async () => {
+    const detail = body("round-small") as Schemas["RoundDetail"];
+    shows(small);
+    server.use(
+      http.get("*/api/v1/experiments/:exp/rounds/:round", () => HttpResponse.json(detail as never)),
+    );
+    renderRoute("/attacks" + RUN);
+    expect(await screen.findByText("This round was only format-checked.")).toBeInTheDocument();
+    const grid = await matrix();
+    expect(within(grid).queryByTestId("tape-needle")).not.toBeInTheDocument();
+    expect(await readings()).toHaveTextContent("Attackers caught this round0.0%0 of 1 attacker");
+  });
+});
+
+describe("a round under way", () => {
+  it("has no verdict yet, which is not the same as not taking part", async () => {
+    const running: AttackRound = {
+      ...roundOf(session, 2),
+      clients: [],
+      threshold: null,
+      score_key: null,
+      recall: null,
+      honest_fpr: null,
+      recall_count: null,
+      honest_fpr_count: null,
+    };
+    shows({ ...session, rounds: [roundOf(session, 0), roundOf(session, 1), running] });
+    renderRoute("/attacks" + RUN);
+    const cells = within(row(await matrix(), /^ring-01/)).getAllByRole("cell");
+    expect(within(nth(cells, 0)).getByTitle("Did not take part")).toBeInTheDocument();
+    expect(within(nth(cells, 2)).getByTitle("No verdict yet")).toBeInTheDocument();
+  });
+});

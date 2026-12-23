@@ -32,6 +32,12 @@ export const prov = {
     artifact: "audit.jsonl",
     note: "Joined with the ground truth where the run has one",
   }),
+  /** Attack success and clean accuracy of the merged model, which no audit log holds. */
+  measured: (exp: string): Provenance => ({
+    endpoint: `${V1}/runs/${exp}/attacks`,
+    artifact: "results.json",
+    note: "Measured on the merged model after each round; a Studio session keeps its own evaluation",
+  }),
   history: (exp: string, client: string): Provenance => ({
     endpoint: `${V1}/experiments/${exp}/clients/${client}/history`,
     artifact: "round_result.json and audit.jsonl of every round",

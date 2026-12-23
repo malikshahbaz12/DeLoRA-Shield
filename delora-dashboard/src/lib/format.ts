@@ -37,6 +37,17 @@ export function formatCount(value: number | null | undefined): string {
   return finite(value) ? Math.round(value).toLocaleString("en-US") : DASH;
 }
 
+/** "1 client", "20 clients". */
+export function plural(n: number, one: string): string {
+  return `${formatCount(n)} ${one}${n === 1 ? "" : "s"}`;
+}
+
+/** The count behind a rate, with what was counted: "7 of 8 attackers"; "—" without one. */
+export function formatOf(count: { k: number; n: number } | null | undefined, one?: string): string {
+  if (count === null || count === undefined) return DASH;
+  return `${formatCount(count.k)} of ${one === undefined ? formatCount(count.n) : plural(count.n, one)}`;
+}
+
 /** A plain number with a fixed number of decimals (eigenvalues, ratios, gaps). */
 export function formatNumber(value: number | null | undefined, decimals = 3): string {
   return finite(value) ? value.toFixed(decimals) : DASH;

@@ -30,7 +30,7 @@ import {
 } from "../../api/queries";
 import type { ShellRound, ShellRun } from "../../app/useShellRun";
 import { cn } from "../../lib/cn";
-import { formatCount, formatDate, formatMoment, formatShare } from "../../lib/format";
+import { formatCount, formatDate, formatMoment, formatShare, plural } from "../../lib/format";
 import { findRuns, groupRuns, runRows, type RunGroup, type RunRow } from "../../lib/runSearch";
 import { VERDICTS } from "../../lib/verdicts";
 import { TraceThumb } from "../charts/TraceThumb";
@@ -51,7 +51,6 @@ const PAGE_STEP = 10;
 type Column = "experiments" | "runs" | "rounds";
 const COLUMNS: readonly Column[] = ["experiments", "runs", "rounds"];
 
-const plural = (n: number, one: string) => `${formatCount(n)} ${one}${n === 1 ? "" : "s"}`;
 const modeText = (r: RunRow) => (r.run.lab_mode === "synthetic" ? "Fast preview" : "Real training");
 const when = (r: RunRow) =>
   r.name.folder ? formatDate(r.run.last_run_utc) : formatMoment(r.run.last_run_utc);

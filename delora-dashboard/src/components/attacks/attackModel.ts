@@ -1,7 +1,13 @@
-/** The attack monitor's rows, derived from GET /runs/{run_id}/attacks. No number is computed here. */
+/**
+ * What the attack monitor draws, derived from GET /runs/{run_id}/attacks: the rows of the matrix,
+ * the width of its columns, the place of a client in the traces, and the sentences. Every rate and
+ * every score is the API's; nothing is measured here.
+ */
 import { CircleHelp, Check, TriangleAlert, X, type LucideIcon } from "lucide-react";
 
 import type { Schemas } from "../../api/client";
+import { formatCount, formatScore } from "../../lib/format";
+import { axisFor, type Axis } from "../charts/plot";
 
 export type RunAttacks = Schemas["RunAttacks"];
 export type AttackRound = Schemas["AttackRound"];
@@ -60,4 +66,121 @@ export { attackLabel } from "../../lib/attackNames";
 /** Setting names as words, e.g. poison_fraction -> "poison fraction". */
 export function settingLabel(key: string): string {
   return key.replaceAll("_", " ");
+}
+
+/** What a cell of the matrix can say in its width. */
+export type CellForm = "ruler" | "word" | "score" | "icon";
+
+export interface MatrixLayout {
+  /** Width of the first column, with the clients. */
+  client: number;
+  /** Width of each round's column. */
+  round: number;
+  /** Width of the last column, with the scores of the shown round; 0 when the cells have them. */
+  scores: number;
+  form: CellForm;
+}
+
+/** The narrowest column in which a form can be read. */
+const FORM_PX: Record<CellForm, number> = { ruler: 208, word: 116, score: 64, icon: 26 };
+const SCORES_PX = 208;
+
+/**
+ * The columns of `rounds` rounds in `width` px. Few rounds get wide columns that show each score on
+ * a ruler; with more rounds a cell says less, so that a whole run of 20 rounds stands side by side.
+ */
+export function matrixLayout(width: number, rounds: number, scored: boolean): MatrixLayout {
+  const client = width >= 520 ? 232 : 148;
+  const room = width - client;
+  const n = Math.max(1, rounds);
+  if (room / n >= FORM_PX.ruler) return { client, round: room / n, scores: 0, form: "ruler" };
+  const scores = scored ? SCORES_PX : 0;
+  // On a phone the rounds come first; the scores are reached by scrolling sideways.
+  const beside = room - scores >= n * FORM_PX.icon;
+  const round = Math.max(FORM_PX.icon, (beside ? room - scores : room) / n);
+  const form = round >= FORM_PX.word ? "word" : scored && round >= FORM_PX.score ? "score" : "icon";
+  return { client, round, scores, form };
+}
+
+/**
+ * One place per client for the whole run, in the order of the ids: a client that joins later leaves
+ * its place empty until then. The order must not say who attacked, so it never depends on it.
+ */
+export function tapePlaces(rounds: readonly AttackRound[]): ReadonlyMap<string, number> {
+  const ids = [...new Set(rounds.flatMap((r) => r.clients.map((c) => c.client_id)))];
+  ids.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return new Map(ids.map((id, i) => [id, i]));
+}
+
+/** The round's threshold, when it is on the clients' own score and not on the whole round. */
+export function scoreThreshold(round: AttackRound): number | null {
+  return round.threshold !== null && round.threshold.statistic === round.score_key
+    ? round.threshold.value
+    : null;
+}
+
+/** The score the run's verdicts rest on, and one scale for all its rounds. */
+export interface RunScore {
+  key: string;
+  /** Whether the threshold is compared with this score. */
+  perClient: boolean;
+  axis: Axis;
+  /** The end of the rulers: the highest score or threshold of the run. */
+  max: number;
+}
+
+export function runScore(rounds: readonly AttackRound[]): RunScore | null {
+  const key = rounds.findLast((r) => r.score_key !== null)?.score_key;
+  if (key === undefined || key === null) return null;
+  const own = rounds.filter((r) => r.score_key === key);
+  const scores = own.flatMap((r) => r.clients.flatMap((c) => (c.score === null ? [] : [c.score])));
+  const thresholds = own.flatMap((r) => scoreThreshold(r) ?? []);
+  return {
+    key,
+    perClient: thresholds.length > 0,
+    axis: axisFor([...scores, ...thresholds], { count: 3 }),
+    max: Math.max(...scores, ...thresholds),
+  };
+}
+
+const flagged = (c: AttackCell) => c.verdict === "QUARANTINE" || c.verdict === "BLOCK";
+
+/** The clients the firewall quarantined or blocked. */
+export function flaggedIn(round: AttackRound): AttackCell[] {
+  return round.clients.filter(flagged);
+}
+
+export function firstFlagged(rounds: readonly AttackRound[]): AttackRound | undefined {
+  return rounds.find((r) => r.clients.some(flagged));
+}
+
+/** The client that scored highest in a round. */
+export function highestScore(round: AttackRound): AttackCell | undefined {
+  return round.clients
+    .filter((c) => c.score !== null)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
+}
+
+/** What a round's trace shows, in one sentence. */
+export function tapeSentence(round: AttackRound): string {
+  const at = round.round_id;
+  if (round.clients.length === 0) return `${at}: no verdicts`;
+  if (round.score_key === null) return `${at}: Stage 1 did not run`;
+  const threshold = scoreThreshold(round);
+  if (threshold === null)
+    return `${at}: ${formatCount(flaggedIn(round).length)} of ${formatCount(round.clients.length)} clients flagged; the threshold is on the whole round`;
+  const scored = round.clients.filter((c) => c.score !== null);
+  const above = scored.filter((c) => (c.score ?? 0) > threshold).length;
+  return `${at}: ${formatCount(above)} of ${formatCount(scored.length)} scored clients above the threshold ${formatScore(threshold)}`;
+}
+
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+
+/** "In the attack's first round", from the rounds between the first attack and its detection. */
+export function detectionWords(rounds: number | null): string | null {
+  if (rounds === null) return null;
+  const word = ORDINALS[rounds - 1];
+  return word === undefined
+    ? `In round ${formatCount(rounds)} of the attack`
+    : `In the attack's ${word} round`;
 }

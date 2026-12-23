@@ -7,10 +7,8 @@ import { Link } from "react-router";
 import { useCan } from "../../api/account";
 import type { Schemas } from "../../api/client";
 import { useSelectionSearch } from "../../app/useRunSelection";
-import { formatCount, formatMoment, formatTime } from "../../lib/format";
+import { formatCount, formatMoment, formatTime, plural } from "../../lib/format";
 import { FactLine } from "../shared/FactLine";
-
-const plural = (n: number, one: string) => `${formatCount(n)} ${one}${n === 1 ? "" : "s"}`;
 
 /** A time to the minute in the reader's zone; the exact one in UTC stands behind it. */
 function When({ iso }: { iso: string }) {

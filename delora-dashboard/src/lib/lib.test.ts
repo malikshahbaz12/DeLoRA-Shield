@@ -11,9 +11,11 @@ import {
   formatDurationMs,
   formatDurationS,
   formatHash,
+  formatOf,
   formatRate,
   formatScore,
   formatTime,
+  plural,
 } from "./format";
 import { matchRanges } from "./fuzzy";
 import { arrivesIn } from "./milestones";
@@ -34,6 +36,25 @@ interface Client {
   scores: Record<string, number>;
 }
 const clients = (body("clients") as { items: Client[] }).items;
+
+describe("counts in words", () => {
+  it("puts a count beside its rate, with the thing that was counted", () => {
+    expect(formatOf({ k: 7, n: 8 })).toBe("7 of 8");
+    expect(formatOf({ k: 7, n: 8 }, "attacker")).toBe("7 of 8 attackers");
+    expect(formatOf({ k: 0, n: 1 }, "attacker")).toBe("0 of 1 attacker");
+    expect(formatOf({ k: 1016, n: 7600 })).toBe("1,016 of 7,600");
+    expect(formatOf(null, "attacker")).toBe("—");
+  });
+
+  it("uses the plural for every number but one", () => {
+    expect([0, 1, 2, 1200].map((n) => plural(n, "client"))).toEqual([
+      "0 clients",
+      "1 client",
+      "2 clients",
+      "1,200 clients",
+    ]);
+  });
+});
 
 describe("format", () => {
   it("formats scores with 3 decimals and rates as % with 1 decimal", () => {

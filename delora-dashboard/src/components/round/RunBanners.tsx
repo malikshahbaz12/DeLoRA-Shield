@@ -38,8 +38,8 @@ function noteFor(experiment: Schemas["ExperimentSummary"] | undefined) {
   if (experiment.simulated) {
     return (
       <Banner tone="simulated" title="Simulator run">
-        All clients were trained one after another on one laptop; attackers were injected by the
-        simulator.
+        All clients were trained one after another on one computer; any attackers were injected by
+        the simulator.
       </Banner>
     );
   }

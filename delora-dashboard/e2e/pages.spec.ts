@@ -2,7 +2,9 @@
  * Phase 3: what each page promises about its layout, in a real browser at the size the console is
  * designed for (1440 x 900), on the recorded run.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { PINNED } from "./helpers.js";
 
@@ -104,5 +106,86 @@ test.describe("Spectral", () => {
       await page.waitForTimeout(100);
       expect(Buffer.compare(before, await bar.screenshot({ animations: "disabled" }))).toBe(0);
     }
+  });
+});
+
+test("the titles of panels side by side stand on one line", async ({ page }) => {
+  await page.goto(`/attacks?${PINNED}`);
+  await expect(page.getByRole("heading", { name: "Attack settings" })).toBeVisible();
+  const offsets = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("main section > header h2")).map((h) => {
+      const panel = h.closest("section");
+      return h.getBoundingClientRect().top - (panel?.getBoundingClientRect().top ?? 0);
+    }),
+  );
+  expect(offsets.length).toBeGreaterThan(2);
+  expect(new Set(offsets).size).toBe(1);
+});
+
+test.describe("Attack monitor of a run with twenty rounds", () => {
+  const RUN = "e2_detection--backdoor-r0_4-a0_5-s0";
+  /** An answer recorded from a Studio session of twenty rounds with a sleeping ring. */
+  const recorded = (name: string) =>
+    (
+      JSON.parse(
+        readFileSync(new URL(`../src/test/fixtures/${name}.json`, import.meta.url), "utf8"),
+      ) as { body: object }
+    ).body;
+  const matrix = (page: Page) =>
+    page.getByRole("grid", { name: "Verdict of each client in each round" });
+  const open = async (page: Page, round: string) => {
+    const answer = (json: object) => (route: Route) =>
+      route.fulfill({
+        headers: {
+          "access-control-allow-origin": new URL(page.url()).origin,
+          "access-control-allow-credentials": "true",
+        },
+        json,
+      });
+    await page.route(
+      `**/api/v1/runs/${RUN}/attacks`,
+      answer({ ...recorded("attacks-sleeper"), experiment_id: RUN }),
+    );
+    await page.route(`**/api/v1/experiments/${RUN}/rounds`, answer(recorded("rounds-sleeper")));
+    await page.goto(`/attacks?exp=${RUN}&round=${round}`);
+    await expect(matrix(page)).toBeVisible();
+  };
+
+  for (const width of [1440, 1280]) {
+    test(`every round and the scores are on screen at ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, "round-011");
+      await expect(matrix(page).getByRole("columnheader").getByRole("button")).toHaveCount(20);
+      await expect(matrix(page).getByText("Scores of round-011")).toBeVisible();
+      expect(await cutOff(page)).toEqual([]);
+    });
+  }
+
+  test("a phone shows the selected round first, beside the names of the clients", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "round-015");
+    const [name, round] = [
+      await matrix(page).getByRole("rowheader", { name: "node-04" }).boundingBox(),
+      await matrix(page).getByRole("button", { name: "round-015" }).boundingBox(),
+    ];
+    if (name === null || round === null) throw new Error("not on screen");
+    expect(round.x).toBeGreaterThanOrEqual(name.x + name.width);
+    expect(round.x + round.width).toBeLessThanOrEqual(390);
+  });
+
+  test("pointing at a verdict marks its client in the trace of every round", async ({ page }) => {
+    await open(page, "round-011");
+    await matrix(page).getByRole("link", { name: "Quarantined: node-15, round-006" }).hover();
+    await expect(page.locator("[data-testid=tape-cursor][data-client=node-15]")).toHaveCount(20);
+    await expect(page.getByTestId("tape-readout")).toContainText("node-15");
+    await expect(page.getByTestId("tape-readout")).toContainText("round-006");
+    // and back: a needle in a trace marks the row of its client
+    const trace = page.getByTestId("tape-round").nth(6);
+    const box = await trace.boundingBox();
+    if (box === null) throw new Error("not on screen");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(matrix(page).locator("tr[data-pointed]")).toHaveCount(1);
   });
 });

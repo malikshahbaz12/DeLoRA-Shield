@@ -58,7 +58,9 @@ export function Panel({
             <div
               className={cn(
                 "flex min-h-8 min-w-0 flex-1 basis-36",
-                descriptionBeside ? "flex-wrap items-center gap-x-3" : "flex-col justify-center",
+                // 4 px above the title, so that titles side by side stand on one line whether or
+                // not there is a description under them.
+                descriptionBeside ? "flex-wrap items-center gap-x-3" : "flex-col pt-1",
               )}
             >
               {title !== undefined && (
