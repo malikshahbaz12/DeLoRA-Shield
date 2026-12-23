@@ -129,6 +129,29 @@ def test_a_gate_without_a_countable_rate_does_not_invent_one(results: dict[str, 
     assert (missing["count"], missing["rounds"], missing["ratio"]) == (None, None, None)
 
 
+def test_a_gate_says_what_it_measures_and_the_results_say_by_which_policy(
+    results: dict[str, Any],
+) -> None:
+    assert {g["id"]: g["metric"] for g in results["gates"]} == {
+        "stage1_time": "stage1_seconds",
+        "baseline_fedavg_asr_40": "asr",
+        "firewall_asr_40": None,
+        "noniid_honest_fpr": "honest_fpr",
+        "null_holdout_fpr": "honest_fpr",
+        "e2_holdout_recall": "recall",
+        "e2_holdout_fpr": "honest_fpr",
+    }
+    assert results["policy_version"] == "0.3.0", "the policy whose rows count as the firewall"
+
+
+def test_results_without_gates_still_name_the_policy_their_lines_belong_to(tmp_path: Path) -> None:
+    app = create_app(
+        Settings(RUNS_DIR=tmp_path, POLICIES_DIR=REPO / "policies", GATES_FILE=tmp_path / "none")
+    )
+    body = TestClient(app).get(f"{V1}/results").json()
+    assert (body["gates"], body["policy_version"]) == ([], "0.3.0")
+
+
 def test_a_point_of_a_line_names_its_count(results: dict[str, Any]) -> None:
     series = {s["id"]: s for s in results["series"]}
     recall = [p["count"] for p in series["e2_holdout:recall"]["points"]]

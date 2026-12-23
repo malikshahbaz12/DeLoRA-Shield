@@ -426,6 +426,10 @@ class Gate(_Out):
     measured: float | None
     status: Literal["pass", "missed", "not_measured"]
     target_origin: str = Field(description="Where the target comes from (proposal, ADR, NFR).")
+    metric: str | None = Field(
+        description="What was measured: `stage1_seconds`, `recall` (attackers flagged), "
+        "`honest_fpr` (honest clients flagged), `asr`, `cta`; null while no run measures it."
+    )
     count: RateCount | None = Field(
         description="Null for a time, and for a rate whose run did not record its count."
     )
@@ -482,6 +486,9 @@ class ComparisonCell(_Out):
 
 
 class Results(_Out):
+    policy_version: str = Field(
+        description="The policy whose rows count as the firewall in `gates` and `series`."
+    )
     gates: list[Gate]
     series: list[Series]
     comparisons: list[ComparisonCell] = Field(

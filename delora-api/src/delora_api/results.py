@@ -210,7 +210,8 @@ def gates(gates_file: Path, policies_root: Path, runs: _Runs) -> list[Gate]:
     phash = policy_hash(read_policy(policies_root / str(doc.get("policy", "default.yaml"))))
     out = []
     for g in doc.get("gates", []):
-        m = _measure(g.get("measure", {}), runs, phash)
+        spec = g.get("measure", {})
+        m = _measure(spec, runs, phash)
         target = float(g["target"])
         out.append(
             Gate(
@@ -222,6 +223,9 @@ def gates(gates_file: Path, policies_root: Path, runs: _Runs) -> list[Gate]:
                 measured=m.value,
                 status=_status(m.value, target, g["comparison"]),  # type: ignore[arg-type]
                 target_origin=g["target_origin"],
+                metric="stage1_seconds"
+                if spec.get("kind") == "stage1_time"
+                else spec.get("metric"),
                 count=m.count,
                 rounds=m.rounds,
                 ratio=m.ratio,
@@ -399,8 +403,10 @@ def _comparisons(runs: _Runs) -> list[ComparisonCell]:
 def results(runs_root: Path, policies_root: Path, gates_file: Path) -> Results:
     runs = _Runs(runs_root)
     doc_policy = str((read_yaml(gates_file) or {}).get("policy", "default.yaml"))
-    phash = policy_hash(read_policy(policies_root / doc_policy))
+    policy = read_policy(policies_root / doc_policy)
+    phash = policy_hash(policy)
     return Results(
+        policy_version=policy.version,
         gates=gates(gates_file, policies_root, runs),
         series=[
             *_detection_series(runs, phash),

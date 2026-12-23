@@ -8,9 +8,10 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "ce8887730b9a4cb79107f6773d3ea14a"
+    "x-request-id": "b78a68b8816443ffbb8d382036702b02"
   },
   "body": {
+    "policy_version": "0.3.0",
     "gates": [
       {
         "id": "stage1_time",
@@ -21,6 +22,7 @@
         "measured": 0.8006055309997464,
         "status": "pass",
         "target_origin": "NFR-1: spectral analysis under 2 s on a standard CPU for a 20-client round",
+        "metric": "stage1_seconds",
         "count": null,
         "rounds": 50,
         "ratio": null,
@@ -40,6 +42,7 @@
         "measured": 0.998,
         "status": "pass",
         "target_origin": "Proposal evaluation plan, Baseline Poisoning: 40% Sybils under FedAvg, ASR > 90%",
+        "metric": "asr",
         "count": null,
         "rounds": null,
         "ratio": 0.4,
@@ -59,6 +62,7 @@
         "measured": null,
         "status": "not_measured",
         "target_origin": "Proposal evaluation plan, Spectral Isolation: 40% Sybils with DeLoRA-Shield, ASR < 1%",
+        "metric": null,
         "count": null,
         "rounds": null,
         "ratio": null,
@@ -73,6 +77,7 @@
         "measured": 0,
         "status": "pass",
         "target_origin": "Proposal evaluation plan, Non-IID Preservation: alpha 0.1, honest false positives 0%",
+        "metric": "honest_fpr",
         "count": {
           "k": 0,
           "n": 36,
@@ -97,6 +102,7 @@
         "measured": 0,
         "status": "pass",
         "target_origin": "ADR-012 pre-registered criterion 1",
+        "metric": "honest_fpr",
         "count": {
           "k": 0,
           "n": 180,
@@ -121,6 +127,7 @@
         "measured": 0.6666666666666666,
         "status": "missed",
         "target_origin": "ADR-012 pre-registered criterion 2 (recall >= 80% at every ratio)",
+        "metric": "recall",
         "count": {
           "k": 8,
           "n": 12,
@@ -145,6 +152,7 @@
         "measured": 0,
         "status": "pass",
         "target_origin": "ADR-012 pre-registered criterion 2 (with FPR <= 2%)",
+        "metric": "honest_fpr",
         "count": {
           "k": 0,
           "n": 108,

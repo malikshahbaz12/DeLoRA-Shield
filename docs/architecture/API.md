@@ -324,10 +324,12 @@ A value is null when it does not apply or when a seed did not measure it.
 A rate carries its count: `count` on gates and on the points of a series, `recall_count` and
 `honest_fpr_count` on comparisons. Each is `k` of `n` with the 95% Wilson interval of
 `delora_engine.evaluation.stats`, the same as in [RESULTS](../results/RESULTS.md). It is null for a
-time and for a rate whose run did not record its count (V-1). A gate also names the `rounds` it is
-measured over and, when it takes the worst of several, the attacker `ratio` it comes from.
+time and for a rate whose run did not record its count (V-1). A gate also names its `metric`, the
+`rounds` it is measured over and, when it takes the worst of several, the attacker `ratio` it comes
+from.
 
-Only rows scored with the gates file's `policy` count as "the firewall". Each series carries
+Only rows scored with the gates file's `policy` count as "the firewall"; `policy_version` is that
+policy's version. Each series carries
 its source: the experiment, the results file and the manifest sha256. An experiment whose
 `manifest.json` says `lab: true` is skipped, so Detection Lab runs never appear here.
 
@@ -609,7 +611,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 - 1.19.0 (2026-12-23): attack monitor: `score_key`, scores also under decision rule v1, and the
   attackers of a round that has no verdicts (a run without a firewall answered "no ground truth",
-  a Studio round under way "0 attackers").
+  a Studio round under way "0 attackers"). `metric` on gates and `policy_version` on results.
 - 1.18.0 (2026-12-23): IF-API-22 how a model was made; IF-API-23 audit export; audit `current`,
   `total`, `earlier`, `policies` and the filters `policy` and `scoring`; counts with intervals on
   rates; `threshold` and `score` on the attack monitor; `can_quarantine` and `infinite` on policies;

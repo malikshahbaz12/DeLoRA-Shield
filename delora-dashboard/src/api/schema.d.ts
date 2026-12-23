@@ -1994,6 +1994,11 @@ export interface components {
             id: string;
             /** Measured */
             measured: number | null;
+            /**
+             * Metric
+             * @description What was measured: `stage1_seconds`, `recall` (attackers flagged), `honest_fpr` (honest clients flagged), `asr`, `cta`; null while no run measures it.
+             */
+            metric: string | null;
             /** Name */
             name: string;
             /**
@@ -2926,6 +2931,11 @@ export interface components {
             comparisons?: components["schemas"]["ComparisonCell"][];
             /** Gates */
             gates: components["schemas"]["Gate"][];
+            /**
+             * Policy Version
+             * @description The policy whose rows count as the firewall in `gates` and `series`.
+             */
+            policy_version: string;
             /** Series */
             series: components["schemas"]["Series"][];
         };

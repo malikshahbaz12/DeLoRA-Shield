@@ -2069,6 +2069,18 @@
       ],
       "title": "Measured"
      },
+     "metric": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What was measured: `stage1_seconds`, `recall` (attackers flagged), `honest_fpr` (honest clients flagged), `asr`, `cta`; null while no run measures it.",
+      "title": "Metric"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -2139,6 +2151,7 @@
      "measured",
      "status",
      "target_origin",
+     "metric",
      "count",
      "rounds",
      "ratio",
@@ -4384,6 +4397,11 @@
       "title": "Gates",
       "type": "array"
      },
+     "policy_version": {
+      "description": "The policy whose rows count as the firewall in `gates` and `series`.",
+      "title": "Policy Version",
+      "type": "string"
+     },
      "series": {
       "items": {
        "$ref": "#/components/schemas/Series"
@@ -4393,6 +4411,7 @@
      }
     },
     "required": [
+     "policy_version",
      "gates",
      "series"
     ],
