@@ -2,7 +2,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import type { ReactNode } from "react";
+import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { apiBaseUrl, type Schemas } from "../api/client";
@@ -94,9 +95,15 @@ describe("a run that is still going", () => {
     );
   });
 
-  async function open(query: string) {
+  async function open(query: string, pages: RouteObject[] = [{ path: "*", element: null }]) {
     const client = testQueryClient();
-    const router = createMemoryRouter([{ path: "*", element: <ExperimentRoundPicker /> }], {
+    const shell = (
+      <>
+        <ExperimentRoundPicker />
+        <Outlet />
+      </>
+    );
+    const router = createMemoryRouter([{ element: shell, children: pages }], {
       initialEntries: ["/elsewhere", `/clients?exp=${EXP}${query}`],
     });
     render(
@@ -210,6 +217,38 @@ describe("a run that is still going", () => {
     await waitFor(() => {
       expect(router.state.location.search).toBe(`?exp=${EXP}&round=round-002`);
     });
+  });
+
+  it("does not take back a click on another page, and moves on once that page is there", async () => {
+    let arrive: () => void = () => undefined;
+    const slow = new Promise<{ Component: () => ReactNode }>((resolve) => {
+      arrive = () => {
+        resolve({ Component: () => <p>Audit log</p> });
+      };
+    });
+    const { router, news, at } = await open("&round=round-001", [
+      { path: "/audit", lazy: () => slow },
+      { path: "*", element: null },
+    ]);
+    act(() => {
+      void router.navigate(`/audit?exp=${EXP}&round=round-001`);
+    });
+    rounds = [round(0), round(1), round(2)];
+    await news();
+    // The new round is there (the page could step to it), and the click still counts.
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Next round" })).toBeEnabled();
+    });
+    expect(router.state.navigation.location?.pathname).toBe("/audit");
+    await act(async () => {
+      arrive();
+      await slow;
+    });
+    expect(await screen.findByText("Audit log")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(at()).toBe("round-002");
+    });
+    expect(router.state.location.pathname).toBe("/audit");
   });
 
   it("has no news when the page opens", async () => {

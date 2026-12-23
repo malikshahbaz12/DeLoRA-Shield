@@ -7,7 +7,8 @@
  *   Esc  close the drawer
  *
  * Shortcuts never fire while typing in a text field (input, textarea, select, contentEditable) or
- * while a dialog other than the drawer is open; "g" waits SEQUENCE_MS for its second key.
+ * in an open list, or while a dialog other than the drawer is open; "g" waits SEQUENCE_MS for its
+ * second key.
  *
  * WCAG 2.1.4: single-key shortcuts can be turned off in Settings (stored in localStorage); the
  * palette's Ctrl/Cmd+K, which uses a modifier, stays on.
@@ -79,6 +80,15 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** An open list or menu: what is typed there finds an option. */
+const inOpenList = (target: EventTarget | null) =>
+  target instanceof HTMLElement && target.closest("[role=listbox], [role=menu]") !== null;
+/** A closed select: a letter typed there chooses an option that begins with it. */
+const isSelect = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  target.getAttribute("role") === "combobox" &&
+  !target.matches(RUN_CONTROL_SELECTOR);
+
 export interface KeyLike {
   key: string;
   ctrlKey: boolean;
@@ -104,7 +114,7 @@ export function createShortcutMatcher(hasStudio: () => boolean) {
       return { type: "palette" };
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return null;
-    if (!singleKeyShortcutsEnabled()) {
+    if (!singleKeyShortcutsEnabled() || inOpenList(e.target)) {
       pendingG = null;
       return null;
     }
@@ -123,7 +133,7 @@ export function createShortcutMatcher(hasStudio: () => boolean) {
       case "?":
         return { type: "help" };
       case "r":
-        return { type: "run" };
+        return isSelect(e.target) ? null : { type: "run" };
       case "[":
         return { type: "round", step: -1 };
       case "]":

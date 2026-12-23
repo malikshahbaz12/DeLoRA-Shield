@@ -4,18 +4,13 @@
  * results (not a lab run) and its latest round with a result are chosen and written into the URL.
  * A Studio page shows a run of its own (app/useShellRun.ts): there nothing is chosen or written.
  */
-import { useCallback, useContext, useEffect, useMemo } from "react";
-import {
-  UNSAFE_DataRouterContext,
-  useLocation,
-  useNavigation,
-  useSearchParams,
-  type NavigateOptions,
-} from "react-router";
+import { useCallback, useEffect, useMemo } from "react";
+import { useLocation, useSearchParams, type NavigateOptions } from "react-router";
 
 import type { Schemas } from "../api/client";
 import { useExperiments, useRounds } from "../api/queries";
 import { studioPage } from "./studioPage";
+import { useRouterAtRest } from "./useRouterAtRest";
 
 type Experiment = Schemas["ExperimentSummary"];
 type RoundSummary = Schemas["RoundSummary"];
@@ -57,13 +52,9 @@ export function useRunSelection() {
   );
   const round = roundParam ?? fallbackRound ?? null;
 
-  // A navigation to a lazy page keeps the old location rendered until the page's chunk loads.
-  // Writing defaults then would navigate to the old page and cancel the pending one (seen as
-  // "New scenario" landing back on /studio); wait until the router is idle.
-  const navigating = useNavigation().state !== "idle";
-  // The rendered state can lag one tick behind: a navigation started in the same tick as this
-  // effect (a mutation's onSuccess) is not visible yet. Read the router's live state as well.
-  const dataRouter = useContext(UNSAFE_DataRouterContext);
+  // Writing defaults during a navigation would cancel it or undo it (seen as "New scenario"
+  // landing back on /studio, and as an old Detection Lab link losing its tab).
+  const atRest = useRouterAtRest();
 
   // A link to a run that has just been written (a lab job's "Open in Overview") can arrive before
   // the API's run index lists it: refetch the list every UNLISTED_RETRY_MS, for at most
@@ -88,7 +79,7 @@ export function useRunSelection() {
 
   // Write chosen defaults into the URL (replace, so Back does not bounce).
   useEffect(() => {
-    if (navigating || (dataRouter?.router.state.navigation.state ?? "idle") !== "idle") return;
+    if (!atRest()) return;
     if ((expParam === null && exp !== null) || (roundParam === null && round !== null)) {
       setParams(
         (prev) => {
@@ -100,7 +91,7 @@ export function useRunSelection() {
         { replace: true },
       );
     }
-  }, [exp, round, expParam, roundParam, setParams, navigating, dataRouter]);
+  }, [exp, round, expParam, roundParam, setParams, atRest]);
 
   /** Shows a run, at its newest round with a result when none is named. */
   const open = useCallback(

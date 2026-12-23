@@ -2,12 +2,14 @@
  * P-2: on a Studio page the frame (run control, round keys, links to other pages) speaks of the
  * session on screen, not of whatever run the console looked at before.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 
-import type { Schemas } from "../api/client";
+import { apiBaseUrl, type Schemas } from "../api/client";
 import { body } from "../test/fixtures";
+import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
 import { RUN } from "./router.test";
 
@@ -67,6 +69,21 @@ describe("the frame on a Studio session", () => {
     expect(roundControl()).toHaveTextContent("round-005");
   });
 
+  it("takes every step, also when they come faster than the page is drawn", async () => {
+    const { router } = renderRoute(`/studio/sessions/${session.id}`);
+    await waitFor(() => {
+      expect(roundControl()).toHaveTextContent("round-005");
+    });
+    act(() => {
+      for (let i = 0; i < 3; i += 1)
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true }));
+    });
+    expect(router.state.location.search).toBe("?view=2");
+    await waitFor(() => {
+      expect(roundControl()).toHaveTextContent("round-002");
+    });
+  });
+
   it("an address that still carries another run shows the session", async () => {
     renderRoute(`/studio/sessions/${session.id}${RUN}`);
     await waitFor(() => {
@@ -103,6 +120,35 @@ describe("the frame on Studio pages without a run", () => {
 });
 
 describe("the frame on every other page", () => {
+  it("takes every press of the round buttons, up to the last round", async () => {
+    const recorded = body("rounds") as Schemas["RoundList"];
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/experiments/:exp/rounds`, () =>
+        HttpResponse.json({
+          ...recorded,
+          items: ["round-000", "round-001", "round-002"].map((round_id) => ({
+            ...recorded.items[0],
+            round_id,
+          })),
+        }),
+      ),
+    );
+    const { router } = renderRoute("/settings" + RUN);
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    const control = within(runControl().parentElement ?? document.body);
+    const next = control.getByRole("button", { name: "Next round" });
+    await waitFor(() => {
+      expect(next).toBeEnabled();
+    });
+    act(() => {
+      for (let i = 0; i < 5; i += 1) next.click();
+    });
+    expect(new URLSearchParams(router.state.location.search).get("round")).toBe("round-002");
+    await waitFor(() => {
+      expect(roundControl()).toHaveTextContent("round-002");
+    });
+  });
+
   it("says in words what the selected run is", async () => {
     renderRoute("/settings" + RUN);
     await waitFor(() => {

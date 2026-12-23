@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiBaseUrl, type Schemas } from "../api/client";
 import { body } from "../test/fixtures";
 import { server } from "../test/msw/server";
-import { testQueryClient } from "../test/render";
+import { renderRoute, testQueryClient } from "../test/render";
 import { UNLISTED_RETRY_MS, useRunSelection } from "./useRunSelection";
 
 const list = body("experiments") as Schemas["ExperimentList"];
@@ -86,5 +86,30 @@ describe("a link to a run that has just been written", () => {
     expect(asked).toBe(2);
     expect(interrupted).toBe(0);
     expect(turn).toBeNull(); // and it stops asking
+  });
+});
+
+describe("the default run in the address", () => {
+  it("does not overtake a redirect: an old Detection Lab link still opens Quick run", async () => {
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/experiments/:exp/rounds`, ({ params }) =>
+        HttpResponse.json({ ...(body("rounds") as object), experiment_id: String(params.exp) }),
+      ),
+    );
+    // The list of runs and the Studio's code are there already, as after a first visit.
+    const { router } = renderRoute("/studio");
+    const at = () => new URLSearchParams(router.state.location.search);
+    await waitFor(() => {
+      expect(at().get("exp")).not.toBeNull();
+    });
+    await act(async () => {
+      await router.navigate("/lab?job=0123456789abcdef");
+    });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/studio");
+      expect(at().get("round")).not.toBeNull();
+    });
+    expect(at().get("job")).toBe("0123456789abcdef");
+    expect(at().get("mode")).toBe("quick");
   });
 });

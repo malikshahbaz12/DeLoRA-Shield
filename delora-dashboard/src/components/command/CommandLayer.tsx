@@ -188,12 +188,8 @@ export function CommandLayer() {
           control.click();
           return true;
         }
-        case "round": {
-          const target = action.step < 0 ? s.prevRound : s.nextRound;
-          if (target === undefined) return false;
-          s.setRound(target);
-          return true;
-        }
+        case "round":
+          return s.step(action.step);
         case "search": {
           const box = document.querySelector<HTMLElement>(TABLE_SEARCH_SELECTOR);
           if (!box) return false;

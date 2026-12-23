@@ -4,8 +4,14 @@
  * session its run and the round on screen (?view=), a scenario or a comparison none. Everything is
  * derived from the address and the cached answers, so the frame cannot disagree with the page.
  */
-import { useCallback, useMemo } from "react";
-import { useLocation, useNavigate, useSearchParams, type NavigateOptions } from "react-router";
+import { useCallback, useContext, useMemo } from "react";
+import {
+  UNSAFE_DataRouterContext,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+  type NavigateOptions,
+} from "react-router";
 
 import type { Schemas } from "../api/client";
 import {
@@ -54,6 +60,8 @@ export interface ShellRun {
   prevRound: string | undefined;
   nextRound: string | undefined;
   setRound: (id: string, options?: NavigateOptions) => void;
+  /** Goes one round back or on; false at the first and the last one. */
+  step: (by: -1 | 1) => boolean;
   /** Shows a run, at its newest round when none is named. */
   open: (exp: string, round?: string) => void;
   /** The query of a link to another page: it takes the run and round on screen along. */
@@ -93,6 +101,27 @@ function neighbours(rounds: readonly ShellRound[], round: string | null) {
   };
 }
 
+/**
+ * Steps from the round in the address, not from the one that is drawn: the address changes at
+ * once, the page a moment later, and no press of a key or a button in between is lost.
+ */
+function useStep(
+  rounds: readonly ShellRound[],
+  roundAt: (params: URLSearchParams) => string | null,
+  setRound: (id: string) => void,
+) {
+  const router = useContext(UNSAFE_DataRouterContext)?.router;
+  const drawn = useLocation().search;
+  return (by: -1 | 1) => {
+    const now = roundAt(new URLSearchParams(router?.state.location.search ?? drawn));
+    const at = rounds.findIndex((r) => r.round_id === now);
+    const to = at < 0 ? undefined : rounds[at + by]?.round_id;
+    if (to === undefined) return false;
+    setRound(to);
+    return true;
+  };
+}
+
 /** The run in the URL. */
 function useSelectedRun(active: boolean): ShellRun {
   const { search } = useLocation();
@@ -100,6 +129,7 @@ function useSelectedRun(active: boolean): ShellRun {
   const system = useSystem();
   const studioRun = active && sel.experiment?.experiment === "studio" ? sel.experiment : undefined;
   const session = useStudioSession(system.data?.lab_enabled === true ? studioRun?.variant : null);
+  const step = useStep(sel.rounds, (params) => params.get("round") ?? sel.round, sel.setRound);
   return {
     page: null,
     exp: sel.exp,
@@ -115,6 +145,7 @@ function useSelectedRun(active: boolean): ShellRun {
     ready: sel.roundsQuery.isSuccess,
     ...neighbours(sel.rounds, sel.round),
     setRound: sel.setRound,
+    step,
     open: sel.open,
     search,
   };
@@ -142,8 +173,11 @@ function useStudioRun(page: ReturnType<typeof studioPage>): ShellRun {
       })) ?? NONE,
     [items],
   );
-  const { view } = viewedRound(items ?? [], params.get("view"));
-  const round = items?.find((r) => r.round_index === view)?.round_id ?? null;
+  const roundAt = (address: URLSearchParams) => {
+    const { view } = viewedRound(items ?? [], address.get("view"));
+    return items?.find((r) => r.round_index === view)?.round_id ?? null;
+  };
+  const round = roundAt(params);
   const exp = session.data?.experiment_id ?? null;
 
   const setRound = useCallback(
@@ -160,6 +194,7 @@ function useStudioRun(page: ReturnType<typeof studioPage>): ShellRun {
     },
     [items, setParams],
   );
+  const step = useStep(rounds, roundAt, setRound);
   const open = useCallback(
     (id: string, roundId?: string) => {
       const to = new URLSearchParams({
@@ -193,6 +228,7 @@ function useStudioRun(page: ReturnType<typeof studioPage>): ShellRun {
     ready: sessionRounds.isSuccess,
     ...neighbours(rounds, round),
     setRound,
+    step,
     open,
     search: link === "" ? "" : `?${link}`,
   };

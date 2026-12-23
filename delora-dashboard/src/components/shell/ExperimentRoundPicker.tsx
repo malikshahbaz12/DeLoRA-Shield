@@ -110,7 +110,7 @@ export function ExperimentRoundPicker({ className }: { className?: string }) {
             className={part}
             disabled={shell.prevRound === undefined}
             onClick={() => {
-              if (shell.prevRound !== undefined) shell.setRound(shell.prevRound);
+              shell.step(-1);
             }}
           />
           <IconButton
@@ -120,7 +120,7 @@ export function ExperimentRoundPicker({ className }: { className?: string }) {
             className={part}
             disabled={shell.nextRound === undefined}
             onClick={() => {
-              if (shell.nextRound !== undefined) shell.setRound(shell.nextRound);
+              shell.step(1);
             }}
           />
         </div>

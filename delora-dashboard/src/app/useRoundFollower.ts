@@ -10,6 +10,7 @@ import { useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
 import { keys, useExperiments } from "../api/queries";
+import { useRouterAtRest } from "./useRouterAtRest";
 import type { ShellRun } from "./useShellRun";
 
 export interface NewerRound {
@@ -46,8 +47,10 @@ export function useRoundFollower(sel: ShellRun) {
 
   const latest = latestWithResult(sel.rounds);
   const seen = useRef<{ exp: string | null; latest: string | undefined } | null>(null);
+  const atRest = useRouterAtRest();
   useEffect(() => {
-    if (!ready || exp === null) return;
+    // Moving on now would take back the reader's click on another page: it moves on there.
+    if (!ready || exp === null || !atRest()) return;
     const before = seen.current;
     seen.current = { exp, latest };
     if (before?.exp !== exp || latest === undefined || latest === before.latest) return;
@@ -60,7 +63,7 @@ export function useRoundFollower(sel: ShellRun) {
     } else {
       setNews({ exp, round: latest });
     }
-  }, [client, exp, latest, reading, ready, round, setRound]);
+  }, [atRest, client, exp, latest, reading, ready, round, setRound]);
 
   const items = useExperiments().data?.items;
   const counts = useRef<Map<string, number> | null>(null);

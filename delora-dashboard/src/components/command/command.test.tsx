@@ -124,6 +124,37 @@ describe("shortcut matcher", () => {
     expect(isTypingTarget(checkbox)).toBe(false);
   });
 
+  it("leaves the letters typed in an open list to the list, which finds an option by them", () => {
+    const match = createShortcutMatcher(() => true);
+    for (const role of ["listbox", "menu"]) {
+      const list = document.createElement("div");
+      list.setAttribute("role", role);
+      const option = document.createElement("div");
+      list.append(option);
+      for (const target of [list, option]) {
+        for (const k of ["g", "o", "r", "[", "]", "/", "?"])
+          expect(match(key(k, { target }))).toBeNull();
+        expect(match(key("k", { target, ctrlKey: true }))).toEqual({ type: "palette" });
+      }
+    }
+  });
+
+  it("r on a closed select is the select's own; on the run control it opens the runs", () => {
+    const match = createShortcutMatcher(() => true);
+    const select = document.createElement("button");
+    select.setAttribute("role", "combobox");
+    expect(match(key("r", { target: select }))).toBeNull();
+    // The keys that no select uses keep working there, as after choosing a round.
+    expect(match(key("]", { target: select }))).toEqual({ type: "round", step: 1 });
+    match(key("g", { target: select }));
+    expect(match(key("c", { target: select, timeStamp: 1100 }))).toEqual({
+      type: "go",
+      path: "/clients",
+    });
+    select.setAttribute("data-run-control", "");
+    expect(match(key("r", { target: select }))).toEqual({ type: "run" });
+  });
+
   it("single-key shortcuts can be turned off; Ctrl+K stays on (WCAG 2.1.4)", () => {
     setSingleKeyShortcuts(false);
     const match = createShortcutMatcher(() => false);
