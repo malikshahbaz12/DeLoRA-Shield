@@ -347,11 +347,13 @@ def _row(rec: dict[str, Any]) -> ClientRow:
     stage = rec["stage"]
     reasons = [str(r) for r in rec.get("reasons", [])]
     verdict = rec["verdict"]
+    refused = stage == "stage0" and verdict == "REJECT"
     return ClientRow(
         client_id=rec["client_id"],
         verdict=verdict,
         stage=stage,
-        stage0=Stage0Result(passed=stage != "stage0", rules=reasons if stage == "stage0" else []),
+        # Without Stage 1 an allowed update is also decided by Stage 0: it passed.
+        stage0=Stage0Result(passed=not refused, rules=reasons if refused else []),
         # Stage 1 flagged it: an S1 reason (a Stage 2 BLOCK carries Stage 1's reasons too)
         spectral_flag=None if stage == "stage0" else any(r.startswith("S1:") for r in reasons),
         temporal_flag=(

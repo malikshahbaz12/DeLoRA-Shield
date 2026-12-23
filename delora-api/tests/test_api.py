@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import synth
 from fastapi.testclient import TestClient
 
 from delora_api.__main__ import openapi_json
@@ -97,6 +98,25 @@ def test_clients_follow_the_primary_run_only(client: TestClient) -> None:
         assert r["stage0"] == {"passed": True, "rules": []}
         assert r["spectral_flag"] is (r["verdict"] == "QUARANTINE")
         assert "projected_peer" in r["scores"]
+
+
+def test_a_client_allowed_without_stage_1_passed_stage_0(tmp_path: Path) -> None:
+    """Below min_clients only Stage 0 judges an update: an allowed one passed it, and only the
+    rejected one has broken a rule."""
+    synth.write_round(
+        tmp_path / "small", "round-000", seed=1, simulated=True, n=4, reject="client-03"
+    )
+    round_url = f"{V1}/experiments/small/rounds/round-000"
+    api = _client(tmp_path)
+    assert api.get(round_url).json()["result"]["eigenvalues"] is None  # Stage 1 did not run
+    *allowed, rejected = api.get(f"{round_url}/clients").json()["items"]
+    assert [c["verdict"] for c in allowed] == ["ALLOW"] * 3
+    for c in allowed:
+        assert c["stage0"] == {"passed": True, "rules": []}
+        assert c["spectral_flag"] is None  # nothing compared it with the others
+    assert rejected["verdict"] == "REJECT"
+    assert rejected["stage0"]["passed"] is False
+    assert rejected["stage0"]["rules"][0].startswith("S0-10:HASH_MISMATCH")
 
 
 def test_unknown_ids_are_problem_json_with_request_id(client: TestClient) -> None:
