@@ -1,6 +1,12 @@
 # DeLoRA-Shield developer commands. Requires uv (see docs/process/ENVIRONMENT.md).
 UV ?= uv
 PY := $(UV) run --frozen python
+# scripts/lab_pc/setup.sh puts the CUDA build of torch into the environment. The lock knows the CPU
+# build only, so a sync would take the GPU away: on such a machine uv runs without one.
+CUDA_TORCH := $(wildcard .venv/lib/python3*/site-packages/torch-*+cu*.dist-info)
+ifneq ($(CUDA_TORCH),)
+export UV_NO_SYNC := 1
+endif
 EXP := $(UV) run --frozen python -m delora_lab.runner --config
 # Dashboard (Node >= 22, see delora-dashboard/.nvmrc). A local Node 24 in ~/.local/node24 is used when present.
 NODE_BIN ?= $(wildcard $(HOME)/.local/node24/bin)
@@ -20,6 +26,7 @@ help:  ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
 setup:  ## install the pinned environment (CPU torch) and pre-commit hooks
+	$(if $(CUDA_TORCH),$(error this environment has the CUDA build of torch, update it with scripts/lab_pc/setup.sh COMMIT))
 	$(UV) sync --frozen --all-packages
 	$(UV) run --frozen pre-commit install
 

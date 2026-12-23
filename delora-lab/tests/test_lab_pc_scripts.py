@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -45,6 +46,32 @@ def test_usage_errors_are_clear(tmp_path: Path) -> None:
     assert r.returncode != 0 and "no manifest.json" in r.stderr
     r = _run(str(LAB / "setup.sh"))
     assert r.returncode != 0 and "usage: setup.sh" in r.stderr
+
+
+def _make(folder: Path, torch: str, target: str) -> subprocess.CompletedProcess[str]:
+    """Run a make target in an environment with this build of torch; "uv" says what it is told."""
+    (folder / f".venv/lib/python3.11/site-packages/torch-{torch}.dist-info").mkdir(parents=True)
+    shutil.copy(REPO / "Makefile", folder)
+    uv = folder / "uv"
+    uv.write_text('#!/bin/sh\necho "uv $1 UV_NO_SYNC=${UV_NO_SYNC:-}"\n')
+    uv.chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("UV_", "MAKE"))}
+    cmd = ["make", "--silent", f"UV={uv}", target]
+    return subprocess.run(cmd, check=False, cwd=folder, env=env, capture_output=True, text=True)
+
+
+def test_make_does_not_take_the_gpu_away(tmp_path: Path) -> None:
+    """setup.sh installs the CUDA build of torch, the lock knows the CPU build only: a sync before
+    `make dev` would put that back, also under a training that is running."""
+    assert _make(tmp_path / "gpu", "2.15.0+cu126", "api").stdout == "uv run UV_NO_SYNC=1\n"
+    assert _make(tmp_path / "cpu", "2.15.0+cpu", "api").stdout == "uv run UV_NO_SYNC=\n"
+
+
+def test_make_setup_leaves_a_gpu_environment_alone(tmp_path: Path) -> None:
+    r = _make(tmp_path / "gpu", "2.15.0+cu126", "setup")
+    assert r.returncode != 0 and r.stdout == ""
+    assert "scripts/lab_pc/setup.sh" in r.stderr
+    assert _make(tmp_path / "cpu", "2.15.0+cpu", "setup").stdout.startswith("uv sync")
 
 
 def test_pack_bundle_output_imports_cleanly(tmp_path: Path) -> None:
