@@ -34,7 +34,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | `HOST` / `PORT` | `127.0.0.1` / `8000` | bind address |
 | `CORS_ORIGINS` | Vite dev `:5173` and preview `:4173`, on `localhost` and `127.0.0.1` | allowed browser origins |
 | `LAB_ENABLED` | `false` | Detection Lab job queue (I-15) |
-| `LAB_SYNTHETIC_POLICY` | `experiments/lab/synthetic_policy.yaml` | synthetic lab policy |
+| `LAB_SYNTHETIC_POLICY` | `experiments/lab/synthetic_policy.yaml` | policy of synthetic rounds (IF-API-10) |
 | `LAB_REAL_CONFIG` | `experiments/configs/demo_40.yaml` | base config of real lab runs |
 | `EVENTS_POLL_S` | `1.0` | artifact tailer interval |
 | `CHAIN_RPC_URL`, `CHAIN_ID`, `CHAIN_CONTRACTS`, `CHAIN_REPORTER` | unset | chain tier (M5) |
@@ -125,7 +125,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-9 | `GET /experiments/{id}/audit` | `AuditPage` | audit log lines (all runs of the entry); `round_result.json` for which scoring is current |
 | IF-API-22 | `GET /experiments/{id}/rounds/{round}/lineage` | `RoundLineage` | round `manifest.json`, the record of the merge, the adapters (hashed again), the audit log |
 | IF-API-23 | `GET /experiments/{id}/audit/export` | CSV or JSONL file | as IF-API-9 |
-| IF-API-10 | `GET /policies`, `GET /policies/{version}` | `PolicyList`, `PolicyDetail` | `POLICIES_DIR/*.yaml`; first audit use |
+| IF-API-10 | `GET /policies`, `GET /policies/{version}` | `PolicyList`, `PolicyDetail` | `POLICIES_DIR/*.yaml`, `LAB_SYNTHETIC_POLICY`; first audit use |
 | IF-API-11 | `GET /results` | `Results` | `runs/<exp>/results.json`, `experiments/gates.yaml` |
 | IF-API-12 | `GET /experiments/{id}/rounds/{round}/evaluation` | `RoundEvaluation` | `_labels/` via `evaluation/detection.py` (simulated rounds only) |
 | IF-API-13 | `WS /ws/events?since_seq=N` | `Event` ([TELEMETRY_EVENTS.md](TELEMETRY_EVENTS.md)) | broadcaster: artifact tailer + lab hooks |
@@ -315,6 +315,11 @@ declared. Versions are matched against `^\d+\.\d+\.\d+$`.
 `can_quarantine` is false for a measurement policy such as `tinyllama.yaml` 0.6.0: its rule computes
 every score, but no value can pass the thresholds. JSON has no infinity, so `content` shows such a
 threshold as null; `infinite` names it with its sign.
+
+Rounds from the synthetic generator cite the policy in LAB_SYNTHETIC_POLICY. It is calibrated on that
+generator and is not one of the policies in POLICIES_DIR, so it stands beside the list, in
+`synthetic`, and `GET /policies/{version}` answers it like the others with `synthetic: true`. When
+both have the same version, the one in POLICIES_DIR is answered.
 
 ### IF-API-11: results and gates
 
@@ -627,6 +632,7 @@ each endpoint answers in under 100 ms on the fixture.
 - 1.19.0 (2026-12-23): attack monitor: `score_key`, scores also under decision rule v1, and the
   attackers of a round that has no verdicts (a run without a firewall answered "no ground truth",
   a Studio round under way "0 attackers"). `metric` on gates and `policy_version` on results.
+  Policies: `synthetic`, and the policy of synthetic rounds is answered (it was a 404).
   A round judged by a measurement policy is served (`measured_only`), and one file that cannot be
   read no longer turns the list of all runs into a 500; `unreadable` on the audit log.
 - 1.18.0 (2026-12-23): IF-API-22 how a model was made; IF-API-23 audit export; audit `current`,

@@ -1,0 +1,72 @@
+{
+  "name": "policy-0.6.0",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/policies/0.6.0",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "65cbd21fd0e548eaa900a2321fbeb7bf"
+  },
+  "body": {
+    "version": "0.6.0",
+    "file": "tinyllama.yaml",
+    "hash": "8cb5e01e879413ddebc403e9f5ceadb21ea394cb40b8c6ebda0bf8452e88b677",
+    "decision_rule": "v2",
+    "active": false,
+    "effective_since": null,
+    "can_quarantine": false,
+    "synthetic": false,
+    "content": {
+      "version": "0.6.0",
+      "model": "tinyllama",
+      "lora_r": 8,
+      "stage0": {
+        "allowed_extensions": [
+          ".safetensors"
+        ],
+        "max_file_bytes": 67108864,
+        "allowed_dtypes": [
+          "F32",
+          "F16",
+          "BF16"
+        ],
+        "require_declared_hash": true
+      },
+      "stage1": {
+        "enabled": true,
+        "representation": "factors",
+        "centring": "mean",
+        "top_k": 1,
+        "peer_neighbours": 3,
+        "w_spectral": 0.5,
+        "w_peer": 0.5,
+        "tau_ratio": 1,
+        "tau_peer": null,
+        "tau_spectral": 1,
+        "min_clients": 4,
+        "decision_rule": "v2",
+        "tau_projected_peer": null,
+        "norm_bound": true,
+        "tau_norm_z": null,
+        "alignment": true,
+        "tau_align_reference": null,
+        "tau_align_cohort": null,
+        "alignment_trim": 0.2,
+        "sketch_dim": null,
+        "sketch_seed": 0
+      },
+      "attribution": null,
+      "stage2": null
+    },
+    "infinite": {
+      "stage1.tau_peer": "inf",
+      "stage1.tau_projected_peer": "inf",
+      "stage1.tau_norm_z": "inf",
+      "stage1.tau_align_reference": "-inf",
+      "stage1.tau_align_cohort": "-inf"
+    }
+  }
+}

@@ -2558,13 +2558,24 @@ export interface components {
             infinite: {
                 [key: string]: "inf" | "-inf";
             };
+            /**
+             * Synthetic
+             * @description True: calibrated on the synthetic generator (LAB_SYNTHETIC_POLICY). It decides generated rounds only, never trained updates.
+             * @default false
+             */
+            synthetic: boolean;
             /** Version */
             version: string;
         };
         /** PolicyList */
         PolicyList: {
-            /** Items */
+            /**
+             * Items
+             * @description The policies in POLICIES_DIR, newest first.
+             */
             items: components["schemas"]["PolicySummary"][];
+            /** @description The policy of synthetic rounds, which is not in POLICIES_DIR; null when this server has none. */
+            synthetic?: components["schemas"]["PolicySummary"] | null;
         };
         /** PolicyStamp */
         PolicyStamp: {
@@ -2603,6 +2614,12 @@ export interface components {
             file: string;
             /** Hash */
             hash: string;
+            /**
+             * Synthetic
+             * @description True: calibrated on the synthetic generator (LAB_SYNTHETIC_POLICY). It decides generated rounds only, never trained updates.
+             * @default false
+             */
+            synthetic: boolean;
             /** Version */
             version: string;
         };

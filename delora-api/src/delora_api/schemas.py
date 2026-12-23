@@ -391,10 +391,20 @@ class PolicySummary(_Out):
         description="False: a measurement policy. Every score is computed, but the thresholds of "
         "its rule cannot be passed, so it never quarantines or blocks; it can only reject a file."
     )
+    synthetic: bool = Field(
+        default=False,
+        description="True: calibrated on the synthetic generator (LAB_SYNTHETIC_POLICY). It "
+        "decides generated rounds only, never trained updates.",
+    )
 
 
 class PolicyList(_Out):
-    items: list[PolicySummary]
+    items: list[PolicySummary] = Field(description="The policies in POLICIES_DIR, newest first.")
+    synthetic: PolicySummary | None = Field(
+        default=None,
+        description="The policy of synthetic rounds, which is not in POLICIES_DIR; null when this "
+        "server has none.",
+    )
 
 
 class PolicyDetail(PolicySummary):

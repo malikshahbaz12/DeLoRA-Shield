@@ -1,0 +1,87 @@
+{
+  "name": "policy-0.5.0",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/policies/0.5.0",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "c8b77721e59e4dcd8fb8e97c3bf758d1"
+  },
+  "body": {
+    "version": "0.5.0",
+    "file": "attribution.yaml",
+    "hash": "443f47095bedefff6d6ca3ffc63080531d567dcdd27d554c3763cae9cf43aaf2",
+    "decision_rule": "v2",
+    "active": false,
+    "effective_since": "2026-12-17T19:52:52Z",
+    "can_quarantine": true,
+    "synthetic": false,
+    "content": {
+      "version": "0.5.0",
+      "model": "distilbert",
+      "lora_r": 8,
+      "stage0": {
+        "allowed_extensions": [
+          ".safetensors"
+        ],
+        "max_file_bytes": 67108864,
+        "allowed_dtypes": [
+          "F32",
+          "F16",
+          "BF16"
+        ],
+        "require_declared_hash": true
+      },
+      "stage1": {
+        "enabled": true,
+        "representation": "factors",
+        "centring": "mean",
+        "top_k": 1,
+        "peer_neighbours": 3,
+        "w_spectral": 0.5,
+        "w_peer": 0.5,
+        "tau_ratio": 0.2065,
+        "tau_peer": 0.5715,
+        "tau_spectral": 0.4806,
+        "min_clients": 4,
+        "decision_rule": "v2",
+        "tau_projected_peer": 0.2849,
+        "norm_bound": true,
+        "tau_norm_z": 2.289,
+        "alignment": true,
+        "tau_align_reference": -0.3014,
+        "tau_align_cohort": -0.1882,
+        "alignment_trim": 0.2,
+        "sketch_dim": null,
+        "sketch_seed": 0
+      },
+      "attribution": {
+        "noise_norm_z": null,
+        "noise_eff_rank": 0.467224,
+        "noise_cos_abs": 0.054765,
+        "flip_cos_reference": null,
+        "flip_cos_trimmed": null,
+        "flip_norm_abs_z": null,
+        "backdoor_eff_rank": 0.333876,
+        "backdoor_projected_peer": 0.163346,
+        "backdoor_concentration": null,
+        "ring_cos": 0.139832,
+        "scales": {
+          "norm_z": 0.873253,
+          "cos_reference": 0.126138,
+          "cos_trimmed_mean": 0.11752,
+          "eff_rank_ratio": 0.0265,
+          "projected_peer": 0.035163,
+          "class_concentration": 0.170872
+        },
+        "top_layers": 3,
+        "fitted_on": "Youden J per condition (dropped below 0.5), robust honest scales; development seeds [0, 1, 2] of e1_null, e2_detection, untargeted_dev (36 rounds, 720 clients)"
+      },
+      "stage2": null
+    },
+    "infinite": {}
+  }
+}

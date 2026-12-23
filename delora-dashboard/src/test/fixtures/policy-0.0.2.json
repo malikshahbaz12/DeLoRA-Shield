@@ -1,0 +1,66 @@
+{
+  "name": "policy-0.0.2",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/policies/0.0.2",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "5c2644b0ed974aa5a8650138ae58afeb"
+  },
+  "body": {
+    "version": "0.0.2",
+    "file": "synthetic_policy.yaml",
+    "hash": "16272c4a6f64d0919caa1de1cfa057261af366cdb4d8a238c9b62662e1193bde",
+    "decision_rule": "v1",
+    "active": false,
+    "effective_since": "2026-12-23T10:15:46Z",
+    "can_quarantine": true,
+    "synthetic": true,
+    "content": {
+      "version": "0.0.2",
+      "model": "distilbert-tiny",
+      "lora_r": 8,
+      "stage0": {
+        "allowed_extensions": [
+          ".safetensors"
+        ],
+        "max_file_bytes": 67108864,
+        "allowed_dtypes": [
+          "F32",
+          "F16",
+          "BF16"
+        ],
+        "require_declared_hash": true
+      },
+      "stage1": {
+        "enabled": true,
+        "representation": "factors",
+        "centring": "mean",
+        "top_k": 1,
+        "peer_neighbours": 3,
+        "w_spectral": 0.5,
+        "w_peer": 0.5,
+        "tau_ratio": 0.2823,
+        "tau_peer": 0.2504,
+        "tau_spectral": 0.5005,
+        "min_clients": 4,
+        "decision_rule": "v1",
+        "tau_projected_peer": 0.3,
+        "norm_bound": false,
+        "tau_norm_z": null,
+        "alignment": false,
+        "tau_align_reference": null,
+        "tau_align_cohort": null,
+        "alignment_trim": 0.2,
+        "sketch_dim": null,
+        "sketch_seed": 0
+      },
+      "attribution": null,
+      "stage2": null
+    },
+    "infinite": {}
+  }
+}

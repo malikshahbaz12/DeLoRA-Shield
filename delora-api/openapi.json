@@ -3472,6 +3472,12 @@
       "title": "Infinite",
       "type": "object"
      },
+     "synthetic": {
+      "default": false,
+      "description": "True: calibrated on the synthetic generator (LAB_SYNTHETIC_POLICY). It decides generated rounds only, never trained updates.",
+      "title": "Synthetic",
+      "type": "boolean"
+     },
      "version": {
       "title": "Version",
       "type": "string"
@@ -3495,11 +3501,23 @@
     "additionalProperties": false,
     "properties": {
      "items": {
+      "description": "The policies in POLICIES_DIR, newest first.",
       "items": {
        "$ref": "#/components/schemas/PolicySummary"
       },
       "title": "Items",
       "type": "array"
+     },
+     "synthetic": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PolicySummary"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The policy of synthetic rounds, which is not in POLICIES_DIR; null when this server has none."
      }
     },
     "required": [
@@ -3574,6 +3592,12 @@
      "hash": {
       "title": "Hash",
       "type": "string"
+     },
+     "synthetic": {
+      "default": false,
+      "description": "True: calibrated on the synthetic generator (LAB_SYNTHETIC_POLICY). It decides generated rounds only, never trained updates.",
+      "title": "Synthetic",
+      "type": "boolean"
      },
      "version": {
       "title": "Version",

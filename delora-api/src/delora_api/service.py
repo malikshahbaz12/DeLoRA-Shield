@@ -500,8 +500,19 @@ def _policies(settings: Settings) -> list[tuple[str, Path, FirewallPolicy]]:
     return out
 
 
+def _synthetic_policy(settings: Settings) -> tuple[Path, FirewallPolicy] | None:
+    """The policy of rounds from the synthetic generator, which stands outside the catalogue."""
+    path = settings.LAB_SYNTHETIC_POLICY.expanduser().resolve()
+    return (path, read_policy(path)) if path.is_file() else None
+
+
 def _policy_summary(
-    settings: Settings, path: Path, pol: FirewallPolicy, first: dict[str, str]
+    settings: Settings,
+    path: Path,
+    pol: FirewallPolicy,
+    first: dict[str, str],
+    *,
+    synthetic: bool = False,
 ) -> PolicySummary:
     h = policy_hash(pol)
     active = active_policy(settings)
@@ -513,6 +524,7 @@ def _policy_summary(
         active=active is not None and active.hash == h,
         effective_since=first.get(h),
         can_quarantine=can_quarantine(pol),
+        synthetic=synthetic,
     )
 
 
@@ -557,15 +569,22 @@ def _infinite(value: Any, path: str = "") -> dict[str, Literal["inf", "-inf"]]:
 def policies(settings: Settings, index: RunIndex) -> PolicyList:
     first = index.shared("first use", lambda _: _first_use(index))
     items = [_policy_summary(settings, p, pol, first) for _, p, pol in _policies(settings)]
-    return PolicyList(items=sorted(items, key=lambda s: _semver_key(s.version), reverse=True))
+    lab = _synthetic_policy(settings)
+    return PolicyList(
+        items=sorted(items, key=lambda s: _semver_key(s.version), reverse=True),
+        synthetic=_policy_summary(settings, *lab, first, synthetic=True) if lab else None,
+    )
 
 
 def policy_detail(settings: Settings, index: RunIndex, version: str) -> PolicyDetail:
     if _SEMVER.match(version):
-        for v, p, pol in _policies(settings):
-            if v == version:
+        known = [(p, pol, False) for _, p, pol in _policies(settings)]
+        if lab := _synthetic_policy(settings):
+            known.append((*lab, True))
+        for p, pol, synthetic in known:
+            if pol.version == version:
                 first = index.shared("first use", lambda _: _first_use(index))
-                s = _policy_summary(settings, p, pol, first)
+                s = _policy_summary(settings, p, pol, first, synthetic=synthetic)
                 return PolicyDetail(
                     **s.model_dump(),
                     content=pol.model_dump(mode="json"),

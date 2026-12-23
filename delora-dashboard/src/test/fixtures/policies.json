@@ -8,17 +8,49 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "ff62499002df4a8ba16e117e1ad9dbaa"
+    "x-request-id": "f51d572c808c48c8b93623775189c130"
   },
   "body": {
     "items": [
+      {
+        "version": "0.6.0",
+        "file": "tinyllama.yaml",
+        "hash": "8cb5e01e879413ddebc403e9f5ceadb21ea394cb40b8c6ebda0bf8452e88b677",
+        "decision_rule": "v2",
+        "active": false,
+        "effective_since": null,
+        "can_quarantine": false,
+        "synthetic": false
+      },
+      {
+        "version": "0.5.0",
+        "file": "attribution.yaml",
+        "hash": "443f47095bedefff6d6ca3ffc63080531d567dcdd27d554c3763cae9cf43aaf2",
+        "decision_rule": "v2",
+        "active": false,
+        "effective_since": "2026-12-17T19:52:52Z",
+        "can_quarantine": true,
+        "synthetic": false
+      },
+      {
+        "version": "0.4.0",
+        "file": "norm_alignment.yaml",
+        "hash": "9a18b33437ff80f7ad0df23996defb43cf08b5274c4ccc8ed9e6611625711426",
+        "decision_rule": "v2",
+        "active": false,
+        "effective_since": "2026-12-17T16:48:50Z",
+        "can_quarantine": true,
+        "synthetic": false
+      },
       {
         "version": "0.3.0",
         "file": "default.yaml",
         "hash": "fda67628900dbe1ee817b414025b99f7706d83ea436d7de716f1806066a5800d",
         "decision_rule": "v2",
         "active": true,
-        "effective_since": "2026-12-10T18:44:49Z"
+        "effective_since": "2026-12-10T18:44:49Z",
+        "can_quarantine": true,
+        "synthetic": false
       },
       {
         "version": "0.2.0",
@@ -26,16 +58,20 @@
         "hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
         "decision_rule": "v1",
         "active": false,
-        "effective_since": "2026-12-10T16:13:18Z"
-      },
-      {
-        "version": "0.1.0",
-        "file": "tinyllama.yaml",
-        "hash": "dc70df9543fdbb0461517811a948500ec1ca1166ef3dcb64498e615690acf557",
-        "decision_rule": "v1",
-        "active": false,
-        "effective_since": null
+        "effective_since": "2026-12-10T16:13:18Z",
+        "can_quarantine": true,
+        "synthetic": false
       }
-    ]
+    ],
+    "synthetic": {
+      "version": "0.0.2",
+      "file": "synthetic_policy.yaml",
+      "hash": "16272c4a6f64d0919caa1de1cfa057261af366cdb4d8a238c9b62662e1193bde",
+      "decision_rule": "v1",
+      "active": false,
+      "effective_since": "2026-12-23T10:15:46Z",
+      "can_quarantine": true,
+      "synthetic": true
+    }
   }
 }
