@@ -118,7 +118,7 @@ def _verdicts(index: RunIndex, entry: RunEntry, rid: str) -> dict[str, ClientRow
     try:
         return {r.client_id: r for r in service.clients(index, entry.id, rid).items}
     except ProblemError as exc:
-        if exc.slug not in ("audit-missing", "round-result-missing"):
+        if exc.slug not in service.NO_VERDICTS:
             raise
         return {}  # no firewall judged it, or not yet
 

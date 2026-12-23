@@ -2,8 +2,8 @@
 title: Interfaces
 status: accepted
 owner: Waqar
-version: 1.7.0
-last_updated: 2026-12-22
+version: 1.8.0
+last_updated: 2026-12-23
 applies_to: v0.5.0-dev
 ---
 
@@ -147,6 +147,12 @@ aggregate_round(name, updates, RoundContext(client_ids, beta=0.2, krum_f=None,
 JSON Lines at `runs/<exp>/audit.jsonl`; one `VerdictRecord` per line plus `timestamp` and
 optional `run_tag`. Append-only.
 
+A run that is cut off can leave half a line at the end. The writer ends that line before it reads or
+adds anything, so the next record stands on a line of its own, and the half line stays as evidence of
+the interruption. `AuditLog.read` names a line that is not a record in the log and goes on. Half a
+line at the very end is an error, because somebody may be writing it; a reader that knows the run is
+over passes `cut_off=True`.
+
 ## IF-CLIENT-1: simulator outputs
 
 See the round folder layout in [ARCHITECTURE](ARCHITECTURE.md#round-folder-layout). Ground truth:
@@ -196,6 +202,7 @@ adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab
 
 ## Changelog
 
+- 1.8.0 (2026-12-23): IF-ENGINE-3 half a line after an interruption; `AuditLog.read(cut_off=)`.
 - 1.7.0 (2026-12-22): IF-CLIENT-1 `active` and `_attack/` for ring-level attacks (P3-04, ADR-022).
 - 1.6.0 (2026-12-22): Stage 2 record fields, reasons and `stage2_root` (P3-01, P3-02, ADR-019); attribution persistence fields (P3-06).
 - 1.5.0 (2026-12-17): IF-ENGINE-2 client-level baselines (`aggregate_round`, P2-08) and the product-mean SVD aggregator and factor-averaging audit (P2-09).

@@ -1440,6 +1440,11 @@ export interface components {
              * @description Records of this run that match the filters, on all pages.
              */
             total: number;
+            /**
+             * Unreadable
+             * @description Lines of the log, numbered like `line`, that cannot be read, such as half a line after a power cut. Nobody can say which run or client they belong to.
+             */
+            unreadable: number[];
         };
         /** AuditRecord */
         AuditRecord: {
@@ -3110,6 +3115,11 @@ export interface components {
             experiment: string;
             /** Gap */
             gap: number | null;
+            /**
+             * Measured Only
+             * @description The score whose threshold is infinite: the policy measures it, nothing can pass, and `threshold` is null. Absent for a policy that judges.
+             */
+            measured_only?: string | null;
             /** N Clients */
             n_clients: number;
             /** Policy Hash */

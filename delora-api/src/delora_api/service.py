@@ -22,6 +22,7 @@ from delora_api.ops.import_run import read_import
 from delora_api.origin import model_source
 from delora_api.problems import ProblemError
 from delora_api.readers import (
+    UnreadableError,
     audit_lines,
     audit_table,
     file_sha256,
@@ -67,13 +68,25 @@ CHAIN_MILESTONE = "M5"
 MERGE_RECORD = "lab_aggregate.json"
 
 
+#: Why a round has no verdicts to show: none yet, no firewall, or a file that cannot be read.
+NO_VERDICTS = ("audit-missing", "round-result-missing", "unreadable-artifact")
+
+
 def _manifest(rdir: Path) -> dict[str, Any]:
-    m = read_json(rdir / "manifest.json")
+    """The round's manifest; empty when it is absent or cannot be read."""
+    try:
+        m = read_json(rdir / "manifest.json")
+    except UnreadableError:
+        return {}
     return m if isinstance(m, dict) else {}
 
 
 def _round_result(rdir: Path) -> RoundResult | None:
-    return read_model(rdir / FILE_NAME, RoundResult)
+    """The round's summary, or None when none can be read; ``round_detail`` says why."""
+    try:
+        return read_model(rdir / FILE_NAME, RoundResult)
+    except UnreadableError:
+        return None
 
 
 def _entry(index: RunIndex, run_id: str) -> RunEntry:
@@ -255,7 +268,12 @@ def rounds(index: RunIndex, run_id: str) -> RoundList:
 def round_detail(index: RunIndex, run_id: str, round_id: str) -> RoundDetail:
     entry = _entry(index, run_id)
     rdir = _round_dir(entry, round_id)
-    rr = _round_result(rdir)
+    try:
+        rr = read_model(rdir / FILE_NAME, RoundResult)
+    except UnreadableError as exc:
+        raise ProblemError(
+            500, "unreadable-artifact", f"{exc.name} of {rdir.name} cannot be read: {exc.reason}"
+        ) from exc
     if rr is None:
         raise ProblemError(
             404,
@@ -419,6 +437,7 @@ def history(index: RunIndex, run_id: str, client_id: str) -> ClientHistory:
             if rec is None:
                 continue
             t = rr.threshold
+            statistic = t.statistic if t else rr.measured_only
             items.append(
                 HistoryPoint(
                     round_id=rid,
@@ -427,7 +446,7 @@ def history(index: RunIndex, run_id: str, client_id: str) -> ClientHistory:
                     scores={k: float(v) for k, v in (rec.get("scores") or {}).items()},
                     reasons=[str(r) for r in rec.get("reasons", [])],
                     threshold=t.value if t else None,
-                    threshold_statistic=t.statistic if t else None,
+                    threshold_statistic=statistic,
                     policy_version=rec["policy_version"],
                     timestamp=rec.get("timestamp"),
                 )
@@ -603,11 +622,20 @@ def _evaluation(index: RunIndex, entry: RunEntry, rdir: Path) -> RoundEvaluation
     audit_path = next(
         p for p in _audit_candidates(index, entry, rdir) if index.relative(p) == rows.audit_log
     )
-    ev = second_look(
-        lambda: detection.evaluate_experiment(
-            entry.path, audit_path=audit_path, run_tag=rows.run_tag, rounds=[rdir.name]
+
+    def evaluate(*, cut_off: bool = False) -> dict[str, Any]:
+        return detection.evaluate_experiment(
+            entry.path,
+            audit_path=audit_path,
+            run_tag=rows.run_tag,
+            rounds=[rdir.name],
+            cut_off=cut_off,
         )
-    )
+
+    try:
+        ev = second_look(evaluate)
+    except ValueError:  # half a line that stays: the run was cut off there, its whole lines count
+        ev = evaluate(cut_off=True)
     m = ev["per_round"][rdir.name]
     verdicts = {r.client_id: r.verdict for r in rows.items}
     return RoundEvaluation(

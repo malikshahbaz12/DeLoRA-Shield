@@ -235,5 +235,5 @@ def test_a_file_that_stays_broken_is_an_error_not_an_absent_file(
 ) -> None:
     monkeypatch.setattr(readers, "SECOND_LOOK_S", 0.0)
     (tmp_path / "broken.json").write_text('{"half":')
-    with pytest.raises(json.JSONDecodeError):
+    with pytest.raises(readers.UnreadableError, match="not complete JSON"):
         readers.read_json(tmp_path / "broken.json")

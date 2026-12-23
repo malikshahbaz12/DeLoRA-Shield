@@ -29,11 +29,15 @@ def load_labels(exp_dir: str | Path) -> dict[str, dict[str, Any]]:
 
 
 def latest_records(
-    audit_path: str | Path, *, run_tag: str | None = None, policy_hash: str | None = None
+    audit_path: str | Path,
+    *,
+    run_tag: str | None = None,
+    policy_hash: str | None = None,
+    cut_off: bool = False,
 ) -> dict[str, dict[str, dict[str, Any]]]:
-    """round_id -> client_id -> last matching audit record."""
+    """round_id -> client_id -> last matching audit record. ``cut_off``: see ``AuditLog.read``."""
     out: dict[str, dict[str, dict[str, Any]]] = {}
-    for rec in AuditLog(audit_path).read():
+    for rec in AuditLog(audit_path).read(cut_off=cut_off):
         if run_tag is not None and rec.get("run_tag") != run_tag:
             continue
         if policy_hash is not None and rec.get("policy_hash") != policy_hash:
@@ -127,12 +131,17 @@ def evaluate_experiment(
     run_tag: str | None = None,
     policy_hash: str | None = None,
     rounds: Iterable[str] | None = None,
+    cut_off: bool = False,
 ) -> dict[str, Any]:
-    """Per-round and pooled detection metrics for one experiment folder."""
+    """Per-round and pooled detection metrics for one experiment folder. ``cut_off``: see
+    ``AuditLog.read``."""
     exp = Path(exp_dir)
     labels = load_labels(exp)
     recs = latest_records(
-        audit_path or exp / "audit.jsonl", run_tag=run_tag, policy_hash=policy_hash
+        audit_path or exp / "audit.jsonl",
+        run_tag=run_tag,
+        policy_hash=policy_hash,
+        cut_off=cut_off,
     )
     wanted = set(rounds) if rounds is not None else set(labels)
     per_round: dict[str, Any] = {}

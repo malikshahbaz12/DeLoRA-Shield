@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from delora_api.readers import UnreadableError
 from delora_api.schemas import Problem
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -87,7 +88,11 @@ def install(app: FastAPI) -> None:
         log.exception("unhandled error", extra={"request_id": request_id(request)})
         return problem_response(request, 500, "internal", "internal error; see the server log")
 
+    async def on_unreadable(request: Request, exc: Exception) -> JSONResponse:
+        return problem_response(request, 500, "unreadable-artifact", str(exc))
+
     app.add_exception_handler(ProblemError, on_problem)
+    app.add_exception_handler(UnreadableError, on_unreadable)
     app.add_exception_handler(StarletteHTTPException, on_http)
     app.add_exception_handler(RequestValidationError, on_validation)
     app.add_exception_handler(Exception, on_unhandled)

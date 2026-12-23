@@ -218,6 +218,7 @@ def run(
     t_s1 = time.perf_counter() - t1
 
     audit_path = Path(audit_log) if audit_log else rdir.parent / "audit.jsonl"
+    AuditLog(audit_path).close_half_line()  # left by a run that was cut off and is resumed now
     attributions: dict[str, dict[str, Any]] = {}
     if attribution and report is not None:
         assert attr_pol is not None and global_adapter is not None and refs is not None

@@ -26,7 +26,6 @@ from delora_api.schemas import (
     ClientRow,
     RateCount,
     RunAttacks,
-    Threshold,
 )
 from delora_common.config import BACKDOOR_PAYLOADS
 from delora_engine.evaluation import detection
@@ -146,8 +145,9 @@ def _unjudged(roles: Mapping[str, str] | None) -> _Truth | None:
     return _Truth(roles, attacking, None, None, None, None)
 
 
-def _score_key(threshold: Threshold | None, rows: list[ClientRow]) -> str | None:
-    names = [] if threshold is None else [threshold.statistic]
+def _score_key(compared: str | None, rows: list[ClientRow]) -> str | None:
+    """``compared``: the score the round's rule compares with its threshold."""
+    names = [] if compared is None else [compared]
     return next((k for k in (*names, *_CLIENT_SCORES) if any(k in r.scores for r in rows)), None)
 
 
@@ -176,11 +176,12 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
         try:
             rows = service.clients(index, run_id, rid).items
         except ProblemError as exc:
-            if exc.slug not in ("audit-missing", "round-result-missing"):
+            if exc.slug not in service.NO_VERDICTS:
                 raise
             rows = []  # a round still running, or one no firewall judged
         result = service._round_result(entry.path / rid)
         threshold = result.threshold if result is not None else None
+        compared = threshold.statistic if threshold else result.measured_only if result else None
         cta, asr = metrics.get(rid, (None, None))
         truth: _Truth | None = None
         if studio is not None and rid in studio.rounds:
@@ -197,7 +198,7 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
                 sources.add("simulator_labels")
         attacks = [] if truth is None else [r for r in truth.roles.values() if r != "honest"]
         names.update(attacks)
-        key = _score_key(threshold, rows)
+        key = _score_key(compared, rows)
         cells = []
         for r in rows:
             role = truth.roles.get(r.client_id) if truth is not None else None

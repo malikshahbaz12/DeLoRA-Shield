@@ -2,7 +2,7 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.1.1
+version: 1.2.0
 last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
@@ -154,8 +154,24 @@ free space.
 - 429 on sign-in: more than 10 attempts per minute from one address. Behind a proxy, set
   `FORWARDED_ALLOW_IPS` to the proxy's address, or every user shares the proxy's address.
 
+### 6. A run was cut off (power failure, crash, full disk)
+
+The rest of the console works as before; only what was being written is missing.
+
+- Start the same command again. A training run goes on at its last finished round, and inside the
+  interrupted round only the missing nodes are trained again.
+- A round listed as "Not scored yet" although the firewall ran, or the error `unreadable-artifact`:
+  the API's log line `unreadable artifact` names the file and the reason. For a
+  `round_result.json`, delete that one file and write it again from the round's verdicts with
+  `uv run python -m delora_engine.firewall.round_result --backfill runs/ --primary-policy
+  policies/<the policy of the run>.yaml` (`make backfill` does it for the default policy). It never
+  touches a file that is there.
+- The audit log says that a line cannot be read: it is half a line from the moment of the
+  interruption. Leave it: the log is evidence and is never edited. The records after it are complete.
+
 ## Changelog
 
+- 1.2.0 (2026-12-23): incident 6, a run that was cut off.
 - 1.1.1 (2026-12-23): run names with a dot.
 - 1.1.0 (2026-12-17): import a run from a GPU machine (P1-09).
 - 1.0.0 (2026-12-13): first version (I-34).

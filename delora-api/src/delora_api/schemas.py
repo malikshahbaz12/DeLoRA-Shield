@@ -371,6 +371,10 @@ class AuditPage(_Out):
     policies: list[str] = Field(
         description="Policy versions in this run's records, whatever the filters, oldest first."
     )
+    unreadable: list[int] = Field(
+        description="Lines of the log, numbered like `line`, that cannot be read, such as half a "
+        "line after a power cut. Nobody can say which run or client they belong to."
+    )
     items: list[AuditRecord]
 
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from delora_api.counted import counted
-from delora_api.readers import file_sha256, read_json, read_policy, read_yaml
+from delora_api.readers import UnreadableError, file_sha256, read_json, read_policy, read_yaml
 from delora_api.schemas import (
     ComparisonCell,
     Gate,
@@ -57,10 +57,13 @@ class _Runs:
         if experiment.startswith(("_", ".")) or not exp.resolve().is_relative_to(self.root):
             return None
         manifest = exp / "manifest.json"
-        meta = read_json(manifest)
+        try:
+            meta = read_json(manifest)
+            data = read_json(exp / "results.json")
+        except UnreadableError:
+            return None  # said in the log; the other experiments keep their numbers
         if isinstance(meta, dict) and meta.get("lab") is True:
             return None
-        data = read_json(exp / "results.json")
         if not isinstance(data, list):
             return None
         return data, ResultSource(

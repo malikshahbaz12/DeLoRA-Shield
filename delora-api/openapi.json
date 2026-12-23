@@ -618,6 +618,14 @@
       "description": "Records of this run that match the filters, on all pages.",
       "title": "Total",
       "type": "integer"
+     },
+     "unreadable": {
+      "description": "Lines of the log, numbered like `line`, that cannot be read, such as half a line after a power cut. Nobody can say which run or client they belong to.",
+      "items": {
+       "type": "integer"
+      },
+      "title": "Unreadable",
+      "type": "array"
      }
     },
     "required": [
@@ -629,6 +637,7 @@
      "total",
      "earlier",
      "policies",
+     "unreadable",
      "items"
     ],
     "title": "AuditPage",
@@ -4900,6 +4909,18 @@
        }
       ],
       "title": "Gap"
+     },
+     "measured_only": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The score whose threshold is infinite: the policy measures it, nothing can pass, and `threshold` is null. Absent for a policy that judges.",
+      "title": "Measured Only"
      },
      "n_clients": {
       "title": "N Clients",

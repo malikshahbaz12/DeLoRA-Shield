@@ -20,7 +20,7 @@ from delora_api import service
 from delora_api.csv_text import Cell, to_csv
 from delora_api.index import RunEntry, RunIndex
 from delora_api.problems import ProblemError
-from delora_api.readers import audit_lines
+from delora_api.readers import audit_lines, unreadable_audit_lines
 from delora_api.schemas import AuditPage, AuditRecord
 
 MAX_LIMIT: Final = 200
@@ -179,6 +179,7 @@ def page(
         total=len(found),
         earlier=sum(log.current(i) is False for i in found),
         policies=log.policies,
+        unreadable=unreadable_audit_lines(log.path),
         items=[log.record(i) for i in shown],
     )
 
@@ -239,10 +240,10 @@ def export(
     log = _open(index, entry)
     found = log.select(f)[:: -1 if newest_first else 1]
     if fmt == "jsonl":
-        with log.path.open(encoding="utf-8") as fh:
-            written = (
-                fh.readlines()
-            )  # only ever longer than what was parsed: lines keep their place
+        # Only ever longer than what was parsed: lines keep their place. A line that cannot be read
+        # may hold anything; it belongs to no record.
+        with log.path.open(encoding="utf-8", errors="replace") as fh:
+            written = fh.readlines()
         text = "".join(written[i].rstrip("\n") + "\n" for i in found)
     else:
         picked = [COLUMNS[n] for n in names]

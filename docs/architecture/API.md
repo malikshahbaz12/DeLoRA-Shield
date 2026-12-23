@@ -66,7 +66,14 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
   `type`, `title`, `status`, `detail`, `instance` and `request_id`. `type` is a URN
   (`urn:delora-shield:problem:<slug>`). Slugs: `unknown-experiment`, `unknown-round`,
   `round-result-missing`, `audit-missing`, `audit-mismatch` (409), `not-found`, `validation`
-  (422), `internal` (500). Error bodies never contain stack traces or file system paths.
+  (422), `unreadable-artifact` (500), `internal` (500). Error bodies never contain stack traces or
+  file system paths.
+- **Files that cannot be read.** A run that was cut off (a power failure, a full disk) can leave
+  half a file or half a line. Lists leave it out and go on, so one bad file never hides the other
+  runs: a round whose `round_result.json` cannot be read is listed with `result_available: false`,
+  and only a request for that round is answered with `unreadable-artifact`, the file name and the
+  reason. The log names each such file once per version (`unreadable artifact`, `unreadable audit
+  line`).
 - **Request id.** A valid incoming `X-Request-ID` (`[A-Za-z0-9._-]{1,64}`) is reused;
   otherwise a new UUID4 hex is assigned. It is returned in the `X-Request-ID` header and in
   every problem body.
@@ -265,7 +272,8 @@ scoring. `current` says which record the round's result counts: the last line pe
 marks an earlier scoring, `null` a round without a result. `scoring=current` leaves the earlier
 scorings out; `policy=0.3.0` keeps one policy version. `total` counts the records that match on all
 pages, `earlier` those of them that belong to an earlier scoring, and `policies` lists the versions
-the run's records cite.
+the run's records cite. `unreadable` lists the lines, numbered like `line`, that are not a record,
+such as half a line after a power cut: an evidence log never leaves something out in silence.
 
 ### IF-API-23: the audit log as a file
 
@@ -600,6 +608,13 @@ primary run, meaning the experiment's own default policy. Older runs get the fil
 `simulated` with `simulated_source` (`manifest`, `legacy_simulator_manifest` or `absent`),
 `run_tag`, and `source` (`pipeline` or `backfill`).
 
+A measurement policy such as `tinyllama.yaml` 0.6.0 sets its threshold to infinity: every score is
+computed and nothing can pass. `threshold` is null then, and `measured_only` names the score
+(`projected_peer`). The field is absent for every policy that judges, so those files are what they
+always were. Files written before 1.19.0 hold `threshold.value: null` instead, which did not fit
+the schema; they are read as the same thing. The file is written in one step (a temporary file,
+then a rename).
+
 ## Measured
 
 Measured on the i5-8250U against the real `runs/` folder (42 experiment ids, 54 manifests) via
@@ -612,6 +627,8 @@ each endpoint answers in under 100 ms on the fixture.
 - 1.19.0 (2026-12-23): attack monitor: `score_key`, scores also under decision rule v1, and the
   attackers of a round that has no verdicts (a run without a firewall answered "no ground truth",
   a Studio round under way "0 attackers"). `metric` on gates and `policy_version` on results.
+  A round judged by a measurement policy is served (`measured_only`), and one file that cannot be
+  read no longer turns the list of all runs into a 500; `unreadable` on the audit log.
 - 1.18.0 (2026-12-23): IF-API-22 how a model was made; IF-API-23 audit export; audit `current`,
   `total`, `earlier`, `policies` and the filters `policy` and `scoring`; counts with intervals on
   rates; `threshold` and `score` on the attack monitor; `can_quarantine` and `infinite` on policies;

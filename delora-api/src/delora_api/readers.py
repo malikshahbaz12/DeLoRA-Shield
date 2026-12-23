@@ -2,20 +2,25 @@
 
 Files are re-read when their (mtime, size) changes, so results of a run that is still going
 appear without restarting the API. Nothing here writes, and nothing here opens ``_labels``.
+
+A file that is there but cannot be read (cut off by a power failure, or of another shape) raises
+``UnreadableError``. Lists leave it out and go on; a page about that one file says what is wrong.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections import OrderedDict
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 from typing import Any, TypeVar
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from delora_common.artifacts import load_artifact, read_metadata
 from delora_common.hashing import sha256_file, tensors_content_hash
@@ -26,6 +31,35 @@ M = TypeVar("M", bound=BaseModel)
 _ABSENT = (FileNotFoundError, NotADirectoryError, IsADirectoryError)
 #: Runs write their files in place. One caught in the middle is read again after this.
 SECOND_LOOK_S = 0.02
+log = logging.getLogger("delora.api")
+
+
+class UnreadableError(ValueError):
+    """A file that is there but does not hold what it should."""
+
+    def __init__(self, name: str, reason: str) -> None:
+        super().__init__(f"{name} cannot be read: {reason}")
+        self.name = name
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class _Unreadable:
+    """In the cache in place of a value, so that a file is tried and reported once per version."""
+
+    reason: str
+
+
+def _reason(exc: ValueError) -> str:
+    """What is wrong with a file, without its path and without what stands in it."""
+    if isinstance(exc, json.JSONDecodeError):
+        return f"it is not complete JSON (line {exc.lineno}, column {exc.colno})"
+    if isinstance(exc, ValidationError):
+        first, *more = exc.errors(include_url=False, include_input=False)
+        where = ".".join(str(part) for part in first["loc"])
+        others = f" (and {len(more)} more)" if more else ""
+        return f"{where}: {first['msg']}{others}"
+    return "it is not text"
 
 
 def second_look(read: Callable[[], T]) -> T:
@@ -84,12 +118,32 @@ def _load_audit(path: Path) -> AuditTable:
     return table
 
 
-def read_json(path: Path) -> Any | None:
-    """Parsed JSON, or None if the file does not exist."""
+def _artifact(path: Path, kind: str, load: Callable[[Path], T]) -> T | None:
+    """What a file holds, or None if it does not exist. ``UnreadableError`` if it cannot be read."""
+
+    def attempt(p: Path) -> T | _Unreadable:
+        try:
+            return load(p)
+        except ValueError as exc:
+            reason = _reason(exc)
+            log.warning(
+                "unreadable artifact",
+                extra={"file": "/".join(p.parts[-3:]), "reason": reason},
+            )
+            return _Unreadable(reason)
+
     try:
-        return _cache.get(path, "json", _load_json)
+        value = _cache.get(path, kind, attempt)
     except _ABSENT:
         return None
+    if isinstance(value, _Unreadable):
+        raise UnreadableError(path.name, value.reason)
+    return value
+
+
+def read_json(path: Path) -> Any | None:
+    """Parsed JSON, or None if the file does not exist."""
+    return _artifact(path, "json", _load_json)
 
 
 def read_model(path: Path, model: type[M]) -> M | None:
@@ -100,10 +154,7 @@ def read_model(path: Path, model: type[M]) -> M | None:
         data = _load_json(p)
         return None if data is None else model.model_validate(data)
 
-    try:
-        return _cache.get(path, model.__name__, load)
-    except _ABSENT:
-        return None
+    return _artifact(path, model.__name__, load)
 
 
 def _load_yaml(path: Path) -> Any:
@@ -155,14 +206,50 @@ def audit_table(path: Path) -> AuditTable:
     return _cache.get(path, "audit", _load_audit)
 
 
-def _load_lines(path: Path) -> list[dict[str, Any]]:
+@dataclass(frozen=True)
+class _AuditFile:
+    records: list[dict[str, Any]]
+    #: 0-based numbers of the lines that are not a record, such as half a line after a power cut.
+    unreadable: list[int]
+
+
+def _load_lines(path: Path) -> _AuditFile:
+    def record(line: str) -> dict[str, Any]:
+        doc = json.loads(line) if line.strip() else {}
+        if not isinstance(doc, dict):
+            raise ValueError("not a record")
+        return doc
+
     def read() -> list[dict[str, Any]]:
         with path.open(encoding="utf-8") as fh:
-            return [json.loads(line) if line.strip() else {} for line in fh]
+            return [record(line) for line in fh]
 
-    return second_look(read)
+    try:
+        return _AuditFile(second_look(read), [])
+    except ValueError:
+        pass
+    records: list[dict[str, Any]] = []
+    unreadable: list[int] = []
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        for number, line in enumerate(fh):
+            try:
+                records.append(record(line))
+            except ValueError:
+                records.append({})  # the lines after it keep their numbers
+                unreadable.append(number)
+                log.warning(
+                    "unreadable audit line",
+                    extra={"file": "/".join(path.parts[-2:]), "line": number + 1},
+                )
+    return _AuditFile(records, unreadable)
 
 
 def audit_lines(path: Path) -> list[dict[str, Any]]:
-    """Every line of an audit log, index = 0-based line number (blank lines are ``{}``)."""
-    return _cache.get(path, "lines", _load_lines)
+    """Every line of an audit log, index = 0-based line number (``{}`` for a line that is blank or
+    cannot be read)."""
+    return _cache.get(path, "lines", _load_lines).records
+
+
+def unreadable_audit_lines(path: Path) -> list[int]:
+    """0-based numbers of the lines of an audit log that cannot be read."""
+    return _cache.get(path, "lines", _load_lines).unreadable

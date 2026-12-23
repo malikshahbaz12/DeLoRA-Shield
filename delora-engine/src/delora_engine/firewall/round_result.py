@@ -80,13 +80,15 @@ def build(
     sim, sim_src = simulated_flag(manifest)
     rep = stage1_report or {}
     rule = rep.get("decision_rule", "v1") if rep else None
-    threshold = None
+    threshold, measured_only = None, None
     if rep and rule in _DECIDING:
         field, statistic = _DECIDING[rule]
         if field in rep.get("thresholds", {}):
-            threshold = Threshold(
-                value=float(rep["thresholds"][field]), method=THRESHOLD_METHOD, statistic=statistic
-            )
+            tau = float(rep["thresholds"][field])
+            if math.isfinite(tau):
+                threshold = Threshold(value=tau, method=THRESHOLD_METHOD, statistic=statistic)
+            else:  # a measurement policy (tinyllama.yaml 0.6.0): nothing can pass it
+                measured_only = statistic
     gap = rep.get("eigengap")
     return RoundResult(
         experiment=experiment_name(rdir, manifest),
@@ -99,6 +101,7 @@ def build(
         spectral_ratio=float(rep["spectral_ratio"]) if rep else None,
         gap=float(gap) if gap is not None and math.isfinite(float(gap)) else None,
         threshold=threshold,
+        measured_only=measured_only,
         stage1_ms=float(rep["seconds"]) * 1000.0 if rep else None,
         policy_version=recs[0].policy_version,
         policy_hash=recs[0].policy_hash,
@@ -112,8 +115,12 @@ def build(
 
 
 def write(result: RoundResult, folder: str | Path) -> Path:
+    """Write the file in one step: a run that is cut off leaves a whole file or none. A resumed run
+    takes the file as the sign that the firewall is done with the round."""
     path = Path(folder) / FILE_NAME
-    path.write_text(result.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(result.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    tmp.replace(path)
     return path
 
 

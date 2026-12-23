@@ -5,7 +5,7 @@ description = "Shared config, policy, schemas, artifact I/O and model registry f
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "numpy",
-    "pydantic>=2",
+    "pydantic>=2.12",
     "pyyaml",
     "safetensors",
 ]

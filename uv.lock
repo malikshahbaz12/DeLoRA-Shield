@@ -432,7 +432,7 @@ requires-dist = [
     { name = "datasets", marker = "extra == 'ml'" },
     { name = "numpy" },
     { name = "peft", marker = "extra == 'ml'" },
-    { name = "pydantic", specifier = ">=2" },
+    { name = "pydantic", specifier = ">=2.12" },
     { name = "pyyaml" },
     { name = "safetensors" },
     { name = "torch", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and extra == 'ml'", index = "https://download.pytorch.org/whl/cpu" },
