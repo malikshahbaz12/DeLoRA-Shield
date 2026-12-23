@@ -12,7 +12,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 const DEFAULT_EXPERIMENT = "e2_detection--backdoor-r0_4-a0_5-s0";
@@ -64,6 +64,12 @@ const { values } = parseArgs({
      *   --get "round-small=/api/v1/experiments/<run>/rounds/<round>"
      */
     get: { type: "string", multiple: true },
+    /**
+     * Keep the other fixtures and record what the Chain page asks a chain, with its answers, into
+     * src/test/chain-rpc.json. Needs a local Anvil with the contracts and an API that knows it:
+     *   --only-chain http://127.0.0.1:8545
+     */
+    "only-chain": { type: "string" },
     /** Keep the other fixtures and record only GET /results. */
     "only-results": { type: "boolean", default: false },
     /** Keep the other fixtures and record only the attack monitor (P5-08). */
@@ -259,8 +265,46 @@ async function recordCapabilities() {
   }
 }
 
+/**
+ * Every call of the page's own reading function, with the node's answer. A contract's code is cut
+ * to its first bytes: the page only asks whether there is any.
+ */
+async function recordChain(rpc: string) {
+  // The console's sources have their own compiler settings, so they are loaded, not imported.
+  const source = pathToFileURL(path.resolve(here, "../src/components/chain/readChain.ts")).href;
+  const { readChain } = (await import(source)) as {
+    readChain: (status: unknown, url: string) => Promise<unknown>;
+  };
+  const answer = await fetch(`${apiBase}/api/v1/chain/status`);
+  const status = (await answer.json()) as { contracts: Record<string, string> };
+  const calls: string[] = [];
+  const plain = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const response = await plain(input, init);
+    const { method, params = [] } = JSON.parse(init?.body as string) as {
+      method: string;
+      params?: unknown[];
+    };
+    const { result } = (await response.clone().json()) as { result: unknown };
+    const kept = method === "eth_getCode" ? (result as string).slice(0, 66) : result;
+    calls.push(JSON.stringify({ method, params, result: kept }));
+    return response;
+  };
+  await readChain(status, rpc);
+  globalThis.fetch = plain;
+  await writeFile(
+    path.resolve(outDir, "../chain-rpc.json"),
+    `{"rpc":${JSON.stringify(rpc)},"calls":[\n${calls.join(",\n")}\n]}\n`,
+  );
+  console.log(`chain-rpc: ${String(calls.length)} calls`);
+}
+
 async function main() {
   await mkdir(outDir, { recursive: true });
+  if (values["only-chain"] !== undefined) {
+    await recordChain(values["only-chain"]);
+    return;
+  }
   if (values["only-ops"]) {
     await recordOps();
     return;

@@ -295,3 +295,55 @@ test.describe("Policy", () => {
     await expect(page.locator("main")).toContainText("synthetic");
   });
 });
+
+test.describe("Chain", () => {
+  /** A real local chain, recorded (scripts/record-fixtures.ts --only-chain). */
+  const onAChain = async (page: Page) => {
+    const read = (file: string) =>
+      JSON.parse(readFileSync(new URL(`../src/test/${file}`, import.meta.url), "utf8")) as unknown;
+    const status = read("fixtures/chain-status-anvil.json") as { body: object };
+    const chain = read("chain-rpc.json") as {
+      calls: { method: string; params: unknown[]; result: unknown }[];
+    };
+    const key = (method: string, params: unknown) => JSON.stringify([method, params]).toLowerCase();
+    const answers = new Map(chain.calls.map((c) => [key(c.method, c.params), c.result]));
+    await page.route("**/api/v1/chain/status", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: status.body });
+    });
+    await page.route("http://127.0.0.1:8545/", async (route) => {
+      const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      const { id, method, params } = route.request().postDataJSON() as {
+        id: number;
+        method: string;
+        params?: unknown[];
+      };
+      const result = answers.get(key(method, params ?? []));
+      await route.fulfill({ headers, json: { jsonrpc: "2.0", id, result } });
+    });
+  };
+
+  for (const width of [1440, 1280, 768, 390]) {
+    test(`a running chain is readable at ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await onAChain(page);
+      await page.goto(`/chain?${PINNED}`);
+      const events = page.getByRole("grid", { name: "Chain events" });
+      await expect(events.getByText("burned 50 DLORA").filter({ visible: true })).toHaveCount(1);
+      await expect(page.getByText(/^Round 4: 1 client is reported/)).toBeVisible();
+      expect(await cutOff(page)).toEqual([]);
+    });
+  }
+
+  test("without a chain the page explains, and fits a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`/chain?${PINNED}`);
+    await expect(page.getByText(/Nobody can lose a stake yet/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Phases of a round on the chain" })).toBeVisible();
+    expect(await cutOff(page)).toEqual([]);
+  });
+});

@@ -36,9 +36,11 @@ export default defineConfig(({ mode }) => {
       host: "127.0.0.1",
       port: 5173,
       strictPort: true,
-      // lib.test.ts reads the engine's source to compare reason codes. Without this, Vitest's cache
-      // refuses the file ("Denied ID") from the moment somebody changes the engine.
-      ...(mode === "test" ? { fs: { allow: [".", "../delora-engine/src"] } } : {}),
+      // lib.test.ts reads the engine's source to compare reason codes, abi.test.ts the contracts'.
+      // Without this, Vitest's cache refuses a file ("Denied ID") from the moment it is changed.
+      ...(mode === "test"
+        ? { fs: { allow: [".", "../delora-engine/src", "../delora-contracts/src"] } }
+        : {}),
     },
     preview: {
       host: "127.0.0.1",

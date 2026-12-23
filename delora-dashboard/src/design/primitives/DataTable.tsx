@@ -26,7 +26,8 @@
  * the rows in the order on screen, with the values behind the cells instead of their text.
  *
  * Column meta: { numeric: true } right-aligns and uses tabular mono figures; { mono: true } uses
- * the mono face (ids, hashes); { notOnPhone: true } leaves the column out below 640 px.
+ * the mono face (ids, hashes); { notOnPhone: true } leaves the column out below 640 px;
+ * { onlyWide: true } leaves it out while the @container around the table is narrower than 64rem.
  *
  * Style: no zebra stripes; a stronger line under the header, 1 px row dividers below it; row hover
  * surface-sunken, selection accent-weak, 12 px sentence-case headers. The sort arrow shows on the
@@ -74,6 +75,8 @@ declare module "@tanstack/react-table" {
     className?: string;
     /** Left out on a phone, where the columns that matter more would be pushed off the screen. */
     notOnPhone?: boolean;
+    /** Left out in a narrow @container, where another column shows the same (EventTable.tsx). */
+    onlyWide?: boolean;
     /** What a file holds for this column, when that is not its heading and its value. */
     csv?: readonly { header: string; value: (row: TData) => CsvCell }[];
   }
@@ -393,6 +396,7 @@ export function DataTable<T>({
                 meta?.numeric && "text-right font-mono text-sm tabular",
                 meta?.mono && "font-mono text-sm",
                 meta?.notOnPhone && "max-sm:hidden",
+                meta?.onlyWide && "@max-5xl:hidden",
                 sized && "overflow-hidden text-ellipsis",
                 first &&
                   cn(
@@ -493,6 +497,7 @@ export function DataTable<T>({
                       "relative h-9 text-xs font-medium whitespace-nowrap text-ink-muted first:pl-4 last:pr-4",
                       meta?.numeric ? "text-right" : "text-left",
                       meta?.notOnPhone && "max-sm:hidden",
+                      meta?.onlyWide && "@max-5xl:hidden",
                       sticky(header.column.id) && "sticky left-0 z-[2] bg-surface",
                     )}
                   >

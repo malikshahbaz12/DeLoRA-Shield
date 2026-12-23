@@ -14,12 +14,13 @@ import { Tooltip } from "../../design/primitives/Tooltip";
 import { cn } from "../../lib/cn";
 import { formatCount, formatDurationMs } from "../../lib/format";
 import { arrivesIn, MILESTONES, type Feature } from "../../lib/milestones";
+import { Station, type PhaseState } from "../shared/Station";
 import { ranStage1 } from "./RoundNotice";
+
+export type { PhaseState };
 
 type RoundDetail = Schemas["RoundDetail"];
 type StageCapability = Schemas["StageCapability"];
-export type PhaseState = "done" | "active" | "pending" | "skipped" | "not-available";
-
 export interface Phase {
   key: string;
   label: string;
@@ -127,30 +128,6 @@ export function phasesFor(
     },
     later("settle", "Settle"),
   ];
-}
-
-/** The mark on the line: ink only, because a phase is not a verdict. */
-function Station({ state }: { state: PhaseState }) {
-  const built = state !== "not-available";
-  return (
-    <svg width="16" height="16" aria-hidden className="relative block bg-surface">
-      <circle
-        cx={8}
-        cy={8}
-        r={5}
-        strokeWidth={1.5}
-        strokeDasharray={built ? undefined : "2.4 2"}
-        className={cn(
-          state === "done" ? "fill-ink stroke-ink" : "fill-surface",
-          state !== "done" && (built ? "stroke-ink-muted" : "stroke-ink-subtle"),
-        )}
-      />
-      {state === "skipped" && (
-        <line x1={3} x2={13} y1={13} y2={3} strokeWidth={1.5} className="stroke-ink-muted" />
-      )}
-      {state === "active" && <circle cx={8} cy={8} r={2} className="fill-ink" />}
-    </svg>
-  );
 }
 
 export function RoundPhaseStepper({

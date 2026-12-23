@@ -121,3 +121,28 @@ export function formatSpanS(seconds: number | null | undefined): string {
   if (m > 0) return `${m} min`;
   return `${s} s`;
 }
+
+/** A time that a contract keeps in seconds since 1970, as ISO for the formats above; "" if none. */
+export function isoFromSeconds(seconds: bigint): string {
+  const date = new Date(Number(seconds) * 1000);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
+const TOKEN_DECIMALS = 18;
+
+/**
+ * An amount of the stake token, which a contract keeps in its smallest unit: with at most 3
+ * decimals to read, and exactly.
+ */
+export function formatToken(amount: bigint, symbol = "DLORA"): { text: string; exact: string } {
+  const one = 10n ** BigInt(TOKEN_DECIMALS);
+  const digits = (rest: bigint, places: number) => {
+    const text = rest.toString().padStart(places, "0").replace(/0+$/, "");
+    return text === "" ? "" : `.${text}`;
+  };
+  const exact = `${(amount / one).toString()}${digits(amount % one, TOKEN_DECIMALS)} ${symbol}`;
+  const thousandths = (amount * 1000n + one / 2n) / one;
+  if (thousandths === 0n && amount > 0n) return { text: `under 0.001 ${symbol}`, exact };
+  const whole = (thousandths / 1000n).toLocaleString("en-US");
+  return { text: `${whole}${digits(thousandths % 1000n, 3)} ${symbol}`, exact };
+}

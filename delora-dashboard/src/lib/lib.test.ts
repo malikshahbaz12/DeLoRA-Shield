@@ -15,6 +15,8 @@ import {
   formatRate,
   formatScore,
   formatTime,
+  formatToken,
+  isoFromSeconds,
   plural,
 } from "./format";
 import { matchRanges } from "./fuzzy";
@@ -193,6 +195,35 @@ describe("formatBytes and formatSpanS (I-34)", () => {
     expect(formatSpanS(5 * 3600 + 12 * 60)).toBe("5 h 12 min");
     expect(formatSpanS(3 * 86400 + 4 * 3600 + 59)).toBe("3 d 4 h");
     expect(formatSpanS(undefined)).toBe("—");
+  });
+});
+
+describe("what a contract stores", () => {
+  const DLORA = 10n ** 18n;
+  it("gives an amount in the token with at most 3 decimals, and the exact one", () => {
+    expect(formatToken(100n * DLORA)).toEqual({ text: "100 DLORA", exact: "100 DLORA" });
+    expect(formatToken(12_500n * DLORA + DLORA / 4n)).toEqual({
+      text: "12,500.25 DLORA",
+      exact: "12500.25 DLORA",
+    });
+    // the wei that a division leaves over is in the exact value only
+    expect(formatToken(50n * DLORA + 2n)).toEqual({
+      text: "50 DLORA",
+      exact: "50.000000000000000002 DLORA",
+    });
+    expect(formatToken(50n * DLORA - 2n)).toEqual({
+      text: "50 DLORA",
+      exact: "49.999999999999999998 DLORA",
+    });
+    expect(formatToken(0n).text).toBe("0 DLORA");
+    // something is not nothing
+    expect(formatToken(3n).text).toBe("under 0.001 DLORA");
+  });
+
+  it("gives a time in seconds as ISO, and nothing for a number that is no date", () => {
+    expect(isoFromSeconds(1_798_172_573n)).toBe("2026-12-25T04:22:53.000Z");
+    expect(isoFromSeconds(2n ** 255n)).toBe("");
+    expect(formatTime(isoFromSeconds(2n ** 255n)).local).toBe("—");
   });
 });
 
