@@ -8,6 +8,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { cn } from "../../lib/cn";
+import { prefersReducedMotion } from "../../lib/motion";
 import { VERDICTS } from "../../lib/verdicts";
 import { GROUP_ORDER, groupTiles, type GroupId, type Tile } from "./network";
 import { ROLE_LABEL, RoleRing } from "./RoleRing";
@@ -24,18 +25,12 @@ const GROUP_LABEL: Record<GroupId, string> = {
   waiting: "Waiting for the first round",
 };
 
-function reducedMotion(): boolean {
-  return (
-    (window as Partial<Window>).matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-  );
-}
-
 /** Positions are measured after every render; a tile that moved slides from its old place. */
 function useFlip(layoutKey: string) {
   const nodes = useRef(new Map<string, HTMLElement>());
   const last = useRef(new Map<string, DOMRect>());
   useLayoutEffect(() => {
-    const animate = !reducedMotion();
+    const animate = !prefersReducedMotion();
     for (const [id, el] of nodes.current) {
       const now = el.getBoundingClientRect();
       const before = last.current.get(id);

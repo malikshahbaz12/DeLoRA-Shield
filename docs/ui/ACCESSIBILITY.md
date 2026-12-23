@@ -2,8 +2,8 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-11
+version: 1.3.0
+last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
 
@@ -19,6 +19,7 @@ checked by hand, and the known limits.
 | axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: all 9 routes (one theme since I-25) | any violation |
 | Token contrast (text 4.5:1, graphics 3:1) | `src/design/tokens.test.ts`, the single theme | any pair below its ratio |
 | Skip link is the first Tab stop and moves focus to `<main>` | `e2e/keyboard.spec.ts` | focus elsewhere |
+| Nothing moves when the system asks for reduced motion: no transition, no endless animation, no glide of the 3D view | `e2e/flows.spec.ts`, `src/lib/motion.test.ts` | an animation that runs, or a view that moves on after the drag |
 | Every navigation item reachable with Tab, focus ring visible on every stop | `e2e/keyboard.spec.ts` | an unreachable item, or a stop with no outline |
 | Drawer closes with Escape and the URL is cleaned | `e2e/keyboard.spec.ts` | dialog stays open |
 | axe with the command palette open (and with an option active) and with the shortcuts help open | `e2e/command.spec.ts` | any violation |
@@ -53,8 +54,9 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
   element, checked on every Tab stop by the keyboard test.
 - **Status messages (4.1.3).** Live events, the filtered row count and form errors use live
   regions or `role="alert"`.
-- **Motion (2.3.3).** `prefers-reduced-motion` turns off transitions and the new-event highlight.
-  The 3D view never rotates by itself.
+- **Motion (2.3.3).** `prefers-reduced-motion` turns off transitions, the new-event highlight and
+  every endless animation (placeholders, spinners, the mark of a running job). The 3D view never
+  rotates by itself, and with reduced motion it stops where the drag ends.
 - **Forms (3.3.1, 3.3.2).** Detection Lab fields have visible labels, hints and errors tied with
   `aria-describedby`, and the form refuses values the API would refuse.
 
@@ -92,6 +94,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.3.0 (2026-12-23): reduced motion also stops endless animations and the 3D view's glide; now tested.
 - 1.2.0 (2026-12-11): palette, shortcuts, toasts, multi-select and resize (I-26).
 - 1.1.0 (2026-12-11): one theme (I-25); I-25 contrast findings.
 - 1.0.0 (2026-12-11): first version (I-24).

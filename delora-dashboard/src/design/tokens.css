@@ -172,6 +172,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important; /* only shortened, an endless one would flicker */
       transition-duration: 0.01ms !important;
     }
   }

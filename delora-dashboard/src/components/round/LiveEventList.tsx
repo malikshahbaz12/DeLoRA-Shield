@@ -8,6 +8,7 @@ import type { DeloraEvent } from "../../api/events";
 import { useLiveEvents } from "../../app/EventsProvider";
 import { cn } from "../../lib/cn";
 import { formatTime } from "../../lib/format";
+import { useReducedMotion } from "../../lib/motion";
 import { VerdictBadge } from "../shared/VerdictBadge";
 
 const SHOWN = 20;
@@ -50,27 +51,6 @@ function describe(e: DeloraEvent): string {
     case "resync":
       return "events resynchronised";
   }
-}
-
-/** matchMedia is missing in some environments (jsdom, old embedded browsers). */
-function reducedMotionQuery(): MediaQueryList | undefined {
-  return (window as Partial<Window>).matchMedia?.("(prefers-reduced-motion: reduce)");
-}
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => reducedMotionQuery()?.matches ?? false);
-  useEffect(() => {
-    const mq = reducedMotionQuery();
-    if (!mq) return;
-    const on = () => {
-      setReduced(mq.matches);
-    };
-    mq.addEventListener("change", on);
-    return () => {
-      mq.removeEventListener("change", on);
-    };
-  }, []);
-  return reduced;
 }
 
 export function LiveEventList() {

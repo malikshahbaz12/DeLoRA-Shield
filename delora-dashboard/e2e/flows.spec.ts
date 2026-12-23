@@ -103,6 +103,51 @@ test("there is one light theme and no theme switch (I-25)", async ({ page }) => 
   expect(canvas).toBe("rgb(245, 246, 248)");
 });
 
+test("nothing moves when the reader's system asks for reduced motion", async ({ page }) => {
+  /** Name, duration in ms and number of runs of the animation a class gives. */
+  const animation = (className: string) =>
+    page.evaluate((c) => {
+      const el = document.createElement("span");
+      el.className = c;
+      document.body.append(el);
+      const s = getComputedStyle(el);
+      const out = {
+        name: s.animationName,
+        ms: parseFloat(s.animationDuration) * (s.animationDuration.endsWith("ms") ? 1 : 1000),
+        runs: s.animationIterationCount,
+      };
+      el.remove();
+      return out;
+    }, className);
+
+  await page.goto(`/clients?${PINNED}&client=client-04`);
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toBeVisible();
+  // Without the wish: the drawer slides in, and what is loading or running pulses.
+  expect((await animation("animate-slide")).ms).toBeGreaterThan(100);
+  expect((await animation("animate-pulse")).runs).toBe("infinite");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const c of [
+    "animate-slide",
+    "animate-rise",
+    "animate-fade",
+    "animate-pulse",
+    "animate-spin",
+  ]) {
+    const a = await animation(c);
+    expect(a.name, c).not.toBe("none"); // the class exists; it is the wish that stops it
+    expect(a.ms, c).toBeLessThan(1);
+    // An endless animation has to stop. Only made short, it would flicker.
+    expect(a.runs, c).toBe("1");
+  }
+  await page.reload();
+  await expect(drawer).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.getAnimations().map((a) => a.playState)))
+    .not.toContain("running");
+});
+
 test("Behaviour probe answers the fixed prompts of a llama-tiny run (P1-10)", async ({
   page,
   request,

@@ -2,7 +2,7 @@
 title: Design tokens
 status: living
 owner: Waqar
-version: 2.1.0
+version: 2.1.1
 last_updated: 2026-12-23
 applies_to: v1.0.0-rc.1
 ---
@@ -144,8 +144,8 @@ Borders separate surfaces; nothing else has a shadow.
 ## Focus and motion
 
 Every focusable element gets a 2 px `accent` outline with a 2 px offset (`:focus-visible`).
-Things that open move for 140 to 160 ms. `prefers-reduced-motion: reduce` turns off transitions and
-the one-second highlight of new live events. While another round loads, the round before it stays on
+Things that open move for 140 to 160 ms. `prefers-reduced-motion: reduce` turns off transitions,
+endless animations, the one-second highlight of new live events and the 3D view's glide. While another round loads, the round before it stays on
 screen at full contrast and a 2 px line runs under the top bar.
 
 ## Banned, and how it is enforced
@@ -163,6 +163,7 @@ marketing words. Facts are joined with words or commas, not with middle dots. It
 
 ## Changelog
 
+- 2.1.1 (2026-12-23): reduced motion also stops endless animations and the 3D view's glide.
 - 2.1.0 (2026-12-23): border under panel headers removed; `ink` before `accent` in charts; shapes of the drawings; wording
   rules and the wider guard (refinement Phase 1).
 - 2.0.1 (2026-12-17): banner title renamed to "Fast preview (synthetic lab run)".

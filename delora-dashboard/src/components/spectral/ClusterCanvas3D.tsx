@@ -12,6 +12,7 @@ import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useS
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
+import { useReducedMotion } from "../../lib/motion";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../../lib/verdicts";
 import { Readout } from "../charts/PlotParts";
 import { VerdictBadge } from "../shared/VerdictBadge";
@@ -204,6 +205,7 @@ function Axes({ labels, colors }: { labels: [string, string, string]; colors: Cl
 function Controls({ handle }: { handle: React.Ref<ClusterCanvasHandle> }) {
   const ref = useRef<OrbitControlsImpl>(null);
   const { camera, invalidate } = useThree();
+  const reduced = useReducedMotion();
   useImperativeHandle(handle, () => ({
     view: (preset) => {
       camera.position.set(...POSITIONS[preset]);
@@ -217,7 +219,7 @@ function Controls({ handle }: { handle: React.Ref<ClusterCanvasHandle> }) {
     <OrbitControls
       ref={ref}
       makeDefault
-      enableDamping
+      enableDamping={!reduced} // the glide after the pointer lets go
       dampingFactor={0.12}
       minDistance={1.5}
       maxDistance={12}
