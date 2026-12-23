@@ -55,16 +55,7 @@ export const OUTCOMES: Record<Outcome, { label: string; icon: LucideIcon; help: 
   },
 };
 
-const ATTACK_LABELS: Record<string, string> = {
-  backdoor: "Backdoor",
-  noise: "Random noise",
-  sign_flip: "Sign flip",
-  adaptive_sybil: "Adaptive Sybil backdoor",
-};
-
-export function attackLabel(name: string): string {
-  return ATTACK_LABELS[name] ?? name;
-}
+export { attackLabel } from "../../lib/attackNames";
 
 /** Setting names as words, e.g. poison_fraction -> "poison fraction". */
 export function settingLabel(key: string): string {

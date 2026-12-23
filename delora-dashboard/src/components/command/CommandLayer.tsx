@@ -15,6 +15,7 @@ import {
   useCapabilities,
   useClients,
   useCreateLabJob,
+  useExperiments,
   useStudioSessions,
   useSystem,
 } from "../../api/queries";
@@ -24,12 +25,13 @@ import { searchFor } from "../../app/lastViewed";
 import { ROUTES } from "../../app/routes";
 import {
   createShortcutMatcher,
+  RUN_CONTROL_SELECTOR,
   shortcutTable,
   STUDIO_PATH,
   TABLE_SEARCH_SELECTOR,
   type ShortcutAction,
 } from "../../app/shortcuts";
-import { useRunSelection } from "../../app/useRunSelection";
+import { useShellRun } from "../../app/useShellRun";
 import { toast } from "../../lib/toast";
 import { defaultMode, LAB_DEFAULTS } from "../lab/labDefaults";
 import { Toaster } from "../shell/Toaster";
@@ -130,7 +132,8 @@ function useQuickRun() {
 export function CommandLayer() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const sel = useRunSelection();
+  const sel = useShellRun();
+  const experiments = useExperiments();
   const system = useSystem();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -145,9 +148,9 @@ export function CommandLayer() {
 
   const go = useCallback(
     (path: string) => {
-      void navigate({ pathname: path, search: searchFor(path, search) });
+      void navigate({ pathname: path, search: searchFor(path, sel.search) });
     },
-    [navigate, search],
+    [navigate, sel.search],
   );
 
   // Lab jobs finishing anywhere in the console raise a toast with a link to the job.
@@ -179,6 +182,12 @@ export function CommandLayer() {
         case "go":
           goTo(action.path);
           return true;
+        case "run": {
+          const control = document.querySelector<HTMLButtonElement>(RUN_CONTROL_SELECTOR);
+          if (control === null || control.disabled) return false;
+          control.click();
+          return true;
+        }
         case "round": {
           const target = action.step < 0 ? s.prevRound : s.nextRound;
           if (target === undefined) return false;
@@ -267,7 +276,7 @@ export function CommandLayer() {
         setHelpOpen(true);
       },
     });
-    for (const e of sel.experiments.data?.items ?? []) {
+    for (const e of experiments.data?.items ?? []) {
       list.push({
         id: `exp:${e.id}`,
         group: "Experiments",
@@ -275,7 +284,7 @@ export function CommandLayer() {
         keywords: e.lab ? "lab" : "",
         ...(e.id === sel.exp ? { hint: "current" } : {}),
         run: () => {
-          sel.setExperiment(e.id);
+          sel.open(e.id);
         },
       });
     }
@@ -311,6 +320,7 @@ export function CommandLayer() {
     shortcuts,
     system.data,
     sel,
+    experiments.data,
     clients.data,
     go,
     navigate,

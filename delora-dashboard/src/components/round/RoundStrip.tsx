@@ -8,24 +8,20 @@
  */
 import { useRef, type KeyboardEvent } from "react";
 
-import type { Schemas } from "../../api/client";
 import type { useRunSelection } from "../../app/useRunSelection";
+import type { ShellRound } from "../../app/useShellRun";
 import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
 import { VERDICTS } from "../../lib/verdicts";
-import { verdictParts } from "../shared/VerdictBar";
-
-type RoundSummary = Schemas["RoundSummary"];
+import { verdictParts, verdictWords } from "../shared/VerdictBar";
 
 const SHOWN = 56;
 
 /** "round-003: 6 allowed, 2 quarantined", or that it has no result yet. */
-export function roundName(r: RoundSummary): string {
+export function roundName(r: ShellRound): string {
   if (!r.result_available || !r.verdict_counts) return `${r.round_id}: no result yet`;
-  const words = verdictParts(r.verdict_counts).map(
-    (p) => `${formatCount(p.n)} ${VERDICTS[p.verdict].label.toLowerCase()}`,
-  );
-  return `${r.round_id}: ${words.join(", ")}`;
+  // An arm of a comparison without the firewall has clients but no verdicts.
+  return `${r.round_id}: ${verdictWords(r.verdict_counts) || `${formatCount(r.n_clients)} clients`}`;
 }
 
 export function RoundStrip({ sel }: { sel: ReturnType<typeof useRunSelection> }) {

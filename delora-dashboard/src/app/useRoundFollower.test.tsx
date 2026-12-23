@@ -189,6 +189,29 @@ describe("a run that is still going", () => {
     expect(offer()).not.toBeInTheDocument();
   });
 
+  // Regression: "New round, round-002" stood beside a run that has no such round.
+  it("offers the run itself once the reader has gone to another one", async () => {
+    const user = userEvent.setup();
+    const { router, news } = await open("&round=round-000");
+    rounds = [round(0), round(1), round(2)];
+    await news();
+    await screen.findByRole("button", { name: /available: round-002/ });
+    server.use(
+      http.get(`${V1}/${OTHER}/rounds`, () =>
+        HttpResponse.json({ experiment_id: OTHER, items: [round(0)] }),
+      ),
+    );
+    await act(async () => {
+      await router.navigate(`/clients?exp=${OTHER}&round=round-000`);
+    });
+    const button = await screen.findByRole("button", { name: new RegExp(`available: ${EXP}`) });
+    expect(button).toHaveTextContent("New run");
+    await user.click(button);
+    await waitFor(() => {
+      expect(router.state.location.search).toBe(`?exp=${EXP}&round=round-002`);
+    });
+  });
+
   it("has no news when the page opens", async () => {
     const { news } = await open("&round=round-000");
     await news();

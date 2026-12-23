@@ -3,7 +3,8 @@
  *
  *   Ctrl/Cmd+K  command palette          ?  this help
  *   g o  Overview    g s  Spectral    g c  Clients    g t  Studio    g b  Benchmarks    g a  Audit
- *   [ / ]  previous / next round         /  focus the table search     Esc  close the drawer
+ *   r  choose a run     [ / ]  previous / next round     /  focus the table search
+ *   Esc  close the drawer
  *
  * Shortcuts never fire while typing in a text field (input, textarea, select, contentEditable) or
  * while a dialog other than the drawer is open; "g" waits SEQUENCE_MS for its second key.
@@ -28,6 +29,7 @@ export type ShortcutAction =
   | { type: "palette" }
   | { type: "help" }
   | { type: "go"; path: string }
+  | { type: "run" }
   | { type: "round"; step: -1 | 1 }
   | { type: "search" }
   | { type: "escape" };
@@ -57,6 +59,7 @@ export function shortcutTable(hasStudio: boolean): ShortcutSpec[] {
     { keys: ["g", "b"], label: "Go to Benchmarks", action: { type: "go", path: "/benchmarks" } },
     { keys: ["g", "a"], label: "Go to Audit log", action: { type: "go", path: "/audit" } },
     { keys: ["g", "m"], label: "Go to Attack monitor", action: { type: "go", path: "/attacks" } },
+    { keys: ["r"], label: "Choose a run", action: { type: "run" } },
     { keys: ["["], label: "Previous round", action: { type: "round", step: -1 } },
     { keys: ["]"], label: "Next round", action: { type: "round", step: 1 } },
     { keys: ["/"], label: "Focus the table search", action: { type: "search" } },
@@ -119,6 +122,8 @@ export function createShortcutMatcher(hasStudio: () => boolean) {
         return null;
       case "?":
         return { type: "help" };
+      case "r":
+        return { type: "run" };
       case "[":
         return { type: "round", step: -1 };
       case "]":
@@ -133,5 +138,7 @@ export function createShortcutMatcher(hasStudio: () => boolean) {
   };
 }
 
+/** The element "r" opens: the run control in the top bar. */
+export const RUN_CONTROL_SELECTOR = "[data-run-control]";
 /** The element "/" focuses: the page's table search box. */
 export const TABLE_SEARCH_SELECTOR = "[data-table-search]";

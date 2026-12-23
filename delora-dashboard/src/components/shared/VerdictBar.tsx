@@ -17,6 +17,13 @@ export function verdictParts(counts: Readonly<Record<string, number | undefined>
   });
 }
 
+/** "13 allowed, 7 quarantined"; empty when there are no verdicts. */
+export function verdictWords(counts: Readonly<Record<string, number | undefined>>): string {
+  return verdictParts(counts)
+    .map((p) => `${formatCount(p.n)} ${VERDICTS[p.verdict].label.toLowerCase()}`)
+    .join(", ");
+}
+
 export function VerdictBar({
   counts,
   className,
@@ -25,11 +32,11 @@ export function VerdictBar({
   className?: string;
 }) {
   const parts = verdictParts(counts);
-  const words = parts.map((p) => `${formatCount(p.n)} ${VERDICTS[p.verdict].label.toLowerCase()}`);
+  const words = verdictWords(counts);
   return (
     <div
       role="img"
-      aria-label={words.length === 0 ? "No verdicts" : words.join(", ")}
+      aria-label={words === "" ? "No verdicts" : words}
       className={cn("flex h-1.5 gap-0.5 bg-surface", className)}
     >
       {parts.map((p) => (

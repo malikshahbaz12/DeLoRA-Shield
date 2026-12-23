@@ -9,10 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
-import { keys } from "../api/queries";
-import type { useRunSelection } from "./useRunSelection";
-
-type Selection = ReturnType<typeof useRunSelection>;
+import { keys, useExperiments } from "../api/queries";
+import type { ShellRun } from "./useShellRun";
 
 export interface NewerRound {
   exp: string;
@@ -20,7 +18,9 @@ export interface NewerRound {
   round: string | null;
 }
 
-export function latestWithResult(rounds: readonly Schemas["RoundSummary"][]): string | undefined {
+export function latestWithResult(
+  rounds: readonly Pick<Schemas["RoundSummary"], "round_id" | "result_available">[],
+): string | undefined {
   return rounds.filter((r) => r.result_available).at(-1)?.round_id;
 }
 
@@ -36,15 +36,14 @@ export function runWithNews(
     .sort((a, b) => (b.last_run_utc ?? "").localeCompare(a.last_run_utc ?? ""))[0]?.id;
 }
 
-export function useRoundFollower(sel: Selection) {
+export function useRoundFollower(sel: ShellRun) {
   const client = useQueryClient();
   const [params] = useSearchParams();
   const [news, setNews] = useState<NewerRound | null>(null);
   const [followed, setFollowed] = useState<string | null>(null);
   const reading = params.has("client") || params.has("line");
-  const { exp, round, setRound, setExperiment } = sel;
+  const { exp, round, ready, setRound, open } = sel;
 
-  const ready = sel.roundsQuery.isSuccess;
   const latest = latestWithResult(sel.rounds);
   const seen = useRef<{ exp: string | null; latest: string | undefined } | null>(null);
   useEffect(() => {
@@ -63,7 +62,7 @@ export function useRoundFollower(sel: Selection) {
     }
   }, [client, exp, latest, reading, ready, round, setRound]);
 
-  const items = sel.experiments.data?.items;
+  const items = useExperiments().data?.items;
   const counts = useRef<Map<string, number> | null>(null);
   useEffect(() => {
     if (items === undefined) return;
@@ -73,15 +72,17 @@ export function useRoundFollower(sel: Selection) {
     if (other !== undefined) setNews({ exp: other, round: null });
   }, [items, exp]);
 
-  const reached = news?.exp === exp && (news.round === null || news.round === round);
+  // A round is news on its own run's page; from another run, the run itself is.
+  const newer = news !== null && news.exp !== exp ? { exp: news.exp, round: null } : news;
+  const reached = newer?.exp === exp && (newer.round === null || newer.round === round);
   return {
-    newer: reached ? null : news,
+    newer: reached ? null : newer,
     /** The round the page last moved to by itself, for screen readers. */
     followed,
     view: () => {
-      if (news === null) return;
-      if (news.exp === exp && news.round !== null) setRound(news.round);
-      else setExperiment(news.exp);
+      if (newer === null) return;
+      if (newer.round === null) open(newer.exp);
+      else setRound(newer.round);
     },
   };
 }

@@ -40,6 +40,7 @@ import {
   type RosterNode,
   type SessionControl,
 } from "../api/queries";
+import { viewedRound } from "../app/studioPage";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -505,12 +506,8 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<RosterNode | null | undefined>(undefined);
   const items = rounds.data?.items ?? [];
-  const latest = items.length > 0 ? (items[items.length - 1]?.round_index ?? null) : null;
   const pinned = params.get("view");
-  const view =
-    pinned !== null && items.some((r) => String(r.round_index) === pinned)
-      ? Number(pinned)
-      : latest;
+  const { view, latest } = viewedRound(items, pinned);
   const tabParam = params.get("tab");
   const tab = tabParam !== null && TABS.some((t) => t.value === tabParam) ? tabParam : "scoreboard";
   const set = (key: string, value: string | null) => {

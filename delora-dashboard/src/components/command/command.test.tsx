@@ -158,6 +158,7 @@ describe("shortcut matcher", () => {
       "g b",
       "g a",
       "g m",
+      "r", // Phase 2: choose a run
       "[",
       "]",
       "/",

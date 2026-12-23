@@ -13,8 +13,8 @@ import { cn } from "../../lib/cn";
 export interface SelectOption {
   value: string;
   label: ReactNode;
-  /** A code or id beside the label in the open list; the closed control shows only the label. */
-  hint?: string;
+  /** A code or a small mark beside the label in the open list; the closed control shows only the label. */
+  hint?: ReactNode;
   disabled?: boolean;
 }
 
@@ -30,6 +30,8 @@ export interface SelectProps {
   mono?: boolean;
   /** Label above a full-width trigger (forms) instead of beside it (toolbars). */
   stacked?: boolean;
+  /** Without a border of its own: one part of a control that draws the border (the run control). */
+  inset?: boolean;
 }
 
 export function Select({
@@ -43,6 +45,7 @@ export function Select({
   disabled = false,
   mono = false,
   stacked = false,
+  inset = false,
 }: SelectProps) {
   return (
     <label
@@ -60,10 +63,12 @@ export function Select({
         <R.Trigger
           aria-label={label}
           className={cn(
-            "inline-flex h-8 min-w-0 items-center justify-between gap-2 rounded-sm border border-ink-subtle",
-            "bg-surface px-2 text-base text-ink transition-colors hover:border-ink-muted hover:bg-surface-sunken",
-            "data-[placeholder]:text-ink-muted data-[state=open]:bg-surface-sunken",
-            "disabled:cursor-not-allowed disabled:border-border-strong disabled:bg-surface-sunken disabled:text-ink-muted",
+            "inline-flex min-w-0 items-center justify-between gap-2 px-2 text-base text-ink",
+            "transition-colors hover:bg-surface-sunken data-[placeholder]:text-ink-muted",
+            "data-[state=open]:bg-surface-sunken disabled:cursor-not-allowed disabled:text-ink-muted",
+            inset
+              ? "h-full focus-visible:-outline-offset-2 disabled:bg-transparent"
+              : "h-8 rounded-sm border border-ink-subtle bg-surface hover:border-ink-muted disabled:border-border-strong disabled:bg-surface-sunken",
             mono && "font-mono text-sm",
             stacked && "w-full",
           )}

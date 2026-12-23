@@ -2,10 +2,12 @@
  * The selected experiment and round, held in the URL (?exp=&round=) so every view is shareable
  * and the back button works. When the URL names nothing, the most recent experiment run that has
  * results (not a lab run) and its latest round with a result are chosen and written into the URL.
+ * A Studio page shows a run of its own (app/useShellRun.ts): there nothing is chosen or written.
  */
 import { useCallback, useContext, useEffect, useMemo } from "react";
 import {
   UNSAFE_DataRouterContext,
+  useLocation,
   useNavigation,
   useSearchParams,
   type NavigateOptions,
@@ -13,6 +15,7 @@ import {
 
 import type { Schemas } from "../api/client";
 import { useExperiments, useRounds } from "../api/queries";
+import { studioPage } from "./studioPage";
 
 type Experiment = Schemas["ExperimentSummary"];
 type RoundSummary = Schemas["RoundSummary"];
@@ -37,13 +40,14 @@ const UNLISTED_RETRIES = 15;
 
 export function useRunSelection() {
   const [params, setParams] = useSearchParams();
+  const ownRun = studioPage(useLocation().pathname) !== null;
   const experiments = useExperiments();
-  const expParam = params.get("exp");
-  const roundParam = params.get("round");
+  const expParam = ownRun ? null : params.get("exp");
+  const roundParam = ownRun ? null : params.get("round");
 
   const fallbackExp = useMemo(
-    () => defaultExperiment(experiments.data?.items ?? [])?.id,
-    [experiments.data],
+    () => (ownRun ? undefined : defaultExperiment(experiments.data?.items ?? [])?.id),
+    [experiments.data, ownRun],
   );
   const exp = expParam ?? fallbackExp ?? null;
   const rounds = useRounds(exp);
@@ -98,12 +102,14 @@ export function useRunSelection() {
     }
   }, [exp, round, expParam, roundParam, setParams, navigating, dataRouter]);
 
-  const setExperiment = useCallback(
-    (id: string) => {
+  /** Shows a run, at its newest round with a result when none is named. */
+  const open = useCallback(
+    (id: string, roundId?: string) => {
       setParams((prev) => {
         const next = new URLSearchParams(prev);
         next.set("exp", id);
-        next.delete("round");
+        if (roundId === undefined) next.delete("round");
+        else next.set("round", roundId);
         next.delete("client");
         return next;
       });
@@ -136,7 +142,7 @@ export function useRunSelection() {
     roundIndex,
     experiments,
     roundsQuery: rounds,
-    setExperiment,
+    open,
     setRound,
     prevRound: roundIndex > 0 ? roundItems[roundIndex - 1]?.round_id : undefined,
     nextRound:

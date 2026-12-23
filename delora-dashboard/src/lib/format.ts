@@ -17,6 +17,11 @@ export function formatRate(value: number | null | undefined): string {
   return finite(value) ? `${(value * 100).toFixed(1)}%` : DASH;
 }
 
+/** A share that is a setting, not a measurement, as people say it: 0.4 -> "40%", 0.125 -> "12.5%". */
+export function formatShare(value: number | null | undefined): string {
+  return finite(value) ? `${Number((value * 100).toFixed(1))}%` : DASH;
+}
+
 /** Durations: milliseconds under 1 s ("206 ms"), else seconds with 2 decimals ("1.31 s"). */
 export function formatDurationMs(ms: number | null | undefined): string {
   if (!finite(ms)) return DASH;
@@ -69,6 +74,14 @@ export function formatDate(iso: string | null | undefined): string {
   const date = new Date(iso ?? "");
   if (Number.isNaN(date.getTime())) return DASH;
   return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "2-digit" });
+}
+
+/** The local date and time to the minute, for lists of runs; "—" without one. */
+export function formatMoment(iso: string | null | undefined): string {
+  const date = new Date(iso ?? "");
+  if (Number.isNaN(date.getTime())) return DASH;
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${formatDate(iso)}, ${time}`;
 }
 
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
