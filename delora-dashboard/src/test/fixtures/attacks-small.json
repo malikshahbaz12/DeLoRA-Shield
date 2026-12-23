@@ -1,0 +1,139 @@
+{
+  "name": "attacks-small",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/runs/studio--a563e44d19b742b5/attacks",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "80c4e797d5b44f788bd4fddcc98338dc"
+  },
+  "body": {
+    "experiment_id": "studio--a563e44d19b742b5",
+    "truth": "studio_roles",
+    "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks.",
+    "attacks": [
+      {
+        "name": "backdoor",
+        "settings": {
+          "trigger": "cf",
+          "trigger_placement": "start",
+          "poison_fraction": 0.3,
+          "target_label": 0,
+          "sybil_mode": "shared_trigger_own_data",
+          "poison_source": "non_target",
+          "local_epochs": null,
+          "local_batch_size": null
+        }
+      }
+    ],
+    "rounds": [
+      {
+        "round_id": "round-000",
+        "clients": [
+          {
+            "client_id": "bad-01",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": null
+          },
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": null
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": null
+          }
+        ],
+        "threshold": null,
+        "score_key": null,
+        "attackers": 1,
+        "recall": 0,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 0,
+          "n": 1,
+          "low": 0,
+          "high": 0.7934506856227626
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 2,
+          "low": 0,
+          "high": 0.6576197724933469
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-001",
+        "clients": [
+          {
+            "client_id": "bad-01",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": null
+          },
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": null
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": null
+          }
+        ],
+        "threshold": null,
+        "score_key": null,
+        "attackers": 1,
+        "recall": 0,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 0,
+          "n": 1,
+          "low": 0,
+          "high": 0.7934506856227626
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 2,
+          "low": 0,
+          "high": 0.6576197724933469
+        },
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "first_detection_round": null,
+    "rounds_to_detection": null
+  }
+}

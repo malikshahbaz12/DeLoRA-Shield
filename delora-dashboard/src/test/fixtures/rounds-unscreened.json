@@ -1,0 +1,51 @@
+{
+  "name": "rounds-unscreened",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/m2_vulnerability--fedavg-r0_4/rounds",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "76611c244bf64a8e9aa9dae34a738c00"
+  },
+  "body": {
+    "experiment_id": "m2_vulnerability--fedavg-r0_4",
+    "items": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-10T18:13:48Z",
+        "n_clients": 10,
+        "result_available": false,
+        "decision_rule": null,
+        "policy_version": null,
+        "verdict_counts": null,
+        "simulated": true,
+        "simulated_source": "legacy_simulator_manifest"
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": "2026-12-10T18:19:40Z",
+        "n_clients": 10,
+        "result_available": false,
+        "decision_rule": null,
+        "policy_version": null,
+        "verdict_counts": null,
+        "simulated": true,
+        "simulated_source": "legacy_simulator_manifest"
+      },
+      {
+        "round_id": "round-002",
+        "created_utc": "2026-12-10T18:25:03Z",
+        "n_clients": 10,
+        "result_available": false,
+        "decision_rule": null,
+        "policy_version": null,
+        "verdict_counts": null,
+        "simulated": true,
+        "simulated_source": "legacy_simulator_manifest"
+      }
+    ]
+  }
+}

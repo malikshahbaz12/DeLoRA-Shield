@@ -16,7 +16,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import synth
 
 from delora_api.app import create_app
+from delora_api.attacks import StudioRoundTruth, StudioTruth, run_attacks
 from delora_api.auth.roles import ROUTES, Role
+from delora_api.index import RunIndex
 from delora_api.settings import Settings
 
 V1 = "/api/v1"
@@ -181,25 +183,94 @@ def test_a_training_under_way_is_measured_round_by_round(runs: Path) -> None:
 
 def test_each_round_brings_the_scores_its_verdicts_rest_on(runs: Path) -> None:
     """The monitor draws a small trace per round: every client's score and the threshold."""
+    fixture = Path(__file__).parent / "fixtures" / "runs"
+    run = "e2_detection--backdoor-r0_4-a0_5-s0"
+    c = _client(fixture)
+    r = c.get(f"{V1}/runs/{run}/attacks").json()["rounds"][0]
+    base = f"{V1}/experiments/{run}/rounds/{r['round_id']}"
+    assert r["threshold"] == c.get(base).json()["result"]["threshold"]
+    assert r["threshold"] == {"value": 0.2849, "method": "null p99", "statistic": "projected_peer"}
+    assert r["score_key"] == "projected_peer"
+    assert {x["client_id"]: x["score"] for x in r["clients"]} == {
+        x["client_id"]: x["scores"]["projected_peer"]
+        for x in c.get(f"{base}/clients").json()["items"]
+    }
+    over = [x["client_id"] for x in r["clients"] if x["score"] > r["threshold"]["value"]]
+    assert over == [x["client_id"] for x in r["clients"] if x["verdict"] == "QUARANTINE"]
+
+
+def test_a_round_whose_threshold_is_not_on_a_client_says_which_score_it_brings(runs: Path) -> None:
+    """Decision rule v1 compares one number of the whole round with its threshold. The clients'
+    spectral scores are still there to draw; ``score_key`` tells that the threshold is not theirs."""
     c = _client(runs)
     rounds = c.get(f"{V1}/runs/synth/attacks").json()["rounds"]
     assert len(rounds) == 3
     for r in rounds:
-        base = f"{V1}/experiments/synth/rounds/{r['round_id']}"
-        assert r["threshold"] == c.get(base).json()["result"]["threshold"]
-        listed = c.get(f"{base}/clients").json()["items"]
-        statistic = r["threshold"]["statistic"]
+        listed = c.get(f"{V1}/experiments/synth/rounds/{r['round_id']}/clients").json()["items"]
+        assert r["threshold"]["statistic"] == "spectral_ratio"
+        assert r["score_key"] == "spectral"
         assert {x["client_id"]: x["score"] for x in r["clients"]} == {
-            x["client_id"]: x["scores"].get(statistic) for x in listed
+            x["client_id"]: x["scores"].get("spectral") for x in listed
         }
+    # a client rejected at Stage 0 was never scored
+    unscored = [x["verdict"] for r in rounds for x in r["clients"] if x["score"] is None]
+    assert unscored == ["REJECT"]
 
 
-def test_a_score_is_shown_only_where_the_threshold_applies_to_a_client(runs: Path) -> None:
-    fixture = Path(__file__).parent / "fixtures" / "runs"
-    v2 = _get(fixture, "e2_detection--backdoor-r0_4-a0_5-s0")["rounds"][0]
-    assert v2["threshold"] == {"value": 0.2849, "method": "null p99", "statistic": "projected_peer"}
-    over = [x["client_id"] for x in v2["clients"] if x["score"] > v2["threshold"]["value"]]
-    assert over == [x["client_id"] for x in v2["clients"] if x["verdict"] == "QUARANTINE"]
+def test_a_round_that_was_not_judged_or_only_format_checked_has_no_scores(runs: Path) -> None:
     (runs / "synth/round-001/round_result.json").unlink()
     unjudged = _get(runs)["rounds"][1]
     assert unjudged["threshold"] is None and unjudged["clients"] == []
+    assert unjudged["score_key"] is None
+    synth.write_round(runs / "small", "round-000", seed=3, simulated=True, n=3)
+    small = _get(runs, "small")["rounds"][0]
+    assert [x["verdict"] for x in small["clients"]] == ["ALLOW"] * 3
+    assert small["score_key"] is None and all(x["score"] is None for x in small["clients"])
+
+
+def test_a_run_without_a_firewall_still_says_who_attacked(runs: Path) -> None:
+    """The vulnerability runs measure what an attack does when nobody checks. Their labels exist:
+    to answer "no ground truth" for them was wrong."""
+    for rid in ("round-000", "round-001", "round-002"):
+        (runs / "synth" / rid / "round_result.json").unlink()
+    (runs / "synth" / "audit.jsonl").unlink()
+    body = _get(runs)
+    assert body["truth"] == "simulator_labels"
+    assert [a["name"] for a in body["attacks"]] == ["backdoor"]
+    for r in body["rounds"]:
+        assert r["clients"] == [] and r["attackers"] == len(synth.ATTACKERS)
+        # nothing was judged, so nothing was caught or missed
+        assert r["recall"] is None and r["recall_count"] is None
+        assert r["honest_fpr"] is None and r["honest_fpr_count"] is None
+    assert body["first_detection_round"] is None and body["rounds_to_detection"] is None
+
+
+def test_labels_beside_a_round_that_is_not_simulated_are_never_counted(runs: Path) -> None:
+    labels = runs / "field" / "_labels"
+    labels.mkdir()
+    (labels / "round-000.json").write_text(
+        json.dumps({"round_id": "round-000", "labels": {"client-01": "backdoor"}})
+    )
+    (runs / "field" / "round-000" / "round_result.json").unlink()
+    (runs / "field" / "audit.jsonl").unlink()
+    body = _get(runs, "field")
+    assert body["truth"] == "none" and body["attacks"] == []
+    assert body["rounds"][0]["attackers"] is None
+
+
+def test_a_studio_round_under_way_says_how_many_attack(runs: Path) -> None:
+    """Its verdicts are not written yet; "0 attackers" would be wrong."""
+    (runs / "synth" / "round-002" / "round_result.json").unlink()
+    truth = StudioRoundTruth(
+        attackers={"client-01": "backdoor", "client-04": "noise"},
+        attacking=frozenset({"client-01"}),
+        recall=None,
+        honest_fpr=None,
+        cta=None,
+        asr=None,
+    )
+    index = RunIndex(runs, ttl_s=0.0)
+    body = run_attacks(index, "synth", StudioTruth(definition="d", rounds={"round-002": truth}))
+    last = body.rounds[-1]
+    assert last.clients == [] and last.attackers == 2
+    assert [a.name for a in body.attacks] == ["backdoor", "noise"]

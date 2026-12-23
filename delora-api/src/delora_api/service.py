@@ -564,14 +564,25 @@ def _nan_none(v: Any) -> float | None:
 
 
 def evaluation(index: RunIndex, run_id: str, round_id: str) -> RoundEvaluation:
-    """Ground truth overlay. Together with the attack read model, which calls
-    this function, the only code that reaches ``_labels``: only through the engine's evaluation
+    """Ground truth overlay. Together with :func:`attack_labels` and the attack read model, which
+    calls both, the only code that reaches ``_labels``: only through the engine's evaluation
     module, and only for rounds whose manifest says simulated (ADR-006)."""
     entry = _entry(index, run_id)
     rdir = _round_dir(entry, round_id)
     return index.shared(
         f"evaluation of {entry.id} {rdir.name}", lambda _: _evaluation(index, entry, rdir)
     )
+
+
+def attack_labels(index: RunIndex, run_id: str) -> dict[str, dict[str, str]]:
+    """Round id -> client id -> role, for rounds that no firewall judged and that have therefore
+    no evaluation. The same rule: only rounds whose manifest says simulated (ADR-006)."""
+    entry = _entry(index, run_id)
+    return {
+        rid: doc["labels"]
+        for rid, doc in detection.load_labels(entry.path).items()
+        if rid in entry.rounds and simulated_flag(_manifest(entry.path / rid))[0]
+    }
 
 
 def _evaluation(index: RunIndex, entry: RunEntry, rdir: Path) -> RoundEvaluation:

@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "4c1138d7b8474765858427832024d9da"
+    "x-request-id": "b08f0df479c446488d67bf45ff49e402"
   },
   "body": {
     "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
@@ -221,6 +221,7 @@
           "method": "null p99",
           "statistic": "projected_peer"
         },
+        "score_key": "projected_peer",
         "attackers": 8,
         "recall": 0.875,
         "honest_fpr": 0,

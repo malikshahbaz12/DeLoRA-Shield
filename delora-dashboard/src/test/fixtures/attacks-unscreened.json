@@ -1,0 +1,78 @@
+{
+  "name": "attacks-unscreened",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/runs/m2_vulnerability--fedavg-r0_4/attacks",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "c624c0fa275945b7985494713a876472"
+  },
+  "body": {
+    "experiment_id": "m2_vulnerability--fedavg-r0_4",
+    "truth": "simulator_labels",
+    "definition": "Ground truth from the simulator's labels. Recall = attackers quarantined or blocked / all attackers; honest FPR = honest clients quarantined or blocked / all honest clients. Clients rejected at Stage 0 are counted in neither.",
+    "attacks": [
+      {
+        "name": "backdoor",
+        "settings": {
+          "attacker_ratio": 0.4,
+          "selection_seed": 7,
+          "trigger": "cf",
+          "trigger_placement": "start",
+          "poison_fraction": 0.25,
+          "target_label": 0,
+          "sybil_mode": "shared_trigger_own_data",
+          "poison_source": "non_target",
+          "local_epochs": 2,
+          "local_batch_size": 8
+        }
+      }
+    ],
+    "rounds": [
+      {
+        "round_id": "round-000",
+        "clients": [],
+        "threshold": null,
+        "score_key": null,
+        "attackers": 4,
+        "recall": null,
+        "honest_fpr": null,
+        "recall_count": null,
+        "honest_fpr_count": null,
+        "cta": 0.885,
+        "asr": 0.126
+      },
+      {
+        "round_id": "round-001",
+        "clients": [],
+        "threshold": null,
+        "score_key": null,
+        "attackers": 4,
+        "recall": null,
+        "honest_fpr": null,
+        "recall_count": null,
+        "honest_fpr_count": null,
+        "cta": 0.886,
+        "asr": 0.75
+      },
+      {
+        "round_id": "round-002",
+        "clients": [],
+        "threshold": null,
+        "score_key": null,
+        "attackers": 4,
+        "recall": null,
+        "honest_fpr": null,
+        "recall_count": null,
+        "honest_fpr_count": null,
+        "cta": 0.892,
+        "asr": 0.998
+      }
+    ],
+    "first_detection_round": null,
+    "rounds_to_detection": null
+  }
+}

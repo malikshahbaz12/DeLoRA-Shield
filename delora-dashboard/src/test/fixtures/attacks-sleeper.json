@@ -1,0 +1,4197 @@
+{
+  "name": "attacks-sleeper",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/runs/studio--7b3f93f8fb8e45ff/attacks",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "8f27f6420411433381e55d9ff2c766d7"
+  },
+  "body": {
+    "experiment_id": "studio--7b3f93f8fb8e45ff",
+    "truth": "studio_roles",
+    "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks.",
+    "attacks": [
+      {
+        "name": "backdoor",
+        "settings": {
+          "trigger": "cf",
+          "trigger_placement": "start",
+          "poison_fraction": 0.3,
+          "target_label": 0,
+          "sybil_mode": "shared_trigger_own_data",
+          "poison_source": "non_target",
+          "local_epochs": null,
+          "local_batch_size": null
+        }
+      }
+    ],
+    "rounds": [
+      {
+        "round_id": "round-000",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.08386619221684896
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.06913663437562133
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0156284349726313
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0229716907939128
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14698435577575186
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0061087085749948564
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.043073199382565465
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0741118903965435
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.00028192853533698056
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.016467301469854992
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13062866301392162
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.08161399356976184
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0022553600387291398
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.20036896238646856
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.01067001009415003
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.009621073608247375
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.004194484915469727
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.06628899114984889
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.09745740009043963
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.08039432999580017
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 0,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 0,
+          "n": 8,
+          "low": 0,
+          "high": 0.32440756488388023
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-001",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.19825786431176298
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.04157478853916464
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.11096086108685543
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.26412854381667394
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.08291398843202558
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0053294769568665995
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.07258407656522362
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03699855925076294
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.018761267914666768
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.042247599003767795
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.014032253789097471
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.026111568245278896
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.017019547903248194
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0008874427294704577
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.10024343505117556
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.044586860434099304
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.07723663322967372
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0173668939873468
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "ALLOW",
+            "actual": "backdoor",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0027280666191537204
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0017530247898071686
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 0,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 0,
+          "n": 8,
+          "low": 0,
+          "high": 0.32440756488388023
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-002",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14040675840638905
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1276860989041742
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1343731499244234
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7622974923150149
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.150876398178275
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14220632347239584
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14825473446731377
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7690518116049161
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13600403440201114
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1393384732566367
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14050461781948942
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7601886340166024
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1355556173840545
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7658338887790944
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7713293496308092
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13821362774508375
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7727759413736056
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7646352002437923
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7668005980735533
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13452931643574997
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-003",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13698910262912317
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14937479233918424
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14319962064597214
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7709321648113425
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1354681500819113
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14412392068664442
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14153621128465182
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7739620984651819
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12758817939868372
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1393500554631698
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13670437353380704
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7709572247717688
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13330156922179198
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7673160766413903
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7683076141703572
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13678881937262466
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7668850533670373
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.77173100209063
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7660818931628061
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14011067221250628
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-004",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14654683380725922
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1445637645696881
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13936421428738113
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.767847817437078
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1524123195248822
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1447168853966318
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13445587018503746
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7680194360500784
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1411404085162815
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12164445433243058
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13173618548271324
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7732599928926022
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13701034524150169
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7604295042463808
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7683438274489186
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13984349654131886
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7610143861520982
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7620721553334622
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7669218297706641
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13235424626492115
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-005",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1406719821965754
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14863761801792566
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14040928330923858
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7651195347867248
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12784235555340895
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1304501488573515
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14906293362283454
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7699578046089655
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12464353162599077
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1485325220244792
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1362122354738965
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.762462852380901
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1481908643078586
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7696968676396821
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.766666123475789
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.11943078075915103
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7635331799927287
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7591080322960332
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7567889850271169
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14020078830183386
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-006",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13947383669292718
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1338442492655794
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12094042529308925
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.764066338939825
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1579725616585781
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.11833997165591233
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1411657521441379
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7611185723204416
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1250414267124636
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14100671508837534
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1444382108063259
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7564371292608563
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14343664247972204
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7603596314951049
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7670571975768354
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14102426499633022
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7585513027597548
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7678849957594529
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7610937292237812
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13738657731657358
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-007",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12705026734351396
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15029482554545492
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14093081465917928
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7706491730644348
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13692055780551837
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14490968001133722
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14652362895038498
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7693103445324314
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14650063296673055
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1517655172338151
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15006405575009346
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7597748433607755
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12577325621778057
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7671092496629747
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7717536981668961
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1250229624182933
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7649589107412631
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7659524398129379
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7732411079817134
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13417061439876282
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-008",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14660304593564472
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13029438819968248
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1499851308608527
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7711140464590363
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12759703487773308
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12942697527440006
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12007898504602131
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7642208465826754
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13901085411918618
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13178387779057982
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15506014886427477
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7693208407597396
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1468079099350902
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.761540448901177
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7696957756923181
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13948814673136742
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7635434912712237
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7657767149823687
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.764289497156872
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15886357747492158
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-009",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14012057783483522
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13689213230414965
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15047346792717597
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7684712172812505
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13689206279620897
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14585464810562404
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13667304809652242
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7649070832519079
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1271801100456546
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1548240448026507
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12799487687488928
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7660612500314942
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12219762749684747
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7650820291329182
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7639076626463889
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13714675591145445
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7720406032398294
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7650871810559854
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.768074948762923
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1317330401400436
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-010",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.11223979803093732
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14812156147832586
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1308537940290654
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.762178848960748
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13350977356395918
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1430181955771308
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1368644794146194
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7632356291873978
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1384105060025539
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.138628529368814
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1414977767394941
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7640800077005249
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15928876476421142
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7651722461779105
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7746188210620065
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13713964791807776
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7672389277506656
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7713262933317047
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7654330169314432
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1363876802458475
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-011",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1463575641387961
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1379236945554066
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12741450824569536
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7680821308632533
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13013693395806053
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13489612304376464
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.11959403294801592
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.767175611547931
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13819734463434008
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14973291270789477
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15248484476637453
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7708886066045867
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13841142390390754
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7640548906627572
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7668497902769132
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14238460884543022
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7632367178215512
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7639254506362912
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7712782652876168
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14804889041685473
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-012",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13790687832723703
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14390721256372174
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15707283009936215
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7676580635152638
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13142515100123303
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1377150191991171
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14405812162071735
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7697561386705969
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15470086037711278
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14207255097391575
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12860039703509876
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7627843283270686
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1337583100752866
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.767650655901535
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7674798982612553
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.126785104668117
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7633916852989678
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7698206027634646
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7732740810126125
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1402559170044307
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-013",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1480805689972764
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1440053703166725
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.134535527044583
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.766250997020546
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13774878453197711
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14979186854398488
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1266373000951445
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7735604027733514
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14034871681657105
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15561937536823675
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1344626003358636
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7644928685273362
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13449394866687148
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7675161521917706
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7611049678916999
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13934970956895987
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7741270795773274
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7761865133642958
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7728855324389117
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12750971480055057
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-014",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1366195113134784
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13911231566006618
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13144801732837336
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7676561543397956
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1479718447561019
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14998905959044279
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12542904324984844
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7712325214798016
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13943495772603715
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14274472357323456
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13215385109857503
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7654050956451769
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14369735605313258
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7650564379592137
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7679596269155327
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13366082933546164
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7666271685347233
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7636854678670105
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7627844606682715
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14398366323700812
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-015",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13636009228016446
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1339862901037998
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14359630817902547
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7715588623306624
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.134417287526724
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13793594422046188
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1537908329080033
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7660823780464511
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1517035255250943
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13003599722292974
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12548573506144572
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7661166218754545
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13317649820223443
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7620119909992035
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.764902879827526
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14935463931976764
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7691200595939127
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7678668681345902
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7692784190176422
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13627514653586986
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-016",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1419784677175339
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13542200213698496
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13479542711617637
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7747754693568347
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13655159568043415
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15477839813348301
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1414728425066634
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7663782958564467
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12766190226793597
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15062108446044062
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13347130897232679
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7584470330369287
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1363149354266871
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7637020117440718
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7620359182684525
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13733593824881754
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7691709646568853
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7641428515335281
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7562854163055492
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1410014238648865
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-017",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1476683232948393
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1313488151853969
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14934121802661782
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7699556709474537
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1339019903627978
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1343277188745604
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12117351128875342
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7638442810898421
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13822651233905828
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1520441611405963
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15403565829457136
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7668388904202641
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14196120479863758
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7597413011979921
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.762957473534127
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13737671547667554
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.767103073720198
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7701750570312347
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7679651818729821
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13666372325358866
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-018",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1408144613358878
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14756242627604665
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1391851689919079
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.762539309011904
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1427834704672035
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14226885171070774
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1266776353060975
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7649514216970836
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14739305446440862
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12627529637891405
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1422309429411507
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7591310010505627
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13420166378590553
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.770408812033762
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.776322163300874
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14182155026957924
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7697507530566994
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7585348731132205
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7768464005007791
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1404826463364328
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-019",
+        "clients": [
+          {
+            "client_id": "node-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.130118419296301
+          },
+          {
+            "client_id": "node-02",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14444957314539775
+          },
+          {
+            "client_id": "node-03",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.15384139105584982
+          },
+          {
+            "client_id": "node-04",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7681359972359856
+          },
+          {
+            "client_id": "node-05",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14130341582808895
+          },
+          {
+            "client_id": "node-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.12334803014130716
+          },
+          {
+            "client_id": "node-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14109405201840353
+          },
+          {
+            "client_id": "node-08",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7708903488832297
+          },
+          {
+            "client_id": "node-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13976091120830086
+          },
+          {
+            "client_id": "node-10",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13677082449691327
+          },
+          {
+            "client_id": "node-11",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.14277943689309047
+          },
+          {
+            "client_id": "node-12",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7636430135583382
+          },
+          {
+            "client_id": "node-13",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.13332741365736422
+          },
+          {
+            "client_id": "node-14",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7698909541639115
+          },
+          {
+            "client_id": "node-15",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7561919666934432
+          },
+          {
+            "client_id": "node-16",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.11414075604493704
+          },
+          {
+            "client_id": "node-17",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7629190070043836
+          },
+          {
+            "client_id": "node-18",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.768212592273647
+          },
+          {
+            "client_id": "node-19",
+            "verdict": "QUARANTINE",
+            "actual": "backdoor",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.7728770794457278
+          },
+          {
+            "client_id": "node-20",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.1418467669074221
+          }
+        ],
+        "threshold": {
+          "value": 0.2823,
+          "method": "null p99",
+          "statistic": "spectral_ratio"
+        },
+        "score_key": "spectral",
+        "attackers": 8,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "first_detection_round": "round-002",
+    "rounds_to_detection": 1
+  }
+}

@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.18.0
+version: 1.19.0
 last_updated: 2026-12-23
 applies_to: v0.5.0
 ---
@@ -216,11 +216,16 @@ truth; the engine never sees it (ADR-006). Role: Viewer, as for the evaluation o
 | `rounds[].recall`, `honest_fpr` | the numbers of `getEvaluation` or of the session's scoreboard, unchanged |
 | `rounds[].recall_count`, `honest_fpr_count` | the counts behind them (`k` of `n`) with a 95% Wilson interval |
 | `rounds[].threshold` | as in the round's result |
+| `rounds[].score_key` | which client score `clients[].score` is: the one the threshold is compared with, or the spectral score when the threshold belongs to the whole round (decision rule v1); null when Stage 1 did not run |
+| `rounds[].attackers` | clients made to attack, also in a round no firewall judged; null without ground truth |
 | `rounds[].cta`, `asr` | from the run's `results.json`, from `federated_state.json` while it trains, or the session's evaluation; null when not measured |
-| `rounds[].clients[]` | verdict, `score` (the one the threshold is compared with), `actual` (`honest` or the attack name), `attacking`, `attribution`, `attribution_outcome` (`correct`, `incorrect`, `not_identified`, `false_alarm`) |
+| `rounds[].clients[]` | verdict, `score` (named by `score_key`), `actual` (`honest` or the attack name), `attacking`, `attribution`, `attribution_outcome` (`correct`, `incorrect`, `not_identified`, `false_alarm`) |
 | `first_detection_round`, `rounds_to_detection` | first round in which an attacking client was quarantined or blocked |
 
-A round no firewall judged is listed with no clients. Slashed stake joins with the bridge (P5-07).
+A round no firewall judged is listed with no clients. When its manifest says simulated, the
+simulator's labels still say how many clients attacked in it, and with which attack; the rates stay
+null, because nothing was caught or missed. The same holds for a round of a Studio session that is
+still under way. Slashed stake joins with the bridge (P5-07).
 
 ### IF-API-7: projection
 
@@ -602,6 +607,9 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.19.0 (2026-12-23): attack monitor: `score_key`, scores also under decision rule v1, and the
+  attackers of a round that has no verdicts (a run without a firewall answered "no ground truth",
+  a Studio round under way "0 attackers").
 - 1.18.0 (2026-12-23): IF-API-22 how a model was made; IF-API-23 audit export; audit `current`,
   `total`, `earlier`, `policies` and the filters `policy` and `scoring`; counts with intervals on
   rates; `threshold` and `score` on the attack monitor; `can_quarantine` and `infinite` on policies;

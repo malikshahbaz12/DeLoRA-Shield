@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "b71f417676714c6eba968d8ce4e0a484"
+    "x-request-id": "54b3221637d14c8ba8cccd533f70cfda"
   },
   "body": {
     "experiment_id": "e2_holdout--backdoor-r0_4-a0_5-s5",
@@ -41,7 +41,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.07498979332246208
           },
           {
             "client_id": "client-01",
@@ -70,7 +71,8 @@
                 }
               ]
             },
-            "attribution_outcome": "correct"
+            "attribution_outcome": "correct",
+            "score": 0.36561130658168045
           },
           {
             "client_id": "client-02",
@@ -78,7 +80,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.0774073524326588
           },
           {
             "client_id": "client-03",
@@ -107,7 +110,8 @@
                 }
               ]
             },
-            "attribution_outcome": "correct"
+            "attribution_outcome": "correct",
+            "score": 0.4395681686811363
           },
           {
             "client_id": "client-04",
@@ -115,7 +119,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.057709465845344414
           },
           {
             "client_id": "client-05",
@@ -123,7 +128,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.0852040052015673
           },
           {
             "client_id": "client-06",
@@ -131,7 +137,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.0843697080557404
           },
           {
             "client_id": "client-07",
@@ -160,7 +167,8 @@
                 }
               ]
             },
-            "attribution_outcome": "correct"
+            "attribution_outcome": "correct",
+            "score": 0.36559353407667095
           },
           {
             "client_id": "client-08",
@@ -168,7 +176,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.08123868244950988
           },
           {
             "client_id": "client-09",
@@ -176,7 +185,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.08564571929176157
           },
           {
             "client_id": "client-10",
@@ -184,7 +194,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.08805099595080529
           },
           {
             "client_id": "client-11",
@@ -192,7 +203,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.08862927138675329
           },
           {
             "client_id": "client-12",
@@ -200,7 +212,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.06843586427596092
           },
           {
             "client_id": "client-13",
@@ -208,7 +221,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.05834128472185815
           },
           {
             "client_id": "client-14",
@@ -237,7 +251,8 @@
                 }
               ]
             },
-            "attribution_outcome": "correct"
+            "attribution_outcome": "correct",
+            "score": 0.3958519054108454
           },
           {
             "client_id": "client-15",
@@ -266,7 +281,8 @@
                 }
               ]
             },
-            "attribution_outcome": "correct"
+            "attribution_outcome": "correct",
+            "score": 0.4266080819871465
           },
           {
             "client_id": "client-16",
@@ -274,7 +290,8 @@
             "actual": "honest",
             "attacking": false,
             "attribution": null,
-            "attribution_outcome": null
+            "attribution_outcome": null,
+            "score": 0.0981002208909519
           },
           {
             "client_id": "client-17",
@@ -303,7 +320,8 @@
                 }
               ]
             },
-            "attribution_outcome": "correct"
+            "attribution_outcome": "correct",
+            "score": 0.43630768471011544
           },
           {
             "client_id": "client-18",
@@ -332,7 +350,8 @@
                 }
               ]
             },
-            "attribution_outcome": "correct"
+            "attribution_outcome": "correct",
+            "score": 0.346774893915973
           },
           {
             "client_id": "client-19",
@@ -361,12 +380,31 @@
                 }
               ]
             },
-            "attribution_outcome": "not_identified"
+            "attribution_outcome": "not_identified",
+            "score": 0.12962699549346968
           }
         ],
+        "threshold": {
+          "value": 0.2849,
+          "method": "null p99",
+          "statistic": "projected_peer"
+        },
+        "score_key": "projected_peer",
         "attackers": 8,
         "recall": 1,
         "honest_fpr": 0,
+        "recall_count": {
+          "k": 8,
+          "n": 8,
+          "low": 0.6755924351161198,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 12,
+          "low": 0,
+          "high": 0.24249400665524085
+        },
         "cta": null,
         "asr": null
       }

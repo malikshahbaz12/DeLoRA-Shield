@@ -1,0 +1,66 @@
+{
+  "name": "rounds-session",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--13860dbebcf24136/rounds",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "affb8c3760994617a4512b1ee4c16773"
+  },
+  "body": {
+    "experiment_id": "studio--13860dbebcf24136",
+    "items": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-23T12:42:22Z",
+        "n_clients": 8,
+        "result_available": true,
+        "decision_rule": "v2",
+        "policy_version": "0.3.0",
+        "verdict_counts": {
+          "ALLOW": 8,
+          "QUARANTINE": 0,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": "2026-12-23T12:48:48Z",
+        "n_clients": 12,
+        "result_available": true,
+        "decision_rule": "v2",
+        "policy_version": "0.3.0",
+        "verdict_counts": {
+          "ALLOW": 8,
+          "QUARANTINE": 4,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-002",
+        "created_utc": "2026-12-23T12:55:05Z",
+        "n_clients": 12,
+        "result_available": true,
+        "decision_rule": "v2",
+        "policy_version": "0.3.0",
+        "verdict_counts": {
+          "ALLOW": 8,
+          "QUARANTINE": 4,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      }
+    ]
+  }
+}

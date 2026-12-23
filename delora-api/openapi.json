@@ -297,7 +297,7 @@
         "type": "null"
        }
       ],
-      "description": "The client's score that the round's threshold is compared with; null when the threshold belongs to the round, not to a client, or the client has no such score.",
+      "description": "The score named by the round's `score_key`; null when the client has none, e.g. after a rejection at Stage 0.",
       "title": "Score"
      },
      "verdict": {
@@ -431,6 +431,7 @@
         "type": "null"
        }
       ],
+      "description": "Clients made to attack, also in a round no firewall judged; null when the run has no ground truth.",
       "title": "Attackers"
      },
      "clients": {
@@ -501,6 +502,18 @@
       "title": "Round Id",
       "type": "string"
      },
+     "score_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which of the client scores `clients[].score` is: the one the threshold is compared with or, when the threshold belongs to the whole round (decision rule v1), the spectral score. Null when Stage 1 did not run.",
+      "title": "Score Key"
+     },
      "threshold": {
       "anyOf": [
        {
@@ -517,6 +530,7 @@
      "round_id",
      "clients",
      "threshold",
+     "score_key",
      "attackers",
      "recall",
      "honest_fpr",

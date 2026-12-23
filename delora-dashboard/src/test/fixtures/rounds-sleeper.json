@@ -1,0 +1,338 @@
+{
+  "name": "rounds-sleeper",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--7b3f93f8fb8e45ff/rounds",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "5a1a4dcb83274395ac28fdcd60246952"
+  },
+  "body": {
+    "experiment_id": "studio--7b3f93f8fb8e45ff",
+    "items": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-23T13:57:17Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 20,
+          "QUARANTINE": 0,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 20,
+          "QUARANTINE": 0,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-002",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-003",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-004",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-005",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-006",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-007",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-008",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-009",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-010",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-011",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-012",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-013",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-014",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-015",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-016",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-017",
+        "created_utc": "2026-12-23T13:57:18Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-018",
+        "created_utc": "2026-12-23T13:57:19Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-019",
+        "created_utc": "2026-12-23T13:57:19Z",
+        "n_clients": 20,
+        "result_available": true,
+        "decision_rule": "v1",
+        "policy_version": "0.0.2",
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 8,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      }
+    ]
+  }
+}

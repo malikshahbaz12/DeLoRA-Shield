@@ -540,8 +540,8 @@ class AttackCell(_Out):
         description="Suspected against actual attack; null when either is missing."
     )
     score: float | None = Field(
-        description="The client's score that the round's threshold is compared with; null when "
-        "the threshold belongs to the round, not to a client, or the client has no such score."
+        description="The score named by the round's `score_key`; null when the client has none, "
+        "e.g. after a rejection at Stage 0."
     )
 
 
@@ -549,7 +549,15 @@ class AttackRound(_Out):
     round_id: str
     clients: list[AttackCell] = Field(description="Empty when no firewall judged the round.")
     threshold: Threshold | None = Field(description="As in the round's result.")
-    attackers: int | None
+    score_key: str | None = Field(
+        description="Which of the client scores `clients[].score` is: the one the threshold is "
+        "compared with or, when the threshold belongs to the whole round (decision rule v1), the "
+        "spectral score. Null when Stage 1 did not run."
+    )
+    attackers: int | None = Field(
+        description="Clients made to attack, also in a round no firewall judged; null when the "
+        "run has no ground truth."
+    )
     recall: float | None
     honest_fpr: float | None
     recall_count: RateCount | None = Field(description="Attackers caught, of how many.")

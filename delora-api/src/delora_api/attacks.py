@@ -26,6 +26,7 @@ from delora_api.schemas import (
     ClientRow,
     RateCount,
     RunAttacks,
+    Threshold,
 )
 from delora_common.config import BACKDOOR_PAYLOADS
 from delora_engine.evaluation import detection
@@ -36,6 +37,8 @@ LABEL_DEFINITION = (
     " attackers; honest FPR = honest clients quarantined or blocked / all honest clients. Clients"
     " rejected at Stage 0 are counted in neither."
 )
+# What to draw for a client when the threshold is on the whole round (decision rule v1), best first.
+_CLIENT_SCORES = ("spectral", "combined", "peer")
 _ONLY_FOR = {"noise_sigma": ("noise",), "flip_scale": ("sign_flip",)}
 _BACKDOOR_KEYS = (
     "trigger",
@@ -135,9 +138,25 @@ def _label_truth(index: RunIndex, run_id: str, round_id: str) -> _Truth | None:
     )
 
 
+def _unjudged(roles: Mapping[str, str] | None) -> _Truth | None:
+    """A round without verdicts: who attacked is known, but nothing was caught or missed."""
+    if roles is None:
+        return None
+    attacking = frozenset(c for c, role in roles.items() if role != "honest")
+    return _Truth(roles, attacking, None, None, None, None)
+
+
+def _score_key(threshold: Threshold | None, rows: list[ClientRow]) -> str | None:
+    names = [] if threshold is None else [threshold.statistic]
+    return next((k for k in (*names, *_CLIENT_SCORES) if any(k in r.scores for r in rows)), None)
+
+
 def _studio_truth(t: StudioRoundTruth, rows: list[ClientRow]) -> _Truth:
     return _Truth(
-        roles={r.client_id: t.attackers.get(r.client_id, "honest") for r in rows},
+        # without rows the round is still under way: the roster says who attacks in it
+        roles={r.client_id: t.attackers.get(r.client_id, "honest") for r in rows}
+        if rows
+        else t.attackers,
         attacking=t.attacking,
         recall=t.recall,
         honest_fpr=t.honest_fpr,
@@ -151,6 +170,8 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
     metrics = measured(entry)
     rounds: list[AttackRound] = []
     sources: set[str] = set()
+    names: set[str] = set()
+    labels: dict[str, dict[str, str]] | None = None
     for rid in entry.rounds:
         try:
             rows = service.clients(index, run_id, rid).items
@@ -166,10 +187,17 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
             t = studio.rounds[rid]
             truth, cta, asr = _studio_truth(t, rows), t.cta, t.asr
             sources.add("studio_roles")
-        elif studio is None and rows:
-            truth = _label_truth(index, run_id, rid)
+        elif studio is None:
+            if rows:
+                truth = _label_truth(index, run_id, rid)
+            else:
+                labels = service.attack_labels(index, run_id) if labels is None else labels
+                truth = _unjudged(labels.get(rid))
             if truth is not None:
                 sources.add("simulator_labels")
+        attacks = [] if truth is None else [r for r in truth.roles.values() if r != "honest"]
+        names.update(attacks)
+        key = _score_key(threshold, rows)
         cells = []
         for r in rows:
             role = truth.roles.get(r.client_id) if truth is not None else None
@@ -186,7 +214,7 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
                     and truth is not None
                     and r.client_id not in truth.attacking
                     else _outcome(r, role),
-                    score=r.scores.get(threshold.statistic) if threshold is not None else None,
+                    score=r.scores.get(key) if key is not None else None,
                 )
             )
         rounds.append(
@@ -194,9 +222,8 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
                 round_id=rid,
                 clients=cells,
                 threshold=threshold,
-                attackers=None
-                if truth is None
-                else sum(c.actual not in (None, "honest") for c in cells),
+                score_key=key,
+                attackers=None if truth is None else len(attacks),
                 recall=truth.recall if truth is not None else None,
                 honest_fpr=truth.honest_fpr if truth is not None else None,
                 recall_count=truth.recall_count if truth is not None else None,
@@ -227,7 +254,7 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
         else LABEL_DEFINITION
         if sources
         else None,
-        attacks=_attacks(entry, rounds, studio),
+        attacks=_attacks(entry, sorted(names), studio),
         rounds=rounds,
         first_detection_round=None if detected is None else rounds[detected].round_id,
         rounds_to_detection=None if detected is None else detected - first_attack + 1,
@@ -235,12 +262,9 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
 
 
 def _attacks(
-    entry: RunEntry, rounds: list[AttackRound], studio: StudioTruth | None
+    entry: RunEntry, names: Sequence[str], studio: StudioTruth | None
 ) -> list[AttackConfig]:
     """The attacks present, with settings where the simulator recorded them."""
-    names = sorted(
-        {c.actual for r in rounds for c in r.clients if c.actual not in (None, "honest")}
-    )
     recorded: dict[str, AttackConfig] = {}
     if studio is not None:
         # nodes may differ: keep only the settings every node running that attack shares
@@ -260,4 +284,4 @@ def _attacks(
             cfg = _config(raw) if isinstance(raw, dict) else None
             if cfg is not None:
                 recorded.setdefault(cfg.name, cfg)
-    return [recorded.get(str(n), AttackConfig(name=str(n), settings={})) for n in names]
+    return [recorded.get(n, AttackConfig(name=n, settings={})) for n in names]

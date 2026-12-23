@@ -1316,7 +1316,7 @@ export interface components {
             client_id: string;
             /**
              * Score
-             * @description The client's score that the round's threshold is compared with; null when the threshold belongs to the round, not to a client, or the client has no such score.
+             * @description The score named by the round's `score_key`; null when the client has none, e.g. after a rejection at Stage 0.
              */
             score: number | null;
             verdict: components["schemas"]["Verdict"];
@@ -1362,7 +1362,10 @@ export interface components {
              * @description Attack success rate after the round, if measured.
              */
             asr: number | null;
-            /** Attackers */
+            /**
+             * Attackers
+             * @description Clients made to attack, also in a round no firewall judged; null when the run has no ground truth.
+             */
             attackers: number | null;
             /**
              * Clients
@@ -1384,6 +1387,11 @@ export interface components {
             recall_count: components["schemas"]["RateCount"] | null;
             /** Round Id */
             round_id: string;
+            /**
+             * Score Key
+             * @description Which of the client scores `clients[].score` is: the one the threshold is compared with or, when the threshold belongs to the whole round (decision rule v1), the spectral score. Null when Stage 1 did not run.
+             */
+            score_key: string | null;
             /** @description As in the round's result. */
             threshold: components["schemas"]["Threshold"] | null;
         };
