@@ -400,6 +400,13 @@ describe("last viewed memory", () => {
     expect(restoreTarget("/studio", "")).toBe("/studio?mode=quick");
   });
 
+  it("a link's own tab and job win over the remembered ones", () => {
+    rememberView("/studio", `?exp=${EXP}&round=round-000&mode=sessions&job=old`);
+    expect(restoreTarget("/studio", "?mode=quick&job=new")).toBe(
+      `/studio?exp=${EXP}&round=round-000&job=new&mode=quick`,
+    );
+  });
+
   it("a bare page URL returns to the page's last view", async () => {
     rememberView("/clients", `?exp=${EXP}&round=round-000&client=client-00`);
     const { router } = renderRoute("/clients");

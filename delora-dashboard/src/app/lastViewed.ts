@@ -61,7 +61,8 @@ export function searchFor(pathname: string, current: string): string {
 
 /**
  * The URL to restore when `pathname` is opened with no experiment in its search and the page has
- * a remembered view that adds to the URL; null otherwise. Other params in the URL are kept.
+ * a remembered view that adds to the URL; null otherwise. What the URL names is kept: memory only
+ * fills in what is missing, so a link to a tab or a job opens that one, not the last one seen.
  */
 export function restoreTarget(pathname: string, search: string): string | null {
   const params = new URLSearchParams(search);
@@ -71,7 +72,7 @@ export function restoreTarget(pathname: string, search: string): string | null {
   // Restoring must add something: a memory the URL already holds (e.g. only mode=quick) would
   // navigate to the same URL again and again.
   if ([...memory.keys()].every((k) => params.has(k))) return null;
-  for (const [k, v] of params) if (!memory.has(k)) memory.set(k, v);
+  for (const [k, v] of params) memory.set(k, v);
   return `${pathname}?${memory.toString()}`;
 }
 
