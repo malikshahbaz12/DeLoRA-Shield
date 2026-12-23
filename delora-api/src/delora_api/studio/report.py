@@ -13,11 +13,9 @@ or the run's own files (ADR-008).
 from __future__ import annotations
 
 import base64
-import csv
 import datetime as dt
 import hashlib
 import html
-import io
 import json
 import platform
 from collections.abc import Iterable, Sequence
@@ -27,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from delora_api import csv_text
 from delora_api.readers import file_sha256
 from delora_api.studio import models as sm
 from delora_api.studio.compare import ARM_BY_ID
@@ -102,13 +101,11 @@ def verdict_rows(rounds: sm.SessionRoundList) -> list[ScoreRow]:
 
 
 def to_csv(rows: Sequence[ScoreRow]) -> str:
-    buf = io.StringIO()
-    if rows:
-        w = csv.DictWriter(buf, fieldnames=list(rows[0]), lineterminator="\n")
-        w.writeheader()
-        for r in rows:
-            w.writerow({k: "" if v is None else v for k, v in r.items()})
-    return buf.getvalue()
+    """An empty table is an empty file, as before."""
+    if not rows:
+        return ""
+    header = list(rows[0])
+    return csv_text.to_csv(header, ([r[k] for k in header] for r in rows))
 
 
 def to_jsonl(rows: Iterable[ScoreRow]) -> str:

@@ -8,20 +8,19 @@ appending JSON lines to ``<job_dir>/progress.jsonl``::
     {"progress": 0.4, "step": "stage1", "message": "...", "event": {"type": ..., "round": ...}}
 
 Steps per round: simulate -> stage0 -> stage1 -> aggregate. ``progress`` is the share of the whole
-run that is done, and never falls. In real mode the simulator trains every round before the
-firewall judges the first one, so training is the first half and the firewall's part of the rounds
-shares the second.
+run that is done, and never falls; training is the first half of a round, the firewall and the
+merge the second.
 
 * ``synthetic``: rows from the engine's synthetic generator (DR-002 testbed), written as a
   round folder, then ONLY the firewall (policy ``experiments/lab/synthetic_policy.yaml``).
-* ``real``: the EXISTING simulator (``build_setup``/``SimContext``/``simulate_rounds``, the
-  same calls ``python -m delora_client.simulate`` makes) with a config generated from
-  ``experiments/configs/demo_40.yaml``; then coordinator class references and the firewall
-  with the active policy. Together with ``delora_api.capabilities`` (the attack registry), this is
-  where the API package imports delora_client.
+* ``real``: the EXISTING simulator (``build_setup``/``SimContext``/``simulate_round``) with a config
+  generated from ``experiments/configs/demo_40.yaml``; then coordinator class references and the
+  firewall with the active policy. Together with ``delora_api.capabilities`` (the attack registry),
+  this is where the API package imports delora_client.
 
 Every round manifest carries ``lab: true``, ``mode`` and ``simulated: true``. The aggregate step
-averages the ALLOWed updates (FedAvg, engine aggregator) and records who was included.
+averages the ALLOWed updates (FedAvg, engine aggregator) and records who was included. In real mode
+the next round starts from that model, so an update the firewall left out never reaches it.
 """
 
 from __future__ import annotations
@@ -31,11 +30,12 @@ import json
 import sys
 import threading
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 from delora_api.lab.models import LabJobRequest
-from delora_common.artifacts import load_artifact
+from delora_common.artifacts import TensorDict, build_metadata, load_artifact, save_artifact
 from delora_common.manifest import environment
 from delora_common.policy import FirewallPolicy, load_policy
 from delora_engine.aggregation import aggregate
@@ -43,15 +43,14 @@ from delora_engine.firewall import pipeline
 
 #: How often real mode looks for newly trained client updates.
 WATCH_S = 2.0
+#: The model a round started from, and the one it made.
+STARTED_FROM, MADE = "global_in.safetensors", "global_out.safetensors"
 
 
 class Reporter:
     def __init__(self, job_dir: Path, rounds: int) -> None:
         self.path = job_dir / "progress.jsonl"
         self.rounds = rounds
-        #: Set once every round is trained: from then on a round's steps (0.5..1) fill the second
-        #: half of the run instead of the second half of their own round.
-        self.trained = False
         self._updates = -1
 
     def emit(
@@ -63,18 +62,23 @@ class Reporter:
         event: dict[str, Any] | None = None,
     ) -> None:
         """``within``: progress inside round ``r`` (0..1)."""
-        done = (r + within) / self.rounds
-        if self.trained:
-            done = 0.5 + 0.5 * (r + 2 * within - 1) / self.rounds
-        self._write(done, step, message, event)
+        self._write((r + within) / self.rounds, step, message, event)
 
-    def training(self, n: int, total: int) -> None:
-        """Real mode: ``n`` of the client updates of all rounds are trained. A smaller count than
-        before means that a resume file was read while the simulator wrote it."""
-        if n <= self._updates:
+    def training(self, r: int, n: int, per_round: int) -> None:
+        """Real mode: ``n`` of the ``per_round`` client updates of round ``r`` are trained. A smaller
+        count than before means that a resume file was read while the simulator wrote it."""
+        n = max(0, min(n, per_round))
+        updates = r * per_round + n
+        if updates <= self._updates:
             return
-        self._updates = n
-        self._write(0.5 * n / total, "simulate", f"trained {n}/{total} client updates", None)
+        self._updates = updates
+        total = self.rounds * per_round
+        self._write(
+            (r + 0.5 * n / per_round) / self.rounds,
+            "simulate",
+            f"trained {updates}/{total} client updates",
+            None,
+        )
 
     def _write(self, done: float, step: str, message: str, event: dict[str, Any] | None) -> None:
         line = {
@@ -99,13 +103,35 @@ def _patch_manifest(rdir: Path, extra: dict[str, Any]) -> None:
     p.write_text(json.dumps(m, indent=1, sort_keys=True))
 
 
+def _save_model(rdir: Path, mean: TensorDict) -> None:
+    g_in, meta = load_artifact(rdir / STARTED_FROM)
+    g_out = {k: (g_in[k] + mean[k]).astype("float32") for k in g_in}
+    save_artifact(
+        rdir / MADE,
+        g_out,
+        build_metadata(
+            g_out,
+            client_id="coordinator",
+            round_id=rdir.name,
+            model_spec=meta.model_spec,
+            lora_r=meta.lora_r,
+            lora_alpha=meta.lora_alpha,
+            kind="global_adapter",
+        ),
+    )
+
+
 def _firewall(
     rep: Reporter,
     r: int,
     rdir: Path,
     policy: FirewallPolicy,
     reference_dir: Path | None = None,
+    *,
+    save: bool = False,
 ) -> dict[str, int]:
+    """Judge a round and average what was ALLOWed. ``save``: also write the model that makes, the
+    round's input plus that average, as ``global_out.safetensors``."""
     rid = rdir.name
     rep.emit(r, "stage0", 0.55, f"{rid}: Stage 0 validation")
     res = pipeline.run(rdir, policy, reference_dir=reference_dir, primary=True)
@@ -169,6 +195,9 @@ def _firewall(
     if ups:
         g = aggregate("fedavg", ups)
         agg["norm"] = float(sum(float((v.astype("float64") ** 2).sum()) for v in g.values()) ** 0.5)
+        if save:
+            _save_model(rdir, g)
+            agg["saved"] = True
     (rdir / "lab_aggregate.json").write_text(json.dumps(agg, indent=1))
     rep.emit(
         r,
@@ -251,21 +280,36 @@ def trained_updates(out: Path) -> int:
     return n
 
 
+@contextlib.contextmanager
+def _watching(rep: Reporter, r: int, out: Path, per_round: int) -> Iterator[None]:
+    """Reports the updates of round ``r`` while the simulator trains them."""
+    done = threading.Event()
+
+    def watch() -> None:
+        while not done.wait(WATCH_S):
+            rep.training(r, trained_updates(out) - r * per_round, per_round)
+
+    t = threading.Thread(target=watch, daemon=True)
+    t.start()
+    try:
+        yield
+    finally:
+        done.set()
+        t.join()
+    rep.training(r, per_round, per_round)
+
+
 def run_real(job: dict[str, Any], req: LabJobRequest, rep: Reporter) -> dict[str, int]:
     from delora_client.setup import build_setup
-    from delora_client.simulation.round import SimContext, simulate_rounds
+    from delora_client.simulation.round import SimContext, simulate_round
     from delora_client.training.reference import ensure_class_references
 
     cfg = _real_config(job, req)
     policy = load_policy(job["real_policy"])
     out = Path(job["out_dir"])
-    rep.emit(
-        0,
-        "simulate",
-        0.0,
-        "loading DistilBERT, data and the global adapter",
-        {"type": "round.started", "round": "round-000", "payload": {"n_clients": req.n_clients}},
-    )
+    n = req.n_clients
+    started = {"type": "round.started", "round": "round-000", "payload": {"n_clients": n}}
+    rep.emit(0, "simulate", 0.0, "loading DistilBERT, data and the global adapter", started)
     s = build_setup(cfg)
     ctx = SimContext.create(cfg, s.exp_dir, s.tokenizer, s.base_with_head, s.data)
     ctx.extra_manifest = {
@@ -274,36 +318,23 @@ def run_real(job: dict[str, Any], req: LabJobRequest, rep: Reporter) -> dict[str
         "simulated": True,
         "lab_request": req.model_dump(),
     }
-
-    done = threading.Event()
-    updates = req.n_clients * req.rounds
-
-    def watch() -> None:
-        while not done.wait(WATCH_S):
-            rep.training(trained_updates(out), updates)
-
-    t = threading.Thread(target=watch, daemon=True)
-    t.start()
-    try:
-        results = simulate_rounds(ctx, s.global0)
-    finally:
-        done.set()
-        t.join()
-    rep.training(updates, updates)
-    rep.trained = True
+    model: TensorDict = s.global0
     total: dict[str, int] = {}
-    for r, res in enumerate(results):
-        rdir = Path(res.round_dir)
-        rep.emit(
-            r,
-            "stage1",
-            0.5,
-            f"{rdir.name}: coordinator class references (cached per global adapter)",
-        )
-        g_in, _ = load_artifact(rdir / "global_in.safetensors")
+    for r in range(req.rounds):
+        rid = f"round-{r:03d}"
+        if r > 0:
+            message = f"{rid}: training {n} clients from the model of round-{r - 1:03d}"
+            rep.emit(r, "simulate", 0.0, message, {**started, "round": rid})
+        with _watching(rep, r, out, n):
+            rdir = Path(simulate_round(ctx, r, model).round_dir)
+        rep.emit(r, "stage1", 0.5, f"{rid}: coordinator class references (cached per adapter)")
+        g_in, _ = load_artifact(rdir / STARTED_FROM)
         refs = ensure_class_references(cfg, g_in, setup_factory=lambda: s)
-        for v, n in _firewall(rep, r, rdir, policy, reference_dir=refs).items():
-            total[v] = total.get(v, 0) + n
+        for v, k in _firewall(rep, r, rdir, policy, refs, save=True).items():
+            total[v] = total.get(v, 0) + k
+        # Only what the firewall let through goes on. When it let nothing through, the model stays.
+        if (rdir / MADE).is_file():
+            model, _ = load_artifact(rdir / MADE)
     return total
 
 

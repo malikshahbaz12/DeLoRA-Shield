@@ -8,7 +8,8 @@ What "merged" means depends on who made the run:
 
 * a run trained from the command line and a Studio session merge what the firewall allowed and save
   the result, so each round starts from the adapter the one before it made;
-* a quick run records the same merge and keeps no adapter;
+* a quick run with real training does the same since 2026-12-23 and says so in its record
+  (``saved``); before that, and with generated updates, it recorded the merge and kept no adapter;
 * the vulnerability runs (V-1) merge every update, without a firewall, to show what that does;
 * a detection experiment judges the updates of one round and merges nothing.
 """
@@ -63,13 +64,13 @@ def _adapter(path: Path) -> AdapterVersion | None:
 def _merge(entry: RunEntry, rdir: Path, manifest: Mapping[str, Any]) -> _Merge:
     record = read_json(rdir / service.MERGE_RECORD)
     if isinstance(record, dict) and isinstance(record.get("included"), list):
-        # A quick run saves no merged adapter. A global_out beside its record is the simulator's
-        # own average of every update, which the next round of the simulation started from.
+        # Beside the record of an older quick run, global_out is the simulator's own average of
+        # every update, which the next round of that simulation started from: not this merge.
         return _Merge(
             "allowed",
             text(record.get("method")),
             frozenset(str(c) for c in record["included"]),
-            saved=manifest.get("studio") is True,
+            saved=manifest.get("studio") is True or record.get("saved") is True,
         )
     if not (rdir / MADE).is_file():
         return _Merge("none")
