@@ -138,6 +138,26 @@ describe("Export CSV", () => {
   });
 });
 
+describe("a client that never reached Stage 1", () => {
+  it("has no flag in the file either", async () => {
+    const user = userEvent.setup();
+    const files = catchDownloads();
+    server.use(
+      http.get("*/api/v1/experiments/:exp/rounds/:round/clients", () =>
+        HttpResponse.json(body("clients-small") as never),
+      ),
+    );
+    renderRoute("/clients" + RUN);
+    const n = (body("clients-small") as { items: ClientRow[] }).items.length;
+    await rows(n);
+    await user.click(screen.getByRole("button", { name: "Export CSV" }));
+    const [header, ...lines] = parseCsv((await files[0]?.blob.text()) ?? "");
+    const at = header?.indexOf("Spectral flag") ?? -1;
+    expect(lines.map((l) => l[at])).toEqual(Array<string>(n).fill("not run"));
+    vi.restoreAllMocks();
+  });
+});
+
 describe("the drawer", () => {
   it("draws the client's history as a row of marks, one per recorded round", async () => {
     server.use(

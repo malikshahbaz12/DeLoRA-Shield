@@ -24,7 +24,7 @@ import { rankText, ScoreScale } from "../charts/ScoreScale";
 import { clientThreshold, statisticFor } from "../charts/statistic";
 import { CopyableHash } from "../shared/CopyableHash";
 import { ProvenanceTooltip, type Provenance } from "../shared/ProvenanceTooltip";
-import { StageCapabilityFlag, StageFlag } from "../shared/StageFlag";
+import { SpectralFlag, StageCapabilityFlag, StageFlag } from "../shared/StageFlag";
 import { VerdictBadge } from "../shared/VerdictBadge";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -150,7 +150,7 @@ export function ClientDetails({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <VerdictBadge verdict={client.verdict} />
           <StageFlag label="Stage 0" state={client.stage0.passed ? "off" : "on"} />
-          <StageFlag label="Spectral" state={client.spectral_flag === true ? "on" : "off"} />
+          <SpectralFlag flagged={client.spectral_flag} />
           <StageCapabilityFlag stage="stage2" label="Temporal" flagged={client.temporal_flag} />
         </div>
         <p className="mt-2 text-sm text-ink-muted">{verdictInfo(client.verdict)?.help}</p>

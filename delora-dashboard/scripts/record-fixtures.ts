@@ -56,14 +56,14 @@ const { values } = parseArgs({
      * page of an earlier scoring, and the export in both formats.
      */
     "only-audit": { type: "boolean", default: false },
-    /**
-     * Keep the other fixtures and record only "how a model was made" (IF-API-22): the recorded run,
-     * and the runs named by --lineage-runs as name=run/round pairs.
-     */
+    /** Keep the other fixtures and record only "how a model was made" (IF-API-22). */
     "only-lineage": { type: "boolean", default: false },
-    "lineage-runs": { type: "string" },
-    /** With --only-lineage: a client of a run with several rounds, as run/client. */
-    "history-of": { type: "string" },
+    /**
+     * Keep the other fixtures and record the answer to any one GET request under a name; may be
+     * given more than once. For runs of another kind than the recorded one:
+     *   --get "round-small=/api/v1/experiments/<run>/rounds/<round>"
+     */
+    get: { type: "string", multiple: true },
     /** Keep the other fixtures and record only GET /results. */
     "only-results": { type: "boolean", default: false },
     /** Keep the other fixtures and record only the attack monitor (P5-08). */
@@ -221,22 +221,21 @@ async function recordAudit(exp: string) {
   await record("audit-export-jsonl", `${at}/export`, { format: "jsonl", scoring: "current" });
 }
 
-/** IF-API-22 of the recorded run's round, and of other runs: --lineage-runs name=run/round,... */
+/** IF-API-22 of the recorded run's round. */
 async function recordLineage(exp: string, round: string) {
-  const at = (run: string, id: string) =>
-    `/api/v1/experiments/${encodeURIComponent(run)}/rounds/${encodeURIComponent(id)}/lineage`;
-  await record("lineage", at(exp, round));
-  for (const pair of values["lineage-runs"]?.split(",") ?? []) {
-    const [name, run, id] = pair.split(/[=/]/);
-    if (name === undefined || run === undefined || id === undefined) {
-      throw new Error(`--lineage-runs: ${pair} is not name=run/round`);
+  const run = `/api/v1/experiments/${encodeURIComponent(exp)}`;
+  await record("lineage", `${run}/rounds/${encodeURIComponent(round)}/lineage`);
+}
+
+/** name=/api/v1/path?query pairs, each recorded under its name. */
+async function recordNamed(pairs: string[]) {
+  for (const pair of pairs) {
+    const [, name, at] = /^([a-z0-9.-]+)=(\/api\/.+)$/.exec(pair) ?? [];
+    if (name === undefined || at === undefined) {
+      throw new Error(`--get: ${pair} is not name=/api/v1/...`);
     }
-    await record(`lineage-${name}`, at(run, id));
-  }
-  const [run, client] = values["history-of"]?.split("/") ?? [];
-  if (run !== undefined && client !== undefined) {
-    const path = `/api/v1/experiments/${encodeURIComponent(run)}/clients/${client}/history`;
-    await record("history-rounds", path);
+    const url = new URL(at, apiBase);
+    await record(name, url.pathname, Object.fromEntries(url.searchParams));
   }
 }
 
@@ -269,6 +268,10 @@ async function main() {
   if (values["only-auth"]) {
     await record("auth-me", "/api/v1/auth/me");
     if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
+    return;
+  }
+  if (values.get !== undefined) {
+    await recordNamed(values.get);
     return;
   }
   if (values.again !== undefined) {

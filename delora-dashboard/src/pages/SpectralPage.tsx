@@ -17,6 +17,7 @@ import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
+import { FormatCheckNotice, NotCompared, ranStage1 } from "../components/round/FormatCheckNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
@@ -96,7 +97,9 @@ export default function SpectralPage() {
   const [webgl] = useState(hasWebGL);
 
   const simulated = sel.experiment?.simulated === true;
-  const projection = useProjection(sel.exp, sel.round);
+  // Without Stage 1 there is nothing to project, and nothing to ask for.
+  const skipped = round.data !== undefined && !ranStage1(round.data.result);
+  const projection = useProjection(sel.exp, sel.round, { enabled: !skipped });
   // A Studio run's roles stay in the Studio's database (ADR-006): there is no answer to ask for.
   const studio = sel.experiment?.experiment === "studio";
   const evaluation = useEvaluation(sel.exp, sel.round, { enabled: simulated && !studio });
@@ -164,6 +167,7 @@ export default function SpectralPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
+      <FormatCheckNotice result={round.data?.result} />
       <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
 
       <div className="grid grid-cols-1 items-start gap-6 min-[1280px]:grid-cols-12">
@@ -172,6 +176,8 @@ export default function SpectralPage() {
             query={round}
             loadingView={<ChartSkeleton height={240} />}
             frame={(content) => <Panel title="Eigenvalue spectrum">{content}</Panel>}
+            empty={() => skipped}
+            emptyView={<NotCompared what="spectrum" />}
           >
             {(d) => <EigenScreeChart panel result={d.result} source={source.round} />}
           </QueryState>
@@ -179,8 +185,8 @@ export default function SpectralPage() {
             query={clients}
             loadingView={<ChartSkeleton height={240} />}
             frame={(content) => <Panel title="Every client's score">{content}</Panel>}
-            empty={(d) => d.items.length === 0}
-            emptyView={<EmptyState icon={Users} message="No clients in this round." />}
+            empty={() => skipped}
+            emptyView={<NotCompared what="scores" />}
           >
             {(c) =>
               round.data === undefined ? null : (
@@ -201,7 +207,8 @@ export default function SpectralPage() {
             title="Clients in PCA space"
             description="Clients whose updates point the same way stand close together. Select one for details."
             actions={
-              webgl && (
+              webgl &&
+              !skipped && (
                 <>
                   {!view2d && (
                     <div role="group" aria-label="Camera" className="flex">
@@ -232,96 +239,102 @@ export default function SpectralPage() {
               )
             }
           >
-            <QueryState
-              query={projection}
-              loadingView={<ChartSkeleton height={500} />}
-              empty={(d) => d.points.length === 0}
-              emptyView={
-                <EmptyState
-                  icon={Orbit}
-                  message="No projection: fewer than two clients reached Stage 1 in this round."
-                />
-              }
-            >
-              {(p) => (
-                <>
-                  {!webgl && (
-                    <p className="mb-2 text-sm text-ink-muted" role="note">
-                      3D view unavailable on this device; showing PC1 by PC2.
-                    </p>
-                  )}
-                  {view2d ? (
-                    <ClusterScatter2D
-                      projection={p}
-                      selectedId={clientId}
-                      onSelect={setClientId}
-                      attackers={attackers}
-                      topScores={topScores}
-                    />
-                  ) : (
-                    <Suspense fallback={<ChartSkeleton height={500} />}>
-                      <ClusterCanvas3D
-                        ref={canvas}
+            {skipped ? (
+              <NotCompared what="projection" />
+            ) : (
+              <QueryState
+                query={projection}
+                loadingView={<ChartSkeleton height={500} />}
+                empty={(d) => d.points.length === 0}
+                emptyView={
+                  <EmptyState
+                    icon={Orbit}
+                    message="No projection: fewer than two clients reached Stage 1 in this round."
+                  />
+                }
+              >
+                {(p) => (
+                  <>
+                    {!webgl && (
+                      <p className="mb-2 text-sm text-ink-muted" role="note">
+                        3D view unavailable on this device; showing PC1 by PC2.
+                      </p>
+                    )}
+                    {view2d ? (
+                      <ClusterScatter2D
                         projection={p}
-                        colors={colors}
                         selectedId={clientId}
                         onSelect={setClientId}
                         attackers={attackers}
                         topScores={topScores}
                       />
-                    </Suspense>
-                  )}
-                  <div className="mt-3 space-y-3 border-t border-border pt-3">
-                    <Legend overlay={overlay} />
-                    {overlayAvailable ? (
-                      <Switch
-                        label="Simulation ground truth"
-                        description="Rings the clients the simulator made attackers. Colours stay the engine's verdicts."
-                        checked={overlay}
-                        onCheckedChange={(on) => {
-                          setParam("overlay", on ? "truth" : null);
+                    ) : (
+                      <Suspense fallback={<ChartSkeleton height={500} />}>
+                        <ClusterCanvas3D
+                          ref={canvas}
+                          projection={p}
+                          colors={colors}
+                          selectedId={clientId}
+                          onSelect={setClientId}
+                          attackers={attackers}
+                          topScores={topScores}
+                        />
+                      </Suspense>
+                    )}
+                    <div className="mt-3 space-y-3 border-t border-border pt-3">
+                      <Legend overlay={overlay} />
+                      {overlayAvailable ? (
+                        <Switch
+                          label="Simulation ground truth"
+                          description="Rings the clients the simulator made attackers. Colours stay the engine's verdicts."
+                          checked={overlay}
+                          onCheckedChange={(on) => {
+                            setParam("overlay", on ? "truth" : null);
+                          }}
+                        />
+                      ) : studio ? (
+                        <p className="text-sm text-ink-muted">
+                          The roles you assigned are shown{" "}
+                          <Link to={`/studio/sessions/${(sel.exp ?? "").replace(/^studio--/, "")}`}>
+                            in the Studio session
+                          </Link>
+                          .
+                        </p>
+                      ) : evaluation.isLoading ? (
+                        <Skeleton className="h-5 w-64" />
+                      ) : (
+                        <p className="text-sm text-ink-muted">
+                          {simulated
+                            ? "No ground truth recorded for this round."
+                            : "Ground truth exists only for simulated runs."}
+                        </p>
+                      )}
+                    </div>
+                    <p className="mt-3 text-sm text-ink-muted">
+                      The first three components hold{" "}
+                      {formatRate(
+                        p.explained_variance_ratio.slice(0, 3).reduce((a, b) => a + b, 0),
+                      )}{" "}
+                      of the variance between the {formatCount(p.points.length)} clients:{" "}
+                      {axisLabels(p).join(", ")}.
+                      {p.excluded.length > 0 &&
+                        ` ${formatCount(p.excluded.length)} rejected at Stage 0 are not shown.`}
+                    </p>
+                    <div className="mt-2 flex items-baseline justify-between gap-4">
+                      <SourceLine
+                        source={{
+                          ...prov.projection(exp, rid),
+                          note: `Computed from the round's updates, input hash ${formatHash(p.input_hash)}.`,
                         }}
                       />
-                    ) : studio ? (
-                      <p className="text-sm text-ink-muted">
-                        The roles you assigned are shown{" "}
-                        <Link to={`/studio/sessions/${(sel.exp ?? "").replace(/^studio--/, "")}`}>
-                          in the Studio session
-                        </Link>
-                        .
-                      </p>
-                    ) : evaluation.isLoading ? (
-                      <Skeleton className="h-5 w-64" />
-                    ) : (
-                      <p className="text-sm text-ink-muted">
-                        {simulated
-                          ? "No ground truth recorded for this round."
-                          : "Ground truth exists only for simulated runs."}
-                      </p>
-                    )}
-                  </div>
-                  <p className="mt-3 text-sm text-ink-muted">
-                    The first three components hold{" "}
-                    {formatRate(p.explained_variance_ratio.slice(0, 3).reduce((a, b) => a + b, 0))}{" "}
-                    of the variance between the {formatCount(p.points.length)} clients:{" "}
-                    {axisLabels(p).join(", ")}.
-                    {p.excluded.length > 0 &&
-                      ` ${formatCount(p.excluded.length)} rejected at Stage 0 are not shown.`}
-                  </p>
-                  <div className="mt-2 flex items-baseline justify-between gap-4">
-                    <SourceLine
-                      source={{
-                        ...prov.projection(exp, rid),
-                        note: `Computed from the round's updates, input hash ${formatHash(p.input_hash)}.`,
-                      }}
-                    />
-                    <Link to={{ pathname: "/clients", search }} className="shrink-0 text-sm">
-                      View as table
-                    </Link>
-                  </div>
-                </>
-              )}
-            </QueryState>
+                      <Link to={{ pathname: "/clients", search }} className="shrink-0 text-sm">
+                        View as table
+                      </Link>
+                    </div>
+                  </>
+                )}
+              </QueryState>
+            )}
           </Panel>
         </div>
       </div>

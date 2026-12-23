@@ -268,7 +268,11 @@ export function useClients(exp: string | null | undefined, round: string | null 
   });
 }
 
-export function useProjection(exp: string | null | undefined, round: string | null | undefined) {
+export function useProjection(
+  exp: string | null | undefined,
+  round: string | null | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: keys.projection(exp ?? "", round ?? ""),
     queryFn: ({ signal }) =>
@@ -279,7 +283,7 @@ export function useProjection(exp: string | null | undefined, round: string | nu
         }),
       ),
     staleTime: STALE.projection,
-    enabled: enabledFor(exp, round),
+    enabled: enabled && enabledFor(exp, round),
     placeholderData: sameRun(exp),
   });
 }

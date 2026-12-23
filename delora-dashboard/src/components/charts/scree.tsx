@@ -46,6 +46,15 @@ export function screeCaption(result: RoundResult): string {
     : `${facts} This round's threshold is on each client's score, not on the spectrum.`;
 }
 
+/** The same for the small spectrum, whose first bar already carries its share. */
+export function screeNote(result: RoundResult): string {
+  const t = result.threshold;
+  if (t === null) return "No threshold recorded.";
+  return t.statistic === "spectral_ratio"
+    ? `Flagged when the first passes ${formatRate(t.value)} of the total.`
+    : "The threshold is on each client's score.";
+}
+
 export function ScreeTable({ data }: { data: ScreeDatum[] }) {
   return (
     <ChartTable

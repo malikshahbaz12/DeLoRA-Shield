@@ -91,7 +91,7 @@ export function RoundTrace({
   return (
     <ChartFrame
       title={title ?? `${field.label} of every client`}
-      units={field.help}
+      units={field.brief}
       source={source}
       caption={traceSentence(data, result, perClient)}
       {...placement}

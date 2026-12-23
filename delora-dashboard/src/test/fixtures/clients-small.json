@@ -1,0 +1,75 @@
+{
+  "name": "clients-small",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--a563e44d19b742b5/rounds/round-001/clients",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "4481d246ec5d432e83d689892ec83042"
+  },
+  "body": {
+    "experiment_id": "studio--a563e44d19b742b5",
+    "round_id": "round-001",
+    "run_tag": null,
+    "audit_log": "studio/a563e44d19b742b5/audit.jsonl",
+    "items": [
+      {
+        "client_id": "bad-01",
+        "verdict": "ALLOW",
+        "stage": "stage0",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": null,
+        "temporal_flag": null,
+        "scores": {},
+        "reasons": [],
+        "policy_version": "0.0.2",
+        "policy_hash": "16272c4a6f64d0919caa1de1cfa057261af366cdb4d8a238c9b62662e1193bde",
+        "evidence_hash": "ccf924e232896df87455e13579070c9358ab039f89b9ca71f7720440e049cd78",
+        "timestamp": "2026-12-23T13:07:33Z",
+        "attribution": null
+      },
+      {
+        "client_id": "node-01",
+        "verdict": "ALLOW",
+        "stage": "stage0",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": null,
+        "temporal_flag": null,
+        "scores": {},
+        "reasons": [],
+        "policy_version": "0.0.2",
+        "policy_hash": "16272c4a6f64d0919caa1de1cfa057261af366cdb4d8a238c9b62662e1193bde",
+        "evidence_hash": "630f35433ae988fb1934892f96024e04d1102d2e9206cfea423472009db2eb20",
+        "timestamp": "2026-12-23T13:07:33Z",
+        "attribution": null
+      },
+      {
+        "client_id": "node-02",
+        "verdict": "ALLOW",
+        "stage": "stage0",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": null,
+        "temporal_flag": null,
+        "scores": {},
+        "reasons": [],
+        "policy_version": "0.0.2",
+        "policy_hash": "16272c4a6f64d0919caa1de1cfa057261af366cdb4d8a238c9b62662e1193bde",
+        "evidence_hash": "075a25bc08feb611587c17fc8953622913891eb0c30c58a16ae856200ce5650d",
+        "timestamp": "2026-12-23T13:07:33Z",
+        "attribution": null
+      }
+    ]
+  }
+}

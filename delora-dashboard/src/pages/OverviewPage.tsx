@@ -3,6 +3,9 @@
  * round divides, the phases with a fact each) · every client's score against the threshold · the
  * spectrum · highest-risk clients · live events · behaviour probe (P1-10). Every number comes from
  * /rounds/{id}, /rounds/{id}/clients or /results.
+ *
+ * The figures are low and wide so that the first of the highest-risk clients is on screen without
+ * scrolling at 1440 x 900.
  */
 import { createColumnHelper } from "@tanstack/react-table";
 import { Users } from "lucide-react";
@@ -20,6 +23,7 @@ import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { LiveEventList } from "../components/round/LiveEventList";
 import { ProbePanel } from "../components/round/ProbePanel";
 import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStepper";
+import { FormatCheckNotice, NotCompared, ranStage1 } from "../components/round/FormatCheckNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
@@ -27,7 +31,7 @@ import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState, StaleNote } from "../components/shared/QueryState";
 import { firstReason, ReasonText } from "../components/shared/ReasonText";
-import { StageCapabilityFlag, StageFlag, StageFlagHeader } from "../components/shared/StageFlag";
+import { SpectralFlag, StageCapabilityFlag, StageFlagHeader } from "../components/shared/StageFlag";
 import { StatStrip, StatTile } from "../components/shared/StatTile";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { VerdictBar } from "../components/shared/VerdictBar";
@@ -44,6 +48,9 @@ import {
 import { VERDICTS, VERDICT_ORDER } from "../lib/verdicts";
 
 const TOP_N = 10;
+/** Their panels come out at the same height: the narrow one has a line more under its figure. */
+const TRACE_PX = 192;
+const SPECTRUM_PX = 164;
 
 const col = createColumnHelper<ClientRow>();
 const columns = [
@@ -64,11 +71,7 @@ const columns = [
     meta: { headerContent: <StageFlagHeader /> },
     cell: (c) => (
       <span className="flex">
-        <StageFlag
-          label="Spectral"
-          state={c.row.original.spectral_flag === true ? "on" : "off"}
-          compact
-        />
+        <SpectralFlag flagged={c.row.original.spectral_flag} compact />
         <StageCapabilityFlag
           stage="stage2"
           label="Temporal"
@@ -112,6 +115,7 @@ export default function OverviewPage() {
 
   const result = round.data?.result;
   const counts = result?.verdict_counts ?? {};
+  const skipped = result !== undefined && !ranStage1(result);
   const budget = results.data?.gates.find((g) => g.id === "stage1_time");
   const stage1Ms = result?.stage1_ms ?? null;
   const overBudget =
@@ -156,6 +160,7 @@ export default function OverviewPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
+      <FormatCheckNotice result={round.data?.result} />
 
       <StaleNote query={round} />
       {failed ? (
@@ -217,23 +222,26 @@ export default function OverviewPage() {
       )}
 
       {!failed && (
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="min-w-0 xl:col-span-8">
             <QueryState
               query={clients}
               loadingView={<ChartSkeleton height={260} />}
               frame={(content) => <Panel title="Every client's score">{content}</Panel>}
+              empty={() => skipped}
+              emptyView={<NotCompared what="scores" />}
             >
               {(d) =>
                 result === undefined ? null : (
                   <RoundTrace
                     panel
+                    fill
                     result={result}
                     clients={d.items}
                     source={source.clients}
                     selectedId={clientId}
                     onSelect={setClientId}
-                    height={248}
+                    height={TRACE_PX}
                     link={<Link to={{ pathname: "/clients", search }}>All clients</Link>}
                   />
                 )
@@ -245,14 +253,17 @@ export default function OverviewPage() {
               query={round}
               loadingView={<ChartSkeleton height={260} />}
               frame={(content) => <Panel title="Spectrum">{content}</Panel>}
+              empty={() => skipped}
+              emptyView={<NotCompared what="spectrum" />}
             >
               {(d) => (
                 <ScreePreview
                   panel
+                  fill
                   result={d.result}
                   source={source.round}
                   title="Spectrum"
-                  height={228}
+                  height={SPECTRUM_PX}
                   link={<Link to={{ pathname: "/spectral", search }}>Open Spectral</Link>}
                 />
               )}
@@ -266,6 +277,7 @@ export default function OverviewPage() {
           <Panel
             title="Highest-risk clients"
             description="Top clients by combined score. Select a row for details."
+            descriptionBeside
           >
             <QueryState
               query={clients}

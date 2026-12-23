@@ -1,0 +1,51 @@
+{
+  "name": "round-small",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--a563e44d19b742b5/rounds/round-001",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "1faf78c3e6af4933b056fc467498c1aa"
+  },
+  "body": {
+    "experiment_id": "studio--a563e44d19b742b5",
+    "round_id": "round-001",
+    "manifest_sha256": "b92171223b7b681ec6eaf81fed42ee1450cf33c17bc449442276affb7072aef8",
+    "result": {
+      "schema_version": "1.0",
+      "experiment": "studio/a563e44d19b742b5",
+      "round_id": "round-001",
+      "n_clients": 3,
+      "representation": null,
+      "centring": null,
+      "decision_rule": null,
+      "eigenvalues": null,
+      "spectral_ratio": null,
+      "gap": null,
+      "threshold": null,
+      "stage1_ms": null,
+      "policy_version": "0.0.2",
+      "policy_hash": "16272c4a6f64d0919caa1de1cfa057261af366cdb4d8a238c9b62662e1193bde",
+      "verdict_counts": {
+        "ALLOW": 3,
+        "QUARANTINE": 0,
+        "BLOCK": 0,
+        "REJECT": 0
+      },
+      "simulated": true,
+      "simulated_source": "manifest",
+      "run_tag": null,
+      "source": "pipeline",
+      "created_utc": "2026-12-23T13:07:33+00:00"
+    },
+    "aggregate": {
+      "artifact": "lab_aggregate.json",
+      "method": "trimmed_mean (engine aggregator, beta 0.2)",
+      "included": 3,
+      "excluded": 0
+    }
+  }
+}

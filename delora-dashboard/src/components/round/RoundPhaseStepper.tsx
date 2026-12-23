@@ -4,8 +4,8 @@
  * each with the one fact the round recorded about it ("20 checked", "in 207 ms", "did not run"). A
  * solid mark ran, a crossed ring was skipped, a dashed ring is not built yet.
  * Validate, Spectral and Aggregate are derived from round data (round_result.json and the
- * aggregate evidence in the round folder). Commit, Reveal and Settle arrive in M5: they are greyed
- * with that tooltip. Temporal (Stage 2) is done when the round's clients carry its evidence;
+ * aggregate evidence in the round folder). Commit, Reveal and Settle belong to the contracts (M5),
+ * which are not deployed: they are greyed and say so. Temporal (Stage 2) is done when the round's clients carry its evidence;
  * otherwise GET /api/v1/capabilities (I-27) says whether the engine has the stage at all.
  */
 import type { ClientRow, Schemas } from "../../api/client";
@@ -13,7 +13,8 @@ import { useStageCapability } from "../../api/queries";
 import { Tooltip } from "../../design/primitives/Tooltip";
 import { cn } from "../../lib/cn";
 import { formatCount, formatDurationMs } from "../../lib/format";
-import { arrivesIn, type Feature } from "../../lib/milestones";
+import { arrivesIn, MILESTONES, type Feature } from "../../lib/milestones";
+import { ranStage1 } from "./FormatCheckNotice";
 
 type RoundDetail = Schemas["RoundDetail"];
 type StageCapability = Schemas["StageCapability"];
@@ -26,6 +27,8 @@ export interface Phase {
   /** What the round recorded about the phase, in two or three words. */
   fact: string;
   note: string;
+  /** What the tooltip says, when that is more than the note. */
+  help?: string;
 }
 
 const NOT_RUN = "did not run";
@@ -34,12 +37,6 @@ const NOT_RUN = "did not run";
 export function ranStage2(clients: readonly ClientRow[]): boolean {
   return clients.some((c) => c.temporal_flag != null);
 }
-
-const LATER: Record<string, Feature> = {
-  commit: "commit",
-  reveal: "reveal",
-  settle: "settle",
-};
 
 /**
  * Exported for tests. `round` undefined means the round is still loading or has no result.
@@ -54,12 +51,13 @@ export function phasesFor(
   const r = round?.result;
   const counts = r?.verdict_counts ?? {};
   const validated = Object.values(counts).reduce((a, b) => a + b, 0);
-  const stage1Ran = r !== undefined && r.stage1_ms !== null && (r.eigenvalues ?? []).length > 0;
+  const stage1Ran = r !== undefined && ranStage1(r);
   const agg = round?.aggregate ?? null;
-  const later = (key: string, label: string): Phase => {
-    const feature = LATER[key];
-    const note = feature ? arrivesIn(feature) : "";
-    return { key, label, state: "not-available", fact: note, note };
+  const later = (key: Feature, label: string): Phase => {
+    const { label: name, today } = MILESTONES[key];
+    const note = arrivesIn(key);
+    const help = `${name}: ${today.text}. ${note}.`;
+    return { key, label, state: "not-available", fact: today.word, note, help };
   };
   return [
     later("commit", "Commit"),
@@ -177,7 +175,7 @@ export function RoundPhaseStepper({
     >
       {phases.map((p, i) => {
         const next = phases[i + 1];
-        const stateText = p.state === "not-available" ? p.note : p.state;
+        const stateText = p.state === "not-available" ? (p.help ?? p.note) : p.state;
         return (
           <li key={p.key} className="relative min-w-0">
             {next !== undefined && (
@@ -193,7 +191,7 @@ export function RoundPhaseStepper({
                 )}
               />
             )}
-            <Tooltip content={p.note}>
+            <Tooltip content={p.help ?? p.note}>
               <span
                 tabIndex={0}
                 aria-label={`${p.label}: ${stateText}${p.state === "done" ? `, ${p.fact}` : ""}`}

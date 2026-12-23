@@ -1,0 +1,93 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+
+import type { Schemas } from "../api/client";
+import { body } from "../test/fixtures";
+import { server } from "../test/msw/server";
+import { renderRoute } from "../test/render";
+import { RUN } from "../test/run";
+
+const small = body("round-small") as Schemas["RoundDetail"];
+const smallClients = body("clients-small") as Schemas["ClientList"];
+const TITLE = "This round was only format-checked.";
+
+/** The pinned run answers with the recorded round of three nodes. */
+function smallRound(policyVersion = small.result.policy_version) {
+  const result = { ...small.result, policy_version: policyVersion };
+  server.use(
+    http.get("*/api/v1/experiments/:exp/rounds/:round/clients", () =>
+      HttpResponse.json(smallClients as never),
+    ),
+    http.get("*/api/v1/experiments/:exp/rounds/:round", () =>
+      HttpResponse.json({ ...small, result } as never),
+    ),
+  );
+}
+
+describe("a round with too few updates for Stage 1 (N-9)", () => {
+  it.each(["/", "/clients", "/spectral"])("is announced on %s", async (path) => {
+    smallRound();
+    renderRoute(path + RUN);
+    const note = (await screen.findByText(TITLE)).closest("[role]");
+    expect(note).toHaveTextContent("3 updates are too few");
+    expect(note).toHaveTextContent("Every update that passed Stage 0 was allowed");
+  });
+
+  it("names the number the policy asks for when the policy is on file", async () => {
+    smallRound("0.3.0");
+    const policy = body("policy-0.3.0") as Schemas["PolicyDetail"];
+    const least = (policy.content.stage1 as { min_clients: number }).min_clients;
+    renderRoute("/" + RUN);
+    const note = (await screen.findByText(TITLE)).closest("[role]");
+    await waitFor(() => {
+      expect(note).toHaveTextContent(`needs at least ${String(least)}`);
+    });
+    expect(note).toHaveTextContent("3 passed Stage 0");
+  });
+
+  it.each([
+    ["/", ["scores", "spectrum"]],
+    ["/spectral", ["scores", "spectrum", "projection"]],
+  ])("leaves no empty chart and no error on %s", async (path, figures) => {
+    smallRound();
+    renderRoute(path + RUN);
+    for (const what of figures) {
+      expect(
+        await screen.findByText(`No ${what}: Stage 1 did not run in this round.`),
+      ).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Request id/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("scree-chart")).not.toBeInTheDocument();
+  });
+
+  it.each(["/", "/clients", "/clients?client=node-01"])(
+    "claims no clear spectral check for a client on %s",
+    async (path) => {
+      smallRound();
+      renderRoute(path.includes("?") ? `${path}&${RUN.slice(1)}` : path + RUN);
+      const flags = await screen.findAllByTitle("Spectral: Stage 1 did not judge this update");
+      expect(flags.length).toBeGreaterThanOrEqual(smallClients.items.length);
+      expect(screen.queryByTitle("Spectral: clear")).not.toBeInTheDocument();
+    },
+  );
+
+  it("is not said of a round that Stage 1 judged", async () => {
+    renderRoute("/" + RUN);
+    const grid = await screen.findByRole("grid", { name: "Highest-risk clients" });
+    await waitFor(() => {
+      expect(within(grid).getAllByRole("row").length).toBeGreaterThan(1);
+    });
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  });
+});
+
+describe("the phase track", () => {
+  it("says what is true of the chain phases: not deployed", async () => {
+    renderRoute("/" + RUN);
+    const track = await screen.findByRole("list", { name: "Round phases" });
+    for (const phase of ["Commit", "Reveal", "Settle"]) {
+      expect(within(track).getByText(phase).parentElement).toHaveTextContent("not deployed");
+    }
+  });
+});

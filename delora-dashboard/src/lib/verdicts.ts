@@ -55,7 +55,7 @@ export const VERDICTS: Record<Verdict, VerdictInfo> = {
     border: "border-block",
     cssVar: "--ds-block",
     shape: "cube",
-    help: "Spectral flag confirmed by persistent direction over rounds; excluded. Slashing arrives in M5.",
+    help: "Spectral flag confirmed by persistent direction over rounds; excluded. Its stake is not slashed: the contracts are not deployed.",
   },
   REJECT: {
     verdict: "REJECT",

@@ -24,6 +24,7 @@ import { ScoreCell } from "../components/charts/ScoreScale";
 import { leadScore, type LeadScore } from "../components/charts/statistic";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
+import { FormatCheckNotice } from "../components/round/FormatCheckNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
@@ -34,7 +35,7 @@ import { useTableView } from "../components/table/useTableView";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
 import { firstReason, ReasonText } from "../components/shared/ReasonText";
-import { StageCapabilityFlag, StageFlag, StageFlagHeader } from "../components/shared/StageFlag";
+import { SpectralFlag, StageCapabilityFlag, StageFlagHeader } from "../components/shared/StageFlag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { Button } from "../design/primitives/Button";
 import { DataTable, type TableHandle } from "../design/primitives/DataTable";
@@ -127,17 +128,13 @@ function buildColumns(scoreKeys: string[], attributed: boolean, lead: LeadScore 
       meta: {
         headerContent: <StageFlagHeader />,
         csv: [
-          { header: "Spectral flag", value: (c) => flagWord(c.spectral_flag === true) },
+          { header: "Spectral flag", value: (c) => flagWord(c.spectral_flag) },
           { header: "Temporal flag", value: (c) => flagWord(c.temporal_flag) },
         ],
       },
       cell: (c) => (
         <span className="flex">
-          <StageFlag
-            label="Spectral"
-            state={c.row.original.spectral_flag === true ? "on" : "off"}
-            compact
-          />
+          <SpectralFlag flagged={c.row.original.spectral_flag} compact />
           <StageCapabilityFlag
             stage="stage2"
             label="Temporal"
@@ -324,6 +321,7 @@ export default function ClientsPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
+      <FormatCheckNotice result={round.data?.result} />
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <Select

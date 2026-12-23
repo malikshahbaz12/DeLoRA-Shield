@@ -1,11 +1,11 @@
 /**
- * The eigenvalue spectrum at the size of the Overview: the same data, sentence, table view and
- * source line as EigenScreeChart, without the scale switch.
+ * The eigenvalue spectrum at the size of the Overview: the same data, table view and source line as
+ * EigenScreeChart in fewer words, and without the scale switch.
  */
 import type { Schemas } from "../../api/client";
 import { ChartFrame, type ChartPlacement } from "../shared/ChartFrame";
 import type { Provenance } from "../shared/ProvenanceTooltip";
-import { lambdaThreshold, screeCaption, screeData, ScreePlot, ScreeTable } from "./scree";
+import { lambdaThreshold, screeData, screeNote, ScreePlot, ScreeTable } from "./scree";
 
 export function ScreePreview({
   result,
@@ -23,9 +23,9 @@ export function ScreePreview({
   return (
     <ChartFrame
       title={title}
-      units="Eigenvalues of the client Gram matrix, largest first"
+      units="Eigenvalues, largest first"
       source={source}
-      caption={screeCaption(result)}
+      caption={screeNote(result)}
       table={<ScreeTable data={data} />}
       {...placement}
     >

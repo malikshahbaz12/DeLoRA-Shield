@@ -15,9 +15,11 @@ const InPanel = createContext(false);
 export interface PanelProps {
   title?: ReactNode;
   description?: ReactNode;
+  /** Puts a short description on the title's line, where there is room for it. */
+  descriptionBeside?: boolean;
   actions?: ReactNode;
   children?: ReactNode;
-  className?: string;
+  className?: string | undefined;
   /** Replaces the body's default 16 px padding (e.g. "p-0" for an edge-to-edge table). */
   bodyClassName?: string;
   /** Element id for the heading, if the page links to it. */
@@ -27,6 +29,7 @@ export interface PanelProps {
 export function Panel({
   title,
   description,
+  descriptionBeside = false,
   actions,
   children,
   className,
@@ -52,7 +55,12 @@ export function Panel({
       >
         {hasHeader && (
           <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-1">
-            <div className="flex min-h-8 min-w-0 flex-1 basis-48 flex-col justify-center">
+            <div
+              className={cn(
+                "flex min-h-8 min-w-0 flex-1 basis-36",
+                descriptionBeside ? "flex-wrap items-center gap-x-3" : "flex-col justify-center",
+              )}
+            >
               {title !== undefined && (
                 <h2 id={headingId} className="text-md font-semibold">
                   {title}

@@ -3,7 +3,8 @@
  * drawing for a table of the same values, one sentence that reads the chart, and the source.
  *
  * `panel` makes the frame a panel of its own, so a chart that fills a panel has one title instead
- * of two; `link` then leads to the page with the details.
+ * of two; `link` then leads to the page with the details, and `fill` gives panels that stand side
+ * by side the same height.
  *
  *   <ChartFrame title="Eigenvalue spectrum" units="eigenvalue" source={prov} table={<EigenTable/>}>
  *     <EigenScreeChart … />
@@ -22,6 +23,7 @@ type View = "chart" | "table";
 export interface ChartPlacement {
   panel?: boolean | undefined;
   link?: ReactNode;
+  fill?: boolean | undefined;
 }
 
 export interface ChartFrameProps extends ChartPlacement {
@@ -46,6 +48,7 @@ export function ChartFrame({
   defaultView = "chart",
   panel = false,
   link,
+  fill = false,
 }: ChartFrameProps) {
   const [view, setView] = useState<View>(defaultView);
   const controls = (
@@ -65,16 +68,25 @@ export function ChartFrame({
   const body = (
     <>
       {view === "chart" ? children : table}
-      {caption !== undefined && <p className="mt-3 text-sm text-ink-muted">{caption}</p>}
-      <div className="mt-2 flex items-baseline justify-between gap-4">
-        <SourceLine source={source} />
-        {link !== undefined && <span className="shrink-0 text-sm">{link}</span>}
+      <div className="@container mt-3">
+        <div className="flex flex-col gap-x-6 gap-y-2 @xl:flex-row @xl:items-baseline">
+          {caption !== undefined && <p className="min-w-0 text-sm text-ink-muted">{caption}</p>}
+          <div className="flex min-w-0 grow items-baseline justify-between gap-4 @xl:max-w-1/2 @xl:shrink-0 @xl:justify-end">
+            <SourceLine source={source} />
+            {link !== undefined && <span className="shrink-0 text-sm">{link}</span>}
+          </div>
+        </div>
       </div>
     </>
   );
   if (panel) {
     return (
-      <Panel title={title} description={units} actions={controls}>
+      <Panel
+        title={title}
+        description={units}
+        actions={controls}
+        className={fill ? "h-full" : undefined}
+      >
         <figure aria-label={title} className="min-w-0">
           {body}
         </figure>

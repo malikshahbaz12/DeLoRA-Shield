@@ -1,0 +1,21 @@
+{
+  "name": "policy-0.0.2",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/policies/0.0.2",
+    "query": {}
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "03c69cde8f5e487583491ac22211f1cd"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:unknown-policy",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "no policy with version '0.0.2'",
+    "instance": "/api/v1/policies/0.0.2",
+    "request_id": "03c69cde8f5e487583491ac22211f1cd"
+  }
+}

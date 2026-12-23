@@ -6,6 +6,9 @@
  *   <StageFlag label="Spectral" state={c.spectral_flag ? "on" : "off"} />
  *   <StageFlag label="Bridge" state="not-available" milestone="M6" />
  *
+ * SpectralFlag is Stage 1's flag of one client: a rejected update, or any update of a round too
+ * small for Stage 1, was never judged by it, and that is not the same as clear.
+ *
  * StageCapabilityFlag reads the stage's availability and milestone from GET /api/v1/capabilities
  * (I-27) instead of hardcoding them:
  *
@@ -36,11 +39,14 @@ export function StageFlag({
   label,
   state,
   milestone,
+  notRun = "not run by this record's policy",
   compact = false,
 }: {
   label: string;
   state: StageFlagState;
   milestone?: string | undefined;
+  /** Why the stage did not run, for the state "not-run". */
+  notRun?: string;
   compact?: boolean;
 }) {
   const text =
@@ -49,7 +55,7 @@ export function StageFlag({
       : state === "off"
         ? "clear"
         : state === "not-run"
-          ? "not run by this record's policy"
+          ? notRun
           : `Arrives in ${milestone ?? "a later milestone"}`;
   const Icon = state === "on" ? CircleDot : state === "off" ? Circle : CircleDashed;
   if (compact) {
@@ -82,6 +88,23 @@ export function StageFlag({
         )}
       </span>
     </span>
+  );
+}
+
+export function SpectralFlag({
+  flagged,
+  compact = false,
+}: {
+  flagged: boolean | null | undefined;
+  compact?: boolean;
+}) {
+  return (
+    <StageFlag
+      label="Spectral"
+      state={flagged == null ? "not-run" : flagged ? "on" : "off"}
+      notRun="Stage 1 did not judge this update"
+      compact={compact}
+    />
   );
 }
 
