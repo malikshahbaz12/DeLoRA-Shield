@@ -202,6 +202,14 @@ def update_samples(path: Path) -> int | None:
         return None
 
 
+def adapter_model(path: Path) -> str | None:
+    """The model an adapter belongs to, from the header of its file."""
+    try:
+        return _cache.get(path, "model", lambda p: read_metadata(p).model_spec)
+    except (*_ABSENT, ValueError):
+        return None
+
+
 def audit_table(path: Path) -> AuditTable:
     return _cache.get(path, "audit", _load_audit)
 

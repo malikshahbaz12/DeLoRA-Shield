@@ -26,6 +26,7 @@ import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStep
 import { RoundNotice, NotCompared, ranStage1 } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
+import { RoundUnderWay } from "../components/model/RoundUnderWay";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -160,6 +161,7 @@ export default function OverviewPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
+      <RoundUnderWay sel={sel} />
       <RoundNotice result={round.data?.result} />
 
       <StaleNote query={round} />

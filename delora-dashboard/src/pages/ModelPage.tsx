@@ -24,6 +24,7 @@ import {
 } from "../components/model/lineageText";
 import { MergeFigure } from "../components/model/MergeFigure";
 import { ModelVersions } from "../components/model/ModelVersions";
+import { RoundUnderWay } from "../components/model/RoundUnderWay";
 import { RoundFacts } from "../components/round/RoundFacts";
 import { RunBanners } from "../components/round/RunBanners";
 import { Banner } from "../components/shared/Banner";
@@ -187,6 +188,7 @@ export default function ModelPage() {
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />
+      <RoundUnderWay sel={sel} />
       <QueryState
         query={lineage}
         loadingView={

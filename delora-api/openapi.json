@@ -4669,6 +4669,18 @@
        }
       ]
      },
+     "expected": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "While the round is under way: how many nodes take part, if known.",
+      "title": "Expected"
+     },
      "experiment_id": {
       "title": "Experiment Id",
       "type": "string"
@@ -4719,7 +4731,7 @@
       "description": "null when the updates were generated and no model was trained, or when the run did not record it."
      },
      "nodes": {
-      "description": "The nodes of this round, by id.",
+      "description": "The nodes of this round, by id. While the round is under way: those that have trained so far, without a verdict.",
       "items": {
        "$ref": "#/components/schemas/LineageNode"
       },
@@ -4761,6 +4773,12 @@
       },
       "title": "Steps",
       "type": "array"
+     },
+     "under_way": {
+      "default": false,
+      "description": "The nodes are still training; the firewall has not judged the round yet.",
+      "title": "Under Way",
+      "type": "boolean"
      }
     },
     "required": [

@@ -294,7 +294,18 @@ class RoundLineage(_Out):
     )
     start_asr: float | None = Field(description="Attack success rate before the first round.")
     steps: list[LineageStep] = Field(description="Every round of the run so far, in order.")
-    nodes: list[LineageNode] = Field(description="The nodes of this round, by id.")
+    nodes: list[LineageNode] = Field(
+        description="The nodes of this round, by id. While the round is under way: those that have "
+        "trained so far, without a verdict."
+    )
+    under_way: bool = Field(
+        default=False,
+        description="The nodes are still training; the firewall has not judged the round yet.",
+    )
+    expected: int | None = Field(
+        default=None,
+        description="While the round is under way: how many nodes take part, if known.",
+    )
 
 
 # ---------------------------------------------------------------- I-14

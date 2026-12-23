@@ -394,6 +394,8 @@ export function auditExportUrl(
 }
 
 /** How the round's model was made: the open-source model, the nodes, and what was merged. */
+const UNDER_WAY_POLL_MS = 2 * SECOND;
+
 export function useLineage(exp: string | null | undefined, round: string | null | undefined) {
   return useQuery({
     queryKey: keys.lineage(exp ?? "", round ?? ""),
@@ -405,6 +407,9 @@ export function useLineage(exp: string | null | undefined, round: string | null 
         }),
       ),
     staleTime: STALE.lineage,
+    // The nodes of a round under way appear one by one; a finished round is told by the events.
+    refetchInterval: (query) =>
+      query.state.data?.under_way === true ? pollEvery(UNDER_WAY_POLL_MS)() : false,
     enabled: enabledFor(exp, round),
     placeholderData: sameRun(exp),
   });

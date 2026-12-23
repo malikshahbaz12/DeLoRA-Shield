@@ -61,12 +61,17 @@ export function MergeFigure({
   const step = stepOf(l);
   const { nodes } = l;
   const judged = nodes.some((n) => n.verdict !== null);
+  const waiting = l.under_way === true;
+  /** Nodes of a round under way that have not trained yet: they have a place but no name. */
+  const missing = waiting ? Math.max(0, (l.expected ?? 0) - nodes.length) : 0;
+  const places = nodes.length + missing;
 
   const width = Math.max(NARROWEST, measured);
-  const row = rowPx(nodes.length);
-  const height = TOP + Math.max(4, nodes.length) * row + FOOT;
+  const row = rowPx(places);
+  const height = TOP + Math.max(4, places) * row + FOOT;
   const middle = TOP + (height - TOP - FOOT) / 2;
-  const ys = nodes.map((_, i) => middle + (i - (nodes.length - 1) / 2) * row);
+  const at = (i: number) => middle + (i - (places - 1) / 2) * row;
+  const ys = nodes.map((_, i) => at(i));
   const xNode = LEFT + FAN;
   const xEnd = width - RIGHT;
   const xLine = xEnd - GATHER;
@@ -128,7 +133,7 @@ export function MergeFigure({
             <circle cx={LEFT} cy={middle} r={4} className="fill-ink" />
           </g>
           {/* the firewall */}
-          {judged && (
+          {(judged || waiting) && (
             <g>
               <line
                 x1={xLine}
@@ -136,13 +141,28 @@ export function MergeFigure({
                 y1={TOP - 12}
                 y2={height - 4}
                 strokeWidth={1.5}
+                strokeDasharray={waiting ? "4 3" : undefined}
                 className="stroke-ink"
               />
               <text x={xLine} y={12} textAnchor="middle" className="fill-ink text-xs font-medium">
-                Firewall
+                {waiting ? "Firewall, waiting" : "Firewall"}
               </text>
             </g>
           )}
+          {Array.from({ length: missing }, (_, k) => {
+            const y = at(nodes.length + k);
+            return (
+              <g key={`missing-${String(k)}`} data-testid="missing-node">
+                <path
+                  d={strand(LEFT, middle, xNode, y)}
+                  fill="none"
+                  strokeDasharray="2.4 3"
+                  className="stroke-border-strong"
+                />
+                <circle cx={xNode} cy={y} r={2.5} className="fill-surface stroke-ink-subtle" />
+              </g>
+            );
+          })}
           <text x={xNode} y={12} className="fill-ink-muted text-xs">
             Nodes
           </text>
@@ -199,7 +219,9 @@ export function MergeFigure({
                 />
                 <g fill="none" strokeWidth={wide} className={strandClass}>
                   <path d={strand(LEFT, middle, xNode, y)} />
-                  <path d={`M${String(xNode)} ${String(y)}H${String(xLine)}`} />
+                  <path
+                    d={`M${String(xNode)} ${String(y)}H${String(waiting ? xLine - 28 : xLine)}`}
+                  />
                   {n.merged === true && <path d={strand(xLine, y, xEnd, middle)} />}
                 </g>
                 <circle cx={xNode} cy={y} r={2.5} className="fill-ink" />
@@ -255,10 +277,10 @@ export function MergeFigure({
               className={made ? "fill-ink stroke-ink" : "fill-surface stroke-ink-subtle"}
             />
             <text x={xEnd + 14} y={middle - 12} className="fill-ink text-base font-semibold">
-              {made ? "New model" : "No new model"}
+              {made || waiting ? "New model" : "No new model"}
             </text>
             <text x={xEnd + 14} y={middle + 5} className="fill-ink-muted text-xs">
-              {step === undefined ? "not recorded yet" : mergedText(step)}
+              {waiting || step === undefined ? "not made yet" : mergedText(step)}
             </text>
             {made && (
               <text x={xEnd + 14} y={middle + 21} className="fill-ink-muted font-mono text-xs">

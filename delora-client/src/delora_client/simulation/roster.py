@@ -437,6 +437,10 @@ def _real_update(
 # ------------------------------------------------------------------ entry point
 
 
+#: Beside the updates of a round under way: {"nodes": {id: {"seconds": …}}, "expected": n}.
+LIVE_PROGRESS = "live_progress.json"
+
+
 def round_name(r: int) -> str:
     return f"round-{r:03d}"
 
@@ -500,6 +504,14 @@ def simulate_round_from_roster(
     return RosterRound(rdir, rid, subs, n_samples, time.perf_counter() - t0)
 
 
+def _note_progress(rdir: Path, nodes: dict[str, dict[str, float]], expected: int) -> None:
+    """Which nodes of a round under way have trained, under their submitted ids; never a role. The
+    console shows them one by one. The file is replaced in one step, so a reader sees a whole one."""
+    tmp = rdir / "live_progress.tmp"
+    tmp.write_text(json.dumps({"nodes": nodes, "expected": expected}), encoding="utf-8")
+    tmp.replace(rdir / LIVE_PROGRESS)
+
+
 def _write_real_round(
     ctx: RealRosterContext,
     roster: Roster,
@@ -530,7 +542,13 @@ def _write_real_round(
     )
     n_samples: dict[str, int] = {}
     declared: dict[str, str] = {}
-    trained = {node.node_id: _real_update(ctx, roster, node, r, seed, g) for node in nodes}
+    trained: dict[str, tuple[TensorDict, int]] = {}
+    seconds: dict[str, float] = {}
+    for node in nodes:
+        t0 = time.perf_counter()
+        trained[node.node_id] = _real_update(ctx, roster, node, r, seed, g)
+        seconds[subs[node.node_id]] = time.perf_counter() - t0
+        _note_progress(rdir, {cid: {"seconds": s} for cid, s in seconds.items()}, len(nodes))
     deltas = {i: d for i, (d, _) in trained.items()}
     _apply_rings(
         nodes,
@@ -551,7 +569,9 @@ def _write_real_round(
     (rdir / "manifest.json").write_text(json.dumps({"declared_sha256": declared}))
     # attack settings reveal who attacks: they are excluded, as in simulate_round (ADR-006)
     config = ctx.cfg.model_dump(mode="json", exclude={"attack", "sweep", "name", "data"})
-    return rdir, n_samples, {"mode": "real", "model_spec": ctx.spec.name, "config": config}
+    timing = {f"client:{cid}": s for cid, s in seconds.items()}
+    extra = {"mode": "real", "model_spec": ctx.spec.name, "config": config, "timing_s": timing}
+    return rdir, n_samples, extra
 
 
 __all__ = [

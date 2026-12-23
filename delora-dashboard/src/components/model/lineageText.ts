@@ -3,7 +3,7 @@
  * firewall let through), "unscreened" (every update, no firewall ran) or "none" (judged only).
  */
 import type { Schemas } from "../../api/client";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 
 export type Lineage = Schemas["RoundLineage"];
 export type LineageStep = Schemas["LineageStep"];
@@ -20,7 +20,17 @@ export function mergedText(s: LineageStep): string {
   return `${formatCount(s.merged)} of ${formatCount(s.nodes)} merged`;
 }
 
+/** "5 of 20 nodes have trained", or without the total when the run has not said it yet. */
+export function trainedText(l: Lineage): string {
+  const n = l.nodes.length;
+  if (l.expected != null)
+    return `${formatCount(n)} of ${plural(l.expected, "node")} ${n === 1 ? "has" : "have"} trained`;
+  return `${plural(n, "node")} ${n === 1 ? "has" : "have"} trained so far`;
+}
+
 export function madeSentence(l: Lineage): string {
+  if (l.under_way === true)
+    return `This round is under way: ${trainedText(l)}. The firewall judges the updates when all of them are in.`;
   const s = stepOf(l);
   if (s === undefined) return "This round is not recorded yet.";
   const generated =

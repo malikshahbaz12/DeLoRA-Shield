@@ -3037,6 +3037,11 @@ export interface components {
          */
         RoundLineage: {
             dataset: components["schemas"]["DatasetSource"] | null;
+            /**
+             * Expected
+             * @description While the round is under way: how many nodes take part, if known.
+             */
+            expected?: number | null;
             /** Experiment Id */
             experiment_id: string;
             /**
@@ -3052,7 +3057,7 @@ export interface components {
             model: components["schemas"]["ModelSource"] | null;
             /**
              * Nodes
-             * @description The nodes of this round, by id.
+             * @description The nodes of this round, by id. While the round is under way: those that have trained so far, without a verdict.
              */
             nodes: components["schemas"]["LineageNode"][];
             /** Round Id */
@@ -3072,6 +3077,12 @@ export interface components {
              * @description Every round of the run so far, in order.
              */
             steps: components["schemas"]["LineageStep"][];
+            /**
+             * Under Way
+             * @description The nodes are still training; the firewall has not judged the round yet.
+             * @default false
+             */
+            under_way: boolean;
         };
         /** RoundList */
         RoundList: {

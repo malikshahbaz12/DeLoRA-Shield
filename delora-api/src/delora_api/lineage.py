@@ -26,7 +26,13 @@ from delora_api.index import RunEntry, RunIndex
 from delora_api.measured import START, Metrics, federated_rounds, measured
 from delora_api.origin import dataset_source, mapping, model_source, text
 from delora_api.problems import ProblemError
-from delora_api.readers import adapter_content, read_json, update_samples
+from delora_api.readers import (
+    UnreadableError,
+    adapter_content,
+    adapter_model,
+    read_json,
+    update_samples,
+)
 from delora_api.schemas import (
     AdapterVersion,
     ClientRow,
@@ -37,6 +43,8 @@ from delora_api.schemas import (
 
 STARTED_FROM = "global_in.safetensors"
 MADE = "global_out.safetensors"
+#: Kept by the maker of a round while its nodes train (delora_client.simulation).
+LIVE_PROGRESS, SIM_PROGRESS = "live_progress.json", "sim_progress.json"
 
 
 @dataclass(frozen=True)
@@ -115,6 +123,54 @@ def _steps(entry: RunEntry) -> list[LineageStep]:
     return steps
 
 
+@dataclass(frozen=True)
+class _Live:
+    """What a round under way has written so far."""
+
+    nodes: Mapping[str, Mapping[str, Any]]
+    expected: int | None
+
+
+def _live(entry: RunEntry, rdir: Path) -> _Live:
+    """The nodes of a round under way that have trained, from the file its maker keeps while it
+    works. The simulator's file also holds its notes on an attack; they are ground truth, and only
+    the hash, the samples and the time of a node are ever taken from it (ADR-006)."""
+    for name in (LIVE_PROGRESS, SIM_PROGRESS):
+        try:
+            doc = read_json(rdir / name)
+        except UnreadableError:
+            continue  # caught while it was written: the next look has it whole
+        if not isinstance(doc, dict):
+            continue
+        nodes = mapping(doc.get("nodes")) if name == LIVE_PROGRESS else doc
+        expected = doc.get("expected") if name == LIVE_PROGRESS else None
+        if not isinstance(expected, int):
+            before = entry.rounds[: entry.rounds.index(rdir.name)]
+            known = [len(_ids(service._manifest(entry.path / r))) for r in before]
+            expected = next((n for n in reversed(known) if n > 0), None)
+        return _Live({str(k): mapping(v) for k, v in nodes.items()}, expected)
+    return _Live({}, None)
+
+
+def _live_nodes(live: _Live) -> list[LineageNode]:
+    def number(value: Any) -> float | None:
+        return float(value) if isinstance(value, int | float) else None
+
+    return [
+        LineageNode(
+            client_id=cid,
+            update_sha256=text(rec.get("sha256")),
+            n_samples=rec["n_samples"] if isinstance(rec.get("n_samples"), int) else None,
+            train_seconds=number(rec.get("seconds")),
+            verdict=None,
+            stage=None,
+            reasons=[],
+            merged=None,
+        )
+        for cid, rec in sorted(live.nodes.items())
+    ]
+
+
 def _verdicts(index: RunIndex, entry: RunEntry, rid: str) -> dict[str, ClientRow]:
     try:
         return {r.client_id: r for r in service.clients(index, entry.id, rid).items}
@@ -155,6 +211,16 @@ def _nodes(
     return [node(cid) for cid in sorted({*_ids(manifest), *rows})]
 
 
+def _made_by(entry: RunEntry, rdir: Path) -> Mapping[str, Any]:
+    """What a round under way is made of: its run's other rounds say it, or the adapter it started
+    from, which names its model."""
+    for rid in reversed(entry.rounds):
+        manifest = service._manifest(entry.path / rid)
+        if _ids(manifest):
+            return manifest
+    return {"model_spec": adapter_model(rdir / STARTED_FROM)}
+
+
 def round_lineage(
     index: RunIndex, run_id: str, round_id: str, studio: Mapping[str, Metrics]
 ) -> RoundLineage:
@@ -163,6 +229,10 @@ def round_lineage(
     rdir = service._round_dir(entry, round_id)
     manifest = service._manifest(rdir)
     metrics = {**measured(entry), **studio}
+    # The manifest names the nodes only when all of them have trained.
+    live = None if _ids(manifest) else _live(entry, rdir)
+    if live is not None:
+        manifest = dict(_made_by(entry, rdir))
     lora = mapping(mapping(manifest.get("config")).get("lora"))
 
     def after(step: str) -> Metrics:
@@ -184,5 +254,7 @@ def round_lineage(
             s.model_copy(update=dict(zip(("cta", "asr"), after(s.round_id), strict=True)))
             for s in steps
         ],
-        nodes=_nodes(index, entry, rdir, manifest),
+        nodes=_nodes(index, entry, rdir, manifest) if live is None else _live_nodes(live),
+        under_way=live is not None,
+        expected=None if live is None else live.expected,
     )
