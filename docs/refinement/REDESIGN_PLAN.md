@@ -2,7 +2,7 @@
 title: Console redesign, review and implementation plan
 status: draft
 owner: Waqar, Shahbaz
-version: 0.2.0
+version: 0.3.0
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -12,12 +12,12 @@ applies_to: v0.5.0-dev
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to implement this
 > plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Give the console one dark display per page with the page's answer, and draw the firewall's
+**Goal:** Give every main page one large panel, the display, with the page's answer, and draw the firewall's
 threshold as one heavy line everywhere, without losing anything the console does today.
 
-**Architecture:** New colour values and a `.on-display` scope that re-points the same tokens, so
-every existing component works on both grounds. One new surface (`Display`), one new mark
-(`FirewallLine`), and one headline function per page that works its sentence out from API data.
+**Architecture:** New values for today's colour tokens and four new ones for verdict marks. One new
+component (`Display`), one new mark (`FirewallLine`), and one headline function per page that works
+its sentence out from API data. One light ground; no second set of colours.
 
 **Tech stack:** React 18, TypeScript, Tailwind CSS v4, SVG, Three.js / React Three Fiber. No new
 library.
@@ -43,19 +43,33 @@ page this plan puts on a display, the client drawer, the frame and sign-in. The 
 not tested. Eight of them were photographed at 1280, 1440 and 1920 px, five at 390 and 768 px; none
 scrolled sideways. Not looked at: 60 clients, and the loading, empty and failed states.
 
-### 1.2 What was measured
+### 1.2 Look and colour
+
+The prompt's teal display was built and shown, and a navy one after it; the team wanted something
+cleaner. The look now follows what respected products do and publish:
+
+| Source | What it says or does | Here |
+|---|---|---|
+| [Linear, design refresh, March 2026](https://linear.app/now/behind-the-latest-design-refresh) | Navigation recedes; "structure should be felt not seen" | Navigation without a box, muted text, hairlines only |
+| [Cloudflare Radar redesign, October 2026](https://blog.cloudflare.com/radar-redesign/) | Equal boxes give everything the same weight; lead with one thing | One display per page, the rest quieter below |
+| [Carbon, dashboards](https://www.carbondesignsystem.com/building-blocks/data-visualization/dashboards) | The most important data has the highest contrast and the largest area | Headline 32 px, the line as the only heavy stroke |
+| [Vectra AI, security dashboards](https://www.vectra.ai/blog/how-to-design-better-security-dashboards) | "Put the primary answer first" | The headline is the answer, not the name of a chart |
+| [Stripe, accessible colours](https://stripe.com/blog/accessible-color-systems) | Colours darkened until they are readable look muddy | Verdicts have one value for words and a brighter one for marks |
+
+So: white panels on a near-white page, near-black text, one blue for what can be clicked or is
+selected, and colour in a drawing only where the firewall acted. No dark surface.
 
 Distance is OKLab × 100. The aim is 15 for normal sight and 8 for colour-deficient sight.
 
-| Pair | Today | New, light | New, display |
+| Pair | Today | New, words | New, marks |
 |---|---|---|---|
-| Quarantined and Blocked | 11.0 | 16.7 | 20.4 |
-| the same, red-green colour blindness (lower value) | 3.8 | 11.3 | 15.8 |
-| Allowed and Rejected | 17.1 | 12.8 | 12.8 |
-| the same, red-green colour blindness (lower value) | 12.9 | 9.3 | 4.0 |
+| Quarantined and Blocked | 11.0 | 15.1 | 16.4 |
+| the same, red-green colour blindness (lower value) | 3.8 | 8.2 | 10.5 |
+| Allowed and Blocked, red-green colour blindness | not measured | 7.3 | 7.6 |
+| Allowed and Rejected | 17.1 | 12.9 | 16.5 |
 
-The prompt is right that amber and red are too close today, and its new pair fixes that. Every text
-pair of the new palette has a contrast of at least 4.5:1 on both grounds; the lowest is 4.53.
+Every text pair has a contrast of at least 4.5:1, every mark at least 3:1 on white. Allowed and
+Blocked stay under the aim for red-green colour blindness, so shape and word always go with them.
 
 ### 1.3 Already done since the prompt was written
 
@@ -79,16 +93,15 @@ pair of the new palette has a contrast of at least 4.5:1 on both grounds; the lo
 | D8 | The line runs through every arm of a comparison | Three arms have no firewall | The heavy line only in the arm with the firewall; a hairline in the others |
 | D9 | The 2 px line is unique | Finished round ticks, the loading line and `MergeFigure` also use heavy ink | Ticks `ink-subtle`, loading line 1 px, `MergeFigure`'s firewall becomes the line. 2 px accent stays for selection and focus |
 | D10 | "> 0.285" in the Clients header | The toolbar already says it at every width | Leave it out |
-| D11 | Links are only coloured | The new accent is too close to grey text (contrast 1.1 between them) | Links are underlined; navigation, buttons and tiles are not |
+| D11 | Links are only coloured | Colour alone does not mark a link | Links are underlined; navigation, buttons and tiles are not |
 | D12 | Five navigation groups for 13 pages | Model and Live nodes came later | Model goes to "This round", Live nodes to "Experiments" |
 | D13 | Tables belong on the body, but the attack matrix on the display | It contradicts itself | The whole matrix on the display: tried, and the ring reads as one block |
 | D14 | Policy in one column | The version list would fall below the fold | Two columns stay; the rules go on the display at the right |
 | D15 | A four-phase track on Chain | `RoundLife` is newer and explains more | `RoundLife` on the display |
 | D16 | Says nothing about Model, Live nodes and the chain's ledger | They did not exist | Tasks 5, 9 and 10 |
-| D17 | Allowed and Rejected | Too close for colour alone (4.0) | Values stay; they never stand side by side as colour only: grey dot against triangle, and both carry their word |
+| D17 | Allowed and Rejected | Too close for colour alone | Values stay; they never stand side by side as colour only: grey dot against triangle, and both carry their word |
 
-One light theme stays. The display is a surface with data on it, not a dark mode, and there is no
-switch.
+One light theme stays. There is no dark mode and no switch.
 
 ### 1.5 The second pass
 
@@ -112,15 +125,15 @@ for two columns (task 9).
 
 ## Global constraints
 
-- Only files under `delora-dashboard/` and `docs/` change. No API, engine, policy, contract or
-  recorded result.
+- Only files under `delora-dashboard/` and `docs/` change, and the colours of the printed report
+  (task 1). No API behaviour, engine, policy, contract or recorded result.
 - Nothing disappears: every control, text, number, shortcut, link, `aria-label` and `data-testid`
   of today stays unless a task names it.
 - At most one display per page. Its headline is an `h2`, comes from API data and is true while
   loading, after an error and for an empty round.
 - The words `gradient`, `purple` and `dark:` fail the theme guard, even in a comment. No digits
   directly in JSX text. `cn` does not resolve conflicts: replace a class, never add a second one.
-- Verdict is always colour, shape and word. `ink-subtle` is text on `surface` only.
+- Verdict is always colour, shape and word.
 - "Simulated" stays wherever it stands today.
 - No new library. No tag, no branch, no force-push.
 - Each task ends with `npm run lint && npm run typecheck`, and with `npm test` if the team allows
@@ -129,23 +142,26 @@ for two columns (task 9).
 
 ### Colour values
 
-| Token | Light | On the display |
-|---|---|---|
-| canvas | `#e4eaec` | |
-| surface | `#ffffff` | `#0d2a35` (`display`) |
-| surface-sunken | `#eef2f3` | `#143642` (`display-raised`) |
-| border | `#d3dbde` | `#234c59` |
-| border-strong | `#b3bfc4` | `#3d6674` |
-| ink | `#10222a` | `#f3f8f9` |
-| ink-muted | `#465a63` | `#aac2ca` |
-| ink-subtle | `#64777f` | `#86a4ae` |
-| accent | `#0a5380` | `#9ccff5` |
-| accent-hover | `#083f62` | `ink` |
-| accent-weak | `#d8e7f0` | `#1d465c` |
-| allow, its ground | `#1a7a5e`, `#e3f4ec` | `#62e3b4`, raised |
-| quarantine, its ground | `#9c6203`, `#fcf2da` | `#ffbf1f`, raised |
-| block, its ground | `#99091f`, `#fbe9ea` | `#f67b7f`, raised |
-| reject, its ground | `#475467`, `#eef2f3` | `#c3d0d6`, raised |
+| Token | Value |
+|---|---|
+| canvas | `#f7f8fa` |
+| surface | `#ffffff` |
+| surface-sunken | `#f3f5f8` |
+| border | `#e3e7ed` |
+| border-strong | `#afbac9` |
+| ink | `#0e1626` |
+| ink-muted | `#465064` |
+| ink-subtle | `#667085` |
+| accent | `#1550c8` |
+| accent-hover | `#0f3f9f` |
+| accent-weak | `#eaf1fe` |
+
+| Verdict | Words and icons | Their ground | Marks: bars, dots, lines |
+|---|---|---|---|
+| allow | `#0b7a5b` | `#e6f5ef` | `#16a37a` |
+| quarantine | `#995c00` | `#fef3dc` | `#d97b00` |
+| block | `#a20b2c` | `#fdecee` | `#d92d45` |
+| reject | `#4c566a` | `#eff1f5` | `#667085` |
 
 ## Review focus
 
@@ -166,31 +182,37 @@ to `delora-dashboard/`.
 
 **Files:** create `src/design/primitives/Display.tsx`; modify `src/design/tokens.css`,
 `src/design/tokens.ts`, `src/components/charts/useChartColors.ts`, `Panel.tsx`, `Button.tsx`,
-`src/components/shared/StatTile.tsx`, `src/components/studio/RoleRing.tsx`,
-`src/components/settings/Foundations.tsx`, `DesignReference.tsx`, `public/favicon.svg`; test
+`src/components/shared/StatTile.tsx`, `src/components/settings/Foundations.tsx`, `DesignReference.tsx`, `public/favicon.svg`; test
 `src/design/tokens.test.ts`, `e2e/flows.spec.ts`.
 
 **Produces:**
 - `Display({ title, lede?, actions?, children?, foot?, className? })`: a `section` named by its `h2`.
-- `useChartColors(ground: "surface" | "display" = "surface")`, same result type as today.
+- Tokens `--ds-allow-mark`, `-quarantine-mark`, `-block-mark`, `-reject-mark`. `useChartColors()` and
+  `cssVar` in `src/lib/verdicts.ts` give these; `text-*` and `border-*` keep the readable values.
 - `StatStrip({ …, onDisplay?: boolean })` replaces its `className` prop.
 - `MARK_REST` and `MARK_CUT` in `design/brand/Mark.tsx`; `MARK_PATH` stays and joins them.
 
-- [ ] Change the expected values in `tokens.test.ts` to the table above. Add the text pairs: every
-  `ds-display-*` text and verdict colour on `ds-display` and `ds-display-raised`, plus `accent` and
-  `ink` on `ds-display-accent-weak`. In `flows.spec.ts` the canvas becomes `rgb(228, 234, 236)`.
-- [ ] Set the values. `.on-display` re-points the same `--ds-*` names to `--ds-display-*`. Page width
-  1600 px. Base style for `a`: 1 px underline, 3 px offset; `no-underline` in `buttonClass`.
-- [ ] `Display`: `rounded-lg`, header `px-6 pt-5`, title `text-xl sm:text-2xl font-medium
-  tracking-heading`, lede `max-w-[84ch] text-ink-muted`. Its actions wrap (`max-w-full flex-wrap`): the
-  display hides what sticks out, so a row that does not wrap loses buttons on a phone. `Panel` and `StatStrip`: `rounded-lg bg-surface`, no border. On
-  a display the strip is square with a hairline above it, and its first tile has `pl-6` (below `lg`
-  every tile), so its name stands under the headline. A tile that is a button is `flex flex-col
-  justify-start`; otherwise the browser centres its content.
+- [ ] Change the expected values in `tokens.test.ts` to the tables above. New pairs: each mark on
+  `ds-surface` at least 3:1. `ink-subtle` now reaches 4.5:1 on every ground, so the test that says it
+  does not goes, and with it the rule "on white only". In `flows.spec.ts` the canvas becomes
+  `rgb(247, 248, 250)`.
+- [ ] Set the values. In `@theme inline` also `--background-color-*`, `--fill-*` and `--stroke-*` of the
+  four verdicts, set to the marks, so `bg-quarantine` is a mark and `text-quarantine` a word. Page
+  width 1600 px. Base style for `a`: 1 px underline, 3 px offset; `no-underline` in `buttonClass`.
+- [ ] `Display`: `data-display`, `rounded-lg border border-border bg-surface`, header `px-6 pt-5`,
+  title `text-xl sm:text-2xl font-semibold tracking-heading`, lede `max-w-[84ch] text-ink-muted`. Its
+  actions wrap (`max-w-full flex-wrap`): the display hides what sticks out, so a row that does not
+  wrap loses buttons on a phone.
+- [ ] `Panel` and `StatStrip`: `rounded-lg`, the same 1 px border. In a display the strip is square with a
+  hairline above it, and its first tile has `pl-6` (below `lg` every tile), so its name stands under
+  the headline. A tile that is a button is `flex flex-col justify-start`; otherwise the browser
+  centres its content.
 - [ ] `Station` has no ground of its own: today a white square shows on the selected model version.
-- [ ] `RoleRing` uses `var(--ds-ink)`, because `--color-ink` does not follow the scope.
-- [ ] Design reference: the display colours as their own group (`onDisplay`), as a dark block.
-- [ ] Tab icon: ground `#0d2a35`, bars white, the cut-off piece `#ffbf1f`.
+- [ ] Design reference: the marks as a group of their own.
+- [ ] Tab icon: ground `#0e1626`, bars white, the cut-off piece `#f5a524`.
+- [ ] The printed report (`delora-api/src/delora_api/studio/report.py`) takes the same ink, muted, border
+  and subtle values. `tests/baseline/responses/getSessionReport.json` holds its page: the same
+  colours change there, and nothing else.
 - [ ] Commit `feat(console): new palette and the display surface`.
 
 ### Task 2: The line in every drawing
@@ -236,8 +258,8 @@ to `delora-dashboard/`.
 - [ ] Groups: This round (Overview, Spectral, Clients, Model), This run (Attack monitor, Audit log),
   Experiments (Studio, Live nodes, Benchmarks), Firewall (Policy, Chain and ledger), Console. The
   order of `ROUTES` does not change; the palette and the shortcuts use it.
-- [ ] Navigation and top bar on the canvas, without borders. Current page: `bg-surface font-semibold`,
-  icons 16 px. The drawer below 1024 px stays.
+- [ ] Navigation and top bar on the canvas, without borders. Items `text-ink-muted`; current page
+  `bg-accent-weak font-semibold text-accent`; icons 16 px. The drawer below 1024 px stays.
 - [ ] Phase rail on one line, `whitespace-nowrap`. Unbuilt phases show mark and name; the reason stays
   in the tooltip and the accessible name. Checked at 1280 px: it fits.
 - [ ] Overview: header, display (trace 256 px with `scores`, foot = `VerdictBar` and today's tiles), rail, then
@@ -262,7 +284,7 @@ to `delora-dashboard/`.
 - [ ] 3D and 2D: passed clients `ink-subtle`, stopped ones in their colour with a needle of the same
   colour; the legend says the same. Box, scales, `piles` and the keyboard stay.
 - [ ] Drawer: the verdict, the flags, the deciding score at 32 px and its meaning stand in an
-  `on-display` section named "Verdict". The score leaves "Why", so it is not said twice.
+  section named "Verdict" at the top of the drawer, on `surface-sunken`. The score leaves "Why", so it is not said twice.
 - [ ] Commit `feat(console): Spectral and the client drawer on the display`.
 
 ### Task 5: Model
@@ -380,7 +402,7 @@ gains `firewall: boolean`; `MOVE_MS = 420`.
   No role rings: nobody knows a real node's role. The table stays in its panel.
 - [ ] Test for `ArrivalWall`: a node whose key was withdrawn is not waited for; with every node merged
   the right side says "No update was stopped in this round."
-- [ ] Sign-in: from `lg` two halves. Left on the display ground `MARK_REST` in `border-strong`,
+- [ ] Sign-in: from `lg` two halves. Left, on white, `MARK_REST` in `ink`,
   `MARK_CUT` in `quarantine` and the line across the whole half, `aria-hidden`; right the form as it is.
 - [ ] Studio: from 1400 px the presets become a compact list beside the scenarios. Audit log: the date
   and the hash muted, no group rows. Both without a display. These two were not drawn; look first.
@@ -411,10 +433,10 @@ gains `firewall: boolean`; `MOVE_MS = 420`.
 ### Task 11: One display per page, documents and pictures
 
 - [ ] Test: `/`, `/spectral`, `/model`, `/attacks`, `/live`, `/benchmarks`, `/policy` and `/chain` have
-  exactly one `.on-display`; `/clients`, `/audit` and `/studio` have none.
+  exactly one `[data-display]`; `/clients`, `/audit` and `/studio` have none.
 - [ ] Look at every page at 390, 768, 1280, 1440 and 1920 px wide with a v2 round, a v1 round and 60
   clients, and once in each state: loading, empty, failed. Fix what is wrong.
-- [ ] `DESIGN_TOKENS.md`: both colour tables, computed contrasts, the line, 420 ms, passed marks grey.
+- [ ] `DESIGN_TOKENS.md`: the colour tables, computed contrasts, the line, 420 ms, passed marks grey.
   `POLISH_CHECKLIST.md`: rules 6 (20 px), 10, 13, 14, 17 and a new one: at most one display per page,
   its headline worked out from the data. `UI_GUIDE.md`: groups and pages. `DEVELOPMENT_PLAN.md` 2.1
   and 2.3: the palette was replaced once, because amber and red were 11.0 apart where 15 is needed.
@@ -433,8 +455,7 @@ gains `firewall: boolean`; `MOVE_MS = 420`.
 
 ## Not part of this work
 
-- The printed Studio report: its colours are written in the API (`studio/report.py`). It will keep
-  the old palette until a separate change.
+- Grafana's own look and the charts of recorded results.
 - Dark mode, a second language, a phone layout beyond today's.
 - Anything that would make a recorded result look better than it is.
 
@@ -446,6 +467,8 @@ checks of the global constraints have been run by the team or, if allowed, by th
 
 ## Changelog
 
+- 0.3.0 (2026-12-24): new look after studying published design work: white panels, one blue, brighter colours for marks;
+  the dark display is gone.
 - 0.2.0 (2026-12-24): second design pass: every display drawn; Benchmarks, Policy, Live nodes, Chain, Model, Spectral and
   sign-in refined, with exact values and tests; faults found by building it.
 - 0.1.0 (2026-12-24): review of the redesign prompt and first version of the plan.
