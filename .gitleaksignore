@@ -3,8 +3,11 @@
 #
 # - *_KEY, *PrivateKey, sybil_key, honest_key: Anvil's published development keys. They are the same on
 #   every computer in the world and own nothing.
-# - *TOKEN_ADDRESS and the fixture: public contract addresses of local chains.
+# - *TOKEN_ADDRESS and the fixtures: public contract addresses of local chains.
+# - test_bridge_settings_keys.py: the public addresses (not keys) of Anvil's accounts.
 # - surface.json: the name of a make target.
+04b5e566da3040ddacbc97ae6f360e95c366683c:delora-bridge/tests/test_bridge_settings_keys.py:generic-api-key:198
+04b5e566da3040ddacbc97ae6f360e95c366683c:delora-bridge/tests/test_bridge_settings_keys.py:generic-api-key:199
 087f6acf1bd7de4f8cecde0b4bb96031afdfd700:tests/baseline/surface.json:generic-api-key:359
 20e2f6493c6f9205aaba4f4e6908316d676b7cae:delora-contracts/script/DeployLocal.s.sol:generic-api-key:14
 20e2f6493c6f9205aaba4f4e6908316d676b7cae:delora-dashboard/src/test/fixtures/chain-status-anvil.json:generic-api-key:18
@@ -17,6 +20,7 @@
 6ab11ae899e97dec82c90d99800e26636b64d8d8:scripts/live_defense_demo.py:generic-api-key:86
 7037fa51f88808bcbb8b7d3653a87be061ad5093:scripts/live_defense_demo.py:generic-api-key:104
 7037fa51f88808bcbb8b7d3653a87be061ad5093:scripts/live_defense_demo.py:generic-api-key:86
+71760609706d98baa9157f68a41e2ee33ae709e6:delora-dashboard/src/test/fixtures/chain-status-ledger.json:generic-api-key:18
 99f9bfcfb006454e9463993cad6600d16596fade:scripts/live_defense_demo.py:generic-api-key:86
 bf3b11ef64b2f00cc9e4dfe6bc566cb4288a80d8:offchain-engine/daemon.py:generic-api-key:53
 bf3b11ef64b2f00cc9e4dfe6bc566cb4288a80d8:offchain-engine/tests/test_milestone6.py:generic-api-key:173

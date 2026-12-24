@@ -2,7 +2,7 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -368,4 +368,5 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.1.0 (2026-12-24): the rounds on the chain (IF-API-25).
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).
