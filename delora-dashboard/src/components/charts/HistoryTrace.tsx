@@ -116,7 +116,7 @@ export function HistoryTrace({
                   x2={x + step / 2}
                   y1={at(threshold)}
                   y2={at(threshold)}
-                  strokeDasharray="4 3"
+                  strokeWidth={2}
                   className="stroke-ink"
                 />
               )}

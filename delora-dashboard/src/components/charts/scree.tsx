@@ -79,7 +79,7 @@ const FOOT = 24;
 
 /**
  * Bars for the eigenvalues, largest first. The first is ink and carries its share of the total;
- * the others are grey. The dashed threshold is drawn only when the engine's threshold is on the
+ * the others are grey. The firewall's line is drawn only when the engine's threshold is on the
  * spectral ratio, because only then can it be read on this axis.
  */
 export function ScreePlot({
@@ -167,6 +167,7 @@ export function ScreePlot({
             right={right}
             label={ratio === undefined ? "threshold" : `threshold ${formatRate(ratio)}`}
             note={method}
+            firewall
           />
         )}
         {first !== undefined && (

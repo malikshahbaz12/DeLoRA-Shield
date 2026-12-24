@@ -2,7 +2,7 @@
 title: Console redesign, review and implementation plan
 status: living
 owner: Waqar, Shahbaz
-version: 0.4.0
+version: 0.5.0
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -129,6 +129,21 @@ added as whole numbers (task 10); on a phone the actions of a display were cut o
 them (task 1); a button tile beside a taller one lost its line (task 1); at 1280 px Policy had no room
 for two columns (task 9).
 
+### 1.6 The third pass
+
+Every page was then looked at in the console itself at 390, 768, 1280, 1440 and 1920 px, with 20 and 60
+clients, with rule v1 and v2, and while loading, after a failure and in an installation without runs.
+
+| What was wrong | What it is now |
+|---|---|
+| An installation without runs: Clients, Model, Attack monitor and Audit log went on loading for ever | They say "No runs yet" and lead to the Studio, as Overview did |
+| The gauge of a v1 round had its own scale, so 0.391 stood higher than the 0.5 beside it | One scale for both |
+| The firewall's threshold was still dashed in the spectrum, the client's history and the run picker | Solid, 2 px; the targets of the proposal stay dashed |
+| On a phone and a tablet the firewall stood in the names of the Model drawing | It never does; a small screen scrolls |
+| On a phone the threshold's label took the room of the bars | Narrower margins and a shorter label |
+| "0 of 0 clients" when nothing could be read | No count without data |
+| Preset buttons lay over the next preset at 1280 px | Two columns there, one beside the scenarios from 1400 px |
+
 ## Global constraints
 
 - Only files under `delora-dashboard/` and `docs/` change, and the colours of the printed report
@@ -219,8 +234,8 @@ to `delora-dashboard/`.
 - [ ] Design reference: the marks as a group of their own.
 - [ ] Tab icon: ground `#0b1836`, bars white, the cut-off piece `#ffb224`.
 - [ ] The printed report (`delora-api/src/delora_api/studio/report.py`) takes the same ink, muted, border
-  and subtle values. `tests/baseline/responses/getSessionReport.json` holds its page: the same
-  colours change there, and nothing else.
+  and subtle values. `tests/baseline/responses/getSessionReport.json` stays as it was recorded: of a
+  page it is compared by status and type only.
 - [ ] Commit `feat(console): new palette and the display surface`.
 
 ### Task 2: The line in every drawing
@@ -245,7 +260,8 @@ to `delora-dashboard/`.
   left 72, right 148 with a line; panel 44 and 132. The line runs edge to edge on a display.
 - [ ] Rule v1 judges the whole round (`threshold.statistic === "spectral_ratio"`): no line across the
   clients. Stopped bars are coloured from zero up. On a display a round gauge of 224 px stands at the
-  right (`data-testid="round-gauge"`) with `result.spectral_ratio`, the line and "The round 0.391".
+  right (`data-testid="round-gauge"`) with `result.spectral_ratio`, the line and "The round 0.391". It
+  stands on the scale of the clients: equal heights are equal numbers.
 - [ ] Lede on a display: "Projected peer score of every client. Closest below the threshold:
   client-15, by 0.002." For v1: "…, so it stands beside the clients."
 - [ ] In tables the pieces join into one line down the column (`-inset-y-4`, `w-0.5`).
@@ -413,7 +429,8 @@ gains `firewall: boolean`; `MOVE_MS = 420`.
 - [ ] Sign-in: from `lg` two halves. Left, on `frame`, `MARK_REST` in `ink`
   (white there), `MARK_CUT` in amber and the line across the whole half, `aria-hidden`; right the form as it is.
 - [ ] Studio: from 1400 px the presets become a compact list beside the scenarios. Audit log: the date
-  and the hash muted, no group rows. Both without a display. These two were not built.
+  and the hash muted, no group rows. Both without a display.
+  From 1400 to 1600 px the scenarios show the date without the time, which is in the hover text.
 - [ ] Commit `feat(console): Benchmarks, Policy, Live nodes and sign-in on the display`.
 
 ### Task 10: Chain and ledger
@@ -475,6 +492,7 @@ checks of the global constraints have been run by the team or, if allowed, by th
 
 ## Changelog
 
+- 0.5.0 (2026-12-24): third pass: every page at five sizes and in every state; Studio presets and Audit log built.
 - 0.4.0 (2026-12-24): midnight frame; built in the console, tests written but not run.
 - 0.3.0 (2026-12-24): new look after studying published design work: white panels, one blue, brighter colours for marks;
   the dark display is gone.

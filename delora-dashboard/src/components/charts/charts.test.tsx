@@ -154,6 +154,47 @@ describe("RoundTrace", () => {
     );
   });
 
+  const onDisplay = (r = result) => {
+    renderWithClient(
+      <RoundTrace
+        result={r}
+        clients={clients}
+        source={source}
+        onSelect={vi.fn()}
+        scores
+        display={{ title: "Headline" }}
+      />,
+    );
+  };
+  const drop = (el: Element | null | undefined) =>
+    Number(/, (-?[\d.]+)px\)/.exec(el?.getAttribute("style") ?? "")?.[1]);
+
+  it("draws the firewall as one solid heavy line, over the bars", () => {
+    onDisplay();
+    const line = screen.getByTestId("threshold-line").querySelector("line");
+    expect(line).toHaveAttribute("stroke-width", "2");
+    expect(line).not.toHaveAttribute("stroke-dasharray");
+  });
+
+  it("keeps the mark of a client that passed just under the line below it", () => {
+    onDisplay();
+    const line = drop(screen.getByTestId("threshold-line"));
+    const mark = (id: string) =>
+      drop(
+        needles()
+          .find((n) => n.getAttribute("aria-label")?.includes(id))
+          ?.querySelector("g"),
+      );
+    expect(mark("client-15")).toBeGreaterThan(line);
+    expect(mark("client-04")).toBeLessThan(line);
+  });
+
+  it("puts the gauge of a round-wide rule on the clients' scale", () => {
+    onDisplay({ ...roundWide, spectral_ratio: 0.391 });
+    expect(screen.getByTestId("round-gauge")).toHaveTextContent("The round 0.391");
+    expect(within(screen.getByTestId("round-gauge")).getByTestId("threshold-line")).toBeVisible();
+  });
+
   it("is one tab stop; the arrow keys move and Enter opens the client", async () => {
     const user = userEvent.setup();
     const onSelect = draw();

@@ -85,6 +85,7 @@ describe("a baseline arm's console", () => {
       expect(tiles).toHaveLength(baseline.nodes.length);
       for (const t of tiles) expect(t.getAttribute("data-group")).toBe("unscreened");
     });
+    expect(screen.queryByTestId("firewall-wall")).toBeNull();
     expect(screen.getByText(/no spectral projection/)).toBeInTheDocument();
     expect(screen.getByText(/cannot be edited/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add Sybil ring" })).toBeNull();

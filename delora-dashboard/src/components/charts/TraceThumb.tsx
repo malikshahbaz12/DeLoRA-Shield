@@ -47,9 +47,9 @@ export function TraceThumb({
         <line
           x1={0}
           x2={width}
-          y1={Math.round(y(threshold)) + 0.5}
-          y2={Math.round(y(threshold)) + 0.5}
-          strokeDasharray="4 3"
+          y1={Math.round(y(threshold))}
+          y2={Math.round(y(threshold))}
+          strokeWidth={2}
           className="stroke-ink"
         />
       )}

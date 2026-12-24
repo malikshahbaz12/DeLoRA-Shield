@@ -2,7 +2,7 @@
 title: Polish checklist
 status: living
 owner: Waqar
-version: 1.2.1
+version: 1.3.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -26,21 +26,22 @@ baselines in `delora-dashboard/e2e/__screenshots__/` show each page at both size
 | 3 | Simulated data uses the neutral treatment (dashed `border-strong` outline on `surface-sunken`, the word "Simulated"), never a colour | review |
 | 4 | Page header: breadcrumb (12 px `ink-muted`) · title (24 px 600) · what the page answers (14 px `ink-muted`) · actions right-aligned, and below them the facts of the round · also on a page that was not found or failed | `PageHeader` is the only header; `routes.spec.ts` checks the breadcrumb |
 | 5 | Panel header 16 px 600, no line under it (the table's own header line was a second one right below); panel padding 16 px | `Panel` primitive |
-| 6 | 24 px between panels | layout (`space-y-6`, `gap-6`); review |
+| 6 | 20 px between panels, 24 px where a page stacks whole sections | layout (`gap-5`, `space-y-5`); review |
 | 7 | Tables: no zebra stripes; row hover `surface-sunken`; 1 px row dividers; numbers right-aligned in mono; headers 12 px 500, sentence case | `DataTable` primitive; review for the hand-built chart tables |
 | 8 | Tables in panels run edge to edge; first and last cells line up with the panel title | `className="-mx-4"` on `DataTable`; review |
 | 9 | Control heights 32 px (sm) or 36 px (md) only; icon-only buttons square | `Button`, `IconButton`, `Select`; review |
 | 10 | Icons 16 px in controls and navigation, 20 px in empty states | review |
 | 11 | Everything on the 4 px grid | Shift+G overlay; review |
 | 12 | Empty states: a 20 px lucide icon, one sentence, at most one action; no illustrations | `EmptyState` primitive |
-| 13 | Charts: background `surface`, gridlines `border`, axes and labels `ink-muted` 12 px; series ink/accent/slate; verdict colours only for verdict series | `useChartColors`; review |
-| 14 | 3D view: flat verdict colours on `surface`; no lighting tint, fog or glow | `ClusterCanvas3D`; review |
-| 15 | Contrast WCAG 2.2 AA (text 4.5:1, graphics 3:1); `ink-subtle` only on white | `tokens.test.ts`; axe in `routes.spec.ts` |
+| 13 | Charts: background `surface`, gridlines `border`, axes and labels `ink-muted` 12 px; passed updates grey, stopped ones in their verdict's mark colour; the firewall's threshold is the only solid 2 px ink line | `useChartColors`, `FirewallLine`; review |
+| 14 | 3D view: flat marks on `surface`, passed ones grey; no lighting tint, fog or glow | `ClusterCanvas3D`; review |
+| 15 | Contrast WCAG 2.2 AA (text 4.5:1, graphics 3:1), on the page and on the frame | `tokens.test.ts`; axe in `routes.spec.ts` |
 | 16 | One shadow, only on popovers, drawers and dialogs | tokens (`shadow-overlay` is the only shadow); review |
-| 17 | Numbers side by side share one surface with hairlines (`StatStrip`), not one card each | review |
+| 17 | Numbers side by side share one surface with hairlines (`StatStrip`), not one card each; on a display they are its foot | review |
 | 18 | Every chart and number follows new data by itself; a failed refresh keeps the last data and says since when | `live.spec.ts`; `OverviewPage.test.tsx` |
 | 19 | No generated look: no glass, glow, sparkle icons, emoji or slogans; facts joined with words, not middle dots | `check-single-theme.ts`; review |
 | 20 | The page fits its window from 320 px: controls wrap, a wide table scrolls inside its panel | `frame.spec.ts` |
+| 21 | At most one large panel (`Display`) per page; its headline is worked out from the data on screen and stays true while loading, after an error and for an empty round | `displays.test.tsx` |
 
 ## Page by page
 
@@ -54,6 +55,8 @@ the table with the rule number.
 | Clients (with drawer) | `/clients` | [ ] | [ ] |
 | Attack monitor | `/attacks` | [ ] | [ ] |
 | Studio (Quick run: `/lab`) | `/studio` | [ ] | [ ] |
+| Model | `/model` | [ ] | [ ] |
+| Live nodes | `/live` | [ ] | [ ] |
 | Benchmarks | `/benchmarks` | [ ] | [ ] |
 | Audit log | `/audit` | [ ] | [ ] |
 | Policy (with compare) | `/policy` | [ ] | [ ] |
@@ -81,6 +84,7 @@ the table with the rule number.
 
 ## Changelog
 
+- 1.3.0 (2026-12-24): rules for the headline panel, grey marks and the firewall's line; Model and Live nodes in the list.
 - 1.2.1 (2026-12-24): navigation icons are 16 px.
 - 1.2.0 (2026-12-23): rule 4 with the facts of the round, rule 20 (refinement Phase 2).
 - 1.1.0 (2026-12-23): rule 5 without the header line, rules 17 to 19, Attack monitor and administration pages; wide

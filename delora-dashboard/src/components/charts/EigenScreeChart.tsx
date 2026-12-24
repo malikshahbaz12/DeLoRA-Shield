@@ -1,6 +1,6 @@
 /**
  * Eigenvalue spectrum (I-19): bars for lambda_1..lambda_n in descending order, with the first one's
- * share of the total and a linear or logarithmic scale. A dashed threshold line is drawn only when
+ * share of the total and a linear or logarithmic scale. The firewall's line is drawn only when
  * the engine's threshold is on the spectral ratio (decision rule v1): lambda_1 > tau * sum(lambda)
  * is exactly the engine's test. For v2 the threshold applies per client (projected peer score), so
  * no line is drawn on this axis and the sentence below says so.

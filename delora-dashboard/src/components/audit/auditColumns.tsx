@@ -1,6 +1,7 @@
 /**
  * The columns of the audit log. Their ids and headings are those of the export (IF-API-23), so a
- * file has the columns on screen, in the same order and under the same names.
+ * file has the columns on screen, in the same order and under the same names. The time and the hash
+ * are muted: they are looked up, while the client, the verdict and the reason are read.
  */
 import { createColumnHelper } from "@tanstack/react-table";
 
@@ -20,7 +21,9 @@ export function auditColumns(variant: string | null | undefined) {
       header: "Time",
       meta: { className: "tabular" },
       cell: (c) => (
-        <span title={formatTime(c.getValue()).utc}>{formatTime(c.getValue()).local}</span>
+        <span className="text-ink-muted" title={formatTime(c.getValue()).utc}>
+          {formatTime(c.getValue()).local}
+        </span>
       ),
     }),
     col.accessor("round_id", { id: "round_id", header: "Round", meta: { mono: true } }),
@@ -73,7 +76,11 @@ export function auditColumns(variant: string | null | undefined) {
       header: "Evidence",
       meta: { mono: true },
       enableSorting: false,
-      cell: (c) => <span title={c.getValue()}>{formatHash(c.getValue())}</span>,
+      cell: (c) => (
+        <span className="text-ink-muted" title={c.getValue()}>
+          {formatHash(c.getValue())}
+        </span>
+      ),
     }),
     col.accessor("run_tag", {
       id: "run_tag",

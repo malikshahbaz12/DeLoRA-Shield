@@ -2,7 +2,7 @@
 title: Refinement development plan
 status: accepted
 owner: Waqar, Shahbaz
-version: 1.5.0
+version: 1.5.1
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -66,7 +66,9 @@ labelled or decorated as "AI". These are the usual signs and what we do instead.
 ### 2.3 Fixed values
 
 The colours, type sizes, 4 px grid, radii, control heights and layout sizes are those of the
-refinement guide and are listed in [DESIGN_TOKENS](../ui/DESIGN_TOKENS.md). Creativity happens in
+refinement guide and are listed in [DESIGN_TOKENS](../ui/DESIGN_TOKENS.md). The colours were replaced
+once, on 2026-12-24 ([REDESIGN_PLAN](REDESIGN_PLAN.md)): amber and red were 11.0 apart where 15 is
+needed, and the team wanted a look of its own. Creativity happens in
 composition, drawing and interaction, not in new colours. Movement is 120 to 160 ms, only when
 something opens, closes or changes place, and none when the reader's system asks for reduced
 motion.
@@ -390,6 +392,7 @@ specified in the refinement guide.
 
 ## Changelog
 
+- 1.5.1 (2026-12-24): section 2.3: the colours were replaced once.
 - 1.5.0 (2026-12-24): Phases 5 and 6 built; what is left to the team.
 - 1.4.0 (2026-12-24): Phases 3 and 4 built; the team runs the tests itself, so their gates are open.
 - 1.3.0 (2026-12-23): Phase 2 done; the open-source model's version, "How this model was made", rounds under way and

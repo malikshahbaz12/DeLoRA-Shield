@@ -300,11 +300,8 @@ export default function LiveNodesPage() {
           <Panel title="Live runs" bodyClassName="p-0">
             <QueryState
               query={runs}
-              loadingView={
-                <div className="p-4 pt-2">
-                  <TableSkeleton />
-                </div>
-              }
+              loadingView={<TableSkeleton />}
+              frame={(content) => <div className="p-4 pt-2">{content}</div>}
             >
               {(d) =>
                 d.items.length === 0 ? (

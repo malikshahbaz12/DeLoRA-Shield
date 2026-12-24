@@ -211,9 +211,11 @@ export function comparisonAnswer(c: Pick<Comparison, "arms">): string {
   const malicious = m.malicious_merged + m.malicious_excluded;
   const honest = m.honest_merged + m.honest_excluded;
   if (malicious + honest === 0) return "The firewall arm has not finished a round yet";
-  return malicious > 0
-    ? `With the firewall, ${formatCount(m.malicious_merged)} of ${plural(malicious, "malicious update")} were merged`
-    : `With the firewall, ${formatCount(m.honest_merged)} of ${plural(honest, "honest update")} were merged`;
+  const [merged, all, word] =
+    malicious > 0
+      ? [m.malicious_merged, malicious, "malicious update"]
+      : [m.honest_merged, honest, "honest update"];
+  return `With the firewall, ${formatCount(merged)} of ${plural(all, word)} ${all === 1 ? "was" : "were"} merged`;
 }
 
 function Body({ c }: { c: Comparison }) {

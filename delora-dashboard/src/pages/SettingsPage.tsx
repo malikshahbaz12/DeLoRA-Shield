@@ -129,7 +129,7 @@ function ThisConsole() {
   const [singleKey, setSingleKey] = useState(singleKeyShortcutsEnabled);
   const [height, setHeight] = useState<Density>(() => rowHeight());
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
       <Panel title="API connection" description="What this console is connected to right now.">
         <QueryState query={system}>{(s) => <Connection system={s} />}</QueryState>
       </Panel>
@@ -200,7 +200,7 @@ export default function SettingsPage() {
           <ThisConsole />
         </TabPanel>
         <TabPanel value="design">
-          <div className="space-y-6">
+          <div className="space-y-5">
             <DesignReference />
           </div>
         </TabPanel>

@@ -84,6 +84,7 @@ export function ThresholdLine({
   label,
   note,
   inside = false,
+  firewall = false,
 }: {
   y: number;
   left: number;
@@ -91,11 +92,20 @@ export function ThresholdLine({
   label: string;
   note?: string | undefined;
   inside?: boolean;
+  /** The firewall's own threshold: solid and heavy, as FirewallLine. Any other target is dashed. */
+  firewall?: boolean;
 }) {
-  const py = Math.round(y) + 0.5;
+  const py = Math.round(y) + (firewall ? 0 : 0.5);
   return (
     <g data-testid="threshold-line" className={GLIDE} style={placed(0, py)}>
-      <line x1={left} x2={right} y1={0} y2={0} strokeDasharray="6 4" className="stroke-ink" />
+      <line
+        x1={left}
+        x2={right}
+        y1={0}
+        y2={0}
+        className="stroke-ink"
+        {...(firewall ? { strokeWidth: 2 } : { strokeDasharray: "6 4" })}
+      />
       <path d={`M${String(left)} 0l-8 -4v8z`} className="fill-ink" />
       <text
         x={inside ? right : right + 8}

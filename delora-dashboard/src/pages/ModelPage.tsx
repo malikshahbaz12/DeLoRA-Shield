@@ -27,6 +27,7 @@ import { MergeFigure } from "../components/model/MergeFigure";
 import { ModelVersions } from "../components/model/ModelVersions";
 import { RoundUnderWay } from "../components/model/RoundUnderWay";
 import { RoundFacts } from "../components/round/RoundFacts";
+import { NoRunsYet } from "../components/round/NoRunsYet";
 import { RunBanners } from "../components/round/RunBanners";
 import { Banner } from "../components/shared/Banner";
 import { ChartFrame } from "../components/shared/ChartFrame";
@@ -170,6 +171,8 @@ function Checked({ lineage: l }: { lineage: Lineage }) {
   );
 }
 
+const ANSWERS = "How the model of this round was made: from the open-source model, node by node.";
+
 export default function ModelPage() {
   const sel = useRunSelection();
   const navigate = useNavigate();
@@ -185,12 +188,23 @@ export default function ModelPage() {
     if (shown === undefined) return;
     downloadText(`model-${sel.exp ?? ""}-${sel.round ?? ""}.csv`, toCsv(shown.header, shown.rows));
   };
+  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
+    return (
+      <>
+        <PageHeader title="Model" scope="round" description={ANSWERS} />
+        <Panel>
+          <NoRunsYet />
+        </Panel>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
         title="Model"
         scope="round"
-        description="How the model of this round was made: from the open-source model, node by node."
+        description={ANSWERS}
         facts={<RoundFacts round={sel.roundSummary} />}
       />
       <RunBanners experiment={sel.experiment} />

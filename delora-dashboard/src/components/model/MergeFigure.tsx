@@ -27,6 +27,8 @@ const GATHER = 128;
 /** Width of a character of a node's name, and the room between a name and its strand. */
 const CHAR_PX = 7.25;
 const NAME_GAP = 10;
+/** The least that is seen of a strand between its name and the firewall. */
+const STRAND = 32;
 const NARROWEST = 640;
 const LINE_HEIGHT = 14;
 
@@ -69,15 +71,12 @@ export function MergeFigure({
   const missing = waiting ? Math.max(0, (l.expected ?? 0) - nodes.length) : 0;
   const places = nodes.length + missing;
 
-  const width = Math.max(NARROWEST, measured);
   const row = rowPx(places);
   const height = TOP + Math.max(4, places) * row + FOOT;
   const middle = TOP + (height - TOP - FOOT) / 2;
   const at = (i: number) => middle + (i - (places - 1) / 2) * row;
   const ys = nodes.map((_, i) => at(i));
   const xNode = LEFT + FAN;
-  const xEnd = width - RIGHT;
-  const xLine = xEnd - Math.max(GATHER, Math.round(width * 0.3));
 
   const { names } = shortNames(nodes.map((n) => n.client_id));
   const out = nodes.map((n) => n.merged === false || (n.verdict !== null && n.verdict !== "ALLOW"));
@@ -90,6 +89,14 @@ export function MergeFigure({
   // Every strand goes on behind the longest name, so the names stand free in one column.
   const longest = Math.max(0, ...names.filter((_, i) => named[i] === true).map((n) => n.length));
   const xStrand = longest === 0 ? xNode : xNode + 8 + longest * CHAR_PX + NAME_GAP;
+  // The firewall never stands in the names: a small screen scrolls instead.
+  const narrowest = Math.max(NARROWEST, Math.ceil(xStrand) + STRAND + GATHER + RIGHT);
+  const width = Math.max(narrowest, measured);
+  const xEnd = width - RIGHT;
+  const xLine = Math.max(
+    Math.ceil(xStrand) + STRAND,
+    xEnd - Math.max(GATHER, Math.round(width * 0.3)),
+  );
   const readout = shown === null ? undefined : nodes[shown];
 
   const move = (to: number) => {
@@ -113,7 +120,7 @@ export function MergeFigure({
       <div
         ref={box}
         className="relative"
-        style={{ minWidth: NARROWEST }}
+        style={{ minWidth: narrowest }}
         data-testid="merge-figure"
       >
         <svg

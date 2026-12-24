@@ -43,7 +43,7 @@ import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { TabPanel, Tabs } from "../design/primitives/Tabs";
-import { formatCount, formatTime, plural } from "../lib/format";
+import { formatCount, formatDate, formatMoment, formatTime, plural } from "../lib/format";
 import { QuickRun } from "./LabPage";
 
 type ScenarioSummary = Schemas["ScenarioSummary"];
@@ -90,10 +90,9 @@ export const SESSION_ACTIVE: ReadonlySet<Session["status"]> = new Set([
   "stopping",
 ] as const);
 
-/** A date and time in the reader's zone; UTC on hover. */
+/** A date and time in the reader's zone, to the minute; with seconds and in UTC on hover. */
 function When({ utc }: { utc: string }) {
-  const t = formatTime(utc);
-  return <span title={t.utc}>{t.local}</span>;
+  return <span title={formatTime(utc).utc}>{formatMoment(utc)}</span>;
 }
 
 const sc = createColumnHelper<ScenarioSummary>();
@@ -108,7 +107,23 @@ const scenarioColumns = [
     meta: { numeric: true },
   }),
   sc.accessor("rounds", { header: "Rounds", meta: { numeric: true } }),
-  sc.accessor("updated_utc", { header: "Updated", cell: (c) => <When utc={c.getValue()} /> }),
+  sc.accessor("updated_utc", {
+    header: "Updated",
+    // Beside the presets there is room for the date alone; the hover text has the time.
+    cell: (c) => (
+      <>
+        <span className="min-[1400px]:max-[1599px]:hidden">
+          <When utc={c.getValue()} />
+        </span>
+        <span
+          className="hidden min-[1400px]:max-[1599px]:inline"
+          title={formatTime(c.getValue()).local}
+        >
+          {formatDate(c.getValue())}
+        </span>
+      </>
+    ),
+  }),
 ];
 
 const ss = createColumnHelper<Session>();
@@ -168,9 +183,9 @@ function PresetCell({ preset, mode }: { preset: Preset; mode: "real" | "syntheti
   const create = useInstantiatePreset();
   const navigate = useNavigate();
   return (
-    <li className="flex flex-col border-t border-l border-border px-4 py-3">
+    <li className="flex flex-col border-t border-l border-border px-4 py-3 min-[1400px]:py-2.5">
       <h3 className="text-base font-medium">{preset.name}</h3>
-      <p className="mb-3 flex-1 text-sm text-ink-muted">
+      <p className="mb-3 flex-1 text-sm text-ink-muted min-[1400px]:mb-1.5">
         {preset.description}
         {!preset.available && preset.milestone !== null && (
           <> Not available: {preset.milestone.replace(/\.$/, "")}.</>
@@ -238,8 +253,10 @@ function ScenariosTab() {
     void navigate(`/studio/scenarios/${id}`);
   };
   return (
-    <div className="space-y-6">
+    // Beside each other where both fit, so that a preset is in reach without scrolling.
+    <div className="grid grid-cols-1 items-start gap-5 min-[1400px]:grid-cols-[minmax(0,1fr)_376px]">
       <Panel
+        className="min-w-0"
         title="Your scenarios"
         description="A scenario is a network you build node by node. Open one to edit it or start a session."
         actions={
@@ -314,6 +331,7 @@ function ScenariosTab() {
         </QueryState>
       </Panel>
       <Panel
+        className="min-w-0"
         title="Presets"
         description="Ready-made networks, one ring per node; each creates a scenario you can edit."
         actions={
@@ -326,9 +344,13 @@ function ScenariosTab() {
         }
         bodyClassName="overflow-hidden rounded-b-md pt-2"
       >
-        <QueryState query={presets} loadingView={<TableSkeleton rows={9} columns={3} />}>
+        <QueryState
+          query={presets}
+          loadingView={<TableSkeleton rows={9} columns={3} />}
+          frame={(content) => <div className="px-4 pb-4">{content}</div>}
+        >
           {(d) => (
-            <ul className="-mb-px -ml-px grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="-mb-px -ml-px grid grid-cols-1 md:max-[1399px]:grid-cols-2">
               {d.items.map((p) => (
                 <PresetCell key={p.id} preset={p} mode={mode} />
               ))}

@@ -3,15 +3,19 @@ import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import type { LiveRun } from "../api/live";
+import type { LiveNode, LiveRun } from "../api/live";
 import { RUN } from "../app/router.test";
 import { ledgerAnswer, type LedgerDetail } from "../components/chain/ledger";
+import { ArrivalWall } from "../components/live/ArrivalWall";
 import { liveAnswer } from "../components/live/liveText";
+import { modelAnswer, type Lineage } from "../components/model/lineageText";
+import { ArmLanes } from "../components/studio/ArmLanes";
 import type { Tile } from "../components/studio/network";
 import { body } from "../test/fixtures";
-import { renderRoute } from "../test/render";
+import { renderRoute, renderWithClient } from "../test/render";
 import { attackAnswer } from "./AttacksPage";
 import { gatesAnswer } from "./BenchmarksPage";
+import { comparisonAnswer } from "./ComparisonPage";
 import { roundAnswer } from "./OverviewPage";
 import { policyAnswer } from "./PolicyPage";
 import { spectralAnswer } from "./SpectralPage";
@@ -61,6 +65,7 @@ describe("Attack monitor", () => {
     expect(attackAnswer(round({ clients, recall: 0 }), true)).toBe(
       "No attacker was stopped in this round",
     );
+    expect(attackAnswer(recorded, true)).toBe("7 of 8 attackers were stopped in this round");
   });
 
   it("does not speak of a failed defence before a sleeper ring wakes", () => {
@@ -96,6 +101,62 @@ describe("Benchmarks and Policy", () => {
   });
 });
 
+describe("Model", () => {
+  const lineage = (name: string) => body(name) as Lineage;
+
+  it("says how many updates went into the model, or that none did", () => {
+    expect(modelAnswer(lineage("lineage-studio"))).toBe("8 of 12 updates went into the new model");
+    expect(modelAnswer(lineage("lineage"))).toBe("This round made no new model");
+  });
+
+  it("makes no claim about a firewall that did not run or did not count", () => {
+    expect(modelAnswer(lineage("lineage-unscreened"))).toBe(
+      "All 10 updates were merged without a firewall",
+    );
+    const studio = lineage("lineage-studio");
+    const uncounted = { ...studio, steps: studio.steps.map((s) => ({ ...s, merged: null })) };
+    expect(modelAnswer(uncounted)).toBe("The firewall chose the updates of this model");
+  });
+
+  it("counts who has trained while the round is under way", () => {
+    const l = lineage("lineage-studio");
+    expect(modelAnswer({ ...l, under_way: true, expected: 20, nodes: l.nodes.slice(0, 5) })).toBe(
+      "5 of 20 nodes have trained",
+    );
+  });
+});
+
+describe("Comparison", () => {
+  const { arms } = body("studio-comparison") as Schemas["Comparison"];
+  const withMatrix = (over: Partial<Schemas["ComparisonArm"]["matrix"]>) => ({
+    arms: arms.map((a) => ({ ...a, matrix: { ...a.matrix, ...over } })),
+  });
+
+  it("speaks for the arm with the firewall", () => {
+    expect(comparisonAnswer({ arms })).toBe(
+      "With the firewall, 0 of 40 malicious updates were merged",
+    );
+    expect(comparisonAnswer(withMatrix({ malicious_merged: 0, malicious_excluded: 0 }))).toBe(
+      "With the firewall, 60 of 60 honest updates were merged",
+    );
+    expect(comparisonAnswer({ arms: arms.filter((a) => !a.arm.firewall) })).toBe(
+      "No arm of this comparison runs the firewall",
+    );
+    const none = { malicious_merged: 0, malicious_excluded: 0, honest_merged: 0 };
+    expect(comparisonAnswer(withMatrix({ ...none, honest_excluded: 0 }))).toBe(
+      "The firewall arm has not finished a round yet",
+    );
+  });
+
+  it("draws one heavy line, in that arm, and says every number in words", () => {
+    renderWithClient(<ArmLanes arms={arms} />);
+    expect(screen.getAllByTestId("arm-wall")).toHaveLength(1);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      /malicious 40 merged, 0 kept out.*malicious 0 merged, 40 kept out; honest 60 merged, 0 kept out/,
+    );
+  });
+});
+
 describe("Studio session", () => {
   const tile = (id: string, merged: boolean | null): Tile => ({
     nodeId: id,
@@ -124,6 +185,29 @@ describe("Live nodes", () => {
     expect(run({})).toBe("No node has sent its update yet");
     expect(run({ sent: 3 })).toBe("3 of 5 nodes have sent their update");
     expect(run({ status: "judging", sent: 5 })).toBe("The firewall is judging 5 updates");
+    expect(run({ status: "failed" })).toBe("The model could not be prepared");
+    expect(run({ status: "finished" })).toBe("The run has finished");
+    expect(liveAnswer({ status: "finished" } as LiveRun, { allowed: 5, all: 8 })).toBe(
+      "5 of 8 updates were merged in the last round",
+    );
+  });
+
+  const node = (node_id: string, over: Partial<LiveNode> = {}) =>
+    ({ node_id, last_seen_utc: null, revoked: false, sent: false, ...over }) as LiveNode;
+
+  it("does not wait for a node whose key was withdrawn", () => {
+    const nodes = [node("a"), node("b", { revoked: true }), node("c", { sent: true })];
+    renderWithClient(<ArrivalWall nodes={nodes} verdicts={null} now={0} />);
+    expect(screen.getByRole("region", { name: "Still to send: 1" })).toHaveTextContent("a");
+    expect(screen.getByRole("region", { name: "Arrived: 1" })).toHaveTextContent("c");
+    expect(screen.queryByText("b")).not.toBeInTheDocument();
+  });
+
+  it("says so when the firewall stopped nobody", () => {
+    renderWithClient(
+      <ArrivalWall nodes={[node("a")]} verdicts={new Map([["a", "ALLOW"]])} now={0} />,
+    );
+    expect(screen.getByText("No update was stopped in this round.")).toBeInTheDocument();
   });
 });
 
@@ -132,13 +216,18 @@ describe("Chain", () => {
 
   it("adds stakes that arrive as decimal text", () => {
     const parts = { burned: "200.000000000000000002", redistributed: "199.999999999999999998" };
-    expect(ledgerAnswer({ ...slashed, ...parts })).toMatch(/closed, 4 clients lost 400\b/);
+    expect(ledgerAnswer({ ...slashed, ...parts })).toBe("Round 3 closed, 4 clients lost 400 DLORA");
+    const one = { ...slashed, slashed: 1, burned: "50", redistributed: "50" };
+    expect(ledgerAnswer(one, [{ client_id: "client-04", state: "slashed" }])).toBe(
+      "Round 3 closed, client-04 lost 100 DLORA",
+    );
   });
 
   it("says so when nobody lost anything", () => {
-    expect(ledgerAnswer(body("chain-round-missing") as LedgerDetail)).toMatch(
-      /closed without a slash$/,
+    expect(ledgerAnswer(body("chain-round-missing") as LedgerDetail)).toBe(
+      "Round 2 closed without a slash",
     );
+    expect(ledgerAnswer(body("chain-round-open") as LedgerDetail)).toBe("Round 9: reported");
   });
 });
 

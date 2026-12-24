@@ -28,6 +28,7 @@ import { Can } from "../components/account/Can";
 import { auditColumns } from "../components/audit/auditColumns";
 import { RecordDrawer } from "../components/audit/RecordDrawer";
 import { RunFacts } from "../components/round/RoundFacts";
+import { NoRunsYet } from "../components/round/NoRunsYet";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -106,7 +107,7 @@ function EarlierScorings({
       <button
         type="button"
         onClick={onlyCurrent}
-        className="rounded-sm text-accent underline-offset-2 hover:underline"
+        className="rounded-sm text-accent underline underline-offset-[3px]"
       >
         Show only the current scoring
       </button>
@@ -133,6 +134,8 @@ function UnreadableLines({ lines }: { lines: readonly number[] }) {
     </p>
   );
 }
+
+const ANSWERS = "Every verdict the firewall recorded in this run, one line each.";
 
 export default function AuditPage() {
   const sel = useRunSelection();
@@ -184,12 +187,23 @@ export default function AuditPage() {
   const selected = onPage ?? single.data?.items.find((r) => r.line === line);
   const policies = audit.data?.policies ?? [];
 
+  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
+    return (
+      <>
+        <PageHeader title="Audit log" scope="experiment" description={ANSWERS} />
+        <Panel>
+          <NoRunsYet />
+        </Panel>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
         title="Audit log"
         scope="experiment"
-        description="Every verdict the firewall recorded in this run, one line each."
+        description={ANSWERS}
         facts={<RunFacts experiment={sel.experiment} />}
       />
       <RunBanners experiment={sel.experiment} />

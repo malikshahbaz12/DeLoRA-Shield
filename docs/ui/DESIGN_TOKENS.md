@@ -2,7 +2,7 @@
 title: Design tokens
 status: living
 owner: Waqar
-version: 2.2.0
+version: 2.2.1
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -180,7 +180,8 @@ Borders separate surfaces; nothing else has a shadow.
 Every focusable element gets a 2 px `accent` outline with a 2 px offset (`:focus-visible`).
 The letters of a palette command that match the search are underlined in `ink` (`::highlight(match)`),
 not coloured: the accent stays for what is selected or can be followed.
-Things that open move for 140 to 160 ms. `prefers-reduced-motion: reduce` turns off transitions,
+Things that open move for 140 to 160 ms; a node of a Studio session crosses the wall in 420 ms, so that
+the eye can follow it. `prefers-reduced-motion: reduce` turns off transitions,
 endless animations, the one-second highlight of new live events and the 3D view's glide. While another round loads, the round before it stays on
 screen at full contrast and a 2 px line runs under the top bar.
 
@@ -199,6 +200,7 @@ marketing words. Facts are joined with words or commas, not with middle dots. It
 
 ## Changelog
 
+- 2.2.1 (2026-12-24): 420 ms for a node that crosses the wall.
 - 2.2.0 (2026-12-24): new colour scheme: midnight frame, white panels, one blue, marks beside words for the verdicts, the firewall's line.
 - 2.1.2 (2026-12-23): underline for matching letters in the command palette.
 - 2.1.1 (2026-12-23): reduced motion also stops endless animations and the 3D view's glide.

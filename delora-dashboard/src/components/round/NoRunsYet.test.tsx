@@ -13,15 +13,18 @@ const answer = (path: string, json: object) =>
 const none = answer("/experiments", { ...(body("experiments") as object), items: [], total: 0 });
 
 describe("an installation without runs", () => {
-  it.each(["/", "/spectral"])("sends the reader of %s to the Studio", async (path) => {
-    server.use(none, answer("/system", { ...system, lab_enabled: true }));
-    renderRoute(path);
-    expect(await screen.findByRole("link", { name: "Open the Studio" })).toHaveAttribute(
-      "href",
-      "/studio",
-    );
-    expect(screen.queryByText("make demo")).not.toBeInTheDocument();
-  });
+  it.each(["/", "/spectral", "/clients", "/model", "/attacks", "/audit"])(
+    "sends the reader of %s to the Studio",
+    async (path) => {
+      server.use(none, answer("/system", { ...system, lab_enabled: true }));
+      renderRoute(path);
+      expect(await screen.findByRole("link", { name: "Open the Studio" })).toHaveAttribute(
+        "href",
+        "/studio",
+      );
+      expect(screen.queryByText("make demo")).not.toBeInTheDocument();
+    },
+  );
 
   it("names the command where the Studio is off", async () => {
     server.use(none, answer("/system", { ...system, lab_enabled: false }));

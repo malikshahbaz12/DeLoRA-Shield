@@ -83,7 +83,7 @@ const columns = [
   col.accessor("name", {
     header: "Gate",
     cell: (c) => (
-      <span className="block whitespace-normal">
+      <span className="block whitespace-normal sm:min-w-52">
         <Lines note={<span className="max-sm:hidden">{c.row.original.target_origin}</span>}>
           {c.getValue()}
         </Lines>

@@ -23,6 +23,7 @@ import { AttackReadings, wasJudged } from "../components/attacks/AttackReadings"
 import { RoundNotice } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
+import { NoRunsYet } from "../components/round/NoRunsYet";
 import { RunBanners } from "../components/round/RunBanners";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
@@ -227,15 +228,28 @@ function Monitor({
   );
 }
 
+const ANSWERS = "What was attempted in the selected run, and what the firewall saw.";
+
 export default function AttacksPage() {
   const sel = useRunSelection();
   const attacks = useRunAttacks(sel.exp);
+  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
+    return (
+      <>
+        <PageHeader title="Attack monitor" scope="round" description={ANSWERS} />
+        <Panel>
+          <NoRunsYet />
+        </Panel>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
         title="Attack monitor"
         scope="round"
-        description="What was attempted in the selected run, and what the firewall saw."
+        description={ANSWERS}
         actions={<RoundStrip sel={sel} />}
         facts={<RoundFacts round={sel.roundSummary} />}
       />

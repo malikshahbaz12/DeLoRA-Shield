@@ -27,6 +27,7 @@ import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundNotice } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
+import { NoRunsYet } from "../components/round/NoRunsYet";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -220,6 +221,8 @@ function buildColumns(scoreKeys: string[], attributed: boolean, lead: LeadScore 
   ];
 }
 
+const ANSWERS = "Every client of the round: its verdict, the reason and the scores behind it.";
+
 export default function ClientsPage() {
   const { sel, round, clients, source } = useRoundData();
   const [params, setParams] = useSearchParams();
@@ -311,12 +314,23 @@ export default function ClientsPage() {
     downloadText(`clients-${sel.exp}-${sel.round}.csv`, toCsv(shown.header, shown.rows));
   };
 
+  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
+    return (
+      <>
+        <PageHeader title="Clients" scope="round" description={ANSWERS} />
+        <Panel>
+          <NoRunsYet />
+        </Panel>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
         title="Clients"
         scope="round"
-        description="Every client of the round: its verdict, the reason and the scores behind it."
+        description={ANSWERS}
         actions={<RoundStrip sel={sel} />}
         facts={<RoundFacts round={sel.roundSummary} />}
       />
@@ -399,9 +413,11 @@ export default function ClientsPage() {
           )}
           <div className="ml-auto flex flex-wrap items-center gap-3">
             <p className="text-ink-muted" role="status" aria-live="polite">
-              <ProvenanceTooltip source={source.clients}>
-                {formatCount(rows.length)} of {formatCount(items.length)} clients
-              </ProvenanceTooltip>
+              {clients.data !== undefined && (
+                <ProvenanceTooltip source={source.clients}>
+                  {formatCount(rows.length)} of {formatCount(items.length)} clients
+                </ProvenanceTooltip>
+              )}
             </p>
             <TableViewControls view={view} columns={columnChoices(columns)} />
             <Can op="exportAudit">

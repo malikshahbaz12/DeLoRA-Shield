@@ -37,8 +37,12 @@ type RoundResult = Schemas["RoundResult"];
 const INSET = {
   panel: { left: 44, right: 16, rightWithLine: 132, top: 28 },
   display: { left: 72, right: 24, rightWithLine: 148, top: 36 },
+  /** A display on a phone: the bars get the room, and the method of the threshold is left out. */
+  phone: { left: 48, right: 16, rightWithLine: 84, top: 36 },
 } as const;
 const GAUGE = 224;
+const GAUGE_PHONE = 136;
+const PHONE = 480;
 const FOOT = 28;
 
 function barParts(d: TraceDatum, threshold: number | null): { under: number; over: number } {
@@ -192,57 +196,67 @@ export function RoundTrace({
   );
 }
 
-/** The round's own bar, for a rule that holds the whole round against the threshold. */
+/**
+ * The round's own bar, for a rule that holds the whole round against the threshold. It stands on the
+ * scale of the clients beside it, so equal heights are equal numbers.
+ */
 function RoundGauge({
   x,
   width,
   top,
   floor,
+  y,
   whole,
   method,
 }: {
   x: number;
   width: number;
+  y: (v: number) => number;
   top: number;
   floor: number;
   whole: { value: number; threshold: number };
   method: string | undefined;
 }) {
-  const axis = axisFor([whole.value], { include: [0, whole.threshold], count: 4, headroom: 0.2 });
-  const y = linear(axis, floor, top);
   const zero = Math.round(y(0)) + 0.5;
   const line = y(Math.min(whole.value, whole.threshold));
-  const centre = x + 54;
+  const phone = width < GAUGE;
+  const centre = x + (phone ? 40 : 54);
+  const half = phone ? 14 : 22;
   return (
     <g data-testid="round-gauge">
       <line x1={x + 0.5} x2={x + 0.5} y1={top - 12} y2={floor + 20} className="stroke-border" />
       <rect
-        x={centre - 22}
+        x={centre - half}
         y={line}
-        width={44}
+        width={2 * half}
         height={zero - line}
         className="fill-border-strong"
       />
       {whole.value > whole.threshold && (
         <rect
-          x={centre - 22}
+          x={centre - half}
           y={y(whole.value)}
-          width={44}
+          width={2 * half}
           height={line - y(whole.value)}
           className="fill-ink"
         />
       )}
-      <line x1={x + 16} x2={x + 96} y1={zero} y2={zero} className="stroke-ink-subtle" />
+      <line x1={x + 16} x2={centre + half + 20} y1={zero} y2={zero} className="stroke-ink-subtle" />
       <FirewallLine
         y={y(whole.threshold)}
         from={x + 16}
         to={x + width}
-        labelX={x + 108}
+        labelX={centre + half + (phone ? 14 : 32)}
         value={formatScore(whole.threshold)}
-        note={method}
+        note={phone ? undefined : method}
         large
       />
-      <text x={centre} y={floor + 20} textAnchor="middle" className="fill-ink text-xs font-medium">
+      <text
+        x={phone ? x + 16 : centre}
+        y={floor + 20}
+        textAnchor={phone ? "start" : "middle"}
+        className="fill-ink text-xs font-medium"
+      >
         {`The round ${formatScore(whole.value)}`}
       </text>
     </g>
@@ -281,8 +295,10 @@ function TracePlot({
   const [active, setActive] = useState(0);
   const [shown, setShown] = useState<number | null>(null);
 
-  const inset = onDisplay ? INSET.display : INSET.panel;
-  const gauge = whole === null ? 0 : GAUGE;
+  const phone = onDisplay && width < PHONE;
+  const inset = phone ? INSET.phone : onDisplay ? INSET.display : INSET.panel;
+  const gaugeWidth = phone ? GAUGE_PHONE : GAUGE;
+  const gauge = whole === null ? 0 : gaugeWidth;
   const LEFT = inset.left;
   const TOP = inset.top;
   const right = width - (threshold === null ? inset.right : inset.rightWithLine) - gauge;
@@ -290,7 +306,14 @@ function TracePlot({
   const top = scores ? TOP + 8 : TOP;
   const axis = axisFor(
     data.flatMap((d) => (d.value === null ? [] : [d.value])),
-    { include: threshold === null ? [0] : [0, threshold], count: 4 },
+    {
+      include: [
+        0,
+        ...(threshold === null ? [] : [threshold]),
+        ...(whole === null ? [] : [whole.value, whole.threshold]),
+      ],
+      count: 4,
+    },
   );
   const y = linear(axis, floor, top);
   const zero = Math.round(y(0)) + 0.5;
@@ -313,7 +336,8 @@ function TracePlot({
     [],
     SCORE_GAP,
   );
-  const valued = new Set(scores ? high.filter((_, k) => fits[k]) : []);
+  // On a phone a score would lie on its neighbour's mark; the table and the readout have it.
+  const valued = new Set(scores && !phone ? high.filter((_, k) => fits[k]) : []);
   const readout = shown === null ? undefined : data[shown];
   const point = (i: number | null) => {
     setShown(i);
@@ -498,15 +522,16 @@ function TracePlot({
               to={onDisplay ? width : width - 8}
               labelX={right + 16}
               value={formatScore(threshold)}
-              note={method}
+              note={phone ? undefined : method}
               large={onDisplay}
             />
           </g>
         )}
         {whole !== null && (
           <RoundGauge
-            x={width - GAUGE}
-            width={GAUGE}
+            y={y}
+            x={width - gaugeWidth}
+            width={gaugeWidth}
             top={top}
             floor={floor}
             whole={whole}

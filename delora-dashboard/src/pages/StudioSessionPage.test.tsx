@@ -75,6 +75,7 @@ describe("live run console", () => {
       expect(tile(ringIds[0] ?? "").dataset.group).toBe("QUARANTINE");
     });
     expect(tile(ringIds[0] ?? "").querySelector("svg")?.dataset.role).toBe("malicious");
+    expect(screen.getByTestId("firewall-wall")).toBeInTheDocument();
     // Scoreboard tab (default): the matrix is the API's, cell by cell.
     const m = board.matrix;
     for (const k of [
