@@ -2,7 +2,7 @@
 # do about each. Check the file with:
 #   docker run --rm -v "$PWD/deploy/observability:/w:ro" --entrypoint promtool prom/prometheus check rules /w/alerts.yml
 #
-# The bridge does not exist yet. A rule for its failed steps belongs here when it does (P5-01).
+# The three bridge rules have nothing to look at, and stay silent, until a bridge has seen contracts.
 groups:
   - name: delora-shield
     rules:
@@ -62,3 +62,27 @@ groups:
         annotations:
           summary: "{{ $value | humanizePercentage }} of the API's answers are server errors."
           runbook: "docs/ops/RUNBOOK.md: Where to look first"
+
+      - alert: DeloraBridgeDown
+        expr: delora_bridge_up == 0 and on () sum(delora_chain_rounds{status=~"queued|open"}) > 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: No bridge runs, and rounds wait to be settled on the chain.
+          runbook: "docs/ops/BRIDGE_RUNBOOK.md: 2. Start, stop and restart"
+
+      - alert: DeloraChainDown
+        expr: delora_bridge_chain_up == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: The bridge gets no answer from the chain, so deadlines pass without it.
+          runbook: "docs/ops/BRIDGE_RUNBOOK.md: 5. The chain does not answer"
+
+      - alert: DeloraBridgeStuck
+        expr: sum without (what) (delora_bridge_stuck) > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: The bridge gave up a step, a round or a run, and waits for a person.
+          runbook: "docs/ops/BRIDGE_RUNBOOK.md: 3. A round is stuck"

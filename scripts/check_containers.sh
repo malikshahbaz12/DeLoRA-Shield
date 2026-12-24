@@ -62,6 +62,15 @@ case $profile in
       expect 200 "the chain page has its data" "$base/api/v1/chain/status"
       grep -q '"mode": *"anvil"' "$tmp/body" || fail "the API does not know the local chain: $(cat "$tmp/body")"
       ok "the contracts are on the local chain"
+      # The bridge tells the API what it found on the chain: the rules are there from then on.
+      for _ in $(seq 60); do
+        code "$base/api/v1/chain/status" >/dev/null
+        grep -q '"minimum_stake"' "$tmp/body" && grep -q '"state": *"running"' "$tmp/body" && break
+        sleep 1
+      done
+      grep -q '"state": *"running"' "$tmp/body" || fail "the bridge does not run: $(cat "$tmp/body")"
+      ok "the bridge runs and has read the contracts"
+      not_root local-bridge
     fi
     not_root local-api local-worker local-web
     ;;

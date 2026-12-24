@@ -15,5 +15,5 @@ USER foundry
 RUN forge build --skip test
 EXPOSE 8545
 HEALTHCHECK --interval=5s --timeout=5s --start-period=30s --retries=6 \
-    CMD ["sh", "-c", "test -s /srv/chain/31337.json && cast block-number --rpc-url http://127.0.0.1:8545"]
+    CMD ["delora-chain", "--check"]
 ENTRYPOINT ["delora-chain"]

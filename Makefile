@@ -21,6 +21,7 @@ NPM := npm --prefix delora-dashboard
         experiments report demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
         dashboard-e2e watch-load fixtures contracts-test contracts-lint contracts-gas contracts-coverage \
+        chain bridge rehearse abi \
         up up-server server-env down logs images scan-images scan-libraries scan-secrets notices notices-check
 
 help:  ## list targets
@@ -40,7 +41,7 @@ format:  ## auto-format
 	$(UV) run --frozen ruff check --fix .
 
 typecheck:  ## mypy --strict on every package
-	$(UV) run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src delora-worker/src
+	$(UV) run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src delora-worker/src delora-bridge/src
 
 test:  ## fast CPU tests (no slow marker)
 	$(UV) run --frozen pytest -q
@@ -224,6 +225,26 @@ dashboard-build:  ## production build of the dashboard into delora-dashboard/dis
 dashboard-e2e:  ## Playwright end-to-end tests (starts the API and vite preview)
 	$(NPM) run e2e
 
+# ---------------------------------------------------------------- a chain on this computer (docs/ops/BRIDGE_RUNBOOK.md)
+chain:  ## a local chain with the contracts on it, port 8545 (Ctrl-C stops it; data/chain keeps it for the next start)
+	@cd delora-contracts && PATH="$(HOME)/.foundry/bin:$$PATH" DELORA_CHAIN_HOST=127.0.0.1 \
+	DELORA_CHAIN_DIR="$(CURDIR)/data/chain" DELORA_CHAIN_ADDRESSES="$(CURDIR)/delora-contracts/deployments/31337.json" \
+	sh ../deploy/docker/chain.sh
+
+# Nobody waits an hour for the windows of the contracts here: the clock of the local chain is moved.
+# A report stays open for 20 real seconds, so that an appeal can be tried. Your own settings win.
+bridge:  ## FR-11 settle every round that finishes from now on, on the chain of `make chain` (Ctrl-C stops it)
+	@DELORA_BRIDGE_FAST_FORWARD="$${DELORA_BRIDGE_FAST_FORWARD:-1}" \
+	DELORA_BRIDGE_FAST_FORWARD_HOLD_S="$${DELORA_BRIDGE_FAST_FORWARD_HOLD_S:-20}" \
+	DELORA_BRIDGE_AUTO_ATTACH="$${DELORA_BRIDGE_AUTO_ATTACH:-new}" $(PY) -m delora_bridge run
+
+rehearse:  ## generated rounds with attackers, judged by the firewall and settled by the bridge, up to a slash (ROUNDS=3)
+	@$(PY) -m delora_bridge rehearse --rounds $(or $(ROUNDS),3)
+
+abi:  ## write the contracts' interfaces for the bridge (after a change of a contract; CI fails when they are old)
+	cd delora-contracts && $(FORGE) build --skip test
+	$(PY) scripts/export_abi.py
+
 # ---------------------------------------------------------------- containers (INSTALL.md, ADR-024)
 # WITH adds profiles: `make up WITH=chain`, `make up-server WITH="chain observability"`.
 WITH ?=
@@ -231,10 +252,11 @@ COMPOSE = DELORA_BUILD_COMMIT="$(shell git rev-parse HEAD 2>/dev/null)" \
 	DELORA_BUILD_DIRTY="$(if $(shell git status --porcelain --untracked-files=no 2>/dev/null),1,)" \
 	DELORA_CHAIN_FILE="$(if $(filter chain,$(WITH)),/srv/delora/chain/31337.json,)" \
 	docker compose -f deploy/compose.yml
-PROFILES = $(addprefix --profile ,$(WITH))
+# With the chain comes the bridge to it (its service depends on the database, so on the set-up).
+PROFILES = $(addprefix --profile ,$(WITH)) $(if $(filter chain,$(WITH)),--profile $(1)-chain)
 
-up:  ## FR-15 the whole product on this computer, in containers: http://localhost:8080 (WITH=chain adds the contracts)
-	$(COMPOSE) --profile local $(PROFILES) up --build --detach --wait
+up:  ## FR-15 the whole product on this computer, in containers: http://localhost:8080 (WITH=chain adds contracts and bridge)
+	$(COMPOSE) --profile local $(call PROFILES,local) up --build --detach --wait
 	@$(COMPOSE) --profile local exec -T local-api python first_scenario.py
 	@echo "DeLoRA-Shield is ready: http://localhost:$${DELORA_PORT:-8080}"
 
@@ -243,7 +265,7 @@ server-env:  ## write deploy/.env with new random secrets for up-server (SITE=na
 
 up-server:  ## FR-15 the server set-up: PostgreSQL, accounts, HTTPS (WITH=observability adds Prometheus and Grafana)
 	@test -f deploy/.env || { echo "run 'make server-env SITE=your.server.name' first (INSTALL.md)" >&2; exit 1; }
-	$(COMPOSE) --profile server $(PROFILES) up --build --detach --wait
+	$(COMPOSE) --profile server $(call PROFILES,server) up --build --detach --wait
 
 down:  ## stop the containers of every profile (the data stays in its volumes)
 	$(COMPOSE) --profile "*" down

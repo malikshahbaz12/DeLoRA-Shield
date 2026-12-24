@@ -17,6 +17,8 @@
 !delora-api/src
 !delora-worker/pyproject.toml
 !delora-worker/src
+!delora-bridge/pyproject.toml
+!delora-bridge/src
 !delora-dashboard/package.json
 !delora-dashboard/package-lock.json
 !delora-dashboard/index.html

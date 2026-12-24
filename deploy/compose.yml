@@ -2,7 +2,7 @@
 #
 #   make up                              one computer: http://localhost:8080 (profile "local")
 #   make up-server                       a team: PostgreSQL, accounts, HTTPS (profile "server")
-#   make up WITH=chain                   and a local chain with the contracts
+#   make up WITH=chain                   and a local chain with the contracts, and the bridge to it
 #   make up-server WITH=observability    and Prometheus with Grafana
 #
 # Settings come from deploy/.env (make server-env writes one) or from the shell. Every one of them:
@@ -75,6 +75,17 @@ x-settings: &settings
   DELORA_API_CHAIN_ID: ${DELORA_CHAIN_ID:-31337}
   DELORA_API_CHAIN_RPC_URL: ${DELORA_CHAIN_RPC_URL:-http://127.0.0.1:8545}
 
+# The bridge to the local chain: nobody waits an hour for the windows of the contracts, the clock
+# of that chain is moved; a report stays open for an appeal for some real seconds. On this chain it
+# uses the public accounts of Anvil. For a test network it is started by hand, with keys of its own:
+# docs/ops/BRIDGE_RUNBOOK.md
+x-bridge: &bridge-settings
+  DELORA_BRIDGE_RPC_URL: http://chain:8545
+  DELORA_BRIDGE_DEPLOYMENT_FILE: /srv/delora/chain/31337.json
+  DELORA_BRIDGE_FAST_FORWARD: "1"
+  DELORA_BRIDGE_FAST_FORWARD_HOLD_S: ${DELORA_BRIDGE_FAST_FORWARD_HOLD_S:-20}
+  DELORA_BRIDGE_AUTO_ATTACH: ${DELORA_BRIDGE_AUTO_ATTACH:-new}
+
 x-after-chain: &after-chain
   chain:
     condition: service_healthy
@@ -143,6 +154,27 @@ services:
     network_mode: "service:local-net"
     tmpfs: [/data, /config]
     depends_on:
+      local-api:
+        condition: service_healthy
+
+  # Its own profile, set by make: it runs only where both this set-up and the chain do, because the
+  # other set-up has another database.
+  local-bridge:
+    <<: *python
+    profiles: [local-chain]
+    command: ["python", "-m", "delora_bridge", "run"]
+    environment:
+      <<: [*local-settings, *bridge-settings]
+    healthcheck: &bridge-health
+      test: ["CMD", "python", "-m", "delora_bridge", "check"]
+      interval: 30s
+      timeout: 15s
+      start_period: 60s
+      start_interval: 3s
+      retries: 3
+    depends_on:
+      chain:
+        condition: service_healthy
       local-api:
         condition: service_healthy
 
@@ -215,6 +247,20 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  bridge:
+    <<: *python
+    profiles: [server-chain]
+    command: ["python", "-m", "delora_bridge", "run"]
+    environment:
+      <<: [*server-settings, *bridge-settings]
+    healthcheck: *bridge-health
+    networks: [default, database]
+    depends_on:
+      chain:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
   web:
     <<: *web
     build: *build-web
@@ -236,7 +282,8 @@ services:
         condition: service_healthy
 
   # ------------------------------------------------------------------ a local chain (WITH=chain)
-  # The browser reads it, so its port is published on this computer.
+  # The browser reads it as well, so its port is published on this computer. The volume keeps the
+  # chain, with the rounds that were settled on it.
   chain:
     image: ${DELORA_IMAGE_PREFIX:-delora-shield}-chain:${DELORA_VERSION:-local}
     pull_policy: ${DELORA_PULL_POLICY:-never}
@@ -249,6 +296,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     logging: *logging
+    stop_grace_period: 30s
     ports:
       - "127.0.0.1:8545:8545"
     volumes:

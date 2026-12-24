@@ -1,5 +1,5 @@
-# The Python programs of DeLoRA-Shield: the API, the job worker, delora-admin and the database
-# commands (ADR-024). One image; compose.yml chooses the command.
+# The Python programs of DeLoRA-Shield: the API, the job worker, the bridge to the contracts,
+# delora-admin and the database commands (ADR-024). One image; compose.yml chooses the command.
 #
 #   docker build -f deploy/docker/api.Dockerfile -t delora-shield-api .
 #
@@ -21,8 +21,9 @@ COPY delora-client/pyproject.toml delora-client/
 COPY delora-lab/pyproject.toml delora-lab/
 COPY delora-api/pyproject.toml delora-api/
 COPY delora-worker/pyproject.toml delora-worker/
+COPY delora-bridge/pyproject.toml delora-bridge/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-workspace --package delora-worker
+    uv sync --frozen --no-dev --no-install-workspace --package delora-worker --package delora-bridge
 # Then our own packages.
 COPY delora-common/src delora-common/src
 COPY delora-engine/src delora-engine/src
@@ -30,8 +31,9 @@ COPY delora-client/src delora-client/src
 COPY delora-lab/src delora-lab/src
 COPY delora-api/src delora-api/src
 COPY delora-worker/src delora-worker/src
+COPY delora-bridge/src delora-bridge/src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable --package delora-worker
+    uv sync --frozen --no-dev --no-editable --package delora-worker --package delora-bridge
 
 FROM python:3.11.18-slim-trixie@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf
 # Security updates since the base image was made; and no installers in a program that installs nothing.
@@ -54,7 +56,7 @@ ENV PATH=/opt/delora/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/srv/delora/hf-cache \
     DATABASE_URL=sqlite:////srv/delora/data/delora.db \
     DELORA_BUILD_COMMIT=$GIT_COMMIT DELORA_BUILD_DIRTY=$GIT_DIRTY
-LABEL org.opencontainers.image.title="DeLoRA-Shield API and worker" \
+LABEL org.opencontainers.image.title="DeLoRA-Shield API, worker and bridge" \
       org.opencontainers.image.revision=$GIT_COMMIT
 USER 10001:0
 EXPOSE 8000

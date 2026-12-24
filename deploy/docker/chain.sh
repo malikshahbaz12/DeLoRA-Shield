@@ -1,18 +1,64 @@
 #!/bin/sh
-# Starts Anvil and puts the contracts on it. Every start is a new chain; the addresses are the same
-# each time, because the deployer and the order are. They are written to /srv/chain/31337.json,
-# where the API reads them (api-entrypoint.sh).
+# A local Anvil chain with the contracts of DeLoRA-Shield on it: `make chain` on your own computer,
+# and the container of the compose profile "chain" (ADR-024).
+#
+#   delora-chain            run the chain
+#   delora-chain --check    exit 0 when it answers and the contracts are on it (the container's health)
+#
+# The chain is kept in a file, so the rounds that were settled are still there after a restart. The
+# contracts are deployed when they are missing or when their source has changed, and their addresses
+# are written next to the chain, where the bridge and the API read them. For a new chain, stop this
+# one and delete its folder (`make chain`: data/chain) or its volume (the container: delora_chain).
+#
+# Settings: DELORA_CHAIN_DIR (the folder), DELORA_CHAIN_HOST, DELORA_CHAIN_PORT, and
+# DELORA_CHAIN_ADDRESSES (a second place for the addresses).
 set -eu
-file=/srv/chain/31337.json
-rm -f "$file"
-anvil --host 0.0.0.0 --silent &
+dir=${DELORA_CHAIN_DIR:-/srv/chain}
+host=${DELORA_CHAIN_HOST:-0.0.0.0}
+port=${DELORA_CHAIN_PORT:-8545}
+url=http://127.0.0.1:$port
+addresses=$dir/31337.json
+source=$dir/source.cksum
+
+say() { echo "delora-chain: $*"; }
+
+contracts_are_there() {
+  [ -s "$addresses" ] || return 1
+  at=$(sed -n 's/.*"RoundCoordinator": *"\(0x[0-9a-fA-F]*\)".*/\1/p' "$addresses")
+  [ -n "$at" ] || return 1
+  code=$(cast code "$at" --rpc-url "$url" 2>/dev/null) || return 1
+  [ "$code" != 0x ]
+}
+sum() { cat src/*.sol script/*.sol | cksum; }
+
+if [ "${1:-}" = --check ]; then
+  contracts_are_there
+  exit
+fi
+
+if cast chain-id --rpc-url "$url" >/dev/null 2>&1; then
+  say "another chain answers on port $port; stop that one first" >&2
+  exit 1
+fi
+mkdir -p "$dir"
+# Written every 5 seconds and at the end: a power cut costs 5 seconds at most.
+anvil --host "$host" --port "$port" --silent --state "$dir/anvil.json" --state-interval 5 &
 anvil=$!
-trap 'rm -f "$file"; kill "$anvil" 2>/dev/null; wait "$anvil"; exit 0' TERM INT
-until cast block-number --rpc-url http://127.0.0.1:8545 >/dev/null 2>&1; do
-  kill -0 "$anvil" 2>/dev/null || { echo "delora-chain: anvil did not start" >&2; exit 1; }
+trap 'kill "$anvil" 2>/dev/null; wait "$anvil" || true; exit 0' TERM INT
+until cast block-number --rpc-url "$url" >/dev/null 2>&1; do
+  kill -0 "$anvil" 2>/dev/null || { say "anvil did not start" >&2; exit 1; }
   sleep 1
 done
-forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --offline
-cp deployments/31337.json "$file"
-echo "delora-chain: contracts deployed, addresses in $file"
+
+if contracts_are_there && [ "$(sum)" = "$(cat "$source" 2>/dev/null)" ]; then
+  say "the chain goes on at block $(cast block-number --rpc-url "$url")"
+else
+  forge script script/DeployLocal.s.sol --rpc-url "$url" --broadcast --offline
+  cp deployments/31337.json "$addresses.new"
+  mv "$addresses.new" "$addresses"
+  sum > "$source"
+  say "contracts deployed"
+fi
+if [ -n "${DELORA_CHAIN_ADDRESSES:-}" ]; then cp "$addresses" "$DELORA_CHAIN_ADDRESSES"; fi
+say "ready at $url, addresses in $addresses"
 wait "$anvil"

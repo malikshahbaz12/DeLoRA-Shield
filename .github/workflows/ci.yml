@@ -34,7 +34,7 @@ jobs:
           uv run --frozen ruff check .
           uv run --frozen ruff format --check .
       - name: Type check
-        run: uv run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src delora-worker/src
+        run: uv run --frozen mypy delora-common/src delora-engine/src delora-client/src delora-lab/src delora-api/src delora-worker/src delora-bridge/src
       - name: Tests (CPU, not slow)
         run: uv run --frozen pytest -q
       - name: Docs (links, front matter)
@@ -74,8 +74,8 @@ jobs:
           key: hf-tiny-${{ hashFiles('delora-common/src/delora_common/registry.py') }}
       - name: Install (CPU only, locked)
         run: uv sync --frozen --all-packages
-      - name: API and worker tests on PostgreSQL
-        run: uv run --frozen pytest -q delora-worker/tests delora-api/tests
+      - name: API, worker and bridge tests on PostgreSQL
+        run: uv run --frozen pytest -q delora-worker/tests delora-api/tests delora-bridge/tests
 
   dashboard:
     runs-on: ubuntu-latest
@@ -105,7 +105,7 @@ jobs:
 
   contracts:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: delora-contracts
@@ -115,10 +115,14 @@ jobs:
         with:
           version: v1.8.5
       - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
       - name: Format
         run: forge fmt --check
       - name: Build
         run: forge build
+      - name: The bridge knows these interfaces (make abi)
+        run: python3 ../scripts/export_abi.py --check
       - name: Unit, fuzz and invariant tests
         run: forge test
       - name: Slither (fails on medium or high findings)
@@ -129,6 +133,15 @@ jobs:
           sleep 3
           forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
           test -s deployments/31337.json
+      # P5-13: ten clients, four of them attackers; the firewall, the bridge and the contracts are
+      # the real ones. The test starts its own chain.
+      - name: From the verdicts to the slash, on Anvil
+        working-directory: .
+        env:
+          DELORA_TEST_NEEDS_ANVIL: "1"
+        run: |
+          uv sync --frozen --all-packages
+          uv run --frozen pytest -q delora-bridge/tests/test_bridge_anvil.py
 
   # I-33 acceptance: server mode behind a same-origin proxy (the console's `vite preview` forwards
   # /api), the sign-in E2E, then an OWASP ZAP baseline scan that must show no High alert.
@@ -197,11 +210,24 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: One computer, with the local chain
+      - name: One computer, with the local chain and the bridge
         run: |
           time make up WITH=chain
           WITH_CHAIN=1 scripts/check_containers.sh local
-          make down
+      - name: A browser for the tests against the containers
+        working-directory: delora-dashboard
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: The chain page follows a round to its settlement
+        working-directory: delora-dashboard
+        env:
+          E2E_BASE_URL: http://localhost:8080
+          DELORA_PROXY_API: http://localhost:8080
+          VITE_API_URL: http://localhost:8080
+        run: |
+          npx playwright test chain.spec.ts
+          make -C .. down
       - name: Secrets for this run only
         run: |
           PW=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
@@ -220,8 +246,6 @@ jobs:
           E2E_ADMIN_USER: ci-admin
         run: |
           export E2E_ADMIN_PASSWORD="$CHECK_PASSWORD"
-          npm ci
-          npx playwright install --with-deps chromium
           npx playwright test auth.spec.ts
       - name: Back up, restore on trial
         run: |
