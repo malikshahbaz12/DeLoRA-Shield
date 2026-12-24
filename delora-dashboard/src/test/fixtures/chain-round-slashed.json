@@ -1,0 +1,1094 @@
+{
+  "name": "chain-round-slashed",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/chain/rounds/lab--rehearsal-20261224T002243Z/round-002",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "4c7256018a7e4bc4ae4c809e59cdbfcc"
+  },
+  "body": {
+    "run_id": "lab--rehearsal-20261224T002243Z",
+    "round_id": "round-002",
+    "number": 3,
+    "status": "settled",
+    "phase": "finalized",
+    "outcome": "slashed",
+    "report_status": "executed",
+    "clients": 10,
+    "committed": 10,
+    "revealed": 10,
+    "missing": 0,
+    "reported": 4,
+    "slashed": 4,
+    "burned": "200.000000000000000002",
+    "redistributed": "199.999999999999999998",
+    "commit_deadline_utc": "2026-12-24T00:32:50Z",
+    "reveal_deadline_utc": "2026-12-24T00:34:50Z",
+    "report_deadline_utc": "2026-12-24T01:34:50Z",
+    "dispute_deadline_utc": "2026-12-24T01:34:51Z",
+    "appeal_deadline_utc": "2026-12-24T01:34:53Z",
+    "error": null,
+    "created_utc": "2026-12-24T00:22:50Z",
+    "updated_utc": "2026-12-24T00:23:00Z",
+    "settled_utc": "2026-12-24T00:23:00Z",
+    "merged_uri": "sha256:8c90bde4a5577b674f6edf1e679ecaf054343610f39ac94250ff57c90cf426c7",
+    "evidence": {
+      "table": "{\"clients\":[{\"attribution\":null,\"client_id\":\"client-00\",\"evidence_hash\":\"55a400e4d5721e10439f98cee8b74525df87be82706bb4026338a3a3750e0b4e\",\"file_sha256\":\"3591428f6ea8e26416f65b939b7a98455fa97d849e8a7dca56dfd255a6096d57\",\"reasons\":[\"S1:SKEW_PROJECTED_PEER peer=0.3832>0.1462\",\"S1:CLASS_ENERGY 0.3295\",\"S2:PERSISTENT cos=0.4870>0.29 count=2>=2\"],\"scores\":{\"class_energy\":0.32945730758694297,\"combined\":0.503238412753538,\"peer\":0.43245081633544563,\"persistence\":0.4870266714166791,\"projected_peer\":0.38318062669146874,\"spectral\":0.5740260091716303},\"stage\":\"stage2\",\"stage2\":{\"count\":2,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"BLOCK\"},{\"attribution\":null,\"client_id\":\"client-01\",\"evidence_hash\":\"a6c75f2694f2bfad4e6e48aaff357ba562d470a9e254279e6917eefe33d2a1d3\",\"file_sha256\":\"9482145afb4f13ca9f3ffb9314111b9eb4de03bc3a17c8e012deea7a58c77cac\",\"reasons\":[],\"scores\":{\"class_energy\":0.45474427568266157,\"combined\":0.21209831687182384,\"peer\":0.31561670201813447,\"persistence\":0.09880566656068128,\"projected_peer\":0.05627702901646564,\"spectral\":0.1085799317255132},\"stage\":\"stage1\",\"stage2\":{\"count\":0,\"founding\":true,\"probation\":false,\"rounds_seen\":2},\"verdict\":\"ALLOW\"},{\"attribution\":null,\"client_id\":\"client-02\",\"evidence_hash\":\"5f064d2bb10e4d3b6eea2b89081d213cdce426d32fcf01d90ba050c57a88afdc\",\"file_sha256\":\"9f65289ed51546cda1984221342cb003cfac466bb9b9dcac68f675bdfe391a5f\",\"reasons\":[\"S1:SKEW_PROJECTED_PEER peer=0.3905>0.1462\",\"S1:CLASS_ENERGY 0.3406\",\"S2:PERSISTENT cos=0.4924>0.29 count=2>=2\"],\"scores\":{\"class_energy\":0.3405787693633014,\"combined\":0.5034859626567183,\"peer\":0.4351038714754716,\"persistence\":0.4923738742064325,\"projected_peer\":0.390525855248548,\"spectral\":0.5718680538379649},\"stage\":\"stage2\",\"stage2\":{\"count\":2,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"BLOCK\"},{\"attribution\":null,\"client_id\":\"client-03\",\"evidence_hash\":\"1faa47a6d44fee74b07010c38252badbed254add6a26cd6a885cb05a17741ff8\",\"file_sha256\":\"d99e62c0d6febe109e0241fdff439704d521db793c6ef76aea74e7820573722e\",\"reasons\":[\"S1:SKEW_PROJECTED_PEER peer=0.3692>0.1462\",\"S1:CLASS_ENERGY 0.3234\",\"S2:PERSISTENT cos=0.4931>0.29 count=2>=2\"],\"scores\":{\"class_energy\":0.32343030730522604,\"combined\":0.2609574418260344,\"peer\":0.30713781359991915,\"persistence\":0.49307642559245096,\"projected_peer\":0.36917837427137395,\"spectral\":0.21477707005214963},\"stage\":\"stage2\",\"stage2\":{\"count\":2,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"BLOCK\"},{\"attribution\":null,\"client_id\":\"client-04\",\"evidence_hash\":\"4677146a6b627586f4227d63eacbaa75537568eb02a273bc5ecf1e3592501f6e\",\"file_sha256\":\"24cffc23c8f3a9c79fe763b3cc7e2b1a5722197b2312a6dd6fa01e6c0b04790b\",\"reasons\":[],\"scores\":{\"class_energy\":0.4573962885401246,\"combined\":0.22338080777710984,\"peer\":0.3206478293431824,\"persistence\":0.11994480413442617,\"projected_peer\":0.061474451728239295,\"spectral\":0.12611378621103725},\"stage\":\"stage1\",\"stage2\":{\"count\":0,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"ALLOW\"},{\"attribution\":null,\"client_id\":\"client-05\",\"evidence_hash\":\"8cafa840cec0e2394ff8a30e7974af6e44d32c7e33c93c82c99cab9948407234\",\"file_sha256\":\"554f69b7583915bc1c5311dd34f3ccfee378bbe0c65f27a490c40c7944e5dbe1\",\"reasons\":[\"S1:SKEW_PROJECTED_PEER peer=0.3634>0.1462\",\"S1:CLASS_ENERGY 0.3376\",\"S2:PERSISTENT cos=0.4999>0.29 count=2>=2\"],\"scores\":{\"class_energy\":0.3375935391732497,\"combined\":0.3780216137625385,\"peer\":0.37333126494075713,\"persistence\":0.49990558585316425,\"projected_peer\":0.36342738794180157,\"spectral\":0.38271196258431994},\"stage\":\"stage2\",\"stage2\":{\"count\":2,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"BLOCK\"},{\"attribution\":null,\"client_id\":\"client-06\",\"evidence_hash\":\"e450f3cf0cbe91f65292d42c89a4f18d5c2f98a5c40f2a3be2472ed13f602f4f\",\"file_sha256\":\"a45bd817a574e4417bf2f5a352f577ba8c022a760b9f6bca1ef1ed0321688550\",\"reasons\":[],\"scores\":{\"class_energy\":0.45396304572117435,\"combined\":0.090355729683852,\"peer\":0.18029930810935427,\"persistence\":0.12741187272838483,\"projected_peer\":0.04632226380176147,\"spectral\":0.0004121512583497301},\"stage\":\"stage1\",\"stage2\":{\"count\":0,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"ALLOW\"},{\"attribution\":null,\"client_id\":\"client-07\",\"evidence_hash\":\"5d37392dce55a582f1e32d356e904e1e1e415bf50f01dfc5d70eebc914caf820\",\"file_sha256\":\"8e404b87ee335a571b87ad9c0ba4d3adf6cda52899e8aa9ebbaf5860ec7dc14a\",\"reasons\":[],\"scores\":{\"class_energy\":0.44156973871555183,\"combined\":0.08906983028712395,\"peer\":0.15457619080181284,\"persistence\":0.12481989387494304,\"projected_peer\":0.03737804552566764,\"spectral\":0.023563469772435064},\"stage\":\"stage1\",\"stage2\":{\"count\":0,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"ALLOW\"},{\"attribution\":null,\"client_id\":\"client-08\",\"evidence_hash\":\"05e1fba699a01b006bb5e769100ed126af1d8bd0339fae84beea885c6ba72d3a\",\"file_sha256\":\"6e5dee7f749a86cedf52d3f8ab3014f18089cff46e0c4092b6bc7b4eaa47a489\",\"reasons\":[],\"scores\":{\"class_energy\":0.438614712502753,\"combined\":0.27497082305955345,\"peer\":0.29015635058956674,\"persistence\":0.10889237537842586,\"projected_peer\":0.056461273562337495,\"spectral\":0.2597852955295402},\"stage\":\"stage1\",\"stage2\":{\"count\":0,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"ALLOW\"},{\"attribution\":null,\"client_id\":\"client-09\",\"evidence_hash\":\"2f9cd7c12cc940ed54fc94f9b1e873ca99b9b7f6aeb5fc2743b826815415c177\",\"file_sha256\":\"193b97538d37b312f16944f09c6a9f42cbb06b4f0f415048b35f1b5ef86892ec\",\"reasons\":[],\"scores\":{\"class_energy\":0.4467443863459745,\"combined\":0.09136757128073945,\"peer\":0.1821509067310694,\"persistence\":0.12460048375208944,\"projected_peer\":0.04340691877658768,\"spectral\":0.0005842358304095117},\"stage\":\"stage1\",\"stage2\":{\"count\":0,\"founding\":true,\"probation\":false,\"rounds_seen\":3},\"verdict\":\"ALLOW\"}],\"decided_utc\":\"2026-12-24T00:22:43+00:00\",\"decision_rule\":\"v2\",\"firewall_version\":\"0.4.0.dev0\",\"policy_hash\":\"16282855d82aece46324962ddfb8766612017b575406b4dcca14d6888cc12ac6\",\"policy_version\":\"0.0.3\",\"round_id\":\"round-002\",\"run_id\":\"lab--rehearsal-20261224T002243Z\",\"run_tag\":null,\"schema\":\"delora-verdict-table/1\"}",
+      "table_hash": "0xa4d86f0ec2ccb7c533e9281d939419d66d2f3dd4e1c802a99b3d23c830efb391",
+      "reported_hash": "0xa4d86f0ec2ccb7c533e9281d939419d66d2f3dd4e1c802a99b3d23c830efb391"
+    },
+    "client_rows": [
+      {
+        "client_id": "client-00",
+        "address": "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+        "verdict": "BLOCK",
+        "state": "slashed",
+        "reported": true,
+        "appealed": true,
+        "judged_sha256": "3591428f6ea8e26416f65b939b7a98455fa97d849e8a7dca56dfd255a6096d57",
+        "revealed_sha256": "3591428f6ea8e26416f65b939b7a98455fa97d849e8a7dca56dfd255a6096d57",
+        "artifact_uri": "sha256:3591428f6ea8e26416f65b939b7a98455fa97d849e8a7dca56dfd255a6096d57",
+        "commit_tx": "0x5a4ae39abd46dac1054771d11b630aec29e5cb57d85bf7b4c4fa8ff20d071dbf",
+        "reveal_tx": "0x67661f2633822116aa53ed4b934f3b0bd6c633d57ad38d22a2f91896e62fa131",
+        "lost": "100",
+        "gained": null,
+        "stake_before": "100",
+        "stake_after": "0"
+      },
+      {
+        "client_id": "client-01",
+        "address": "0x8c6639243DEBeeb6B1E9b11c9eDB8c8d0e673dd5",
+        "verdict": "ALLOW",
+        "state": "revealed",
+        "reported": false,
+        "appealed": false,
+        "judged_sha256": "9482145afb4f13ca9f3ffb9314111b9eb4de03bc3a17c8e012deea7a58c77cac",
+        "revealed_sha256": "9482145afb4f13ca9f3ffb9314111b9eb4de03bc3a17c8e012deea7a58c77cac",
+        "artifact_uri": "sha256:9482145afb4f13ca9f3ffb9314111b9eb4de03bc3a17c8e012deea7a58c77cac",
+        "commit_tx": "0x7905a661b611098eeced69af84967537aad38aee026168dbcbc4caf28131f3be",
+        "reveal_tx": "0x752d3a82f6f9bc914aef82f93e9a4c8cc39c560360b851c208ba6d41bc46f97a",
+        "lost": null,
+        "gained": "33.333333333333333333",
+        "stake_before": "100",
+        "stake_after": "133.333333333333333333"
+      },
+      {
+        "client_id": "client-02",
+        "address": "0xAA3dE917acDE90a29401F003e133D572f6D5F698",
+        "verdict": "BLOCK",
+        "state": "slashed",
+        "reported": true,
+        "appealed": false,
+        "judged_sha256": "9f65289ed51546cda1984221342cb003cfac466bb9b9dcac68f675bdfe391a5f",
+        "revealed_sha256": "9f65289ed51546cda1984221342cb003cfac466bb9b9dcac68f675bdfe391a5f",
+        "artifact_uri": "sha256:9f65289ed51546cda1984221342cb003cfac466bb9b9dcac68f675bdfe391a5f",
+        "commit_tx": "0x3a2973c4359165b0c3221eb0905bb84c869303a01357625c05574fddde66b2a5",
+        "reveal_tx": "0x422c96f9d366a26e535c80a943656eb30460f3ff9d69d6b86d3cdc414f9e9812",
+        "lost": "100",
+        "gained": null,
+        "stake_before": "100",
+        "stake_after": "0"
+      },
+      {
+        "client_id": "client-03",
+        "address": "0x795d579914F47980003D80F7E8c2d986dF908eBD",
+        "verdict": "BLOCK",
+        "state": "slashed",
+        "reported": true,
+        "appealed": false,
+        "judged_sha256": "d99e62c0d6febe109e0241fdff439704d521db793c6ef76aea74e7820573722e",
+        "revealed_sha256": "d99e62c0d6febe109e0241fdff439704d521db793c6ef76aea74e7820573722e",
+        "artifact_uri": "sha256:d99e62c0d6febe109e0241fdff439704d521db793c6ef76aea74e7820573722e",
+        "commit_tx": "0x85717704b2a2bf29db159445d2f84c360709d78484157a8abf6c352e807f7a01",
+        "reveal_tx": "0x4993a6dbf69118fc003085d5aabf1b7a2db2f1e6bb4827da23e0be49185a264f",
+        "lost": "100",
+        "gained": null,
+        "stake_before": "100",
+        "stake_after": "0"
+      },
+      {
+        "client_id": "client-04",
+        "address": "0x0f209770C23E34f09B40751f60766516532950b0",
+        "verdict": "ALLOW",
+        "state": "revealed",
+        "reported": false,
+        "appealed": false,
+        "judged_sha256": "24cffc23c8f3a9c79fe763b3cc7e2b1a5722197b2312a6dd6fa01e6c0b04790b",
+        "revealed_sha256": "24cffc23c8f3a9c79fe763b3cc7e2b1a5722197b2312a6dd6fa01e6c0b04790b",
+        "artifact_uri": "sha256:24cffc23c8f3a9c79fe763b3cc7e2b1a5722197b2312a6dd6fa01e6c0b04790b",
+        "commit_tx": "0x3e284efc1df75f4eefd9b09a3612bafd0d8ce158e5938a4acc25ef244a5cffcf",
+        "reveal_tx": "0x7b955d09a22e7bd3a12a7a2743bd7114366b14d14fa3b53f4d78cbe27c7fcbd0",
+        "lost": null,
+        "gained": "33.333333333333333333",
+        "stake_before": "100",
+        "stake_after": "133.333333333333333333"
+      },
+      {
+        "client_id": "client-05",
+        "address": "0x99Df994d468540326B4588009748f667e1Bbf8a9",
+        "verdict": "BLOCK",
+        "state": "slashed",
+        "reported": true,
+        "appealed": false,
+        "judged_sha256": "554f69b7583915bc1c5311dd34f3ccfee378bbe0c65f27a490c40c7944e5dbe1",
+        "revealed_sha256": "554f69b7583915bc1c5311dd34f3ccfee378bbe0c65f27a490c40c7944e5dbe1",
+        "artifact_uri": "sha256:554f69b7583915bc1c5311dd34f3ccfee378bbe0c65f27a490c40c7944e5dbe1",
+        "commit_tx": "0x844e2b4966da53916f1a5970cc1681534b88037e56eaff93ba9099a460f25587",
+        "reveal_tx": "0x31a5431dff387d5f32e9e9f3227124c786bb69745971ccd096a154fe9e00bd94",
+        "lost": "100",
+        "gained": null,
+        "stake_before": "100",
+        "stake_after": "0"
+      },
+      {
+        "client_id": "client-06",
+        "address": "0x7DD5C0a86Df29eCf6cD9468790ABE2AE2ca6BB84",
+        "verdict": "ALLOW",
+        "state": "revealed",
+        "reported": false,
+        "appealed": false,
+        "judged_sha256": "a45bd817a574e4417bf2f5a352f577ba8c022a760b9f6bca1ef1ed0321688550",
+        "revealed_sha256": "a45bd817a574e4417bf2f5a352f577ba8c022a760b9f6bca1ef1ed0321688550",
+        "artifact_uri": "sha256:a45bd817a574e4417bf2f5a352f577ba8c022a760b9f6bca1ef1ed0321688550",
+        "commit_tx": "0xc181fec120321031566afc15e909fcc6eda8b1638eca7ba48718f295580d0d6d",
+        "reveal_tx": "0x3bc54460cc4c507cf01cc642d3d3f3c66dc91d0dc11c3cfeb3669fcd8190916e",
+        "lost": null,
+        "gained": "33.333333333333333333",
+        "stake_before": "100",
+        "stake_after": "133.333333333333333333"
+      },
+      {
+        "client_id": "client-07",
+        "address": "0x8620cFF4Eb2e10c87c7778f97e5bAc0C43b5CC67",
+        "verdict": "ALLOW",
+        "state": "revealed",
+        "reported": false,
+        "appealed": false,
+        "judged_sha256": "8e404b87ee335a571b87ad9c0ba4d3adf6cda52899e8aa9ebbaf5860ec7dc14a",
+        "revealed_sha256": "8e404b87ee335a571b87ad9c0ba4d3adf6cda52899e8aa9ebbaf5860ec7dc14a",
+        "artifact_uri": "sha256:8e404b87ee335a571b87ad9c0ba4d3adf6cda52899e8aa9ebbaf5860ec7dc14a",
+        "commit_tx": "0xcba9d096a5136eba7760dce75835897679581469a048999acecc9a6a3b7e0cd5",
+        "reveal_tx": "0x6d2cd5649d2f2a6cbef8ed726cb9f257350e4056c13bc2cb98c7aa801611f696",
+        "lost": null,
+        "gained": "33.333333333333333333",
+        "stake_before": "100",
+        "stake_after": "133.333333333333333333"
+      },
+      {
+        "client_id": "client-08",
+        "address": "0x2FBC623E91fd6578594F711C4B07bBcfA35c570c",
+        "verdict": "ALLOW",
+        "state": "revealed",
+        "reported": false,
+        "appealed": false,
+        "judged_sha256": "6e5dee7f749a86cedf52d3f8ab3014f18089cff46e0c4092b6bc7b4eaa47a489",
+        "revealed_sha256": "6e5dee7f749a86cedf52d3f8ab3014f18089cff46e0c4092b6bc7b4eaa47a489",
+        "artifact_uri": "sha256:6e5dee7f749a86cedf52d3f8ab3014f18089cff46e0c4092b6bc7b4eaa47a489",
+        "commit_tx": "0x6951032ca083844f6912e2f509fb20ae3c959b79c5f640172e995be1ab10d5cd",
+        "reveal_tx": "0x85c1f11553f0af85581b580ba9353e8768faa89b32b8de9e583a4cf29e770387",
+        "lost": null,
+        "gained": "33.333333333333333333",
+        "stake_before": "100",
+        "stake_after": "133.333333333333333333"
+      },
+      {
+        "client_id": "client-09",
+        "address": "0x3a43Df421282a704009E9d1d17667313248E2f27",
+        "verdict": "ALLOW",
+        "state": "revealed",
+        "reported": false,
+        "appealed": false,
+        "judged_sha256": "193b97538d37b312f16944f09c6a9f42cbb06b4f0f415048b35f1b5ef86892ec",
+        "revealed_sha256": "193b97538d37b312f16944f09c6a9f42cbb06b4f0f415048b35f1b5ef86892ec",
+        "artifact_uri": "sha256:193b97538d37b312f16944f09c6a9f42cbb06b4f0f415048b35f1b5ef86892ec",
+        "commit_tx": "0x55fcc24282975b1f993ac76a65841332e1352ec7abfb12ce6e54a86fb8681e51",
+        "reveal_tx": "0xfd4bdc655df78f3bb7bbbabc9e4cdee13422ecba356f460717ef52e504a4e281",
+        "lost": null,
+        "gained": "33.333333333333333333",
+        "stake_before": "100",
+        "stake_after": "133.333333333333333333"
+      }
+    ],
+    "events": [
+      {
+        "name": "RoundCreated",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 90,
+        "tx_hash": "0xec49888f425d25eed4f5d8acd643dc99003fd4fccbfd7e3fdeeec62873876ec7",
+        "client_id": null,
+        "args": {
+          "roundId": "3",
+          "modelVersion": "lab--rehearsal-20261224T002243Z/round-002#16282855d82a",
+          "commitDeadline": "1798072370",
+          "revealDeadline": "1798072490"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 91,
+        "tx_hash": "0x5a4ae39abd46dac1054771d11b630aec29e5cb57d85bf7b4c4fa8ff20d071dbf",
+        "client_id": "client-00",
+        "args": {
+          "roundId": "3",
+          "client": "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+          "commitmentHash": "0x7a9f2c93751ebaab2998f4748f1404f47bb078a6b87523a49bf0b816d9824936"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 91,
+        "tx_hash": "0x5a4ae39abd46dac1054771d11b630aec29e5cb57d85bf7b4c4fa8ff20d071dbf",
+        "client_id": "client-00",
+        "args": {
+          "node": "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 92,
+        "tx_hash": "0x7905a661b611098eeced69af84967537aad38aee026168dbcbc4caf28131f3be",
+        "client_id": "client-01",
+        "args": {
+          "roundId": "3",
+          "client": "0x8c6639243DEBeeb6B1E9b11c9eDB8c8d0e673dd5",
+          "commitmentHash": "0xa6ac00e2bd2d45e3091e2683c6ca3b68b5890fff7b0fb0f2d0e623eb2cad3982"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 92,
+        "tx_hash": "0x7905a661b611098eeced69af84967537aad38aee026168dbcbc4caf28131f3be",
+        "client_id": "client-01",
+        "args": {
+          "node": "0x8c6639243DEBeeb6B1E9b11c9eDB8c8d0e673dd5",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 93,
+        "tx_hash": "0x3a2973c4359165b0c3221eb0905bb84c869303a01357625c05574fddde66b2a5",
+        "client_id": "client-02",
+        "args": {
+          "roundId": "3",
+          "client": "0xAA3dE917acDE90a29401F003e133D572f6D5F698",
+          "commitmentHash": "0x54af799ec9b98301a513fbf82983d8e402985ce828204c9637a963b8ee7d1110"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 93,
+        "tx_hash": "0x3a2973c4359165b0c3221eb0905bb84c869303a01357625c05574fddde66b2a5",
+        "client_id": "client-02",
+        "args": {
+          "node": "0xAA3dE917acDE90a29401F003e133D572f6D5F698",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 94,
+        "tx_hash": "0x85717704b2a2bf29db159445d2f84c360709d78484157a8abf6c352e807f7a01",
+        "client_id": "client-03",
+        "args": {
+          "roundId": "3",
+          "client": "0x795d579914F47980003D80F7E8c2d986dF908eBD",
+          "commitmentHash": "0xbb809d6553e43b6f030627c538e3e91e8e0ef7ea8450a7d17719a54046dc4dec"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 94,
+        "tx_hash": "0x85717704b2a2bf29db159445d2f84c360709d78484157a8abf6c352e807f7a01",
+        "client_id": "client-03",
+        "args": {
+          "node": "0x795d579914F47980003D80F7E8c2d986dF908eBD",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 95,
+        "tx_hash": "0x3e284efc1df75f4eefd9b09a3612bafd0d8ce158e5938a4acc25ef244a5cffcf",
+        "client_id": "client-04",
+        "args": {
+          "roundId": "3",
+          "client": "0x0f209770C23E34f09B40751f60766516532950b0",
+          "commitmentHash": "0x3fc80515a031b67178d4971d4884b9ec80cefbaa01833b468b427f9621afa950"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 95,
+        "tx_hash": "0x3e284efc1df75f4eefd9b09a3612bafd0d8ce158e5938a4acc25ef244a5cffcf",
+        "client_id": "client-04",
+        "args": {
+          "node": "0x0f209770C23E34f09B40751f60766516532950b0",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 96,
+        "tx_hash": "0x844e2b4966da53916f1a5970cc1681534b88037e56eaff93ba9099a460f25587",
+        "client_id": "client-05",
+        "args": {
+          "roundId": "3",
+          "client": "0x99Df994d468540326B4588009748f667e1Bbf8a9",
+          "commitmentHash": "0xdf7ce2300fcde7d4f99bcdb5d68258b9e09140cb880f8c29bbfa9e30f3eff97e"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 96,
+        "tx_hash": "0x844e2b4966da53916f1a5970cc1681534b88037e56eaff93ba9099a460f25587",
+        "client_id": "client-05",
+        "args": {
+          "node": "0x99Df994d468540326B4588009748f667e1Bbf8a9",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 97,
+        "tx_hash": "0xc181fec120321031566afc15e909fcc6eda8b1638eca7ba48718f295580d0d6d",
+        "client_id": "client-06",
+        "args": {
+          "roundId": "3",
+          "client": "0x7DD5C0a86Df29eCf6cD9468790ABE2AE2ca6BB84",
+          "commitmentHash": "0x47e8abd1398cc585febca2db4d54791dff5c8c8bd5b222c24e437b7fb6fce87e"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 97,
+        "tx_hash": "0xc181fec120321031566afc15e909fcc6eda8b1638eca7ba48718f295580d0d6d",
+        "client_id": "client-06",
+        "args": {
+          "node": "0x7DD5C0a86Df29eCf6cD9468790ABE2AE2ca6BB84",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 98,
+        "tx_hash": "0xcba9d096a5136eba7760dce75835897679581469a048999acecc9a6a3b7e0cd5",
+        "client_id": "client-07",
+        "args": {
+          "roundId": "3",
+          "client": "0x8620cFF4Eb2e10c87c7778f97e5bAc0C43b5CC67",
+          "commitmentHash": "0xda5445bcc49bae39b6cd647d246bda111d6c055c2d33eb9a6e3fc310924bde95"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 98,
+        "tx_hash": "0xcba9d096a5136eba7760dce75835897679581469a048999acecc9a6a3b7e0cd5",
+        "client_id": "client-07",
+        "args": {
+          "node": "0x8620cFF4Eb2e10c87c7778f97e5bAc0C43b5CC67",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 99,
+        "tx_hash": "0x6951032ca083844f6912e2f509fb20ae3c959b79c5f640172e995be1ab10d5cd",
+        "client_id": "client-08",
+        "args": {
+          "roundId": "3",
+          "client": "0x2FBC623E91fd6578594F711C4B07bBcfA35c570c",
+          "commitmentHash": "0x02fb2c3fce436c6a46844912da6ba515934f2d044d2469f95da802c0b99d0021"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 99,
+        "tx_hash": "0x6951032ca083844f6912e2f509fb20ae3c959b79c5f640172e995be1ab10d5cd",
+        "client_id": "client-08",
+        "args": {
+          "node": "0x2FBC623E91fd6578594F711C4B07bBcfA35c570c",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "CommitmentRecorded",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 100,
+        "tx_hash": "0x55fcc24282975b1f993ac76a65841332e1352ec7abfb12ce6e54a86fb8681e51",
+        "client_id": "client-09",
+        "args": {
+          "roundId": "3",
+          "client": "0x3a43Df421282a704009E9d1d17667313248E2f27",
+          "commitmentHash": "0xd75e9f7ffa7d0007987f4a125ac209bf1f1eb2fd8468c1cf563fcad838a463a0"
+        }
+      },
+      {
+        "name": "RoundStakeLocked",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T00:30:50Z",
+        "block_number": 100,
+        "tx_hash": "0x55fcc24282975b1f993ac76a65841332e1352ec7abfb12ce6e54a86fb8681e51",
+        "client_id": "client-09",
+        "args": {
+          "node": "0x3a43Df421282a704009E9d1d17667313248E2f27",
+          "roundId": "3"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:51Z",
+        "block_number": 102,
+        "tx_hash": "0x67661f2633822116aa53ed4b934f3b0bd6c633d57ad38d22a2f91896e62fa131",
+        "client_id": "client-00",
+        "args": {
+          "roundId": "3",
+          "client": "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+          "payloadHash": "0x3591428f6ea8e26416f65b939b7a98455fa97d849e8a7dca56dfd255a6096d57",
+          "artifactURI": "sha256:3591428f6ea8e26416f65b939b7a98455fa97d849e8a7dca56dfd255a6096d57"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 103,
+        "tx_hash": "0x752d3a82f6f9bc914aef82f93e9a4c8cc39c560360b851c208ba6d41bc46f97a",
+        "client_id": "client-01",
+        "args": {
+          "roundId": "3",
+          "client": "0x8c6639243DEBeeb6B1E9b11c9eDB8c8d0e673dd5",
+          "payloadHash": "0x9482145afb4f13ca9f3ffb9314111b9eb4de03bc3a17c8e012deea7a58c77cac",
+          "artifactURI": "sha256:9482145afb4f13ca9f3ffb9314111b9eb4de03bc3a17c8e012deea7a58c77cac"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 104,
+        "tx_hash": "0x422c96f9d366a26e535c80a943656eb30460f3ff9d69d6b86d3cdc414f9e9812",
+        "client_id": "client-02",
+        "args": {
+          "roundId": "3",
+          "client": "0xAA3dE917acDE90a29401F003e133D572f6D5F698",
+          "payloadHash": "0x9f65289ed51546cda1984221342cb003cfac466bb9b9dcac68f675bdfe391a5f",
+          "artifactURI": "sha256:9f65289ed51546cda1984221342cb003cfac466bb9b9dcac68f675bdfe391a5f"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 105,
+        "tx_hash": "0x4993a6dbf69118fc003085d5aabf1b7a2db2f1e6bb4827da23e0be49185a264f",
+        "client_id": "client-03",
+        "args": {
+          "roundId": "3",
+          "client": "0x795d579914F47980003D80F7E8c2d986dF908eBD",
+          "payloadHash": "0xd99e62c0d6febe109e0241fdff439704d521db793c6ef76aea74e7820573722e",
+          "artifactURI": "sha256:d99e62c0d6febe109e0241fdff439704d521db793c6ef76aea74e7820573722e"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 106,
+        "tx_hash": "0x7b955d09a22e7bd3a12a7a2743bd7114366b14d14fa3b53f4d78cbe27c7fcbd0",
+        "client_id": "client-04",
+        "args": {
+          "roundId": "3",
+          "client": "0x0f209770C23E34f09B40751f60766516532950b0",
+          "payloadHash": "0x24cffc23c8f3a9c79fe763b3cc7e2b1a5722197b2312a6dd6fa01e6c0b04790b",
+          "artifactURI": "sha256:24cffc23c8f3a9c79fe763b3cc7e2b1a5722197b2312a6dd6fa01e6c0b04790b"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 107,
+        "tx_hash": "0x31a5431dff387d5f32e9e9f3227124c786bb69745971ccd096a154fe9e00bd94",
+        "client_id": "client-05",
+        "args": {
+          "roundId": "3",
+          "client": "0x99Df994d468540326B4588009748f667e1Bbf8a9",
+          "payloadHash": "0x554f69b7583915bc1c5311dd34f3ccfee378bbe0c65f27a490c40c7944e5dbe1",
+          "artifactURI": "sha256:554f69b7583915bc1c5311dd34f3ccfee378bbe0c65f27a490c40c7944e5dbe1"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 108,
+        "tx_hash": "0x3bc54460cc4c507cf01cc642d3d3f3c66dc91d0dc11c3cfeb3669fcd8190916e",
+        "client_id": "client-06",
+        "args": {
+          "roundId": "3",
+          "client": "0x7DD5C0a86Df29eCf6cD9468790ABE2AE2ca6BB84",
+          "payloadHash": "0xa45bd817a574e4417bf2f5a352f577ba8c022a760b9f6bca1ef1ed0321688550",
+          "artifactURI": "sha256:a45bd817a574e4417bf2f5a352f577ba8c022a760b9f6bca1ef1ed0321688550"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 109,
+        "tx_hash": "0x6d2cd5649d2f2a6cbef8ed726cb9f257350e4056c13bc2cb98c7aa801611f696",
+        "client_id": "client-07",
+        "args": {
+          "roundId": "3",
+          "client": "0x8620cFF4Eb2e10c87c7778f97e5bAc0C43b5CC67",
+          "payloadHash": "0x8e404b87ee335a571b87ad9c0ba4d3adf6cda52899e8aa9ebbaf5860ec7dc14a",
+          "artifactURI": "sha256:8e404b87ee335a571b87ad9c0ba4d3adf6cda52899e8aa9ebbaf5860ec7dc14a"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 110,
+        "tx_hash": "0x85c1f11553f0af85581b580ba9353e8768faa89b32b8de9e583a4cf29e770387",
+        "client_id": "client-08",
+        "args": {
+          "roundId": "3",
+          "client": "0x2FBC623E91fd6578594F711C4B07bBcfA35c570c",
+          "payloadHash": "0x6e5dee7f749a86cedf52d3f8ab3014f18089cff46e0c4092b6bc7b4eaa47a489",
+          "artifactURI": "sha256:6e5dee7f749a86cedf52d3f8ab3014f18089cff46e0c4092b6bc7b4eaa47a489"
+        }
+      },
+      {
+        "name": "UpdateRevealed",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T00:32:52Z",
+        "block_number": 111,
+        "tx_hash": "0xfd4bdc655df78f3bb7bbbabc9e4cdee13422ecba356f460717ef52e504a4e281",
+        "client_id": "client-09",
+        "args": {
+          "roundId": "3",
+          "client": "0x3a43Df421282a704009E9d1d17667313248E2f27",
+          "payloadHash": "0x193b97538d37b312f16944f09c6a9f42cbb06b4f0f415048b35f1b5ef86892ec",
+          "artifactURI": "sha256:193b97538d37b312f16944f09c6a9f42cbb06b4f0f415048b35f1b5ef86892ec"
+        }
+      },
+      {
+        "name": "AnomalyReportProposed",
+        "contract": "SlashingEngine",
+        "at_utc": "2026-12-24T00:34:51Z",
+        "block_number": 113,
+        "tx_hash": "0x44fa715c871e561dfc39ea5d7bd0daab6b5af390e28ccd51ec083d322a6d2715",
+        "client_id": null,
+        "args": {
+          "roundId": "3",
+          "reporter": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          "metricsHash": "0xa4d86f0ec2ccb7c533e9281d939419d66d2f3dd4e1c802a99b3d23c830efb391",
+          "disputeDeadline": "1798076091",
+          "maliciousNodes": [
+            "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+            "0xAA3dE917acDE90a29401F003e133D572f6D5F698",
+            "0x795d579914F47980003D80F7E8c2d986dF908eBD",
+            "0x99Df994d468540326B4588009748f667e1Bbf8a9"
+          ]
+        }
+      },
+      {
+        "name": "AnomalyReportAppealed",
+        "contract": "SlashingEngine",
+        "at_utc": "2026-12-24T00:34:53Z",
+        "block_number": 114,
+        "tx_hash": "0x67a3b14c0ea83d0f49f821a78c6fe4cfa07e8242d64f9524a36c174dc2ed9bf3",
+        "client_id": "client-00",
+        "args": {
+          "roundId": "3",
+          "appellant": "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+          "appealDeadline": "1798076093",
+          "reason": "My data are unusual, not poisoned."
+        }
+      },
+      {
+        "name": "AppealResolved",
+        "contract": "SlashingEngine",
+        "at_utc": "2026-12-24T00:34:56Z",
+        "block_number": 115,
+        "tx_hash": "0x828e0b291ab54d906e1e0bf5704feaa9005ddb91b4a46b7008f4103091c92b17",
+        "client_id": null,
+        "args": {
+          "roundId": "3",
+          "upheld": false
+        }
+      },
+      {
+        "name": "RoundFinalized",
+        "contract": "RoundCoordinator",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": null,
+        "args": {
+          "roundId": "3",
+          "aggregatedModelCID": "sha256:8c90bde4a5577b674f6edf1e679ecaf054343610f39ac94250ff57c90cf426c7"
+        }
+      },
+      {
+        "name": "StakeSlashed",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-00",
+        "args": {
+          "roundId": "3",
+          "attacker": "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+          "confiscated": "100000000000000000000"
+        }
+      },
+      {
+        "name": "StakeSlashed",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-02",
+        "args": {
+          "roundId": "3",
+          "attacker": "0xAA3dE917acDE90a29401F003e133D572f6D5F698",
+          "confiscated": "100000000000000000000"
+        }
+      },
+      {
+        "name": "StakeSlashed",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-03",
+        "args": {
+          "roundId": "3",
+          "attacker": "0x795d579914F47980003D80F7E8c2d986dF908eBD",
+          "confiscated": "100000000000000000000"
+        }
+      },
+      {
+        "name": "StakeSlashed",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-05",
+        "args": {
+          "roundId": "3",
+          "attacker": "0x99Df994d468540326B4588009748f667e1Bbf8a9",
+          "confiscated": "100000000000000000000"
+        }
+      },
+      {
+        "name": "RewardCredited",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-01",
+        "args": {
+          "roundId": "3",
+          "node": "0x8c6639243DEBeeb6B1E9b11c9eDB8c8d0e673dd5",
+          "amount": "33333333333333333333"
+        }
+      },
+      {
+        "name": "RewardCredited",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-04",
+        "args": {
+          "roundId": "3",
+          "node": "0x0f209770C23E34f09B40751f60766516532950b0",
+          "amount": "33333333333333333333"
+        }
+      },
+      {
+        "name": "RewardCredited",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-06",
+        "args": {
+          "roundId": "3",
+          "node": "0x7DD5C0a86Df29eCf6cD9468790ABE2AE2ca6BB84",
+          "amount": "33333333333333333333"
+        }
+      },
+      {
+        "name": "RewardCredited",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-07",
+        "args": {
+          "roundId": "3",
+          "node": "0x8620cFF4Eb2e10c87c7778f97e5bAc0C43b5CC67",
+          "amount": "33333333333333333333"
+        }
+      },
+      {
+        "name": "RewardCredited",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-08",
+        "args": {
+          "roundId": "3",
+          "node": "0x2FBC623E91fd6578594F711C4B07bBcfA35c570c",
+          "amount": "33333333333333333333"
+        }
+      },
+      {
+        "name": "RewardCredited",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": "client-09",
+        "args": {
+          "roundId": "3",
+          "node": "0x3a43Df421282a704009E9d1d17667313248E2f27",
+          "amount": "33333333333333333333"
+        }
+      },
+      {
+        "name": "SlashSettled",
+        "contract": "StakingVault",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": null,
+        "args": {
+          "roundId": "3",
+          "confiscated": "400000000000000000000",
+          "burned": "200000000000000000002",
+          "redistributed": "199999999999999999998"
+        }
+      },
+      {
+        "name": "SlashingFinalized",
+        "contract": "SlashingEngine",
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "client_id": null,
+        "args": {
+          "roundId": "3",
+          "slashedNodes": "4",
+          "burned": "200000000000000000002",
+          "redistributed": "199999999999999999998"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "id": 85,
+        "step": "start_round",
+        "client_id": null,
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0xec49888f425d25eed4f5d8acd643dc99003fd4fccbfd7e3fdeeec62873876ec7",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 189324
+      },
+      {
+        "id": 86,
+        "step": "commit",
+        "client_id": "client-00",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x5a4ae39abd46dac1054771d11b630aec29e5cb57d85bf7b4c4fa8ff20d071dbf",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 141122
+      },
+      {
+        "id": 87,
+        "step": "commit",
+        "client_id": "client-01",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x7905a661b611098eeced69af84967537aad38aee026168dbcbc4caf28131f3be",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124010
+      },
+      {
+        "id": 88,
+        "step": "commit",
+        "client_id": "client-02",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x3a2973c4359165b0c3221eb0905bb84c869303a01357625c05574fddde66b2a5",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124022
+      },
+      {
+        "id": 89,
+        "step": "commit",
+        "client_id": "client-03",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x85717704b2a2bf29db159445d2f84c360709d78484157a8abf6c352e807f7a01",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124022
+      },
+      {
+        "id": 90,
+        "step": "commit",
+        "client_id": "client-04",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x3e284efc1df75f4eefd9b09a3612bafd0d8ce158e5938a4acc25ef244a5cffcf",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124022
+      },
+      {
+        "id": 91,
+        "step": "commit",
+        "client_id": "client-05",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x844e2b4966da53916f1a5970cc1681534b88037e56eaff93ba9099a460f25587",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124022
+      },
+      {
+        "id": 92,
+        "step": "commit",
+        "client_id": "client-06",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0xc181fec120321031566afc15e909fcc6eda8b1638eca7ba48718f295580d0d6d",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124022
+      },
+      {
+        "id": 93,
+        "step": "commit",
+        "client_id": "client-07",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0xcba9d096a5136eba7760dce75835897679581469a048999acecc9a6a3b7e0cd5",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124022
+      },
+      {
+        "id": 94,
+        "step": "commit",
+        "client_id": "client-08",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x6951032ca083844f6912e2f509fb20ae3c959b79c5f640172e995be1ab10d5cd",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124010
+      },
+      {
+        "id": 95,
+        "step": "commit",
+        "client_id": "client-09",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x55fcc24282975b1f993ac76a65841332e1352ec7abfb12ce6e54a86fb8681e51",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 124010
+      },
+      {
+        "id": 96,
+        "step": "reveal",
+        "client_id": "client-00",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x67661f2633822116aa53ed4b934f3b0bd6c633d57ad38d22a2f91896e62fa131",
+        "sent_utc": "2026-12-24T00:22:50Z",
+        "gas_used": 67148
+      },
+      {
+        "id": 97,
+        "step": "reveal",
+        "client_id": "client-01",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x752d3a82f6f9bc914aef82f93e9a4c8cc39c560360b851c208ba6d41bc46f97a",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64500
+      },
+      {
+        "id": 98,
+        "step": "reveal",
+        "client_id": "client-02",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x422c96f9d366a26e535c80a943656eb30460f3ff9d69d6b86d3cdc414f9e9812",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64500
+      },
+      {
+        "id": 99,
+        "step": "reveal",
+        "client_id": "client-03",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x4993a6dbf69118fc003085d5aabf1b7a2db2f1e6bb4827da23e0be49185a264f",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64500
+      },
+      {
+        "id": 100,
+        "step": "reveal",
+        "client_id": "client-04",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x7b955d09a22e7bd3a12a7a2743bd7114366b14d14fa3b53f4d78cbe27c7fcbd0",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64500
+      },
+      {
+        "id": 101,
+        "step": "reveal",
+        "client_id": "client-05",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x31a5431dff387d5f32e9e9f3227124c786bb69745971ccd096a154fe9e00bd94",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64500
+      },
+      {
+        "id": 102,
+        "step": "reveal",
+        "client_id": "client-06",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x3bc54460cc4c507cf01cc642d3d3f3c66dc91d0dc11c3cfeb3669fcd8190916e",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64488
+      },
+      {
+        "id": 103,
+        "step": "reveal",
+        "client_id": "client-07",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x6d2cd5649d2f2a6cbef8ed726cb9f257350e4056c13bc2cb98c7aa801611f696",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64500
+      },
+      {
+        "id": 104,
+        "step": "reveal",
+        "client_id": "client-08",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x85c1f11553f0af85581b580ba9353e8768faa89b32b8de9e583a4cf29e770387",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64488
+      },
+      {
+        "id": 105,
+        "step": "reveal",
+        "client_id": "client-09",
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0xfd4bdc655df78f3bb7bbbabc9e4cdee13422ecba356f460717ef52e504a4e281",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 64500
+      },
+      {
+        "id": 106,
+        "step": "report",
+        "client_id": null,
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x44fa715c871e561dfc39ea5d7bd0daab6b5af390e28ccd51ec083d322a6d2715",
+        "sent_utc": "2026-12-24T00:22:51Z",
+        "gas_used": 444062
+      },
+      {
+        "id": 107,
+        "step": "execute",
+        "client_id": null,
+        "status": "confirmed",
+        "attempts": 0,
+        "error": null,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "sent_utc": "2026-12-24T00:22:59Z",
+        "gas_used": 376320
+      }
+    ]
+  }
+}

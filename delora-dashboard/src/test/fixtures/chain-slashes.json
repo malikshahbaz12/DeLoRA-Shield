@@ -1,0 +1,95 @@
+{
+  "name": "chain-slashes",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/chain/slashes",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "00094365a94f45b895deb38be2a8ca84"
+  },
+  "body": {
+    "items": [
+      {
+        "run_id": "lab--rehearsal-20261224T002243Z",
+        "round_id": "round-002",
+        "number": 3,
+        "at_utc": "2026-12-24T01:34:52Z",
+        "block_number": 117,
+        "tx_hash": "0x7473eca40c7e4209dc903e89e27d6b1f37a86a467ab3a205726957d834be66f9",
+        "confiscated": "400",
+        "burned": "200.000000000000000002",
+        "redistributed": "199.999999999999999998",
+        "attackers": [
+          {
+            "client_id": "client-00",
+            "address": "0x0cc0ab8D83661A30065632eB66faC76f47f9a3cB",
+            "before": "100",
+            "after": "0"
+          },
+          {
+            "client_id": "client-02",
+            "address": "0xAA3dE917acDE90a29401F003e133D572f6D5F698",
+            "before": "100",
+            "after": "0"
+          },
+          {
+            "client_id": "client-03",
+            "address": "0x795d579914F47980003D80F7E8c2d986dF908eBD",
+            "before": "100",
+            "after": "0"
+          },
+          {
+            "client_id": "client-05",
+            "address": "0x99Df994d468540326B4588009748f667e1Bbf8a9",
+            "before": "100",
+            "after": "0"
+          }
+        ],
+        "honest": [
+          {
+            "client_id": "client-01",
+            "address": "0x8c6639243DEBeeb6B1E9b11c9eDB8c8d0e673dd5",
+            "before": "100",
+            "after": "133.333333333333333333"
+          },
+          {
+            "client_id": "client-04",
+            "address": "0x0f209770C23E34f09B40751f60766516532950b0",
+            "before": "100",
+            "after": "133.333333333333333333"
+          },
+          {
+            "client_id": "client-06",
+            "address": "0x7DD5C0a86Df29eCf6cD9468790ABE2AE2ca6BB84",
+            "before": "100",
+            "after": "133.333333333333333333"
+          },
+          {
+            "client_id": "client-07",
+            "address": "0x8620cFF4Eb2e10c87c7778f97e5bAc0C43b5CC67",
+            "before": "100",
+            "after": "133.333333333333333333"
+          },
+          {
+            "client_id": "client-08",
+            "address": "0x2FBC623E91fd6578594F711C4B07bBcfA35c570c",
+            "before": "100",
+            "after": "133.333333333333333333"
+          },
+          {
+            "client_id": "client-09",
+            "address": "0x3a43Df421282a704009E9d1d17667313248E2f27",
+            "before": "100",
+            "after": "133.333333333333333333"
+          }
+        ]
+      }
+    ],
+    "confiscated": "400",
+    "burned": "200.000000000000000002",
+    "redistributed": "199.999999999999999998"
+  }
+}

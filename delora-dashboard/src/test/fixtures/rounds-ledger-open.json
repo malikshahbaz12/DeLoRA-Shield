@@ -1,0 +1,66 @@
+{
+  "name": "rounds-ledger-open",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/lab--rehearsal-20261224T002337Z/rounds",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "5c5fdbd0858e44158b4af18bd9cf402d"
+  },
+  "body": {
+    "experiment_id": "lab--rehearsal-20261224T002337Z",
+    "items": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-24T00:23:37Z",
+        "n_clients": 10,
+        "result_available": true,
+        "decision_rule": "v2",
+        "policy_version": "0.0.3",
+        "verdict_counts": {
+          "ALLOW": 6,
+          "QUARANTINE": 4,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": "2026-12-24T00:23:37Z",
+        "n_clients": 10,
+        "result_available": true,
+        "decision_rule": "v2",
+        "policy_version": "0.0.3",
+        "verdict_counts": {
+          "ALLOW": 5,
+          "QUARANTINE": 4,
+          "BLOCK": 0,
+          "REJECT": 1
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      },
+      {
+        "round_id": "round-002",
+        "created_utc": "2026-12-24T00:23:37Z",
+        "n_clients": 10,
+        "result_available": true,
+        "decision_rule": "v2",
+        "policy_version": "0.0.3",
+        "verdict_counts": {
+          "ALLOW": 6,
+          "QUARANTINE": 0,
+          "BLOCK": 4,
+          "REJECT": 0
+        },
+        "simulated": true,
+        "simulated_source": "manifest"
+      }
+    ]
+  }
+}

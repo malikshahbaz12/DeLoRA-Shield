@@ -10,8 +10,9 @@ import { formatMoment } from "../../lib/format";
 import { body } from "../../test/fixtures";
 import { answerTo, chainHandler } from "../../test/msw/chain";
 import { server } from "../../test/msw/server";
-import { eventFields } from "./chainEvents";
+import { confirmedEvents, eventFields } from "./chainEvents";
 import { roundNow } from "./chainRound";
+import type { LedgerDetail } from "./ledger";
 import { readChain, type ChainEventRow, type ChainRound } from "./readChain";
 
 const RPC = "http://127.0.0.1:8545";
@@ -319,5 +320,53 @@ describe("what the current round waits for", () => {
   it("gives the time it waits for, so that the page can show it in UTC too", () => {
     expect(roundNow(round(), T0).until).toBe(T0 + HOUR);
     expect(roundNow(round({ phase: "FINALIZED" }), T0).until).toBeNull();
+  });
+});
+
+describe("the same events as the bridge has confirmed them", () => {
+  const slashed = body("chain-round-slashed") as LedgerDetail;
+  const events = confirmedEvents(slashed);
+
+  it("lists what the direct reading lists, newest first", () => {
+    expect(events[0]).toMatchObject({
+      event: "SlashingFinalized",
+      contract: "SlashingEngine",
+      roundId: "3",
+      block: "117",
+    });
+    expect(events.at(-1)?.event).toBe("RoundCreated");
+    const count = (name: string) => events.filter((e) => e.event === name).length;
+    expect(count("CommitmentRecorded")).toBe(10);
+    expect(count("UpdateRevealed")).toBe(10);
+    // the vault tells of the same slash client by client; the direct reading does not ask it
+    expect(count("StakeSlashed")).toBe(0);
+    expect(slashed.events.some((e) => e.name === "StakeSlashed")).toBe(true);
+    expect(new Set(events.map((e) => e.key)).size).toBe(events.length);
+  });
+
+  it("reads the numbers, which the API writes as text, exactly", () => {
+    const [last] = events;
+    if (last === undefined) throw new Error("no event");
+    expect(last.args.burned).toBe(200_000_000_000_000_000_002n);
+    expect(last.detail).toBe(
+      "slashedNodes=4, burned=200000000000000000002, redistributed=199999999999999999998",
+    );
+    expect(eventFields(last).map((f) => `${f.name} ${f.text}`)).toEqual([
+      "slashed 4 clients",
+      "burned 200 DLORA",
+      "shared 200 DLORA",
+    ]);
+  });
+
+  it("shows a deadline as a time and leaves words alone", () => {
+    const report = events.find((e) => e.event === "AnomalyReportProposed");
+    if (report === undefined) throw new Error("no report");
+    const until = eventFields(report).find((f) => f.name === "appeal until");
+    expect(until?.text).toBe(formatMoment(slashed.dispute_deadline_utc));
+    const appeal = events.find((e) => e.event === "AnomalyReportAppealed");
+    if (appeal === undefined) throw new Error("no appeal");
+    expect(eventFields(appeal).find((f) => f.name === "reason")?.text).toBe(
+      "My data are unusual, not poisoned.",
+    );
   });
 });

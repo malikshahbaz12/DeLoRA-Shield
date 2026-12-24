@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BaseError, HttpRequestError, TimeoutError } from "viem";
 
 import { pollEvery } from "../../api/pause";
+import { keys } from "../../api/queries";
 import { readChain, type ChainStatus } from "./readChain";
 
 export type { ChainEventRow } from "./readChain";
@@ -28,7 +29,7 @@ export function useChainReads(status: ChainStatus | undefined) {
   return {
     url,
     query: useQuery({
-      queryKey: ["chain-reads", url, status?.contracts],
+      queryKey: [...keys.chainReads(), url, status?.contracts],
       queryFn: () => {
         if (!status || url === null) throw new Error("chain not configured");
         return readChain(status, url);

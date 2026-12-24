@@ -19,8 +19,8 @@
       "engine": "0.4.0.dev0",
       "python": "3.11.18",
       "database": "sqlite",
-      "schema_revision": "0004",
-      "schema_head": "0004"
+      "schema_revision": "0005",
+      "schema_head": "0005"
     },
     "readiness": {
       "status": "ready",

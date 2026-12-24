@@ -161,6 +161,38 @@ export function highestScore(round: AttackRound): AttackCell | undefined {
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
 }
 
+export interface StakeRow {
+  client: string;
+  /** What it really did; null while the ground truth is hidden, or without one. */
+  actual: string | null;
+  /** DLORA, as the API writes it; null when it kept its stake. */
+  lost: string | null;
+}
+
+/**
+ * Who lost stake on the chain. With the ground truth shown the attackers that kept theirs stand
+ * there too: a slash needs the verdict Blocked, and Quarantined costs nothing.
+ */
+export function stakeRows(data: RunAttacks, showTruth: boolean): StakeRow[] {
+  const lost = data.stake?.lost ?? {};
+  const actual = new Map<string, string>();
+  if (showTruth) {
+    for (const c of data.rounds.flatMap((r) => r.clients)) {
+      // One that attacks later is honest at first: the attack is what it is remembered for.
+      if (c.actual !== null && (c.actual !== "honest" || !actual.has(c.client_id)))
+        actual.set(c.client_id, c.actual);
+    }
+  }
+  const attackers = [...actual].filter(([, a]) => a !== "honest").map(([id]) => id);
+  return [...new Set([...Object.keys(lost), ...attackers])]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .map((client) => ({
+      client,
+      actual: actual.get(client) ?? null,
+      lost: lost[client] ?? null,
+    }));
+}
+
 /** What a round's trace shows, in one sentence. */
 export function tapeSentence(round: AttackRound): string {
   const at = round.round_id;

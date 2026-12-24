@@ -7,6 +7,7 @@ import { body } from "../test/fixtures";
 import {
   formatClock,
   formatCount,
+  formatCountdown,
   formatDate,
   formatDurationMs,
   formatDurationS,
@@ -18,6 +19,7 @@ import {
   formatToken,
   isoFromSeconds,
   plural,
+  tokenUnits,
 } from "./format";
 import { matchRanges } from "./fuzzy";
 import { arrivesIn } from "./milestones";
@@ -218,6 +220,35 @@ describe("what a contract stores", () => {
     expect(formatToken(0n).text).toBe("0 DLORA");
     // something is not nothing
     expect(formatToken(3n).text).toBe("under 0.001 DLORA");
+  });
+
+  it("leaves the unit out where a heading names it", () => {
+    expect(formatToken(50n * DLORA + 2n, "")).toEqual({
+      text: "50",
+      exact: "50.000000000000000002",
+    });
+    expect(formatToken(3n, "").text).toBe("under 0.001");
+  });
+
+  it("reads an amount as the API writes it, to the last digit", () => {
+    expect(tokenUnits("100")).toBe(100n * DLORA);
+    expect(tokenUnits("0")).toBe(0n);
+    expect(tokenUnits("0.5")).toBe(DLORA / 2n);
+    expect(tokenUnits("133.333333333333333333")).toBe(133_333_333_333_333_333_333n);
+    expect(formatToken(tokenUnits("200.000000000000000002")).exact).toBe(
+      "200.000000000000000002 DLORA",
+    );
+  });
+
+  it("counts down to a deadline and stops at zero", () => {
+    expect(formatCountdown(42_000)).toBe("0:42");
+    // a second that has begun is still there
+    expect(formatCountdown(41_001)).toBe("0:42");
+    expect(formatCountdown(59 * 60_000 + 5_000)).toBe("59:05");
+    expect(formatCountdown(3_600_000)).toBe("1:00:00");
+    expect(formatCountdown(3_723_000)).toBe("1:02:03");
+    expect(formatCountdown(0)).toBe("0:00");
+    expect(formatCountdown(-5_000)).toBe("0:00");
   });
 
   it("gives a time in seconds as ISO, and nothing for a number that is no date", () => {

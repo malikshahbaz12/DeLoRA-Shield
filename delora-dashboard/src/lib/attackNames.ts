@@ -5,6 +5,7 @@ const ATTACKS: Record<string, string> = {
   noise: "Random noise",
   sign_flip: "Sign flip",
   adaptive_sybil: "Adaptive Sybil backdoor",
+  sybil_ring: "Sybil ring",
 };
 
 const METHODS: Record<string, string> = {

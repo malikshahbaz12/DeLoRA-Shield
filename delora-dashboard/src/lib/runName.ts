@@ -32,6 +32,8 @@ export interface RunName {
 
 export const STUDIO_GROUP = "Studio sessions";
 export const QUICK_RUN_GROUP = "Quick runs";
+/** Generated updates that show the way to a slash (`delora-bridge rehearse`). */
+const REHEARSAL = "rehearsal-";
 
 const NUMBER = String.raw`(\d+(?:\.\d+)?)`;
 const SETTING = {
@@ -78,7 +80,7 @@ export function runName(e: NamedRun, session?: string): RunName {
       ...name,
       group: QUICK_RUN_GROUP,
       folder: false,
-      what: "Quick run",
+      what: e.variant.startsWith(REHEARSAL) ? "Chain rehearsal" : "Quick run",
       seed: seed === undefined ? null : Number(seed),
     };
   }

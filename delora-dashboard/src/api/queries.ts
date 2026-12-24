@@ -9,7 +9,9 @@
  * |-------------------------|-----------:|------------------------------------------------------|
  * | useHealth               |       10 s | liveness probe                                       |
  * | useSystem               |       30 s | versions and run mode change only on restart         |
- * | useChainStatus          |       30 s | configuration; changes only on restart               |
+ * | useChainStatus          |       30 s | the contracts; changes with a new deployment         |
+ * | useChainRounds, …Round, |        2 s | the bridge reports every step; events invalidate     |
+ * | useChainSlashes         |            |                                                      |
  * | useCapabilities         |       10 s | features change on restart; worker liveness changes  |
  * | useExperiments          |       10 s | new runs appear while experiments are running        |
  * | useRounds               |       10 s | rounds are appended while a run is in progress       |
@@ -46,6 +48,7 @@ export const STALE = {
   health: 10 * SECOND,
   system: 30 * SECOND,
   chain: 30 * SECOND,
+  ledger: 2 * SECOND,
   capabilities: 10 * SECOND,
   readiness: 10 * SECOND,
   systemStatus: 10 * SECOND,
@@ -75,6 +78,13 @@ export const keys = {
   health: () => ["health"] as const,
   system: () => ["system"] as const,
   chain: () => ["chain"] as const,
+  /** Everything that the bridge wrote down about rounds. */
+  ledger: () => ["chain", "ledger"] as const,
+  chainRounds: (run: string | null) => ["chain", "ledger", "rounds", run] as const,
+  chainRound: (run: string, round: string) => ["chain", "ledger", "round", run, round] as const,
+  chainSlashes: () => ["chain", "ledger", "slashes"] as const,
+  /** What the page itself reads from a chain (components/chain/useChainReads.ts). */
+  chainReads: () => ["chain-reads"] as const,
   capabilities: () => ["capabilities"] as const,
   readiness: () => ["readiness"] as const,
   systemStatus: () => ["admin", "system"] as const,
@@ -189,6 +199,61 @@ export function useChainStatus() {
     queryKey: keys.chain(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/chain/status", { signal })),
     staleTime: STALE.chain,
+    // A bridge that is killed tells nobody: its silence is only seen by asking again.
+    refetchInterval: (query) =>
+      query.state.data?.rules != null ? pollEvery(BRIDGE_POLL_MS)() : false,
+  });
+}
+
+const BRIDGE_POLL_MS = 10 * SECOND;
+
+/** The most that one answer holds. */
+export const LEDGER_ROUNDS = 200;
+
+/**
+ * The rounds that the bridge settles, newest first: of one run, or of all. Ask only when a bridge
+ * has seen contracts (`rules` of the chain's status); before that there is nothing to tell.
+ */
+export function useChainRounds(run: string | null, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: keys.chainRounds(run),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/chain/rounds", {
+          params: { query: { limit: LEDGER_ROUNDS, ...(run === null ? {} : { run_id: run }) } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.ledger,
+    enabled,
+  });
+}
+
+/** One round on the chain: its clients, the evidence, the events and the transactions. */
+export function useChainRound(run: string | null | undefined, round: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.chainRound(run ?? "", round ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/chain/rounds/{run_id}/{round_id}", {
+          params: { path: { run_id: run ?? "", round_id: round ?? "" } },
+          signal,
+        }),
+      ),
+    staleTime: STALE.ledger,
+    enabled: enabledFor(run, round),
+    // While another round loads, the one on screen stays.
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** All slashed stake on these contracts. */
+export function useChainSlashes({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: keys.chainSlashes(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/chain/slashes", { signal })),
+    staleTime: STALE.ledger,
+    enabled,
   });
 }
 

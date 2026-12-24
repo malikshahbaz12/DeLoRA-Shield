@@ -97,9 +97,11 @@ const columns = [
 export function EventTable({
   events,
   handle,
+  maxHeight,
 }: {
   events: readonly ChainEventRow[];
   handle?: Ref<TableHandle>;
+  maxHeight?: number;
 }) {
   return (
     <div className="@container">
@@ -112,6 +114,7 @@ export function EventTable({
         density="compact"
         tall
         {...(handle === undefined ? {} : { handle })}
+        {...(maxHeight === undefined ? {} : { maxHeight })}
       />
     </div>
   );

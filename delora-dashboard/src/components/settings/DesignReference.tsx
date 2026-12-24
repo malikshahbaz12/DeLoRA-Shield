@@ -167,7 +167,7 @@ function Marks() {
         <StageFlag label="Spectral" state="on" />
         <StageFlag label="Spectral" state="off" />
         <StageFlag label="Temporal" state="not-run" />
-        <StageFlag label="Bridge" state="not-available" milestone="M6" />
+        <StageFlag label="Sepolia" state="not-available" milestone="M6" />
       </Row>
     </Panel>
   );

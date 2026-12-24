@@ -73,6 +73,9 @@ export interface StatTileProps {
   loading?: boolean;
 }
 
+/** Characters; no number of the console is as long. */
+const LONG_VALUE = 14;
+
 export function StatTile({
   label,
   value,
@@ -89,11 +92,13 @@ export function StatTile({
 }: StatTileProps) {
   const quiet = value === "0" || value === "—";
   const number = (
-    // The key makes a changed value fade in, so a live number is seen to change.
+    // The key makes a changed value fade in, so a live number is seen to change. There is one line
+    // for it: a name that is longer (an attack, a network) ends in an ellipsis.
     <span
       key={value}
+      title={value.length > LONG_VALUE ? value : undefined}
       className={cn(
-        "inline-block animate-fade text-xl font-medium tracking-heading tabular",
+        "inline-block max-w-full animate-fade truncate align-top text-xl font-medium tracking-heading tabular",
         quiet ? "text-ink-subtle" : "text-ink",
       )}
     >

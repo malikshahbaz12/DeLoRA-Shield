@@ -2,6 +2,7 @@
  * The fields of a contract event in words: short addresses and hashes, amounts in the token,
  * deadlines as local time. Every field that is shortened carries its full value too.
  */
+import { describeArgs } from "./describeArgs";
 import {
   formatHash,
   formatMoment,
@@ -10,6 +11,7 @@ import {
   isoFromSeconds,
   plural,
 } from "../../lib/format";
+import type { LedgerDetail } from "./ledger";
 import type { ChainEventRow } from "./readChain";
 
 export interface EventField {
@@ -93,6 +95,40 @@ const FIELDS: Record<string, readonly (readonly [field: string, name: string, as
     ["redistributed", "shared", token],
   ],
 };
+
+/** Times and amounts. The API writes a number of the chain as text, because it can be too big. */
+const NUMBERS = new Set(
+  Object.values(FIELDS).flatMap((fields) =>
+    fields.filter(([, , as]) => as === time || as === token || as === clients).map(([key]) => key),
+  ),
+);
+
+/**
+ * The events of a round as the API has them, in the form of those that are read from the chain.
+ * The vault's own events tell of the same slash once more, client by client: they are left out, as
+ * they are in the direct reading.
+ */
+export function confirmedEvents({ events }: LedgerDetail): ChainEventRow[] {
+  return events
+    .filter((e) => FIELDS[e.name] !== undefined)
+    .map((e, i) => {
+      const args = Object.fromEntries(
+        Object.entries(e.args).map(([key, v]) => [key, NUMBERS.has(key) ? BigInt(v as string) : v]),
+      );
+      const { roundId } = e.args as { roundId?: string };
+      return {
+        key: `${e.tx_hash}:${String(i)}`,
+        contract: e.contract,
+        event: e.name,
+        roundId: roundId ?? null,
+        block: String(e.block_number),
+        tx: e.tx_hash,
+        args,
+        detail: describeArgs(args),
+      };
+    })
+    .reverse();
+}
 
 export function eventFields({ event, args }: ChainEventRow): EventField[] {
   const known = FIELDS[event];

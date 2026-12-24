@@ -1,0 +1,49 @@
+{
+  "name": "chain-status-ledger",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/chain/status",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "1146541e04f549709511371833c71919"
+  },
+  "body": {
+    "mode": "anvil",
+    "network": "Anvil (local)",
+    "chain_id": 31337,
+    "contracts": {
+      "DeLoRAToken": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "RoundCoordinator": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+      "SlashingEngine": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+      "StakingVault": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"
+    },
+    "reporter": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "explorer_url": null,
+    "simulated": false,
+    "milestone": "M5",
+    "bridge": {
+      "state": "running",
+      "message": null,
+      "heartbeat_utc": "2026-12-24T00:23:57Z",
+      "block_number": 343,
+      "clock_offset_s": 5751.7,
+      "confirmations": 1,
+      "fast_forward": true,
+      "auto_attach": "off",
+      "store": "local"
+    },
+    "rules": {
+      "minimum_stake": "100",
+      "max_participants": 64,
+      "report_window_s": 3600,
+      "dispute_window_s": 3600,
+      "appeal_window_s": 3600,
+      "operator": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "reporter": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "arbiter": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
+    }
+  }
+}

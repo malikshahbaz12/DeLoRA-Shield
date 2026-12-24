@@ -93,6 +93,36 @@ describe("Overview", () => {
     expect(phases.aggregate?.state).toBe(round.aggregate ? "done" : "pending");
   });
 
+  it("reads the chain phases from the contracts once a bridge settles rounds there", () => {
+    const track = (onChain: Parameters<typeof phasesFor>[3]) =>
+      Object.fromEntries(phasesFor(round, stage2, false, onChain).map((p) => [p.key, p]));
+    const facts = (p: ReturnType<typeof track>) =>
+      (["commit", "reveal", "settle"] as const).map((k) => [p[k]?.state, p[k]?.fact]);
+
+    const settled = body("chain-round-slashed") as Schemas["ChainRoundDetail"];
+    expect(facts(track(settled))).toEqual([
+      ["done", "10 of 10"],
+      ["done", "10 of 10"],
+      ["done", "4 clients slashed"],
+    ]);
+    const reported = body("chain-round-open") as Schemas["ChainRoundDetail"];
+    expect(facts(track(reported))[2]).toEqual(["active", "Reported"]);
+    // the hashes are all there, and nobody has shown an update yet
+    const committed = { ...reported, phase: "commit" as const, report_status: null, revealed: 0 };
+    expect(facts(track(committed))).toEqual([
+      ["active", "10 of 10"],
+      ["pending", "—"],
+      ["pending", "—"],
+    ]);
+
+    // contracts, and this run is not on them: that is not the same as "not deployed"
+    for (const [state, fact] of facts(track(null)))
+      expect([state, fact]).toEqual(["not-available", "not on the chain"]);
+    // while the answer is on its way the track claims nothing
+    for (const [state, fact] of facts(track("loading")))
+      expect([state, fact]).toEqual(["pending", "—"]);
+  });
+
   it("the Temporal phase follows capabilities and the round's evidence", () => {
     const loading = phasesFor(round).find((p) => p.key === "temporal");
     expect(loading?.state).toBe("not-available");

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { DeloraEvent } from "../../api/events";
 import { useLiveEvents } from "../../app/EventsProvider";
 import { cn } from "../../lib/cn";
-import { formatTime } from "../../lib/format";
+import { formatTime, plural } from "../../lib/format";
 import { useReducedMotion } from "../../lib/motion";
 import { VerdictBadge } from "../shared/VerdictBadge";
 
@@ -40,6 +40,10 @@ function describe(e: DeloraEvent): string {
       return `lab job ${typeof p.status === "string" ? p.status : "finished"}`;
     case "chain.status.changed":
       return "chain status changed";
+    case "chain.round.updated":
+      return `${e.round ?? "round"} on the chain: ${typeof p.phase === "string" ? p.phase : "updated"}`;
+    case "chain.slash.executed":
+      return `${typeof p.attackers === "number" ? plural(p.attackers, "client") : "clients"} slashed in ${e.round ?? "a round"}`;
     case "studio.session.started":
       return "Studio session started";
     case "studio.round.completed":

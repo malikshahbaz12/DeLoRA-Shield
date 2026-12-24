@@ -101,6 +101,26 @@ describe("a round with too few updates for Stage 1 (N-9)", () => {
 });
 
 describe("the phase track", () => {
+  it("says of a run that nobody attached that it is not on the chain", async () => {
+    const rounds = body("chain-rounds") as Schemas["ChainRoundPage"];
+    let asked: string | null = null;
+    server.use(
+      fixtureHandler("chain-status-ledger"),
+      http.get("*/api/v1/chain/rounds", ({ request }) => {
+        asked = new URL(request.url).searchParams.get("run_id");
+        return HttpResponse.json({ ...rounds, items: [], total: 0, settled: 0, runs: [] } as never);
+      }),
+    );
+    renderRoute("/" + RUN);
+    const track = await screen.findByRole("list", { name: "Round phases" });
+    await waitFor(() => {
+      for (const phase of ["Commit", "Reveal", "Settle"])
+        expect(within(track).getByText(phase).parentElement).toHaveTextContent("not on the chain");
+    });
+    // it asks for the run on screen only, not for the whole ledger
+    expect(asked).toBe("e2_detection--backdoor-r0_4-a0_5-s0");
+  });
+
   it("says what is true of the chain phases: not deployed", async () => {
     renderRoute("/" + RUN);
     const track = await screen.findByRole("list", { name: "Round phases" });

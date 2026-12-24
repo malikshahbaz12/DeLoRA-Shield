@@ -1,11 +1,18 @@
-/** The attack monitor's side panels (P5-10): what was attempted, and suspected against actual. */
-import { MILESTONES } from "../../lib/milestones";
+/**
+ * The attack monitor's side panels (P5-10): what was attempted, suspected against actual, and what
+ * it cost on the chain.
+ */
+import type { ReactNode } from "react";
+
 import { coordinationText, payloadInfo } from "../../lib/attribution";
+import { formatToken, plural, tokenUnits } from "../../lib/format";
+import { Cross } from "../chain/marks";
 import {
   attackLabel,
   flaggedIn,
   OUTCOMES,
   settingLabel,
+  stakeRows,
   type AttackRound,
   type RunAttacks,
 } from "./attackModel";
@@ -37,9 +44,11 @@ export function AttackConfigList({ data }: { data: RunAttacks }) {
           </section>
         );
       })}
-      <p className="border-t border-border pt-3 text-xs text-ink-muted">
-        Slashed stake per attacker arrives with the bridge in {MILESTONES.bridge.milestone}.
-      </p>
+      {data.stake == null && (
+        <p className="border-t border-border pt-3 text-xs text-ink-muted">
+          This run is not settled on a chain, so no attacker could lose any stake.
+        </p>
+      )}
     </div>
   );
 }
@@ -130,6 +139,86 @@ export function SuspectedVersusActual({
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** What the attack cost: the stake each client lost on the chain, and where it went. */
+export function SlashedStake({
+  data,
+  stake,
+  showTruth,
+  children,
+}: {
+  data: RunAttacks;
+  stake: NonNullable<RunAttacks["stake"]>;
+  showTruth: boolean;
+  /** The way to the rounds on the chain. */
+  children?: ReactNode;
+}) {
+  const rows = stakeRows(data, showTruth);
+  const amount = (dlora: string) => formatToken(tokenUnits(dlora), "").text;
+  const nobody = Object.keys(stake.lost).length === 0;
+  return (
+    <div className="space-y-3">
+      {rows.length > 0 && (
+        <table className="w-full text-sm">
+          <caption className="sr-only">Stake that each client lost on the chain</caption>
+          <thead>
+            <tr className="border-b border-border text-left text-xs text-ink-muted">
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Client
+              </th>
+              {showTruth && (
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Actual
+                </th>
+              )}
+              <th scope="col" className="py-2 text-right font-medium">
+                Lost, DLORA
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.client} className="border-b border-border last:border-0">
+                <td className="py-1.5 pr-3 font-mono whitespace-nowrap">{r.client}</td>
+                {showTruth && (
+                  <td className="py-1.5 pr-3">
+                    {r.actual === null
+                      ? "—"
+                      : r.actual === "honest"
+                        ? "Honest"
+                        : attackLabel(r.actual)}
+                  </td>
+                )}
+                <td className="py-1.5 text-right whitespace-nowrap">
+                  {r.lost === null ? (
+                    <span className="text-ink-muted">kept its stake</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-block tabular">
+                      <svg aria-hidden width="12" height="12">
+                        <g transform="translate(6 6)">
+                          <Cross />
+                        </g>
+                      </svg>
+                      {amount(r.lost)}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="text-xs text-ink-muted">
+        {nobody
+          ? "Nobody lost any stake: only a Blocked client is reported to the contracts."
+          : `${amount(stake.burned)} burned, ${amount(stake.redistributed)} shared out among the others that showed their update.`}
+        {stake.settled_rounds < stake.rounds &&
+          ` ${plural(stake.rounds - stake.settled_rounds, "round")} still open.`}
+      </p>
+      {children !== undefined && <p className="text-sm">{children}</p>}
     </div>
   );
 }

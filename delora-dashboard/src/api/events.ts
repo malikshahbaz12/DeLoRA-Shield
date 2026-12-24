@@ -32,6 +32,8 @@ export type EventType =
   | "lab.job.progress"
   | "lab.job.finished"
   | "chain.status.changed"
+  | "chain.round.updated"
+  | "chain.slash.executed"
   | "studio.session.started"
   | "studio.round.completed"
   | "studio.node.added"
@@ -132,6 +134,14 @@ export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
       return [keys.labJobs(), keys.experiments()];
     case "chain.status.changed":
       return [keys.chain(), keys.system()];
+    case "chain.round.updated":
+    case "chain.slash.executed": {
+      const out: (readonly unknown[])[] = [keys.ledger(), keys.chainReads()];
+      // the attack monitor counts settled rounds and slashed stake
+      const settled = event.type === "chain.slash.executed" || event.payload.phase === "finalized";
+      if (exp && settled) out.push(keys.attacks(exp));
+      return out;
+    }
     case "studio.session.started":
       return [keys.sessions()];
     case "studio.round.completed":

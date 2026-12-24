@@ -179,6 +179,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chain/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rounds that the bridge settles, newest first (IF-API-25)
+         * @description Only of the contracts that were seen last. Phases, counts and deadlines come from confirmed
+         *     events; ``status`` says where the bridge stands.
+         */
+        get: operations["listChainRounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chain/rounds/{run_id}/{round_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One round on the chain: clients, evidence, events and transactions (IF-API-25)
+         * @description ``evidence.table`` is the text whose keccak256 the reporter put on the chain.
+         */
+        get: operations["getChainRound"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chain/slashes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Slashed stake: who lost what, what was burned and who got the rest (IF-API-25)
+         * @description Stakes before and after each slash, from the vault's own events. Amounts are DLORA.
+         */
+        get: operations["listChainSlashes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chain/status": {
         parameters: {
             query?: never;
@@ -186,7 +247,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Chain Status */
+        /**
+         * Get Chain Status
+         * @description The contracts in use, their rules and the state of the bridge. No chain is asked.
+         */
         get: operations["getChainStatus"];
         put?: never;
         post?: never;
@@ -1728,6 +1792,53 @@ export interface components {
             stages: components["schemas"]["StageCapability"][];
             studio: components["schemas"]["StudioCapability"];
         };
+        /** ChainBridgeState */
+        ChainBridgeState: {
+            /**
+             * Auto Attach
+             * @description Runs it takes by itself.
+             * @enum {string}
+             */
+            auto_attach: "off" | "live" | "new";
+            /**
+             * Block Number
+             * @description Last block it saw.
+             */
+            block_number: number | null;
+            /**
+             * Clock Offset S
+             * @description The chain's clock minus the real one, in seconds. A local chain's clock can be moved forward, so deadlines are compared with this added.
+             */
+            clock_offset_s: number | null;
+            /**
+             * Confirmations
+             * @description Blocks before a transaction or an event counts.
+             */
+            confirmations: number;
+            /**
+             * Fast Forward
+             * @description It moves a local chain's clock instead of waiting.
+             */
+            fast_forward: boolean;
+            /** Heartbeat Utc */
+            heartbeat_utc: string;
+            /**
+             * Message
+             * @description What it waits for, if anything.
+             */
+            message: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "starting" | "running" | "chain_down" | "stopped";
+            /**
+             * Store
+             * @description Where revealed files are published.
+             * @enum {string}
+             */
+            store: "local" | "pinata";
+        };
         /** ChainCapability */
         ChainCapability: {
             /**
@@ -1739,6 +1850,419 @@ export interface components {
             mode: string;
             /** Network */
             network: string | null;
+        };
+        /** ChainClientRow */
+        ChainClientRow: {
+            /**
+             * Address
+             * @description Its wallet for this run.
+             */
+            address: string | null;
+            /**
+             * Appealed
+             * @description It appealed against the report.
+             */
+            appealed: boolean;
+            /**
+             * Artifact Uri
+             * @description Where the client says its file is.
+             */
+            artifact_uri: string | null;
+            /** Client Id */
+            client_id: string;
+            /** Commit Tx */
+            commit_tx: string | null;
+            /**
+             * Gained
+             * @description Its share of slashed stake in this round, in DLORA.
+             */
+            gained: string | null;
+            /**
+             * Judged Sha256
+             * @description Hash of the file that the firewall judged.
+             */
+            judged_sha256: string | null;
+            /**
+             * Lost
+             * @description Stake taken from it in this round, in DLORA.
+             */
+            lost: string | null;
+            /**
+             * Reported
+             * @description The report on this round names it.
+             */
+            reported: boolean;
+            /** Reveal Tx */
+            reveal_tx: string | null;
+            /**
+             * Revealed Sha256
+             * @description Hash that the client revealed on the chain.
+             */
+            revealed_sha256: string | null;
+            /**
+             * Stake After
+             * @description DLORA staked when the round was closed; null while it is open.
+             */
+            stake_after: string | null;
+            /**
+             * Stake Before
+             * @description DLORA staked before the round was settled; null for a client without a wallet.
+             */
+            stake_before: string | null;
+            /**
+             * State
+             * @description waiting: has not committed yet. missing: committed and did not reveal in time. absent: took no part, for example because it was slashed before.
+             * @enum {string}
+             */
+            state: "waiting" | "committed" | "revealed" | "missing" | "slashed" | "absent";
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** ChainEventRow */
+        ChainEventRow: {
+            /**
+             * Args
+             * @description The event's fields; numbers as text.
+             */
+            args: {
+                [key: string]: unknown;
+            };
+            /**
+             * At Utc
+             * @description Time of its block, by the chain's clock.
+             */
+            at_utc: string;
+            /** Block Number */
+            block_number: number;
+            /**
+             * Client Id
+             * @description The client it is about, if it is about one.
+             */
+            client_id: string | null;
+            /** Contract */
+            contract: string;
+            /** Name */
+            name: string;
+            /** Tx Hash */
+            tx_hash: string;
+        };
+        /** ChainEvidence */
+        ChainEvidence: {
+            /**
+             * Reported Hash
+             * @description metricsHash of the report on the chain; null when nobody was reported.
+             */
+            reported_hash: string | null;
+            /**
+             * Table
+             * @description Canonical JSON of the round's verdict table, byte for byte.
+             */
+            table: string;
+            /**
+             * Table Hash
+             * @description keccak256 of `table`, 0x and 64 hex characters.
+             */
+            table_hash: string;
+        };
+        /** ChainRoundDetail */
+        ChainRoundDetail: {
+            /** Appeal Deadline Utc */
+            appeal_deadline_utc: string | null;
+            /**
+             * Burned
+             * @description DLORA, as a decimal number.
+             */
+            burned: string | null;
+            /** Client Rows */
+            client_rows: components["schemas"]["ChainClientRow"][];
+            /**
+             * Clients
+             * @description Clients with a verdict in this round.
+             */
+            clients: number;
+            /** Commit Deadline Utc */
+            commit_deadline_utc: string | null;
+            /** Committed */
+            committed: number;
+            /** Created Utc */
+            created_utc: string;
+            /** Dispute Deadline Utc */
+            dispute_deadline_utc: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Events
+             * @description In the order of the chain.
+             */
+            events: components["schemas"]["ChainEventRow"][];
+            evidence: components["schemas"]["ChainEvidence"];
+            /**
+             * Merged Uri
+             * @description Address of the merged model on the chain.
+             */
+            merged_uri: string | null;
+            /**
+             * Missing
+             * @description Committed, and did not reveal in time.
+             */
+            missing: number;
+            /**
+             * Number
+             * @description Its number on the chain; null before it is opened.
+             */
+            number: number | null;
+            /**
+             * Outcome
+             * @description clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.
+             */
+            outcome: ("clean" | "slashed" | "cancelled" | "expired") | null;
+            /**
+             * Phase
+             * @description From confirmed events only.
+             */
+            phase: ("commit" | "reveal" | "verifying" | "finalized") | null;
+            /**
+             * Redistributed
+             * @description DLORA, as a decimal number.
+             */
+            redistributed: string | null;
+            /** Report Deadline Utc */
+            report_deadline_utc: string | null;
+            /** Report Status */
+            report_status: ("proposed" | "appealed" | "executed" | "cancelled") | null;
+            /**
+             * Reported
+             * @description Clients that the report names.
+             */
+            reported: number;
+            /** Reveal Deadline Utc */
+            reveal_deadline_utc: string | null;
+            /** Revealed */
+            revealed: number;
+            /** Round Id */
+            round_id: string;
+            /** Run Id */
+            run_id: string;
+            /** Settled Utc */
+            settled_utc: string | null;
+            /** Slashed */
+            slashed: number;
+            /**
+             * Status
+             * @description queued: waits for the bridge. open: on the chain. settled: finished. failed: a step failed too often and a person has to look.
+             * @enum {string}
+             */
+            status: "queued" | "open" | "settled" | "failed";
+            /**
+             * Steps
+             * @description The bridge's transactions for this round and, until it is settled, those of the run that failed.
+             */
+            steps: components["schemas"]["ChainStepRow"][];
+            /** Updated Utc */
+            updated_utc: string;
+        };
+        /** ChainRoundPage */
+        ChainRoundPage: {
+            /** Cursor */
+            cursor: number;
+            /**
+             * Items
+             * @description Newest first.
+             */
+            items: components["schemas"]["ChainRoundRow"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page; null at end.
+             */
+            next_cursor: number | null;
+            /**
+             * Runs
+             * @description The runs whose rounds are settled.
+             */
+            runs: components["schemas"]["ChainRun"][];
+            /**
+             * Settled
+             * @description How many of all these rounds are settled.
+             */
+            settled: number;
+            /** Total */
+            total: number;
+        };
+        /** ChainRoundRow */
+        ChainRoundRow: {
+            /** Appeal Deadline Utc */
+            appeal_deadline_utc: string | null;
+            /**
+             * Burned
+             * @description DLORA, as a decimal number.
+             */
+            burned: string | null;
+            /**
+             * Clients
+             * @description Clients with a verdict in this round.
+             */
+            clients: number;
+            /** Commit Deadline Utc */
+            commit_deadline_utc: string | null;
+            /** Committed */
+            committed: number;
+            /** Created Utc */
+            created_utc: string;
+            /** Dispute Deadline Utc */
+            dispute_deadline_utc: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Missing
+             * @description Committed, and did not reveal in time.
+             */
+            missing: number;
+            /**
+             * Number
+             * @description Its number on the chain; null before it is opened.
+             */
+            number: number | null;
+            /**
+             * Outcome
+             * @description clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.
+             */
+            outcome: ("clean" | "slashed" | "cancelled" | "expired") | null;
+            /**
+             * Phase
+             * @description From confirmed events only.
+             */
+            phase: ("commit" | "reveal" | "verifying" | "finalized") | null;
+            /**
+             * Redistributed
+             * @description DLORA, as a decimal number.
+             */
+            redistributed: string | null;
+            /** Report Deadline Utc */
+            report_deadline_utc: string | null;
+            /** Report Status */
+            report_status: ("proposed" | "appealed" | "executed" | "cancelled") | null;
+            /**
+             * Reported
+             * @description Clients that the report names.
+             */
+            reported: number;
+            /** Reveal Deadline Utc */
+            reveal_deadline_utc: string | null;
+            /** Revealed */
+            revealed: number;
+            /** Round Id */
+            round_id: string;
+            /** Run Id */
+            run_id: string;
+            /** Settled Utc */
+            settled_utc: string | null;
+            /** Slashed */
+            slashed: number;
+            /**
+             * Status
+             * @description queued: waits for the bridge. open: on the chain. settled: finished. failed: a step failed too often and a person has to look.
+             * @enum {string}
+             */
+            status: "queued" | "open" | "settled" | "failed";
+            /** Updated Utc */
+            updated_utc: string;
+        };
+        /** ChainRules */
+        ChainRules: {
+            /** Appeal Window S */
+            appeal_window_s: number;
+            /**
+             * Arbiter
+             * @description Address that decides appeals.
+             */
+            arbiter: string;
+            /** Dispute Window S */
+            dispute_window_s: number;
+            /** Max Participants */
+            max_participants: number;
+            /**
+             * Minimum Stake
+             * @description DLORA a client must have staked, as a decimal number.
+             */
+            minimum_stake: string;
+            /**
+             * Operator
+             * @description Address that starts and finalises rounds.
+             */
+            operator: string;
+            /** Report Window S */
+            report_window_s: number;
+            /**
+             * Reporter
+             * @description Address that may report clients.
+             */
+            reporter: string;
+        };
+        /** ChainRun */
+        ChainRun: {
+            /**
+             * Attached By
+             * @enum {string}
+             */
+            attached_by: "cli" | "auto";
+            /**
+             * First Round
+             * @description Rounds before this one are not settled.
+             */
+            first_round: string | null;
+            /**
+             * Problem
+             * @description Why the run does not move on, if it does not.
+             */
+            problem: string | null;
+            /** Run Id */
+            run_id: string;
+        };
+        /** ChainSlash */
+        ChainSlash: {
+            /** At Utc */
+            at_utc: string;
+            /** Attackers */
+            attackers: components["schemas"]["StakeChange"][];
+            /** Block Number */
+            block_number: number;
+            /** Burned */
+            burned: string;
+            /** Confiscated */
+            confiscated: string;
+            /**
+             * Honest
+             * @description Clients that got a share.
+             */
+            honest: components["schemas"]["StakeChange"][];
+            /** Number */
+            number: number;
+            /** Redistributed */
+            redistributed: string;
+            /** Round Id */
+            round_id: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Tx Hash */
+            tx_hash: string;
+        };
+        /** ChainSlashes */
+        ChainSlashes: {
+            /** Burned */
+            burned: string;
+            /**
+             * Confiscated
+             * @description Sum over `items`, in DLORA.
+             */
+            confiscated: string;
+            /**
+             * Items
+             * @description Newest first.
+             */
+            items: components["schemas"]["ChainSlash"][];
+            /** Redistributed */
+            redistributed: string;
         };
         /** ChainStamp */
         ChainStamp: {
@@ -1755,6 +2279,8 @@ export interface components {
         };
         /** ChainStatus */
         ChainStatus: {
+            /** @description The bridge that ran last on this database; null when none ever did. */
+            bridge?: components["schemas"]["ChainBridgeState"] | null;
             /** Chain Id */
             chain_id: number | null;
             /**
@@ -1789,8 +2315,40 @@ export interface components {
              * @description Authorised reporter address.
              */
             reporter: string | null;
+            /** @description Read from the contracts by the bridge; null before it has seen them. */
+            rules?: components["schemas"]["ChainRules"] | null;
             /** Simulated */
             simulated: boolean;
+        };
+        /** ChainStepRow */
+        ChainStepRow: {
+            /**
+             * Attempts
+             * @description Failed attempts so far.
+             */
+            attempts: number;
+            /** Client Id */
+            client_id: string | null;
+            /** Error */
+            error: string | null;
+            /** Gas Used */
+            gas_used: number | null;
+            /**
+             * Id
+             * @description For `delora-bridge replace --step`.
+             */
+            id: number;
+            /** Sent Utc */
+            sent_utc: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "sent" | "confirmed" | "failed";
+            /** Step */
+            step: string;
+            /** Tx Hash */
+            tx_hash: string | null;
         };
         /** Check */
         Check: {
@@ -3729,6 +4287,8 @@ export interface components {
              * @description Rounds from the first attack to that detection, both included.
              */
             rounds_to_detection: number | null;
+            /** @description What the contracts did with it; null when the run is not settled there. */
+            stake?: components["schemas"]["RunStake"] | null;
             /**
              * Truth
              * @enum {string}
@@ -3757,6 +4317,32 @@ export interface components {
              * @description Of those, rounds whose manifest is simulated.
              */
             simulated_rounds: number;
+        };
+        /** RunStake */
+        RunStake: {
+            /** Burned */
+            burned: string;
+            /**
+             * Confiscated
+             * @description DLORA, as a decimal number.
+             */
+            confiscated: string;
+            /**
+             * Lost
+             * @description Client id to the DLORA it lost.
+             */
+            lost: {
+                [key: string]: string;
+            };
+            /** Redistributed */
+            redistributed: string;
+            /**
+             * Rounds
+             * @description Rounds that the bridge knows of, settled or not.
+             */
+            rounds: number;
+            /** Settled Rounds */
+            settled_rounds: number;
         };
         /** Scenario */
         Scenario: {
@@ -4130,6 +4716,26 @@ export interface components {
             milestone: string | null;
             /** Name */
             name: string;
+        };
+        /** StakeChange */
+        StakeChange: {
+            /** Address */
+            address: string;
+            /**
+             * After
+             * @description DLORA staked after it.
+             */
+            after: string;
+            /**
+             * Before
+             * @description DLORA staked before the slash.
+             */
+            before: string;
+            /**
+             * Client Id
+             * @description Null for an address that no run here uses.
+             */
+            client_id: string | null;
         };
         /** StudioCapability */
         StudioCapability: {
@@ -4863,6 +5469,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
+    };
+    listChainRounds: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+                cursor?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainRoundPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getChainRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainRoundDetail"];
+                };
+            };
+            /** @description Unknown id (problem+json). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listChainSlashes: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainSlashes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

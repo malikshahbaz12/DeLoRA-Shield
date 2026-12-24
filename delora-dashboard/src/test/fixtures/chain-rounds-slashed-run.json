@@ -1,0 +1,111 @@
+{
+  "name": "chain-rounds-slashed-run",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/chain/rounds",
+    "query": {
+      "limit": "200",
+      "run_id": "lab--rehearsal-20261224T002243Z"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "0287da5e979a4d5a870eb1f304586971"
+  },
+  "body": {
+    "items": [
+      {
+        "run_id": "lab--rehearsal-20261224T002243Z",
+        "round_id": "round-002",
+        "number": 3,
+        "status": "settled",
+        "phase": "finalized",
+        "outcome": "slashed",
+        "report_status": "executed",
+        "clients": 10,
+        "committed": 10,
+        "revealed": 10,
+        "missing": 0,
+        "reported": 4,
+        "slashed": 4,
+        "burned": "200.000000000000000002",
+        "redistributed": "199.999999999999999998",
+        "commit_deadline_utc": "2026-12-24T00:32:50Z",
+        "reveal_deadline_utc": "2026-12-24T00:34:50Z",
+        "report_deadline_utc": "2026-12-24T01:34:50Z",
+        "dispute_deadline_utc": "2026-12-24T01:34:51Z",
+        "appeal_deadline_utc": "2026-12-24T01:34:53Z",
+        "error": null,
+        "created_utc": "2026-12-24T00:22:50Z",
+        "updated_utc": "2026-12-24T00:23:00Z",
+        "settled_utc": "2026-12-24T00:23:00Z"
+      },
+      {
+        "run_id": "lab--rehearsal-20261224T002243Z",
+        "round_id": "round-001",
+        "number": 2,
+        "status": "settled",
+        "phase": "finalized",
+        "outcome": "clean",
+        "report_status": null,
+        "clients": 10,
+        "committed": 10,
+        "revealed": 9,
+        "missing": 1,
+        "reported": 0,
+        "slashed": 0,
+        "burned": null,
+        "redistributed": null,
+        "commit_deadline_utc": "2026-12-24T00:28:48Z",
+        "reveal_deadline_utc": "2026-12-24T00:30:48Z",
+        "report_deadline_utc": "2026-12-24T01:30:48Z",
+        "dispute_deadline_utc": null,
+        "appeal_deadline_utc": null,
+        "error": null,
+        "created_utc": "2026-12-24T00:22:48Z",
+        "updated_utc": "2026-12-24T00:22:50Z",
+        "settled_utc": "2026-12-24T00:22:50Z"
+      },
+      {
+        "run_id": "lab--rehearsal-20261224T002243Z",
+        "round_id": "round-000",
+        "number": 1,
+        "status": "settled",
+        "phase": "finalized",
+        "outcome": "clean",
+        "report_status": null,
+        "clients": 10,
+        "committed": 10,
+        "revealed": 10,
+        "missing": 0,
+        "reported": 0,
+        "slashed": 0,
+        "burned": null,
+        "redistributed": null,
+        "commit_deadline_utc": "2026-12-24T00:24:47Z",
+        "reveal_deadline_utc": "2026-12-24T00:26:47Z",
+        "report_deadline_utc": "2026-12-24T01:26:47Z",
+        "dispute_deadline_utc": null,
+        "appeal_deadline_utc": null,
+        "error": null,
+        "created_utc": "2026-12-24T00:22:45Z",
+        "updated_utc": "2026-12-24T00:22:48Z",
+        "settled_utc": "2026-12-24T00:22:48Z"
+      }
+    ],
+    "total": 3,
+    "settled": 3,
+    "cursor": 0,
+    "limit": 200,
+    "next_cursor": null,
+    "runs": [
+      {
+        "run_id": "lab--rehearsal-20261224T002243Z",
+        "attached_by": "cli",
+        "first_round": null,
+        "problem": null
+      }
+    ]
+  }
+}

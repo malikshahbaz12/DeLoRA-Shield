@@ -13,6 +13,7 @@ import {
   type ContractPhase,
   type ReportStatus,
 } from "./abi";
+import { describeArgs } from "./describeArgs";
 
 export type ChainStatus = Schemas["ChainStatus"];
 export const LOOKBACK_BLOCKS = 5000n;
@@ -74,16 +75,6 @@ export interface ChainSnapshot {
   fromBlock: bigint;
 }
 
-function describe(args: Record<string, unknown>): string {
-  return Object.entries(args)
-    .filter(([k]) => k !== "roundId")
-    .map(
-      ([k, v]) =>
-        `${k}=${typeof v === "bigint" ? v.toString() : typeof v === "string" ? v : JSON.stringify(v)}`,
-    )
-    .join(", ");
-}
-
 async function readEvents(
   c: PublicClient,
   coordinator: `0x${string}` | null,
@@ -114,7 +105,7 @@ async function readEvents(
         block: l.blockNumber.toString(),
         tx: l.transactionHash,
         args,
-        detail: describe(args),
+        detail: describeArgs(args),
       };
     });
 }

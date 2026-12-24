@@ -122,6 +122,15 @@ export function formatSpanS(seconds: number | null | undefined): string {
   return `${s} s`;
 }
 
+/** What is left until a deadline: "0:42", "59:05", "1:02:03"; "0:00" when it has passed. */
+export function formatCountdown(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const two = (n: number) => String(n).padStart(2, "0");
+  const minutes = Math.floor(s / 60);
+  if (minutes < 60) return `${String(minutes)}:${two(s % 60)}`;
+  return `${String(Math.floor(minutes / 60))}:${two(minutes % 60)}:${two(s % 60)}`;
+}
+
 /** A time that a contract keeps in seconds since 1970, as ISO for the formats above; "" if none. */
 export function isoFromSeconds(seconds: bigint): string {
   const date = new Date(Number(seconds) * 1000);
@@ -130,19 +139,26 @@ export function isoFromSeconds(seconds: bigint): string {
 
 const TOKEN_DECIMALS = 18;
 
+/** An amount of the token as the API writes it ("133.3"), in its smallest unit. */
+export function tokenUnits(decimal: string): bigint {
+  const [whole = "0", rest = ""] = decimal.split(".");
+  return BigInt(whole + rest.padEnd(TOKEN_DECIMALS, "0"));
+}
+
 /**
  * An amount of the stake token, which a contract keeps in its smallest unit: with at most 3
- * decimals to read, and exactly.
+ * decimals to read, and exactly. An empty symbol leaves the unit out, where a heading names it.
  */
 export function formatToken(amount: bigint, symbol = "DLORA"): { text: string; exact: string } {
+  const unit = symbol === "" ? "" : ` ${symbol}`;
   const one = 10n ** BigInt(TOKEN_DECIMALS);
   const digits = (rest: bigint, places: number) => {
     const text = rest.toString().padStart(places, "0").replace(/0+$/, "");
     return text === "" ? "" : `.${text}`;
   };
-  const exact = `${(amount / one).toString()}${digits(amount % one, TOKEN_DECIMALS)} ${symbol}`;
+  const exact = `${(amount / one).toString()}${digits(amount % one, TOKEN_DECIMALS)}${unit}`;
   const thousandths = (amount * 1000n + one / 2n) / one;
-  if (thousandths === 0n && amount > 0n) return { text: `under 0.001 ${symbol}`, exact };
+  if (thousandths === 0n && amount > 0n) return { text: `under 0.001${unit}`, exact };
   const whole = (thousandths / 1000n).toLocaleString("en-US");
-  return { text: `${whole}${digits(thousandths % 1000n, 3)} ${symbol}`, exact };
+  return { text: `${whole}${digits(thousandths % 1000n, 3)}${unit}`, exact };
 }

@@ -143,6 +143,8 @@ describe("handling recorded events", () => {
       "lab.job.progress": [keys.labJobs()],
       "lab.job.finished": [keys.labJobs(), keys.experiments()],
       "chain.status.changed": [keys.chain(), keys.system()],
+      "chain.round.updated": [keys.ledger(), keys.chainReads()],
+      "chain.slash.executed": [keys.ledger(), keys.chainReads(), keys.attacks("run")],
       "studio.session.started": [keys.sessions()],
       "studio.round.completed": [...studio, keys.experiments(), keys.attacks("run")],
       "studio.node.added": studio,
@@ -161,6 +163,32 @@ describe("handling recorded events", () => {
       };
       expect(invalidationsFor(event), type).toEqual(stale);
     }
+  });
+
+  it("asks for the attack monitor again only when a round is settled on the chain", () => {
+    const step = (phase: string) =>
+      invalidationsFor({
+        ...at(stream, 0),
+        type: "chain.round.updated",
+        experiment: "run",
+        round: "round-007",
+        payload: { run_id: "run", round_id: "round-007", phase },
+      });
+    for (const phase of ["queued", "commit", "reveal", "verifying"])
+      expect(step(phase)).not.toContainEqual(keys.attacks("run"));
+    expect(step("finalized")).toContainEqual(keys.attacks("run"));
+  });
+
+  it("reaches every reading of the ledger with one key", () => {
+    // TanStack Query matches a key by its beginning
+    const whole = keys.ledger();
+    for (const key of [
+      keys.chainRounds(null),
+      keys.chainRounds("run"),
+      keys.chainRound("run", "round-007"),
+      keys.chainSlashes(),
+    ])
+      expect(key.slice(0, whole.length)).toEqual(whole);
   });
 
   it("asks for nothing when an event does not say which run it belongs to", () => {

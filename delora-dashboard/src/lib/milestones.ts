@@ -7,7 +7,7 @@ interface Today {
   text: string;
 }
 const TESTED: Today = { word: "not deployed", text: "written and tested, not deployed" };
-const PLANNED: Today = { word: "not built", text: "not built yet" };
+const IDLE: Today = { word: "not running", text: "built, not running here" };
 
 export const MILESTONES = {
   commit: { milestone: "M5", label: "Commit phase on chain", today: TESTED },
@@ -18,7 +18,7 @@ export const MILESTONES = {
     label: "Staking, commit-reveal and slashing contracts",
     today: TESTED,
   },
-  bridge: { milestone: "M6", label: "Engine-to-chain bridge", today: PLANNED },
+  bridge: { milestone: "M6", label: "Engine-to-chain bridge", today: IDLE },
 } as const satisfies Record<string, { milestone: Milestone; label: string; today: Today }>;
 
 export type Feature = keyof typeof MILESTONES;

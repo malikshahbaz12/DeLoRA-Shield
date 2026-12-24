@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../api/client";
 import { formatScore } from "../lib/format";
 import { body } from "../test/fixtures";
+import { chainHandler } from "../test/msw/chain";
+import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
 import { RUN } from "../test/run";
@@ -368,6 +370,71 @@ describe("without the ground truth, as with real nodes", () => {
     await userEvent.click(screen.getByRole("switch", { name: "Simulation ground truth" }));
     expect(await readings("What the firewall saw")).toHaveTextContent("Flagged this round7");
     expect(screen.queryByRole("group", { name: "Attackers and detection" })).toBeNull();
+  });
+});
+
+describe("the stake that an attack cost (P5-10)", () => {
+  const ledger = body("attacks-ledger") as RunAttacks;
+  const last = `?${new URLSearchParams({ exp: ledger.experiment_id, round: "round-002" }).toString()}`;
+  /** A run that the bridge has settled, with its own list of rounds. */
+  const settled = () => {
+    server.use(fixtureHandler("chain-status-ledger"), fixtureHandler("experiments-ledger"));
+    return renderRoute("/attacks" + last);
+  };
+  const panel = async () => {
+    const found = (await screen.findByRole("heading", { name: "Stake" })).closest("section");
+    if (found === null) throw new Error("the heading stands in no panel");
+    return found;
+  };
+
+  it("adds it up in the strip, and opens the round on the chain from there", async () => {
+    const { router } = settled();
+    const strip = await readings();
+    expect(strip).toHaveTextContent("Slashed stake400DLORAfrom 4 clients");
+    server.use(chainHandler());
+    await userEvent.click(within(strip).getByRole("button", { name: /^Slashed stake/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/chain");
+    });
+    expect(router.state.location.search).toBe(last);
+  });
+
+  it("names each client that lost its stake, and where the stake went", async () => {
+    settled();
+    const table = within(await panel()).getByRole("table", {
+      name: "Stake that each client lost on the chain",
+    });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => r.textContent)).toEqual(
+      ["client-00", "client-02", "client-03", "client-05"].map((c) => `${c}Sybil ring100`),
+    );
+    expect(await panel()).toHaveTextContent(
+      "200 burned, 200 shared out among the others that showed their update.",
+    );
+    expect(
+      within(await panel()).getByRole("link", { name: "See it on the chain" }),
+    ).toHaveAttribute("href", `/chain${last}`);
+  });
+
+  it("keeps the loss on screen when the ground truth is hidden, without the reason for it", async () => {
+    settled();
+    await matrix();
+    await userEvent.click(screen.getByRole("switch", { name: "Simulation ground truth" }));
+    const table = within(await panel()).getByRole("table");
+    expect(table).toHaveTextContent("client-00100");
+    expect(table).not.toHaveTextContent("Sybil ring");
+    expect(await readings("What the firewall saw")).toHaveTextContent("Slashed stake400");
+  });
+
+  it("says of any other run that nobody could lose a stake, and shows no empty tile", async () => {
+    renderRoute("/attacks" + RUN);
+    expect(
+      await screen.findByText(
+        "This run is not settled on a chain, so no attacker could lose any stake.",
+      ),
+    ).toBeInTheDocument();
+    expect(await readings()).not.toHaveTextContent("Slashed stake");
+    expect(screen.queryByRole("heading", { name: "Stake" })).toBeNull();
   });
 });
 

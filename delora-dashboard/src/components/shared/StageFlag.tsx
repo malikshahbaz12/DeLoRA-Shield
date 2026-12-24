@@ -4,7 +4,7 @@
  * stage is not built yet; shows the milestone label instead of a value).
  *
  *   <StageFlag label="Spectral" state={c.spectral_flag ? "on" : "off"} />
- *   <StageFlag label="Bridge" state="not-available" milestone="M6" />
+ *   <StageFlag label="Sepolia" state="not-available" milestone="M6" />
  *
  * SpectralFlag is Stage 1's flag of one client: a rejected update, or any update of a round too
  * small for Stage 1, was never judged by it, and that is not the same as clear.

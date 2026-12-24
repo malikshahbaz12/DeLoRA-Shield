@@ -8,6 +8,7 @@ import {
   highestScore,
   matrixLayout,
   runScore,
+  stakeRows,
   tapePlaces,
   tapeSentence,
 } from "./attackModel";
@@ -103,6 +104,42 @@ describe("runScore", () => {
   it("does not exist when Stage 1 never ran or nobody judged the run", () => {
     expect(runScore(small.rounds)).toBeNull();
     expect(runScore(unscreened.rounds)).toBeNull();
+  });
+});
+
+describe("stakeRows: what the attack cost on the chain", () => {
+  const ledger = body("attacks-ledger") as RunAttacks;
+  const ring = ["client-00", "client-02", "client-03", "client-05"];
+
+  it("lists the clients that lost their stake, with what they really were", () => {
+    expect(stakeRows(ledger, true)).toEqual(
+      ring.map((client) => ({ client, actual: "sybil_ring", lost: "100" })),
+    );
+  });
+
+  it("does not say who attacked while the ground truth is hidden", () => {
+    expect(stakeRows(ledger, false)).toEqual(
+      ring.map((client) => ({ client, actual: null, lost: "100" })),
+    );
+  });
+
+  it("also names an attacker that kept its stake: Quarantined costs nothing", () => {
+    const stake = ledger.stake;
+    if (stake == null) throw new Error("no stake recorded");
+    const kept = { ...ledger, stake: { ...stake, lost: { "client-02": "100" } } };
+    expect(stakeRows(kept, true).map((r) => [r.client, r.lost])).toEqual([
+      ["client-00", null],
+      ["client-02", "100"],
+      ["client-03", null],
+      ["client-05", null],
+    ]);
+    // without the ground truth there is nothing to say about the others
+    expect(stakeRows(kept, false).map((r) => r.client)).toEqual(["client-02"]);
+  });
+
+  it("is empty for a run that is not on a chain", () => {
+    expect(recorded.stake ?? null).toBeNull();
+    expect(stakeRows({ ...recorded, stake: null }, false)).toEqual([]);
   });
 });
 

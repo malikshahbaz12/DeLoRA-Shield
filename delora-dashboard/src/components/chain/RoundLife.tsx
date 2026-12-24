@@ -14,11 +14,11 @@ import type { ReactNode } from "react";
 
 import { cn } from "../../lib/cn";
 import { formatTime, isoFromSeconds } from "../../lib/format";
-import { VERDICTS, type Verdict } from "../../lib/verdicts";
+import type { Verdict } from "../../lib/verdicts";
 import { Station, type PhaseState } from "../shared/Station";
-import { Mark2D } from "../spectral/Shapes2D";
 import { CONTRACT_PHASES, type ContractPhase } from "./abi";
 import { roundNow } from "./chainRound";
+import { Cross, Judged, MarksKey, Sent, Shown, SLEEVE_PX } from "./marks";
 import type { ChainRound } from "./readChain";
 
 const VERDICT_OF: readonly Verdict[] = ["ALLOW", "QUARANTINE", "ALLOW", "BLOCK", "ALLOW", "ALLOW"];
@@ -69,8 +69,8 @@ function Locked({
 }) {
   return (
     <>
-      <Line {...at} width={9} className="stroke-border-strong" />
-      <Line {...at} width={7} className="stroke-surface" />
+      <Line {...at} width={SLEEVE_PX} className="stroke-border-strong" />
+      <Line {...at} width={SLEEVE_PX - 2} className="stroke-surface" />
       <Line {...at} {...(core === undefined ? {} : { className: core })} />
     </>
   );
@@ -84,22 +84,6 @@ function On({ i, y, children }: { i: number; y: number; children: ReactNode }) {
     </svg>
   );
 }
-
-const Sent = () => <circle r={5} strokeWidth={1.5} className="fill-surface stroke-ink" />;
-const Shown = () => <circle r={5.5} strokeWidth={1.5} className="fill-ink stroke-surface" />;
-const Judged = ({ verdict, hollow = false }: { verdict: Verdict; hollow?: boolean }) => (
-  <Mark2D
-    verdict={verdict}
-    x={0}
-    y={0}
-    r={5.5}
-    fill={hollow ? "var(--ds-surface)" : `var(${VERDICTS[verdict].cssVar})`}
-    stroke={hollow ? `var(${VERDICTS[verdict].cssVar})` : "var(--ds-surface)"}
-  />
-);
-const Cross = () => (
-  <path d="M-4 -4L4 4M4 -4L-4 4" strokeWidth={1.75} className="fill-none stroke-block" />
-);
 
 const PICTURES: Record<"commit" | "reveal" | "firewall" | "verify" | "finish", ReactNode> = {
   commit: STRANDS.map((i) => (
@@ -231,7 +215,7 @@ const STEPS: readonly Step[] = [
     phase: "VERIFYING",
     picture: "verify",
     text: "The Blocked clients are reported to the contract. Each of them may appeal, and the arbiter decides. If nobody decides in time, the report is cancelled.",
-    who: "The bridge (not built yet), the reported clients, the arbiter",
+    who: "The bridge, the reported clients, the arbiter",
     writes: ["AnomalyReportProposed", "AnomalyReportAppealed", "AppealResolved"],
   },
   {
@@ -329,62 +313,6 @@ function StepRow({ step, on }: { step: Step; on: OnChain | undefined }) {
         </div>
       </dl>
     </li>
-  );
-}
-
-/** One mark of the key, on a strand of its own. */
-function Mark({ children, name }: { children: ReactNode; name: string }) {
-  return (
-    <li className="flex items-center gap-1.5">
-      <svg aria-hidden width="16" height="16" className="shrink-0">
-        {children}
-      </svg>
-      {name}
-    </li>
-  );
-}
-const Centre = ({ children }: { children: ReactNode }) => (
-  <g transform="translate(8 8)">{children}</g>
-);
-
-function MarksKey() {
-  const upright = { x1: 8, x2: 8, y1: 0, y2: 16 };
-  return (
-    <ul
-      aria-label="Marks"
-      className="flex flex-wrap gap-x-5 gap-y-1.5 border-t border-border px-4 py-2.5 text-xs text-ink-muted"
-    >
-      <Mark name="stake is free">
-        <line {...upright} strokeWidth={1.5} className="stroke-ink-subtle" />
-      </Mark>
-      <Mark name="stake is locked">
-        <line {...upright} strokeWidth={9} className="stroke-border-strong" />
-        <line {...upright} strokeWidth={7} className="stroke-surface" />
-        <line {...upright} strokeWidth={1.5} className="stroke-ink-subtle" />
-      </Mark>
-      <Mark name="hash sent">
-        <Centre>
-          <Sent />
-        </Centre>
-      </Mark>
-      <Mark name="update shown">
-        <Centre>
-          <Shown />
-        </Centre>
-      </Mark>
-      {(["ALLOW", "QUARANTINE", "BLOCK"] as const).map((verdict) => (
-        <Mark key={verdict} name={VERDICTS[verdict].label}>
-          <Centre>
-            <Judged verdict={verdict} />
-          </Centre>
-        </Mark>
-      ))}
-      <Mark name="burned">
-        <Centre>
-          <Cross />
-        </Centre>
-      </Mark>
-    </ul>
   );
 }
 

@@ -79,6 +79,12 @@ describe("what a run is, in words", () => {
     expect(runText(n)).toBe("Quick run, seed 0");
   });
 
+  it("calls a run that was made for the chain a chain rehearsal", () => {
+    const n = runName(run("lab", "rehearsal-20261224T002243Z", { lab: true }));
+    expect(n.group).toBe("Quick runs");
+    expect(runText(n)).toBe("Chain rehearsal");
+  });
+
   it("never guesses: a part it does not know stays as it is written", () => {
     expect(words("smoke_llama_tiny", null)).toEqual(["smoke_llama_tiny", "", ""]);
     expect(words("sweep", "new_attack-r0.3-x7-s1")[2]).toBe(

@@ -1,0 +1,62 @@
+{
+  "name": "experiments-ledger",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "808baca291fc47b7af3442bd67ae47f3"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "lab--rehearsal-20261224T002243Z",
+        "experiment": "lab",
+        "variant": "rehearsal-20261224T002243Z",
+        "round_count": 3,
+        "rounds_with_result": 3,
+        "last_run_utc": "2026-12-24T00:22:43Z",
+        "simulated": true,
+        "lab": true,
+        "lab_mode": "synthetic",
+        "source": "local",
+        "imported_utc": null,
+        "probe_available": false,
+        "model": null
+      },
+      {
+        "id": "lab--rehearsal-20261224T002313Z",
+        "experiment": "lab",
+        "variant": "rehearsal-20261224T002313Z",
+        "round_count": 3,
+        "rounds_with_result": 3,
+        "last_run_utc": "2026-12-24T00:23:13Z",
+        "simulated": true,
+        "lab": true,
+        "lab_mode": "synthetic",
+        "source": "local",
+        "imported_utc": null,
+        "probe_available": false,
+        "model": null
+      },
+      {
+        "id": "lab--rehearsal-20261224T002337Z",
+        "experiment": "lab",
+        "variant": "rehearsal-20261224T002337Z",
+        "round_count": 3,
+        "rounds_with_result": 3,
+        "last_run_utc": "2026-12-24T00:23:37Z",
+        "simulated": true,
+        "lab": true,
+        "lab_mode": "synthetic",
+        "source": "local",
+        "imported_utc": null,
+        "probe_available": false,
+        "model": null
+      }
+    ]
+  }
+}

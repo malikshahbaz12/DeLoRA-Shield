@@ -55,11 +55,8 @@ export function Select({
       )}
     >
       <span className={showLabel ? "text-ink-muted" : "sr-only"}>{label}</span>
-      <R.Root
-        {...(value !== undefined ? { value } : {})}
-        onValueChange={onValueChange}
-        disabled={disabled}
-      >
+      {/* Empty text shows the placeholder; undefined would leave the choice to the control itself. */}
+      <R.Root value={value ?? ""} onValueChange={onValueChange} disabled={disabled}>
         <R.Trigger
           aria-label={label}
           className={cn(

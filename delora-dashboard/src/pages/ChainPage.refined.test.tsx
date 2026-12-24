@@ -1,6 +1,7 @@
 /**
  * Phase 3, T3.8: the Chain page shows one structure whether or not the contracts are deployed, and
  * no figure that it did not read from a chain. The chain is a recorded local one (test/msw/chain.ts).
+ * With a bridge the page shows its ledger: ChainPage.ledger.test.tsx.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -97,13 +98,8 @@ describe("Chain page, nothing deployed", () => {
     const commands = within(steps)
       .getAllByRole("button", { name: /^Copy command / })
       .map((b) => b.getAttribute("aria-label")?.replace("Copy command ", ""));
-    expect(commands).toHaveLength(3);
-    expect(commands[0]).toBe("anvil");
-    expect(commands[1]).toContain("DeployLocal.s.sol");
-    expect(commands[2]).toContain("delora-contracts/deployments/31337.json");
-    expect(commands[2]).toMatch(/make api$/);
-    // the old one had 0x… where the addresses belong: it could be copied, but not run
-    for (const c of commands) expect(c).not.toContain("…");
+    // targets of the Makefile: the bridge tells the API which contracts there are
+    expect(commands).toEqual(["make chain", "make bridge", "make rehearse"]);
   });
 });
 
@@ -130,6 +126,12 @@ describe("Chain page on a running chain", () => {
     expect(await reading("Current round")).toHaveTextContent("4");
     expect(await reading("Current round")).toHaveTextContent("distilbert-lora-r8");
     expect(await reading("Phase")).toHaveTextContent("VERIFYING");
+  });
+
+  it("says that no bridge has seen the contracts, and how to start one", async () => {
+    open();
+    const said = await screen.findByText(/No bridge has seen these contracts yet/);
+    expect(said.parentElement).toHaveTextContent("make bridge");
   });
 
   it("marks where the current round stands, with what it waits for", async () => {

@@ -7,14 +7,18 @@
  */
 import { ShieldAlert } from "lucide-react";
 import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { useRound, useRunAttacks } from "../api/queries";
 import { prov } from "../app/provenance";
 import { useRunSelection } from "../app/useRunSelection";
 import { matrixRows, type RunAttacks } from "../components/attacks/attackModel";
 import { AttackMatrix } from "../components/attacks/AttackMatrix";
-import { AttackConfigList, SuspectedVersusActual } from "../components/attacks/AttackPanels";
+import {
+  AttackConfigList,
+  SlashedStake,
+  SuspectedVersusActual,
+} from "../components/attacks/AttackPanels";
 import { AttackReadings, wasJudged } from "../components/attacks/AttackReadings";
 import { RoundNotice } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
@@ -37,17 +41,33 @@ const TRUTH_NOTE = {
   studio_roles: "You assigned these roles in the Studio. The firewall never sees them.",
 } as const;
 
-/** One round leaves room for the other panels beside the matrix; two do on a wide screen. */
-function columns(rounds: number, table: boolean) {
+/**
+ * One round leaves room for the other panels beside the matrix; two do on a wide screen. A run on
+ * the chain has a third panel, for its stake.
+ */
+function columns(rounds: number, table: boolean, stake: boolean, truth: boolean) {
   if (rounds === 1) {
     const [matrix, side] = ["min-[1280px]:col-span-7", "min-[1280px]:col-span-5"];
-    return { matrix, side, suspected: undefined, settings: undefined };
+    return { matrix, side, suspected: undefined, settings: undefined, stake: undefined };
   }
   const across = {
     matrix: "min-[1280px]:col-span-12",
     side: "min-[1280px]:col-span-12 min-[1280px]:grid-cols-12",
-    suspected: table ? "min-[1280px]:col-span-8" : "min-[1280px]:col-span-5",
-    settings: table ? "min-[1280px]:col-span-4" : "min-[1280px]:col-span-7",
+    ...(stake
+      ? {
+          suspected: truth ? "min-[1280px]:col-span-5" : "min-[1280px]:col-span-8",
+          settings: "min-[1280px]:col-span-3",
+          stake: "min-[1280px]:col-span-4",
+        }
+      : {
+          suspected: !truth
+            ? "min-[1280px]:col-span-12"
+            : table
+              ? "min-[1280px]:col-span-8"
+              : "min-[1280px]:col-span-5",
+          settings: table ? "min-[1280px]:col-span-4" : "min-[1280px]:col-span-7",
+          stake: undefined,
+        }),
   };
   if (rounds > 2) return across;
   return {
@@ -55,6 +75,7 @@ function columns(rounds: number, table: boolean) {
     side: cn(across.side, "min-[1440px]:col-span-5 min-[1440px]:grid-cols-1"),
     suspected: cn(across.suspected, "min-[1440px]:col-span-1"),
     settings: cn(across.settings, "min-[1440px]:col-span-1"),
+    stake: cn(across.stake, "min-[1440px]:col-span-1"),
   };
 }
 
@@ -73,6 +94,7 @@ function Monitor({
   onSelectRound: (id: string) => void;
 }) {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const hasTruth = data.truth !== "none";
   const showTruth = hasTruth && params.get("truth") !== "hidden";
   const source = prov.attacks(exp);
@@ -96,7 +118,10 @@ function Monitor({
   const at = columns(
     data.rounds.length,
     shown.clients.some((c) => c.attribution !== null),
+    data.stake != null,
+    showTruth,
   );
+  const onTheChain = `/chain?${new URLSearchParams({ exp, round: shown.round_id }).toString()}`;
 
   return (
     <>
@@ -108,6 +133,7 @@ function Monitor({
         showTruth={showTruth}
         source={source}
         onSelectRound={onSelectRound}
+        onOpenChain={() => void navigate(onTheChain)}
       />
       <div className="grid grid-cols-1 items-start gap-6 min-[1280px]:grid-cols-12">
         <Panel
@@ -184,13 +210,20 @@ function Monitor({
                 from the update, not proof.
               </>
             }
-            className={cn("min-w-0", showTruth ? at.suspected : "col-span-full")}
+            className={cn("min-w-0", at.suspected)}
           >
             <SuspectedVersusActual round={shown} showTruth={showTruth} />
           </Panel>
           {showTruth && (
             <Panel title="Attack settings" className={cn("min-w-0", at.settings)}>
               <AttackConfigList data={data} />
+            </Panel>
+          )}
+          {data.stake != null && (
+            <Panel title="Stake" className={cn("min-w-0", at.stake)}>
+              <SlashedStake data={data} stake={data.stake} showTruth={showTruth}>
+                <Link to={onTheChain}>See it on the chain</Link>
+              </SlashedStake>
             </Panel>
           )}
         </div>

@@ -1,0 +1,395 @@
+{
+  "name": "attacks-ledger",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/runs/lab--rehearsal-20261224T002243Z/attacks",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "c12983c1f0de48bf8684ac4577635d14"
+  },
+  "body": {
+    "experiment_id": "lab--rehearsal-20261224T002243Z",
+    "truth": "simulator_labels",
+    "definition": "Ground truth from the simulator's labels. Recall = attackers quarantined or blocked / all attackers; honest FPR = honest clients quarantined or blocked / all honest clients. Clients rejected at Stage 0 are counted in neither.",
+    "attacks": [
+      {
+        "name": "sybil_ring",
+        "settings": {}
+      }
+    ],
+    "rounds": [
+      {
+        "round_id": "round-000",
+        "clients": [
+          {
+            "client_id": "client-00",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.38824122113175125
+          },
+          {
+            "client_id": "client-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.0600936167591404
+          },
+          {
+            "client_id": "client-02",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.3811078012807403
+          },
+          {
+            "client_id": "client-03",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.36749936240286313
+          },
+          {
+            "client_id": "client-04",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.06600161722316515
+          },
+          {
+            "client_id": "client-05",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.360884470867097
+          },
+          {
+            "client_id": "client-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03690632193505236
+          },
+          {
+            "client_id": "client-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03843877993680766
+          },
+          {
+            "client_id": "client-08",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.06238499962208307
+          },
+          {
+            "client_id": "client-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03125494267049308
+          }
+        ],
+        "threshold": {
+          "value": 0.1462,
+          "method": "null p99",
+          "statistic": "projected_peer"
+        },
+        "score_key": "projected_peer",
+        "attackers": 4,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 4,
+          "n": 4,
+          "low": 0.5101091635454027,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 6,
+          "low": 0,
+          "high": 0.3903342879021653
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-001",
+        "clients": [
+          {
+            "client_id": "client-00",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.3767072435894833
+          },
+          {
+            "client_id": "client-01",
+            "verdict": "REJECT",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": null
+          },
+          {
+            "client_id": "client-02",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.3917608625244497
+          },
+          {
+            "client_id": "client-03",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.36574133985346613
+          },
+          {
+            "client_id": "client-04",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03004246100522162
+          },
+          {
+            "client_id": "client-05",
+            "verdict": "QUARANTINE",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.37346692361756517
+          },
+          {
+            "client_id": "client-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.04802504172713883
+          },
+          {
+            "client_id": "client-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03346591062764518
+          },
+          {
+            "client_id": "client-08",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.08507221755886459
+          },
+          {
+            "client_id": "client-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03899855268601083
+          }
+        ],
+        "threshold": {
+          "value": 0.1462,
+          "method": "null p99",
+          "statistic": "projected_peer"
+        },
+        "score_key": "projected_peer",
+        "attackers": 4,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 4,
+          "n": 4,
+          "low": 0.5101091635454027,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 5,
+          "low": 0,
+          "high": 0.43448246478317476
+        },
+        "cta": null,
+        "asr": null
+      },
+      {
+        "round_id": "round-002",
+        "clients": [
+          {
+            "client_id": "client-00",
+            "verdict": "BLOCK",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.38318062669146874
+          },
+          {
+            "client_id": "client-01",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.05627702901646564
+          },
+          {
+            "client_id": "client-02",
+            "verdict": "BLOCK",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.390525855248548
+          },
+          {
+            "client_id": "client-03",
+            "verdict": "BLOCK",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.36917837427137395
+          },
+          {
+            "client_id": "client-04",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.061474451728239295
+          },
+          {
+            "client_id": "client-05",
+            "verdict": "BLOCK",
+            "actual": "sybil_ring",
+            "attacking": true,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.36342738794180157
+          },
+          {
+            "client_id": "client-06",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.04632226380176147
+          },
+          {
+            "client_id": "client-07",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.03737804552566764
+          },
+          {
+            "client_id": "client-08",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.056461273562337495
+          },
+          {
+            "client_id": "client-09",
+            "verdict": "ALLOW",
+            "actual": "honest",
+            "attacking": false,
+            "attribution": null,
+            "attribution_outcome": null,
+            "score": 0.04340691877658768
+          }
+        ],
+        "threshold": {
+          "value": 0.1462,
+          "method": "null p99",
+          "statistic": "projected_peer"
+        },
+        "score_key": "projected_peer",
+        "attackers": 4,
+        "recall": 1,
+        "honest_fpr": 0,
+        "recall_count": {
+          "k": 4,
+          "n": 4,
+          "low": 0.5101091635454027,
+          "high": 1
+        },
+        "honest_fpr_count": {
+          "k": 0,
+          "n": 6,
+          "low": 0,
+          "high": 0.3903342879021653
+        },
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "first_detection_round": "round-000",
+    "rounds_to_detection": 1,
+    "stake": {
+      "settled_rounds": 3,
+      "rounds": 3,
+      "lost": {
+        "client-00": "100",
+        "client-02": "100",
+        "client-03": "100",
+        "client-05": "100"
+      },
+      "confiscated": "400",
+      "burned": "200.000000000000000002",
+      "redistributed": "199.999999999999999998"
+    }
+  }
+}

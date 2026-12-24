@@ -3,7 +3,15 @@
  * attempted and how much of it was caught, each rate with its count. Without it, as with real
  * nodes, nobody can say who attacked: then the readings are what the firewall itself saw.
  */
-import { formatCount, formatOf, formatRate, formatScore, plural } from "../../lib/format";
+import {
+  formatCount,
+  formatOf,
+  formatRate,
+  formatScore,
+  formatToken,
+  plural,
+  tokenUnits,
+} from "../../lib/format";
 import { standing } from "../charts/RoundTrace";
 import type { Provenance } from "../shared/ProvenanceTooltip";
 import { StatStrip, StatTile } from "../shared/StatTile";
@@ -25,6 +33,8 @@ interface ReadingsProps {
   clients: number | null;
   source: Provenance;
   onSelectRound: (id: string) => void;
+  /** Opens the rounds of the run on the chain. */
+  onOpenChain: () => void;
 }
 
 /** Whether any round of the run has verdicts. */
@@ -43,6 +53,27 @@ const opens = (id: string | null | undefined, { shown, onSelectRound }: Readings
           onSelectRound(id);
         },
       };
+
+/** Only for a run whose rounds are settled on the contracts. */
+function StakeTile({ data, source, onOpenChain }: ReadingsProps) {
+  const { stake } = data;
+  if (stake == null) return null;
+  const from = Object.keys(stake.lost).length;
+  return (
+    <StatTile
+      label="Slashed stake"
+      value={formatToken(tokenUnits(stake.confiscated), "").text}
+      unit="DLORA"
+      source={source}
+      footnote={
+        from > 0
+          ? `from ${plural(from, "client")}`
+          : `in ${plural(stake.settled_rounds, "settled round")}`
+      }
+      onClick={onOpenChain}
+    />
+  );
+}
 
 function TruthReadings(props: ReadingsProps) {
   const { data, shown, clients, source } = props;
@@ -101,6 +132,7 @@ function TruthReadings(props: ReadingsProps) {
         }
         {...opens(data.first_detection_round, props)}
       />
+      <StakeTile {...props} />
     </StatStrip>
   );
 }
@@ -153,6 +185,7 @@ function FirewallReadings(props: ReadingsProps) {
         }
         {...opens(first?.round_id, props)}
       />
+      <StakeTile {...props} />
     </StatStrip>
   );
 }

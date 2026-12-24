@@ -62,6 +62,18 @@ export const prov = {
   }),
   chain: (): Provenance => ({
     endpoint: `${V1}/chain/status`,
-    artifact: "API settings (DELORA_API_CHAIN_*)",
+    artifact: "the contracts that the bridge saw, or the API's settings (DELORA_API_CHAIN_*)",
+  }),
+  chainRounds: (): Provenance => ({
+    endpoint: `${V1}/chain/rounds`,
+    artifact: "events of the contracts, once the bridge has confirmed them",
+  }),
+  chainRound: (run: string, round: string): Provenance => ({
+    endpoint: `${V1}/chain/rounds/${run}/${round}`,
+    artifact: "events of the contracts, once the bridge has confirmed them",
+  }),
+  chainSlashes: (): Provenance => ({
+    endpoint: `${V1}/chain/slashes`,
+    artifact: "events of the StakingVault, once the bridge has confirmed them",
   }),
 };
