@@ -2,7 +2,7 @@
 title: Console redesign, review and implementation plan
 status: draft
 owner: Waqar, Shahbaz
-version: 0.1.0
+version: 0.2.0
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -38,10 +38,10 @@ It should be built, with the corrections below. The prompt was written against c
 52 commits have followed, so parts of it are already done and others would undo newer work.
 
 The review was made by reading every page against the prompt, by measuring the colours, and by
-building nine views in a separate copy of the console on recorded runs: Overview, Spectral, Clients
-with the drawer, Attack monitor, Model, a Studio session, a comparison, the frame and the phase
-rail. They were looked at, not tested. Seven pictures at 1280, 1440 and 1920 px had no sideways
-scrolling.
+building a trial copy of the console on recorded runs. After a second pass (1.5) it holds every
+page this plan puts on a display, the client drawer, the frame and sign-in. The pages were looked at,
+not tested. Eight of them were photographed at 1280, 1440 and 1920 px, five at 390 and 768 px; none
+scrolled sideways. Not looked at: 60 clients, and the loading, empty and failed states.
 
 ### 1.2 What was measured
 
@@ -90,6 +90,26 @@ pair of the new palette has a contrast of at least 4.5:1 on both grounds; the lo
 One light theme stays. The display is a surface with data on it, not a dark mode, and there is no
 switch.
 
+### 1.5 The second pass
+
+The first trial was good and not yet finished work. Looking at it critically changed this:
+
+| Page | What was weak | What it is now |
+|---|---|---|
+| Benchmarks | Each target stood somewhere else on its ruler, so seven rows had to be read one by one | All targets stand on one upright line; each ruler stays linear from zero in its own unit |
+| Policy | A list of rules with a version number as its headline | The way of an update: down through the rules, each a bar across it. The headline says the threshold |
+| Live nodes | Four numbers and a table | Who still has to send, and whose update has arrived; after the verdict the firewall's wall stands between merged and stopped |
+| Chain | Not drawn | The firewall is the line across the strands of stake. A closed round says who lost how much |
+| Model | Strands ran through the names; the firewall stood at the far right; the table was cut off | Names in a free column; the firewall nearer the middle; what passed runs on in ink; the table has the full width |
+| Spectral | The rule left a hole under the spectrum | The rule is the foot of the display; the spectrum is as tall as the 3D view |
+| Overview | The main chart did not say the stopped scores | It does |
+| Sign-in | Not drawn | The project's mark at full size, cut by the line |
+
+Building it also found faults that reading would not have: stakes arrive as decimal text and cannot be
+added as whole numbers (task 10); on a phone the actions of a display were cut off, "Add node" among
+them (task 1); a button tile beside a taller one lost its line (task 1); at 1280 px Policy had no room
+for two columns (task 9).
+
 ## Global constraints
 
 - Only files under `delora-dashboard/` and `docs/` change. No API, engine, policy, contract or
@@ -134,7 +154,7 @@ Each line has its test in the task named.
 1. A passed score just under the threshold: its mark must not stand above the line (task 2).
 2. A sleeper ring before it wakes: the headline must not speak of a failed defence (task 6).
 3. A round with one update: "The one update was merged", not "All 1 updates were" (task 7).
-4. A run nobody judged: no line, no wall and no claim about a firewall (tasks 5, 6 and 8).
+4. A run nobody judged: no line, no wall and no claim about a firewall (tasks 5, 6, 8 and 9).
 5. Loading and failed answers: the headline stays true and the page keeps its height (tasks 3, 4, 7).
 
 ## Part 2. Tasks
@@ -154,15 +174,20 @@ to `delora-dashboard/`.
 - `Display({ title, lede?, actions?, children?, foot?, className? })`: a `section` named by its `h2`.
 - `useChartColors(ground: "surface" | "display" = "surface")`, same result type as today.
 - `StatStrip({ …, onDisplay?: boolean })` replaces its `className` prop.
+- `MARK_REST` and `MARK_CUT` in `design/brand/Mark.tsx`; `MARK_PATH` stays and joins them.
 
 - [ ] Change the expected values in `tokens.test.ts` to the table above. Add the text pairs: every
   `ds-display-*` text and verdict colour on `ds-display` and `ds-display-raised`, plus `accent` and
   `ink` on `ds-display-accent-weak`. In `flows.spec.ts` the canvas becomes `rgb(228, 234, 236)`.
 - [ ] Set the values. `.on-display` re-points the same `--ds-*` names to `--ds-display-*`. Page width
   1600 px. Base style for `a`: 1 px underline, 3 px offset; `no-underline` in `buttonClass`.
-- [ ] `Display`: `rounded-lg`, header `px-6 pt-5`, title `text-2xl font-medium tracking-heading`,
-  lede `max-w-[84ch] text-ink-muted`. `Panel` and `StatStrip`: `rounded-lg bg-surface`, no border. On
-  a display the strip is square and its first tile has `pl-6`, so its name stands under the headline.
+- [ ] `Display`: `rounded-lg`, header `px-6 pt-5`, title `text-xl sm:text-2xl font-medium
+  tracking-heading`, lede `max-w-[84ch] text-ink-muted`. Its actions wrap (`max-w-full flex-wrap`): the
+  display hides what sticks out, so a row that does not wrap loses buttons on a phone. `Panel` and `StatStrip`: `rounded-lg bg-surface`, no border. On
+  a display the strip is square with a hairline above it, and its first tile has `pl-6` (below `lg`
+  every tile), so its name stands under the headline. A tile that is a button is `flex flex-col
+  justify-start`; otherwise the browser centres its content.
+- [ ] `Station` has no ground of its own: today a white square shows on the selected model version.
 - [ ] `RoleRing` uses `var(--ds-ink)`, because `--color-ink` does not follow the scope.
 - [ ] Design reference: the display colours as their own group (`onDisplay`), as a dark block.
 - [ ] Tab icon: ground `#0d2a35`, bars white, the cut-off piece `#ffbf1f`.
@@ -215,22 +240,25 @@ to `delora-dashboard/`.
   icons 16 px. The drawer below 1024 px stays.
 - [ ] Phase rail on one line, `whitespace-nowrap`. Unbuilt phases show mark and name; the reason stays
   in the tooltip and the accessible name. Checked at 1280 px: it fits.
-- [ ] Overview: header, display (trace 256 px, foot = `VerdictBar` and today's tiles), rail, then
+- [ ] Overview: header, display (trace 256 px with `scores`, foot = `VerdictBar` and today's tiles), rail, then
   clients at risk (8 of 12) beside spectrum and live events (4 of 12).
 - [ ] Commit `feat(console): quiet frame, and Overview on the display`.
 
 ### Task 4: Spectral, Clients and the drawer
 
 **Files:** modify `src/pages/SpectralPage.tsx`, `src/components/spectral/ClusterCanvas3D.tsx`,
-`ClusterScatter2D.tsx`, `src/components/round/Stage1Rule.tsx`,
+`ClusterScatter2D.tsx`, `plotFrame.ts`, `src/components/round/Stage1Rule.tsx`,
 `src/components/clients/ClientDrawer.tsx`, `src/pages/ClientsPage.tsx`.
 
 **Produces:** `spectralAnswer(result: { eigenvalues }): string`; `Stage1Rule` gains `bare?: boolean`.
 
 - [ ] Tests: "One direction holds 14.2% of this round", "No spectrum was recorded for this round";
   after an error "This round could not be read"; `/clients` has no display on the page itself.
-- [ ] Display: spectrum with the rule under it (4 of 12), clients in PCA space (8 of 12); lede
-  `screeCaption`; actions are the camera buttons and 3D/2D. Below: rail, trace, verdict log.
+- [ ] Display: spectrum, 368 px (4 of 12), clients in PCA space, 420 px (8 of 12); lede
+  `screeCaption`; actions are the camera buttons and 3D/2D. Foot: `Stage1Rule bare` on
+  `surface-sunken`, in one row: heading, rule, link. Below: rail, trace, verdict log.
+- [ ] The share of variance and the clients left out move into the line under "Clients in PCA space".
+  `plotView`: `first` 40 becomes 32, so the box is larger and its lowest number is still whole.
 - [ ] 3D and 2D: passed clients `ink-subtle`, stopped ones in their colour with a needle of the same
   colour; the legend says the same. Box, scales, `piles` and the keyboard stay.
 - [ ] Drawer: the verdict, the flags, the deciding score at 32 px and its meaning stand in an
@@ -249,6 +277,11 @@ to `delora-dashboard/`.
   without a firewall"; count missing "The firewall chose the updates of this model".
 - [ ] The figure stands on the display. Its firewall is the line: solid when judged, dashed while
   waiting, absent when nobody judged. A stopped strand ends there with its mark; a passed one has none.
+- [ ] Behind the names every strand goes on at one place (longest shown name × 7.25 px + 18 px), so no
+  strand runs through a name. The firewall stands 30% of the width before the new model, at least
+  128 px. After it a merged strand is ink, 1.75 px.
+- [ ] Below: "Model versions" beside "Where it comes from" (400 px), then the nodes at full width, so
+  that the update's hash is not cut off at 1440 px.
 - [ ] Commit `feat(console): Model on the display`.
 
 ### Task 6: Attack monitor
@@ -268,7 +301,7 @@ to `delora-dashboard/`.
   attack, settings and stake stand below. Readings without ground truth stay.
 - [ ] Icon cells: a grey dot of radius 2.5 for passed, the verdict's shape at radius 6 for stopped,
   rows 28 px; the key shows the same marks. Ruler cells use `LineRuler`, and group rows carry the line.
-- [ ] First column `pl-6` and 8 px wider, so "(false-positive rate)" is not cut; last column `pr-6`.
+- [ ] First column `pl-6` and 248 px wide (today 232), so "(false-positive rate)" is not cut; last column `pr-6`.
 - [ ] The tape is cut by the same line, solid; for v1 stopped bars are coloured from zero up.
 - [ ] Commit `feat(console): Attack monitor on the display`.
 
@@ -308,53 +341,78 @@ gains `firewall: boolean`; `MOVE_MS = 420`.
 
 ### Task 9: Benchmarks, Policy, Live nodes, sign-in, Studio lists
 
-These were not built in the trial copy; look at each before committing.
+**Files:** create `src/components/live/ArrivalWall.tsx`; modify `src/pages/BenchmarksPage.tsx`,
+`src/components/benchmarks/GateScale.tsx`, `src/pages/PolicyPage.tsx`,
+`src/components/policy/RuleList.tsx`, `src/pages/LiveNodesPage.tsx`,
+`src/components/live/liveText.ts`, `src/pages/LoginPage.tsx`, `StudioPage.tsx`, `AuditPage.tsx`; test
+`gates.test.tsx`.
 
-**Files:** modify `src/pages/BenchmarksPage.tsx`, `PolicyPage.tsx`,
-`src/components/policy/RuleList.tsx`, `src/pages/LiveNodesPage.tsx`, `LoginPage.tsx`,
-`StudioPage.tsx`, `AuditPage.tsx`.
+**Produces:**
+- `gatesAnswer(counts: { pass; missed; not_measured }, all: number): string`
+- `gatePlace(gate: Gate): { at: (v: number) => number; end: number }`, percent of the ruler's width
+- `policyAnswer(p: PolicyDetail): string`; `RuleList` gains `path?: boolean`
+- `liveAnswer(run: LiveRun, judged?: { allowed: number; all: number } | null): string`
+- `ArrivalWall({ nodes: readonly LiveNode[], verdicts: ReadonlyMap<string, Verdict> | null, now })`
 
-**Produces:** `gatesAnswer(counts: { pass; missed; not_measured }, all: number): string`,
-`liveAnswer(run: LiveRunDetail): string`.
-
-- [ ] Tests: "5 of 7 targets met", "No target has been measured yet"; `liveAnswer` gives "3 of 5 nodes
-  have sent their update" while a round is open and "The run has finished" at the end.
+- [ ] Tests for `gatesAnswer`: "5 of 7 targets met", "No target has been measured yet".
+- [ ] Tests for `gatePlace`: `at(gate.target)` is 50 for every recorded gate; for a target of 2 s
+  (`lt`) `at(0)` is 0 and `at(0.8)` is 20; for recall ≥ 80% `at(1)` is 62.5; for a target of 0% `at(0)`
+  is 50; no interval leaves 0 to 100. The two positions in `gates.test.tsx` (80 and 87.5) change with
+  this; `gateScaleMax` and its tests stay.
 - [ ] Benchmarks: gate table on the display, today's three tiles as its foot, intervals and key kept.
-  A missed target stays exactly as visible as a met one.
-- [ ] Policy: title "Policy 0.3.0", the rules at 16 px on the display, "Compare with" as its action;
-  the version list stays at the left, parameters below.
-- [ ] Live nodes: the run's readings on a display under `liveAnswer`; the table stays in a panel. No
-  role rings, because nobody knows a real node's role. The minimum number of nodes is never drawn as
-  the firewall's line.
-- [ ] Sign-in: from `lg` two halves; left the project's mark cut by the line, `aria-hidden`; right the
-  form as it is.
+  A missed target stays exactly as visible as a met one. The scale is linear with 50 / max(target,
+  max − target) percent per unit; a rate's ruler ends at 100%. The targets' line is 1 px `ink-muted`,
+  because 2 px ink belongs to the firewall. From 1280 px the pieces join down the table; below, the
+  rows are too tall and each keeps its own tick. The interval's text has its own ground.
+- [ ] Tests for `policyAnswer`: "A score above 0.285 is quarantined"; a policy that only measures "This
+  policy measures and quarantines nobody"; rule v1 "Clients are judged only when their round stands
+  out". While loading "Policy 0.3.0".
+- [ ] Policy: `RuleList path` draws the way of an update as a 2 px `ink-subtle` line at the left. A rule
+  that stops is a 24 px bar of 2 px ink across it, dashed when it can never be met; the last rule is a
+  grey dot. Rules at 16 px. "Compare with" is the action. The facts are the foot, three columns.
+- [ ] Two columns from 1400 px (versions 476 px). Below that: display, versions, parameters.
+- [ ] Tests for `liveAnswer`: "The run is waiting for its first node", "No node has sent its update
+  yet", "3 of 5 nodes have sent their update", "The firewall is judging 5 updates", "5 of 8 updates
+  were merged in the last round", "The run has finished", "The model could not be prepared".
+- [ ] Live nodes: display with `ArrivalWall`, the run's actions, and its readings as the foot; the lede
+  is the run's name and `standing(run)`. A hollow mark has not sent, a solid one has, as on the
+  chain. A round under way has a hairline in the middle; the 2 px wall stands only after the verdict.
+  No role rings: nobody knows a real node's role. The table stays in its panel.
+- [ ] Test for `ArrivalWall`: a node whose key was withdrawn is not waited for; with every node merged
+  the right side says "No update was stopped in this round."
+- [ ] Sign-in: from `lg` two halves. Left on the display ground `MARK_REST` in `border-strong`,
+  `MARK_CUT` in `quarantine` and the line across the whole half, `aria-hidden`; right the form as it is.
 - [ ] Studio: from 1400 px the presets become a compact list beside the scenarios. Audit log: the date
-  and the hash muted, no group rows. Both without a display.
+  and the hash muted, no group rows. Both without a display. These two were not drawn; look first.
 - [ ] Commit `feat(console): Benchmarks, Policy, Live nodes and sign-in on the display`.
 
 ### Task 10: Chain and ledger
 
-**Files:** modify `src/pages/ChainPage.tsx`, `src/components/chain/LedgerPanels.tsx`, `ledger.ts`,
-`RoundLife.tsx`; test `src/components/chain/ledger.test.ts`.
+**Files:** modify `src/pages/ChainPage.tsx`, `src/components/chain/LedgerPanels.tsx`,
+`RoundOnChain.tsx`, `ledger.ts`, `RoundLife.tsx`, `marks.tsx`; test
+`src/components/chain/ledger.test.ts`.
 
-**Produces:** `ledgerAnswer(r: LedgerRound): string`.
+**Produces:** `ledgerAnswer(r: LedgerRound, clients?: readonly Pick<LedgerClient, "client_id" |
+"state">[]): string`.
 
-- [ ] Tests for `ledgerAnswer`: a closed round with a slash names the client and the amount ("Round 3
-  closed, client-04 lost 400 DLORA"; more than one: "…, 2 clients lost 800 DLORA"); without one "Round
-  3 closed without a slash"; open: its phase from `standing(r).word`.
+- [ ] Tests for `ledgerAnswer`: "Round 29 closed, 4 clients lost 400 DLORA"; one client "Round 3 closed,
+  client-04 lost 100 DLORA"; "Round 3 closed without a slash"; open "Round 3: reveals". One test with
+  `burned` "200.000000000000000002": the API sends decimal text, so add with `tokenUnits`, never with
+  `BigInt`; the first trial crashed on exactly this value.
 - [ ] Not deployed: display "Nothing is on a chain yet" with `RoundLife`, lede "Six clients as an
   example. The chain keeps hashes and stake; the updates themselves never go there." The steps with
   `make chain`, `make bridge` and `make rehearse` stay in their panel.
-- [ ] With the bridge: the chosen round stands on the display, the list of rounds beside it.
+- [ ] With the bridge: the chosen round on the display (9 of 12), the list of rounds at its right (3 of
+  12), the chain's readings below. The evidence is the display's foot, on `surface-sunken`.
   Rehearsals keep the word "Simulated". Contracts without a bridge: today's layout, no display.
-- [ ] `RoundLife`: the firewall's row is the line, solid.
+- [ ] `RoundLife`: the firewall's row is the line, solid, 2 px. An allowed mark is grey (D4).
 - [ ] Commit `feat(console): the round's stake on the display`.
 
 ### Task 11: One display per page, documents and pictures
 
-- [ ] Test: `/`, `/spectral`, `/model`, `/attacks`, `/benchmarks`, `/policy` and `/chain` have exactly
-  one `.on-display`; `/clients`, `/audit` and `/studio` have none.
-- [ ] Look at every page at 1280×720, 1440×900 and 1920×1080 with a v2 round, a v1 round and 60
+- [ ] Test: `/`, `/spectral`, `/model`, `/attacks`, `/live`, `/benchmarks`, `/policy` and `/chain` have
+  exactly one `.on-display`; `/clients`, `/audit` and `/studio` have none.
+- [ ] Look at every page at 390, 768, 1280, 1440 and 1920 px wide with a v2 round, a v1 round and 60
   clients, and once in each state: loading, empty, failed. Fix what is wrong.
 - [ ] `DESIGN_TOKENS.md`: both colour tables, computed contrasts, the line, 420 ms, passed marks grey.
   `POLISH_CHECKLIST.md`: rules 6 (20 px), 10, 13, 14, 17 and a new one: at most one display per page,
@@ -371,7 +429,7 @@ These were not built in the trial copy; look at each before committing.
 | The round on a display | Kept as written |
 | Overview without a scored client; a session not read yet; the wall of a session | Kept as written |
 | Clients on one spot | Dropped: `piles` does this and has its tests in `plotFrame.test.ts` |
-| One display per page | Kept, with `/model` added |
+| One display per page | Kept, with `/model` and `/live` added |
 
 ## Not part of this work
 
@@ -382,10 +440,12 @@ These were not built in the trial copy; look at each before committing.
 
 ## Done when
 
-Every task is committed, every page has been seen at the three sizes, no page has two displays, the
+Every task is committed, every page has been seen at the five sizes, no page has two displays, the
 2 px ink line appears only where the firewall's threshold or its verdict divides something, and the
 checks of the global constraints have been run by the team or, if allowed, by the builder.
 
 ## Changelog
 
+- 0.2.0 (2026-12-24): second design pass: every display drawn; Benchmarks, Policy, Live nodes, Chain, Model, Spectral and
+  sign-in refined, with exact values and tests; faults found by building it.
 - 0.1.0 (2026-12-24): review of the redesign prompt and first version of the plan.
