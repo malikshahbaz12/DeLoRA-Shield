@@ -80,6 +80,23 @@ class ChainStatusChanged(_P):
     chain_id: int | None
 
 
+class ChainRoundUpdated(_P):
+    run_id: str
+    round_id: str
+    phase: str = Field(
+        description="commit | reveal | verifying | finalized, or the bridge's status before the"
+        " round is on the chain: queued | failed"
+    )
+
+
+class ChainSlashExecuted(_P):
+    run_id: str | None = Field(description="Null for a round that no run here opened.")
+    round_id: str | None
+    attackers: int
+    burned: str = Field(description="In wei (10^-18 DLORA), as text.")
+    redistributed: str = Field(description="In wei (10^-18 DLORA), as text.")
+
+
 class StudioSessionStarted(_P):
     session_id: str
     scenario_id: str | None
@@ -130,6 +147,8 @@ PAYLOADS: dict[str, type[_P]] = {
     "lab.job.progress": LabJobProgress,
     "lab.job.finished": LabJobFinished,
     "chain.status.changed": ChainStatusChanged,
+    "chain.round.updated": ChainRoundUpdated,
+    "chain.slash.executed": ChainSlashExecuted,
     "studio.session.started": StudioSessionStarted,
     "studio.round.completed": StudioRoundCompleted,
     "studio.node.added": StudioNodeChanged,

@@ -882,6 +882,103 @@
     "title": "Capabilities",
     "type": "object"
    },
+   "ChainBridgeState": {
+    "additionalProperties": false,
+    "properties": {
+     "auto_attach": {
+      "description": "Runs it takes by itself.",
+      "enum": [
+       "off",
+       "live",
+       "new"
+      ],
+      "title": "Auto Attach",
+      "type": "string"
+     },
+     "block_number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Last block it saw.",
+      "title": "Block Number"
+     },
+     "clock_offset_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The chain's clock minus the real one, in seconds. A local chain's clock can be moved forward, so deadlines are compared with this added.",
+      "title": "Clock Offset S"
+     },
+     "confirmations": {
+      "description": "Blocks before a transaction or an event counts.",
+      "title": "Confirmations",
+      "type": "integer"
+     },
+     "fast_forward": {
+      "description": "It moves a local chain's clock instead of waiting.",
+      "title": "Fast Forward",
+      "type": "boolean"
+     },
+     "heartbeat_utc": {
+      "title": "Heartbeat Utc",
+      "type": "string"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What it waits for, if anything.",
+      "title": "Message"
+     },
+     "state": {
+      "enum": [
+       "starting",
+       "running",
+       "chain_down",
+       "stopped"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "store": {
+      "description": "Where revealed files are published.",
+      "enum": [
+       "local",
+       "pinata"
+      ],
+      "title": "Store",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "message",
+     "heartbeat_utc",
+     "block_number",
+     "clock_offset_s",
+     "confirmations",
+     "fast_forward",
+     "auto_attach",
+     "store"
+    ],
+    "title": "ChainBridgeState",
+    "type": "object"
+   },
    "ChainCapability": {
     "additionalProperties": false,
     "properties": {
@@ -914,6 +1011,1098 @@
     "title": "ChainCapability",
     "type": "object"
    },
+   "ChainClientRow": {
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Its wallet for this run.",
+      "title": "Address"
+     },
+     "appealed": {
+      "description": "It appealed against the report.",
+      "title": "Appealed",
+      "type": "boolean"
+     },
+     "artifact_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the client says its file is.",
+      "title": "Artifact Uri"
+     },
+     "client_id": {
+      "title": "Client Id",
+      "type": "string"
+     },
+     "commit_tx": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit Tx"
+     },
+     "gained": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Its share of slashed stake in this round, in DLORA.",
+      "title": "Gained"
+     },
+     "judged_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Hash of the file that the firewall judged.",
+      "title": "Judged Sha256"
+     },
+     "lost": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Stake taken from it in this round, in DLORA.",
+      "title": "Lost"
+     },
+     "reported": {
+      "description": "The report on this round names it.",
+      "title": "Reported",
+      "type": "boolean"
+     },
+     "reveal_tx": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reveal Tx"
+     },
+     "revealed_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Hash that the client revealed on the chain.",
+      "title": "Revealed Sha256"
+     },
+     "stake_after": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DLORA staked when the round was closed; null while it is open.",
+      "title": "Stake After"
+     },
+     "stake_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DLORA staked before the round was settled; null for a client without a wallet.",
+      "title": "Stake Before"
+     },
+     "state": {
+      "description": "waiting: has not committed yet. missing: committed and did not reveal in time. absent: took no part, for example because it was slashed before.",
+      "enum": [
+       "waiting",
+       "committed",
+       "revealed",
+       "missing",
+       "slashed",
+       "absent"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict"
+     }
+    },
+    "required": [
+     "client_id",
+     "address",
+     "verdict",
+     "state",
+     "reported",
+     "appealed",
+     "judged_sha256",
+     "revealed_sha256",
+     "artifact_uri",
+     "commit_tx",
+     "reveal_tx",
+     "lost",
+     "gained",
+     "stake_before",
+     "stake_after"
+    ],
+    "title": "ChainClientRow",
+    "type": "object"
+   },
+   "ChainEventRow": {
+    "additionalProperties": false,
+    "properties": {
+     "args": {
+      "additionalProperties": true,
+      "description": "The event's fields; numbers as text.",
+      "title": "Args",
+      "type": "object"
+     },
+     "at_utc": {
+      "description": "Time of its block, by the chain's clock.",
+      "title": "At Utc",
+      "type": "string"
+     },
+     "block_number": {
+      "title": "Block Number",
+      "type": "integer"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The client it is about, if it is about one.",
+      "title": "Client Id"
+     },
+     "contract": {
+      "title": "Contract",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "tx_hash": {
+      "title": "Tx Hash",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "contract",
+     "at_utc",
+     "block_number",
+     "tx_hash",
+     "client_id",
+     "args"
+    ],
+    "title": "ChainEventRow",
+    "type": "object"
+   },
+   "ChainEvidence": {
+    "additionalProperties": false,
+    "properties": {
+     "reported_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "metricsHash of the report on the chain; null when nobody was reported.",
+      "title": "Reported Hash"
+     },
+     "table": {
+      "description": "Canonical JSON of the round's verdict table, byte for byte.",
+      "title": "Table",
+      "type": "string"
+     },
+     "table_hash": {
+      "description": "keccak256 of `table`, 0x and 64 hex characters.",
+      "title": "Table Hash",
+      "type": "string"
+     }
+    },
+    "required": [
+     "table",
+     "table_hash",
+     "reported_hash"
+    ],
+    "title": "ChainEvidence",
+    "type": "object"
+   },
+   "ChainRoundDetail": {
+    "additionalProperties": false,
+    "properties": {
+     "appeal_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Appeal Deadline Utc"
+     },
+     "burned": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DLORA, as a decimal number.",
+      "title": "Burned"
+     },
+     "client_rows": {
+      "items": {
+       "$ref": "#/components/schemas/ChainClientRow"
+      },
+      "title": "Client Rows",
+      "type": "array"
+     },
+     "clients": {
+      "description": "Clients with a verdict in this round.",
+      "title": "Clients",
+      "type": "integer"
+     },
+     "commit_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit Deadline Utc"
+     },
+     "committed": {
+      "title": "Committed",
+      "type": "integer"
+     },
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "dispute_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dispute Deadline Utc"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "events": {
+      "description": "In the order of the chain.",
+      "items": {
+       "$ref": "#/components/schemas/ChainEventRow"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "evidence": {
+      "$ref": "#/components/schemas/ChainEvidence"
+     },
+     "merged_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Address of the merged model on the chain.",
+      "title": "Merged Uri"
+     },
+     "missing": {
+      "description": "Committed, and did not reveal in time.",
+      "title": "Missing",
+      "type": "integer"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Its number on the chain; null before it is opened.",
+      "title": "Number"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "enum": [
+         "clean",
+         "slashed",
+         "cancelled",
+         "expired"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.",
+      "title": "Outcome"
+     },
+     "phase": {
+      "anyOf": [
+       {
+        "enum": [
+         "commit",
+         "reveal",
+         "verifying",
+         "finalized"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "From confirmed events only.",
+      "title": "Phase"
+     },
+     "redistributed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DLORA, as a decimal number.",
+      "title": "Redistributed"
+     },
+     "report_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Deadline Utc"
+     },
+     "report_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "proposed",
+         "appealed",
+         "executed",
+         "cancelled"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Status"
+     },
+     "reported": {
+      "description": "Clients that the report names.",
+      "title": "Reported",
+      "type": "integer"
+     },
+     "reveal_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reveal Deadline Utc"
+     },
+     "revealed": {
+      "title": "Revealed",
+      "type": "integer"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "settled_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Settled Utc"
+     },
+     "slashed": {
+      "title": "Slashed",
+      "type": "integer"
+     },
+     "status": {
+      "description": "queued: waits for the bridge. open: on the chain. settled: finished. failed: a step failed too often and a person has to look.",
+      "enum": [
+       "queued",
+       "open",
+       "settled",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "steps": {
+      "description": "The bridge's transactions for this round and, until it is settled, those of the run that failed.",
+      "items": {
+       "$ref": "#/components/schemas/ChainStepRow"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "updated_utc": {
+      "title": "Updated Utc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "round_id",
+     "number",
+     "status",
+     "phase",
+     "outcome",
+     "report_status",
+     "clients",
+     "committed",
+     "revealed",
+     "missing",
+     "reported",
+     "slashed",
+     "burned",
+     "redistributed",
+     "commit_deadline_utc",
+     "reveal_deadline_utc",
+     "report_deadline_utc",
+     "dispute_deadline_utc",
+     "appeal_deadline_utc",
+     "error",
+     "created_utc",
+     "updated_utc",
+     "settled_utc",
+     "merged_uri",
+     "evidence",
+     "client_rows",
+     "events",
+     "steps"
+    ],
+    "title": "ChainRoundDetail",
+    "type": "object"
+   },
+   "ChainRoundPage": {
+    "additionalProperties": false,
+    "properties": {
+     "cursor": {
+      "title": "Cursor",
+      "type": "integer"
+     },
+     "items": {
+      "description": "Newest first.",
+      "items": {
+       "$ref": "#/components/schemas/ChainRoundRow"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "limit": {
+      "title": "Limit",
+      "type": "integer"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Pass as `cursor` for the next page; null at end.",
+      "title": "Next Cursor"
+     },
+     "runs": {
+      "description": "The runs whose rounds are settled.",
+      "items": {
+       "$ref": "#/components/schemas/ChainRun"
+      },
+      "title": "Runs",
+      "type": "array"
+     },
+     "settled": {
+      "description": "How many of all these rounds are settled.",
+      "title": "Settled",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "total",
+     "settled",
+     "cursor",
+     "limit",
+     "next_cursor",
+     "runs"
+    ],
+    "title": "ChainRoundPage",
+    "type": "object"
+   },
+   "ChainRoundRow": {
+    "additionalProperties": false,
+    "properties": {
+     "appeal_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Appeal Deadline Utc"
+     },
+     "burned": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DLORA, as a decimal number.",
+      "title": "Burned"
+     },
+     "clients": {
+      "description": "Clients with a verdict in this round.",
+      "title": "Clients",
+      "type": "integer"
+     },
+     "commit_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit Deadline Utc"
+     },
+     "committed": {
+      "title": "Committed",
+      "type": "integer"
+     },
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "dispute_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dispute Deadline Utc"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "missing": {
+      "description": "Committed, and did not reveal in time.",
+      "title": "Missing",
+      "type": "integer"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Its number on the chain; null before it is opened.",
+      "title": "Number"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "enum": [
+         "clean",
+         "slashed",
+         "cancelled",
+         "expired"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.",
+      "title": "Outcome"
+     },
+     "phase": {
+      "anyOf": [
+       {
+        "enum": [
+         "commit",
+         "reveal",
+         "verifying",
+         "finalized"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "From confirmed events only.",
+      "title": "Phase"
+     },
+     "redistributed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DLORA, as a decimal number.",
+      "title": "Redistributed"
+     },
+     "report_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Deadline Utc"
+     },
+     "report_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "proposed",
+         "appealed",
+         "executed",
+         "cancelled"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Status"
+     },
+     "reported": {
+      "description": "Clients that the report names.",
+      "title": "Reported",
+      "type": "integer"
+     },
+     "reveal_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reveal Deadline Utc"
+     },
+     "revealed": {
+      "title": "Revealed",
+      "type": "integer"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "settled_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Settled Utc"
+     },
+     "slashed": {
+      "title": "Slashed",
+      "type": "integer"
+     },
+     "status": {
+      "description": "queued: waits for the bridge. open: on the chain. settled: finished. failed: a step failed too often and a person has to look.",
+      "enum": [
+       "queued",
+       "open",
+       "settled",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "updated_utc": {
+      "title": "Updated Utc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "round_id",
+     "number",
+     "status",
+     "phase",
+     "outcome",
+     "report_status",
+     "clients",
+     "committed",
+     "revealed",
+     "missing",
+     "reported",
+     "slashed",
+     "burned",
+     "redistributed",
+     "commit_deadline_utc",
+     "reveal_deadline_utc",
+     "report_deadline_utc",
+     "dispute_deadline_utc",
+     "appeal_deadline_utc",
+     "error",
+     "created_utc",
+     "updated_utc",
+     "settled_utc"
+    ],
+    "title": "ChainRoundRow",
+    "type": "object"
+   },
+   "ChainRules": {
+    "additionalProperties": false,
+    "properties": {
+     "appeal_window_s": {
+      "title": "Appeal Window S",
+      "type": "integer"
+     },
+     "arbiter": {
+      "description": "Address that decides appeals.",
+      "title": "Arbiter",
+      "type": "string"
+     },
+     "dispute_window_s": {
+      "title": "Dispute Window S",
+      "type": "integer"
+     },
+     "max_participants": {
+      "title": "Max Participants",
+      "type": "integer"
+     },
+     "minimum_stake": {
+      "description": "DLORA a client must have staked, as a decimal number.",
+      "title": "Minimum Stake",
+      "type": "string"
+     },
+     "operator": {
+      "description": "Address that starts and finalises rounds.",
+      "title": "Operator",
+      "type": "string"
+     },
+     "report_window_s": {
+      "title": "Report Window S",
+      "type": "integer"
+     },
+     "reporter": {
+      "description": "Address that may report clients.",
+      "title": "Reporter",
+      "type": "string"
+     }
+    },
+    "required": [
+     "minimum_stake",
+     "max_participants",
+     "report_window_s",
+     "dispute_window_s",
+     "appeal_window_s",
+     "operator",
+     "reporter",
+     "arbiter"
+    ],
+    "title": "ChainRules",
+    "type": "object"
+   },
+   "ChainRun": {
+    "additionalProperties": false,
+    "properties": {
+     "attached_by": {
+      "enum": [
+       "cli",
+       "auto"
+      ],
+      "title": "Attached By",
+      "type": "string"
+     },
+     "first_round": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Rounds before this one are not settled.",
+      "title": "First Round"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why the run does not move on, if it does not.",
+      "title": "Problem"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "attached_by",
+     "first_round",
+     "problem"
+    ],
+    "title": "ChainRun",
+    "type": "object"
+   },
+   "ChainSlash": {
+    "additionalProperties": false,
+    "properties": {
+     "at_utc": {
+      "title": "At Utc",
+      "type": "string"
+     },
+     "attackers": {
+      "items": {
+       "$ref": "#/components/schemas/StakeChange"
+      },
+      "title": "Attackers",
+      "type": "array"
+     },
+     "block_number": {
+      "title": "Block Number",
+      "type": "integer"
+     },
+     "burned": {
+      "title": "Burned",
+      "type": "string"
+     },
+     "confiscated": {
+      "title": "Confiscated",
+      "type": "string"
+     },
+     "honest": {
+      "description": "Clients that got a share.",
+      "items": {
+       "$ref": "#/components/schemas/StakeChange"
+      },
+      "title": "Honest",
+      "type": "array"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "redistributed": {
+      "title": "Redistributed",
+      "type": "string"
+     },
+     "round_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Round Id"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "tx_hash": {
+      "title": "Tx Hash",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "round_id",
+     "number",
+     "at_utc",
+     "block_number",
+     "tx_hash",
+     "confiscated",
+     "burned",
+     "redistributed",
+     "attackers",
+     "honest"
+    ],
+    "title": "ChainSlash",
+    "type": "object"
+   },
+   "ChainSlashes": {
+    "additionalProperties": false,
+    "properties": {
+     "burned": {
+      "title": "Burned",
+      "type": "string"
+     },
+     "confiscated": {
+      "description": "Sum over `items`, in DLORA.",
+      "title": "Confiscated",
+      "type": "string"
+     },
+     "items": {
+      "description": "Newest first.",
+      "items": {
+       "$ref": "#/components/schemas/ChainSlash"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "redistributed": {
+      "title": "Redistributed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "items",
+     "confiscated",
+     "burned",
+     "redistributed"
+    ],
+    "title": "ChainSlashes",
+    "type": "object"
+   },
    "ChainStamp": {
     "additionalProperties": false,
     "properties": {
@@ -943,6 +2132,17 @@
    "ChainStatus": {
     "additionalProperties": false,
     "properties": {
+     "bridge": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChainBridgeState"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The bridge that ran last on this database; null when none ever did."
+     },
      "chain_id": {
       "anyOf": [
        {
@@ -1013,6 +2213,17 @@
       "description": "Authorised reporter address.",
       "title": "Reporter"
      },
+     "rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChainRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Read from the contracts by the bridge; null before it has seen them."
+     },
      "simulated": {
       "title": "Simulated",
       "type": "boolean"
@@ -1029,6 +2240,103 @@
      "milestone"
     ],
     "title": "ChainStatus",
+    "type": "object"
+   },
+   "ChainStepRow": {
+    "additionalProperties": false,
+    "properties": {
+     "attempts": {
+      "description": "Failed attempts so far.",
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "gas_used": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gas Used"
+     },
+     "id": {
+      "description": "For `delora-bridge replace --step`.",
+      "title": "Id",
+      "type": "integer"
+     },
+     "sent_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Utc"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "sent",
+       "confirmed",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "step": {
+      "title": "Step",
+      "type": "string"
+     },
+     "tx_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tx Hash"
+     }
+    },
+    "required": [
+     "id",
+     "step",
+     "client_id",
+     "status",
+     "attempts",
+     "error",
+     "tx_hash",
+     "sent_utc",
+     "gas_used"
+    ],
+    "title": "ChainStepRow",
     "type": "object"
    },
    "Check": {
@@ -5924,6 +7232,17 @@
       "description": "Rounds from the first attack to that detection, both included.",
       "title": "Rounds To Detection"
      },
+     "stake": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunStake"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the contracts did with it; null when the run is not settled there."
+     },
      "truth": {
       "enum": [
        "simulator_labels",
@@ -5987,6 +7306,51 @@
      "distinct_hosts"
     ],
     "title": "RunModeEvidence",
+    "type": "object"
+   },
+   "RunStake": {
+    "additionalProperties": false,
+    "properties": {
+     "burned": {
+      "title": "Burned",
+      "type": "string"
+     },
+     "confiscated": {
+      "description": "DLORA, as a decimal number.",
+      "title": "Confiscated",
+      "type": "string"
+     },
+     "lost": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Client id to the DLORA it lost.",
+      "title": "Lost",
+      "type": "object"
+     },
+     "redistributed": {
+      "title": "Redistributed",
+      "type": "string"
+     },
+     "rounds": {
+      "description": "Rounds that the bridge knows of, settled or not.",
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "settled_rounds": {
+      "title": "Settled Rounds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "settled_rounds",
+     "rounds",
+     "lost",
+     "confiscated",
+     "burned",
+     "redistributed"
+    ],
+    "title": "RunStake",
     "type": "object"
    },
    "Scenario": {
@@ -7016,6 +8380,45 @@
      "milestone"
     ],
     "title": "StageCapability",
+    "type": "object"
+   },
+   "StakeChange": {
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "title": "Address",
+      "type": "string"
+     },
+     "after": {
+      "description": "DLORA staked after it.",
+      "title": "After",
+      "type": "string"
+     },
+     "before": {
+      "description": "DLORA staked before the slash.",
+      "title": "Before",
+      "type": "string"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null for an address that no run here uses.",
+      "title": "Client Id"
+     }
+    },
+    "required": [
+     "client_id",
+     "address",
+     "before",
+     "after"
+    ],
+    "title": "StakeChange",
     "type": "object"
    },
    "StudioCapability": {
@@ -8485,8 +9888,194 @@
     ]
    }
   },
+  "/api/v1/chain/rounds": {
+   "get": {
+    "description": "Only of the contracts that were seen last. Phases, counts and deadlines come from confirmed\nevents; ``status`` says where the bridge stands.",
+    "operationId": "listChainRounds",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "run_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Run Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Cursor",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChainRoundPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rounds that the bridge settles, newest first (IF-API-25)",
+    "tags": [
+     "chain"
+    ]
+   }
+  },
+  "/api/v1/chain/rounds/{run_id}/{round_id}": {
+   "get": {
+    "description": "``evidence.table`` is the text whose keccak256 the reporter put on the chain.",
+    "operationId": "getChainRound",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "round_id",
+      "required": true,
+      "schema": {
+       "title": "Round Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChainRoundDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown id (problem+json)."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One round on the chain: clients, evidence, events and transactions (IF-API-25)",
+    "tags": [
+     "chain"
+    ]
+   }
+  },
+  "/api/v1/chain/slashes": {
+   "get": {
+    "description": "Stakes before and after each slash, from the vault's own events. Amounts are DLORA.",
+    "operationId": "listChainSlashes",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "run_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChainSlashes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Slashed stake: who lost what, what was burned and who got the rest (IF-API-25)",
+    "tags": [
+     "chain"
+    ]
+   }
+  },
   "/api/v1/chain/status": {
    "get": {
+    "description": "The contracts in use, their rules and the state of the bridge. No chain is asked.",
     "operationId": "getChainStatus",
     "responses": {
      "200": {

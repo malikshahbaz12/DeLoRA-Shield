@@ -17,6 +17,7 @@ from typing import Any, Literal, cast
 
 import delora_engine
 from delora_api import __version__, chain
+from delora_api.db import Database
 from delora_api.index import ID_RE, RunEntry, RunIndex
 from delora_api.measured import federated_rounds
 from delora_api.ops.import_run import read_import
@@ -154,7 +155,7 @@ def _run_mode(
     return mode, evidence, host
 
 
-def system_info(settings: Settings, index: RunIndex) -> SystemInfo:
+def system_info(settings: Settings, index: RunIndex, db: Database | None = None) -> SystemInfo:
     mode, evidence, host = index.shared("run mode", _run_mode)
     return SystemInfo(
         api_version=__version__,
@@ -165,7 +166,7 @@ def system_info(settings: Settings, index: RunIndex) -> SystemInfo:
         host=host,
         active_policy=active_policy(settings),
         lab_enabled=settings.LAB_ENABLED,
-        chain=ChainStamp(status=chain.status(settings).mode, milestone=CHAIN_MILESTONE),
+        chain=ChainStamp(status=chain.status(settings, db).mode, milestone=CHAIN_MILESTONE),
     )
 
 
@@ -391,33 +392,42 @@ def _row(rec: dict[str, Any]) -> ClientRow:
     )
 
 
-def clients(index: RunIndex, run_id: str, round_id: str) -> ClientList:
-    detail = round_detail(index, run_id, round_id)
+def verdict_records(
+    index: RunIndex, run_id: str, round_id: str
+) -> tuple[RoundResult, dict[str, dict[str, Any]], Path]:
+    """What the firewall decided in a round: its result, the audit line of every client, and the
+    audit log they are in. Raises unless the lines and the result say the same."""
+    rr = round_detail(index, run_id, round_id).result
     entry = _entry(index, run_id)
     rdir = _round_dir(entry, round_id)
-    rr = detail.result
     for path in _audit_candidates(index, entry, rdir):
         lines = audit_table(path).get((rr.run_tag, rdir.name))
         if not lines:
             continue
-        rows = [_row(lines[c]) for c in sorted(lines)]
-        counts = {v: sum(r.verdict.value == v for r in rows) for v in rr.verdict_counts}
-        same_policy = all(r.policy_hash == rr.policy_hash for r in rows)
-        if len(rows) != rr.n_clients or counts != rr.verdict_counts or not same_policy:
+        verdicts = [rec["verdict"] for rec in lines.values()]
+        counts = {v: verdicts.count(v) for v in rr.verdict_counts}
+        same_policy = all(rec["policy_hash"] == rr.policy_hash for rec in lines.values())
+        if len(lines) != rr.n_clients or counts != rr.verdict_counts or not same_policy:
             raise ProblemError(
                 409,
                 "audit-mismatch",
                 f"audit log lines for run '{rr.run_tag}' disagree with round_result.json",
             )
-        return ClientList(
-            experiment_id=entry.id,
-            round_id=rdir.name,
-            run_tag=rr.run_tag,
-            audit_log=index.relative(path),
-            items=rows,
-        )
+        return rr, lines, path
     raise ProblemError(
         404, "audit-missing", f"no audit log lines for run '{rr.run_tag}' of round '{round_id}'"
+    )
+
+
+def clients(index: RunIndex, run_id: str, round_id: str) -> ClientList:
+    rr, lines, path = verdict_records(index, run_id, round_id)
+    entry = _entry(index, run_id)
+    return ClientList(
+        experiment_id=entry.id,
+        round_id=round_id,
+        run_tag=rr.run_tag,
+        audit_log=index.relative(path),
+        items=[_row(lines[c]) for c in sorted(lines)],
     )
 
 

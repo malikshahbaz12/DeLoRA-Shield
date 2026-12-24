@@ -26,6 +26,7 @@ from delora_api.schemas import (
     ClientRow,
     RateCount,
     RunAttacks,
+    RunStake,
 )
 from delora_common.config import BACKDOOR_PAYLOADS
 from delora_engine.evaluation import detection
@@ -165,7 +166,9 @@ def _studio_truth(t: StudioRoundTruth, rows: list[ClientRow]) -> _Truth:
     )
 
 
-def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> RunAttacks:
+def run_attacks(
+    index: RunIndex, run_id: str, studio: StudioTruth | None, stake: RunStake | None = None
+) -> RunAttacks:
     entry = service._entry(index, run_id)
     metrics = measured(entry)
     rounds: list[AttackRound] = []
@@ -259,6 +262,7 @@ def run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> Run
         rounds=rounds,
         first_detection_round=None if detected is None else rounds[detected].round_id,
         rounds_to_detection=None if detected is None else detected - first_attack + 1,
+        stake=stake,
     )
 
 

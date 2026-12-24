@@ -616,6 +616,19 @@ class RunAttacks(_Out):
     rounds_to_detection: int | None = Field(
         description="Rounds from the first attack to that detection, both included."
     )
+    stake: RunStake | None = Field(
+        default=None,
+        description="What the contracts did with it; null when the run is not settled there.",
+    )
+
+
+class RunStake(_Out):
+    settled_rounds: int
+    rounds: int = Field(description="Rounds that the bridge knows of, settled or not.")
+    lost: dict[str, str] = Field(description="Client id to the DLORA it lost.")
+    confiscated: str = Field(description="DLORA, as a decimal number.")
+    burned: str
+    redistributed: str
 
 
 # ---------------------------------------------------------------- I-15
@@ -632,3 +645,191 @@ class ChainStatus(_Out):
     explorer_url: str | None = Field(description="Block explorer base URL, where one exists.")
     simulated: bool
     milestone: str = Field(description="Milestone that delivers the chain tier.")
+    bridge: ChainBridgeState | None = Field(
+        default=None,
+        description="The bridge that ran last on this database; null when none ever did.",
+    )
+    rules: ChainRules | None = Field(
+        default=None,
+        description="Read from the contracts by the bridge; null before it has seen them.",
+    )
+
+
+# ---------------------------------------------------------------- P5-07 (IF-API-25)
+
+ChainRoundStatus = Literal["queued", "open", "settled", "failed"]
+ChainPhase = Literal["commit", "reveal", "verifying", "finalized"]
+ChainOutcome = Literal["clean", "slashed", "cancelled", "expired"]
+ChainReport = Literal["proposed", "appealed", "executed", "cancelled"]
+ChainClientState = Literal["waiting", "committed", "revealed", "missing", "slashed", "absent"]
+ChainStepStatus = Literal["pending", "sent", "confirmed", "failed"]
+
+
+class ChainBridgeState(_Out):
+    state: Literal["starting", "running", "chain_down", "stopped"]
+    message: str | None = Field(description="What it waits for, if anything.")
+    heartbeat_utc: str
+    block_number: int | None = Field(description="Last block it saw.")
+    clock_offset_s: float | None = Field(
+        description="The chain's clock minus the real one, in seconds. A local chain's clock can be"
+        " moved forward, so deadlines are compared with this added."
+    )
+    confirmations: int = Field(description="Blocks before a transaction or an event counts.")
+    fast_forward: bool = Field(description="It moves a local chain's clock instead of waiting.")
+    auto_attach: Literal["off", "live", "new"] = Field(description="Runs it takes by itself.")
+    store: Literal["local", "pinata"] = Field(description="Where revealed files are published.")
+
+
+class ChainRules(_Out):
+    minimum_stake: str = Field(description="DLORA a client must have staked, as a decimal number.")
+    max_participants: int
+    report_window_s: int
+    dispute_window_s: int
+    appeal_window_s: int
+    operator: str = Field(description="Address that starts and finalises rounds.")
+    reporter: str = Field(description="Address that may report clients.")
+    arbiter: str = Field(description="Address that decides appeals.")
+
+
+class ChainRun(_Out):
+    run_id: str
+    attached_by: Literal["cli", "auto"]
+    first_round: str | None = Field(description="Rounds before this one are not settled.")
+    problem: str | None = Field(description="Why the run does not move on, if it does not.")
+
+
+class ChainRoundRow(_Out):
+    run_id: str
+    round_id: str
+    number: int | None = Field(description="Its number on the chain; null before it is opened.")
+    status: ChainRoundStatus = Field(
+        description="queued: waits for the bridge. open: on the chain. settled: finished."
+        " failed: a step failed too often and a person has to look."
+    )
+    phase: ChainPhase | None = Field(description="From confirmed events only.")
+    outcome: ChainOutcome | None = Field(
+        description="clean: nobody was reported. slashed. cancelled: the report was withdrawn after"
+        " an appeal. expired: it was too late to report."
+    )
+    report_status: ChainReport | None
+    clients: int = Field(description="Clients with a verdict in this round.")
+    committed: int
+    revealed: int
+    missing: int = Field(description="Committed, and did not reveal in time.")
+    reported: int = Field(description="Clients that the report names.")
+    slashed: int
+    burned: str | None = Field(description="DLORA, as a decimal number.")
+    redistributed: str | None = Field(description="DLORA, as a decimal number.")
+    commit_deadline_utc: str | None
+    reveal_deadline_utc: str | None
+    report_deadline_utc: str | None
+    dispute_deadline_utc: str | None
+    appeal_deadline_utc: str | None
+    error: str | None
+    created_utc: str
+    updated_utc: str
+    settled_utc: str | None
+
+
+class ChainRoundPage(_Out):
+    items: list[ChainRoundRow] = Field(description="Newest first.")
+    total: int
+    settled: int = Field(description="How many of all these rounds are settled.")
+    cursor: int
+    limit: int
+    next_cursor: int | None = Field(description="Pass as `cursor` for the next page; null at end.")
+    runs: list[ChainRun] = Field(description="The runs whose rounds are settled.")
+
+
+class ChainClientRow(_Out):
+    client_id: str
+    address: str | None = Field(description="Its wallet for this run.")
+    verdict: Verdict
+    state: ChainClientState = Field(
+        description="waiting: has not committed yet. missing: committed and did not reveal in time."
+        " absent: took no part, for example because it was slashed before."
+    )
+    reported: bool = Field(description="The report on this round names it.")
+    appealed: bool = Field(description="It appealed against the report.")
+    judged_sha256: str | None = Field(description="Hash of the file that the firewall judged.")
+    revealed_sha256: str | None = Field(description="Hash that the client revealed on the chain.")
+    artifact_uri: str | None = Field(description="Where the client says its file is.")
+    commit_tx: str | None
+    reveal_tx: str | None
+    lost: str | None = Field(description="Stake taken from it in this round, in DLORA.")
+    gained: str | None = Field(description="Its share of slashed stake in this round, in DLORA.")
+    stake_before: str | None = Field(
+        description="DLORA staked before the round was settled; null for a client without a wallet."
+    )
+    stake_after: str | None = Field(
+        description="DLORA staked when the round was closed; null while it is open."
+    )
+
+
+class ChainEvidence(_Out):
+    table: str = Field(description="Canonical JSON of the round's verdict table, byte for byte.")
+    table_hash: str = Field(description="keccak256 of `table`, 0x and 64 hex characters.")
+    reported_hash: str | None = Field(
+        description="metricsHash of the report on the chain; null when nobody was reported."
+    )
+
+
+class ChainEventRow(_Out):
+    name: str
+    contract: str
+    at_utc: str = Field(description="Time of its block, by the chain's clock.")
+    block_number: int
+    tx_hash: str
+    client_id: str | None = Field(description="The client it is about, if it is about one.")
+    args: dict[str, Any] = Field(description="The event's fields; numbers as text.")
+
+
+class ChainStepRow(_Out):
+    id: int = Field(description="For `delora-bridge replace --step`.")
+    step: str
+    client_id: str | None
+    status: ChainStepStatus
+    attempts: int = Field(description="Failed attempts so far.")
+    error: str | None
+    tx_hash: str | None
+    sent_utc: str | None
+    gas_used: int | None
+
+
+class ChainRoundDetail(ChainRoundRow):
+    merged_uri: str | None = Field(description="Address of the merged model on the chain.")
+    evidence: ChainEvidence
+    client_rows: list[ChainClientRow]
+    events: list[ChainEventRow] = Field(description="In the order of the chain.")
+    steps: list[ChainStepRow] = Field(
+        description="The bridge's transactions for this round and, until it is settled, those of the"
+        " run that failed."
+    )
+
+
+class StakeChange(_Out):
+    client_id: str | None = Field(description="Null for an address that no run here uses.")
+    address: str
+    before: str = Field(description="DLORA staked before the slash.")
+    after: str = Field(description="DLORA staked after it.")
+
+
+class ChainSlash(_Out):
+    run_id: str | None
+    round_id: str | None
+    number: int
+    at_utc: str
+    block_number: int
+    tx_hash: str
+    confiscated: str
+    burned: str
+    redistributed: str
+    attackers: list[StakeChange]
+    honest: list[StakeChange] = Field(description="Clients that got a share.")
+
+
+class ChainSlashes(_Out):
+    items: list[ChainSlash] = Field(description="Newest first.")
+    confiscated: str = Field(description="Sum over `items`, in DLORA.")
+    burned: str
+    redistributed: str

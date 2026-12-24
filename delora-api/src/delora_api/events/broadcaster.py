@@ -31,6 +31,8 @@ EventType = Literal[
     "lab.job.progress",
     "lab.job.finished",
     "chain.status.changed",
+    "chain.round.updated",
+    "chain.slash.executed",
     "studio.session.started",
     "studio.round.completed",
     "studio.node.added",
@@ -41,7 +43,7 @@ EventType = Literal[
 ]
 #: Types the API may broadcast; job events of any other type stay in the database (I-29).
 PUBLIC_TYPES = frozenset(get_args(EventType)) - {"resync"}
-# Reserved for M5; never emitted before the chain tier exists.
+# Names of the first design, never emitted: `chain.round.updated` took their place (ADR-020).
 RESERVED_TYPES = ("commit.received", "reveal.received", "reveal.timed_out", "slash.executed")
 
 

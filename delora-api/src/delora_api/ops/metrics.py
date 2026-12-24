@@ -7,8 +7,10 @@ Four sources:
   and ``round.completed`` events this API published (runs, Detection Lab and Studio rounds alike;
   counted from this process's start, like every counter);
 * the database, read at scrape time: job queue depth and running jobs by kind, the duration of
-  finished jobs by kind and final status, and each running worker's heartbeat age. These are the
-  same in every API process, so a scrape of any one of them describes the whole queue;
+  finished jobs by kind and final status, and each running worker's heartbeat age; once the bridge
+  has seen contracts, whether it runs and hears the chain, what is stuck, and the rounds by status.
+  These are the same in every API process, so a scrape of any one of them describes the whole
+  queue;
 * the file system that holds RUNS_DIR: its size and its free space, for the "disk nearly full"
   alert (deploy/observability/alerts.yml).
 
@@ -33,11 +35,11 @@ from prometheus_client import (
 )
 from prometheus_client.core import GaugeMetricFamily, HistogramMetricFamily, Metric
 from prometheus_client.registry import Collector
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
-from delora_api import __version__
+from delora_api import __version__, settlement
 from delora_api.db import Database, utcnow
-from delora_api.db.models import Job, WorkerRecord
+from delora_api.db.models import ChainAttachment, ChainRound, ChainStep, Job, WorkerRecord
 from delora_common.logging_utils import get_logger
 
 if TYPE_CHECKING:
@@ -52,7 +54,7 @@ JOB_BUCKETS = (1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0, 3600.0, 
 
 
 class _DatabaseCollector(Collector):
-    """Queue, job and worker metrics read from the database on every scrape."""
+    """Queue, job, worker and bridge metrics read from the database on every scrape."""
 
     def __init__(self, db: Database, stale_s: float) -> None:
         self.db = db
@@ -133,7 +135,70 @@ class _DatabaseCollector(Collector):
             age.add_metric([wid], seconds)
             live += seconds <= self.stale_s
         online.add_metric([], float(live))
-        return [depth, running, duration, age, online]
+        return [depth, running, duration, age, online, *self._bridge()]
+
+    def _bridge(self) -> Iterable[Metric]:
+        """Nothing before the bridge has seen contracts: an installation without a chain has no
+        bridge to miss."""
+        deployment = settlement.latest(self.db)
+        if deployment is None:
+            return []
+        failed = settlement.open_steps(deployment.id).where(ChainStep.status == "failed")
+        troubled = select(ChainAttachment).where(
+            ChainAttachment.deployment_id == deployment.id,
+            ChainAttachment.source != "off",
+            ChainAttachment.problem.is_not(None),
+        )
+        with self.db.session() as s:
+            steps, runs = (
+                s.scalar(select(func.count()).select_from(q.subquery())) or 0
+                for q in (failed, troubled)
+            )
+            by_status = dict(
+                s.execute(
+                    select(ChainRound.status, func.count())
+                    .where(
+                        ChainRound.deployment_id == deployment.id,
+                        or_(
+                            ChainRound.status == "settled",
+                            ChainRound.run_id.not_in(settlement.detached_runs(deployment.id)),
+                        ),
+                    )
+                    .group_by(ChainRound.status)
+                )
+                .tuples()
+                .all()
+            )
+        bridge = settlement.bridge(self.db)
+        state = None if bridge is None else bridge.state
+        rounds = GaugeMetricFamily(
+            "delora_chain_rounds",
+            "Rounds that the bridge settles, by status, on the contracts seen last.",
+            labels=["status"],
+        )
+        for status in ("queued", "open", "settled", "failed"):
+            rounds.add_metric([status], float(by_status.get(status, 0)))
+        stuck = GaugeMetricFamily(
+            "delora_bridge_stuck",
+            "What waits for a person: steps given up, rounds that stopped, runs with a problem.",
+            labels=["what"],
+        )
+        for what, n in (("step", steps), ("round", by_status.get("failed", 0)), ("run", runs)):
+            stuck.add_metric([what], float(n))
+        return [
+            GaugeMetricFamily(
+                "delora_bridge_up",
+                "1 while a bridge runs (its heartbeat is fresh).",
+                value=float(state not in (None, "stopped")),
+            ),
+            GaugeMetricFamily(
+                "delora_bridge_chain_up",
+                "0 while the running bridge gets no answer from the chain.",
+                value=float(state != "chain_down"),
+            ),
+            stuck,
+            rounds,
+        ]
 
 
 class _DiskCollector(Collector):

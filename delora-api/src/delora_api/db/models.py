@@ -5,6 +5,8 @@
   A node's designated role lives here only (scope lock 6: never passed to delora_engine).
 * ``users``, ``user_actions``: accounts and the user action audit (I-33).
 * ``live_runs``, ``live_nodes``, ``live_updates``: nodes on other computers (ADR-023).
+* ``chain_*`` and ``bridge_events``: what the bridge does on a chain and what the chain says
+  (FR-11, ADR-020). Written by delora_bridge only; no key is ever stored.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from typing import Any, ClassVar
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     Float,
     ForeignKey,
@@ -253,6 +256,239 @@ class LiveUpdate(Base):
     __table_args__ = (
         UniqueConstraint("run_id", "round_index", "node_id", name="uq_live_updates_node_round"),
     )
+
+
+# ---------------------------------------------------------------- the chain (FR-11, ADR-020)
+
+
+class ChainDeployment(Base):
+    """One set of contracts on one chain. A local chain is a new one at every start, with the same
+    number and the same addresses each time; its first block tells them apart (``id``)."""
+
+    __tablename__ = "chain_deployments"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    chain_id: Mapped[int] = mapped_column(BigInteger)
+    genesis_hash: Mapped[str] = mapped_column(String(66))
+    #: name -> address, as the deploy script wrote them
+    contracts: Mapped[dict[str, Any]] = mapped_column(JSON)
+    roles: Mapped[dict[str, Any]] = mapped_column(JSON)
+    #: read from the contracts: minimum stake, participants per round, the three windows
+    parameters: Mapped[dict[str, Any]] = mapped_column(JSON)
+    first_block: Mapped[int] = mapped_column(BigInteger, default=0)
+    #: events up to this block are in ``chain_events``
+    indexed_block: Mapped[int | None] = mapped_column(BigInteger)
+    first_seen_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    last_seen_utc: Mapped[dt.datetime] = mapped_column(default=utcnow, index=True)
+
+
+class ChainBridge(Base):
+    """A bridge process and its heartbeat. ``slot`` is held by the one that works: two bridges
+    with the same keys would take each other's nonces."""
+
+    __tablename__ = "chain_bridges"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    slot: Mapped[str | None] = mapped_column(String(16), unique=True)
+    hostname: Mapped[str] = mapped_column(String(255))
+    pid: Mapped[int] = mapped_column(Integer)
+    deployment_id: Mapped[str | None] = mapped_column(
+        ForeignKey("chain_deployments.id", ondelete="SET NULL")
+    )
+    #: starting | running | chain_down | stopped
+    state: Mapped[str] = mapped_column(String(16))
+    message: Mapped[str | None] = mapped_column(Text)
+    settings: Mapped[dict[str, Any]] = mapped_column(JSON)
+    block_number: Mapped[int | None] = mapped_column(BigInteger)
+    #: the chain's clock minus this computer's; a local chain can be moved forward
+    clock_offset_s: Mapped[float | None] = mapped_column(Float)
+    started_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    heartbeat_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    stopped_utc: Mapped[dt.datetime | None]
+
+
+class ChainAttachment(Base):
+    """A run whose finished rounds the bridge settles on this deployment."""
+
+    __tablename__ = "chain_attachments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    deployment_id: Mapped[str] = mapped_column(
+        ForeignKey("chain_deployments.id", ondelete="CASCADE"), index=True
+    )
+    run_id: Mapped[str] = mapped_column(String(128))
+    #: cli | auto | off (detached by hand: not attached again by itself)
+    source: Mapped[str] = mapped_column(String(8))
+    #: rounds before this one are left out (an attached run that had begun before)
+    first_round: Mapped[str | None] = mapped_column(String(32))
+    #: why the run does not move on, when it is not a step that failed
+    problem: Mapped[str | None] = mapped_column(Text)
+    attached_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (UniqueConstraint("deployment_id", "run_id", name="uq_chain_attachments_run"),)
+
+
+class ChainWallet(Base):
+    """The address of a client of a run. Its key is derived when it is needed, never stored."""
+
+    __tablename__ = "chain_wallets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    deployment_id: Mapped[str] = mapped_column(
+        ForeignKey("chain_deployments.id", ondelete="CASCADE"), index=True
+    )
+    run_id: Mapped[str] = mapped_column(String(128))
+    client_id: Mapped[str] = mapped_column(String(128))
+    address: Mapped[str] = mapped_column(String(42))
+    created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("deployment_id", "run_id", "client_id", name="uq_chain_wallets_client"),
+        UniqueConstraint("deployment_id", "address", name="uq_chain_wallets_address"),
+    )
+
+
+class ChainRound(Base):
+    """A finished round and where its settlement stands. ``status``, ``outcome`` and ``error`` are
+    the bridge's; ``phase``, the deadlines and the report come from confirmed events only."""
+
+    __tablename__ = "chain_rounds"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    deployment_id: Mapped[str] = mapped_column(
+        ForeignKey("chain_deployments.id", ondelete="CASCADE"), index=True
+    )
+    run_id: Mapped[str] = mapped_column(String(128))
+    round_id: Mapped[str] = mapped_column(String(32))
+    #: what the round is called on the chain; finds it again when this database is lost
+    model_version: Mapped[str] = mapped_column(String(255))
+    chain_round_id: Mapped[int | None] = mapped_column(BigInteger)
+    #: queued | open | settled | failed
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    #: commit | reveal | verifying | finalized; null before the round is on the chain
+    phase: Mapped[str | None] = mapped_column(String(16))
+    #: clean | slashed | cancelled | expired
+    outcome: Mapped[str | None] = mapped_column(String(16))
+    #: the canonical verdict table and its keccak256 (ADR-020 A3)
+    verdict_table: Mapped[str] = mapped_column(Text)
+    table_hash: Mapped[str] = mapped_column(String(66))
+    #: the hash that the reporter put on the chain; null for a round without a report
+    report_hash: Mapped[str | None] = mapped_column(String(66))
+    #: proposed | appealed | executed | cancelled
+    report_status: Mapped[str | None] = mapped_column(String(16))
+    merged_uri: Mapped[str | None] = mapped_column(Text)
+    commit_deadline_utc: Mapped[dt.datetime | None]
+    reveal_deadline_utc: Mapped[dt.datetime | None]
+    report_deadline_utc: Mapped[dt.datetime | None]
+    dispute_deadline_utc: Mapped[dt.datetime | None]
+    appeal_deadline_utc: Mapped[dt.datetime | None]
+    #: wei, as text: more digits than a number in JSON can hold
+    burned: Mapped[str | None] = mapped_column(String(80))
+    redistributed: Mapped[str | None] = mapped_column(String(80))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    updated_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    settled_utc: Mapped[dt.datetime | None]
+
+    __table_args__ = (
+        UniqueConstraint("deployment_id", "run_id", "round_id", name="uq_chain_rounds_round"),
+        UniqueConstraint("deployment_id", "chain_round_id", name="uq_chain_rounds_number"),
+    )
+
+
+class ChainStep(Base):
+    """One transaction the bridge owes. The unique key is what makes a second one impossible; the
+    transaction's hash is written before it is sent, so a crash leaves something to look for."""
+
+    __tablename__ = "chain_steps"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    deployment_id: Mapped[str] = mapped_column(
+        ForeignKey("chain_deployments.id", ondelete="CASCADE"), index=True
+    )
+    run_id: Mapped[str] = mapped_column(String(128))
+    #: "" for a step of the whole run (a client's stake)
+    round_id: Mapped[str] = mapped_column(String(32), default="")
+    step: Mapped[str] = mapped_column(String(24))
+    #: "" for a step that no client signs or is the subject of
+    client_id: Mapped[str] = mapped_column(String(128), default="")
+    #: pending | sent | confirmed | failed
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    signer: Mapped[str | None] = mapped_column(String(42))
+    nonce: Mapped[int | None] = mapped_column(BigInteger)
+    tx_hash: Mapped[str | None] = mapped_column(String(66))
+    #: hashes of the same transaction with a lower fee; any of them may be the one that is mined
+    earlier_tx: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    max_fee_wei: Mapped[int | None] = mapped_column(BigInteger)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text)
+    next_try_utc: Mapped[dt.datetime | None]
+    sent_utc: Mapped[dt.datetime | None]
+    block_number: Mapped[int | None] = mapped_column(BigInteger)
+    gas_used: Mapped[int | None] = mapped_column(BigInteger)
+    created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    updated_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "deployment_id", "run_id", "round_id", "step", "client_id", name="uq_chain_steps_step"
+        ),
+    )
+
+
+class ChainEvent(Base):
+    """An event of the contracts, written once it has the configured confirmations."""
+
+    __tablename__ = "chain_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    deployment_id: Mapped[str] = mapped_column(
+        ForeignKey("chain_deployments.id", ondelete="CASCADE")
+    )
+    chain_id: Mapped[int] = mapped_column(BigInteger)
+    block_number: Mapped[int] = mapped_column(BigInteger)
+    #: looked at again while the block is young: another hash means the chain took it back
+    block_hash: Mapped[str] = mapped_column(String(66))
+    block_time_utc: Mapped[dt.datetime]
+    tx_hash: Mapped[str] = mapped_column(String(66))
+    log_index: Mapped[int] = mapped_column(Integer)
+    contract: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(64))
+    #: numbers as text (uint256)
+    args: Mapped[dict[str, Any]] = mapped_column(JSON)
+    chain_round_id: Mapped[int | None] = mapped_column(BigInteger)
+
+    __table_args__ = (
+        UniqueConstraint("deployment_id", "tx_hash", "log_index", name="uq_chain_events_log"),
+        Index("ix_chain_events_round", "deployment_id", "chain_round_id"),
+        Index("ix_chain_events_block", "deployment_id", "block_number", "log_index"),
+    )
+
+
+class ChainFile(Base):
+    """Where a revealed file can be fetched (P5-16). ``uri`` is ``sha256:<hash>`` for a file that
+    stays here and ``ipfs://<CID>`` for one that was uploaded."""
+
+    __tablename__ = "chain_files"
+
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store: Mapped[str] = mapped_column(String(16), primary_key=True)
+    uri: Mapped[str] = mapped_column(String(255))
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    stored_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+
+class BridgeEvent(Base):
+    """An event of the bridge, in order. The API relays new rows to the WebSocket."""
+
+    __tablename__ = "bridge_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ts: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    type: Mapped[str] = mapped_column(String(64))
+    experiment: Mapped[str | None] = mapped_column(String(128))
+    round: Mapped[str | None] = mapped_column(String(32))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
 # ---------------------------------------------------------------- accounts

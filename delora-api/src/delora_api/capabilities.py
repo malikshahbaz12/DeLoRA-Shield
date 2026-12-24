@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from delora_api import __version__, chain
 from delora_api.auth.roles import ROLE_NAMES
+from delora_api.db import Database
 from delora_api.hostcheck import live_model
 from delora_api.lab.models import ALPHAS, LabJobRequest
 from delora_api.settings import Settings
@@ -181,14 +182,14 @@ def lab_limits() -> LabLimits:
     )
 
 
-def build(settings: Settings, worker_online: bool) -> Capabilities:
+def build(settings: Settings, worker_online: bool, db: Database | None = None) -> Capabilities:
     from typing import get_args
 
     from delora_client.attacks import attack_catalog
     from delora_engine.capabilities import capabilities as engine_capabilities
 
     engine = engine_capabilities()
-    ch = chain.status(settings)
+    ch = chain.status(settings, db)
     cuda = cuda_available()
     real_model = live_model(settings)
     models = [

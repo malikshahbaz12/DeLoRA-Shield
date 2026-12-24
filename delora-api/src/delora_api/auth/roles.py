@@ -55,6 +55,9 @@ ROUTES: Final[dict[str, Access]] = {
     "getCapabilities": V,
     "getSystem": V,
     "getChainStatus": V,
+    "listChainRounds": V,
+    "getChainRound": V,
+    "listChainSlashes": V,
     # runs (read side)
     "listExperiments": V,
     "listRounds": V,

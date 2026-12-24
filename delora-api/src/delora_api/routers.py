@@ -16,6 +16,7 @@ from delora_api import (
     lineage,
     projection,
     service,
+    settlement,
 )
 from delora_api import results as results_mod
 from delora_api.auth.audit import created
@@ -27,6 +28,9 @@ from delora_api.probe import ProbeJob, ProbeList, ProbeManager, ProbeRequest
 from delora_api.problems import ProblemError
 from delora_api.schemas import (
     AuditPage,
+    ChainRoundDetail,
+    ChainRoundPage,
+    ChainSlashes,
     ChainStatus,
     ClientHistory,
     ClientList,
@@ -81,7 +85,7 @@ def get_health(request: Request) -> Health:
 
 @system.get("/system", response_model=SystemInfo, operation_id="getSystem")
 def get_system(request: Request) -> SystemInfo:
-    return service.system_info(_settings(request), _index(request))
+    return service.system_info(_settings(request), _index(request), request.app.state.db)
 
 
 @experiments.get("/experiments", response_model=ExperimentList, operation_id="listExperiments")
@@ -307,7 +311,10 @@ def get_evaluation(request: Request, experiment_id: str, round_id: str) -> Round
 def get_run_attacks(request: Request, run_id: str) -> RunAttacks:
     """``run_id`` is the experiment id of the run list. Ground truth as in getEvaluation."""
     return attacks.run_attacks(
-        _index(request), run_id, request.app.state.studio.attack_truth(run_id)
+        _index(request),
+        run_id,
+        request.app.state.studio.attack_truth(run_id),
+        settlement.run_stake(request.app.state.db, run_id),
     )
 
 
@@ -424,12 +431,53 @@ def get_capabilities(request: Request) -> capabilities.Capabilities:
     attacks with parameter schemas, aggregators, run modes, lab and studio, auth and chain."""
     settings = _settings(request)
     m: LabManager = request.app.state.lab
-    return capabilities.build(settings, worker_online=m.worker_online())
+    return capabilities.build(settings, worker_online=m.worker_online(), db=request.app.state.db)
 
 
 @chain_router.get("/chain/status", response_model=ChainStatus, operation_id="getChainStatus")
 def get_chain_status(request: Request) -> ChainStatus:
-    return chain.status(_settings(request))
+    """The contracts in use, their rules and the state of the bridge. No chain is asked."""
+    return chain.status(_settings(request), request.app.state.db)
+
+
+@chain_router.get(
+    "/chain/rounds",
+    response_model=ChainRoundPage,
+    operation_id="listChainRounds",
+    summary="Rounds that the bridge settles, newest first (IF-API-25)",
+)
+def list_chain_rounds(
+    request: Request,
+    run_id: str | None = None,
+    cursor: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=settlement.MAX_LIMIT)] = 50,
+) -> ChainRoundPage:
+    """Only of the contracts that were seen last. Phases, counts and deadlines come from confirmed
+    events; ``status`` says where the bridge stands."""
+    return settlement.rounds(request.app.state.db, run_id, cursor, limit)
+
+
+@chain_router.get(
+    "/chain/rounds/{run_id}/{round_id}",
+    response_model=ChainRoundDetail,
+    responses=_NOT_FOUND,
+    operation_id="getChainRound",
+    summary="One round on the chain: clients, evidence, events and transactions (IF-API-25)",
+)
+def get_chain_round(request: Request, run_id: str, round_id: str) -> ChainRoundDetail:
+    """``evidence.table`` is the text whose keccak256 the reporter put on the chain."""
+    return settlement.round_detail(request.app.state.db, run_id, round_id)
+
+
+@chain_router.get(
+    "/chain/slashes",
+    response_model=ChainSlashes,
+    operation_id="listChainSlashes",
+    summary="Slashed stake: who lost what, what was burned and who got the rest (IF-API-25)",
+)
+def list_chain_slashes(request: Request, run_id: str | None = None) -> ChainSlashes:
+    """Stakes before and after each slash, from the vault's own events. Amounts are DLORA."""
+    return settlement.slashes(request.app.state.db, run_id)
 
 
 async def _send_events(

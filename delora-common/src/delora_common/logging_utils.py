@@ -2,8 +2,8 @@
 
 Every line carries the fields bound with ``log_context`` (I-34: ``request_id``, ``user_id``,
 ``job_id``), so one request or job can be followed across loggers. Values of keys that name a
-credential (password, secret, token, cookie, authorization, csrf) are replaced before writing:
-a log line never holds one, whoever logged it.
+credential (password, secret, token, cookie, authorization, csrf, private key, mnemonic, JWT) are
+replaced before writing: a log line never holds one, whoever logged it.
 """
 
 from __future__ import annotations
@@ -26,7 +26,8 @@ _CONTEXT: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar
 #: keys whose values are never written (case-insensitive; ``token`` only as the whole key or a
 #: ``_token`` suffix, so counts such as ``tokens`` or ``passed`` stay readable)
 SENSITIVE_KEY = re.compile(
-    r"password|passwd|passphrase|secret|(?:^|_)token$|cookie|authori[sz]ation|csrf|api[_-]?key",
+    r"password|passwd|passphrase|secret|(?:^|_)(?:token|jwt)$|cookie|authori[sz]ation|csrf"
+    r"|api[_-]?key|private[_-]?key|mnemonic",
     re.I,
 )
 REDACTED = "[redacted]"
