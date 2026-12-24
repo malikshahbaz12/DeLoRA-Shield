@@ -16,7 +16,7 @@ REQUIREMENTS = REPO / "docs" / "requirements" / "REQUIREMENTS.md"
 DASHBOARD = REPO / "delora-dashboard" / "package.json"
 CONTRACTS = REPO / "delora-contracts"
 
-# Proposal, "Tools/Technology". Web3.py and Pinata IPFS join when P5-01 and P5-16 are built.
+# Proposal, "Tools/Technology". Pinata IPFS is a service: the bridge talks to it with requests.
 PROPOSAL_PYTHON = {
     "torch",
     "transformers",
@@ -26,6 +26,7 @@ PROPOSAL_PYTHON = {
     "scipy",
     "scikit-learn",
     "safetensors",
+    "web3",
 }
 PROPOSAL_DASHBOARD = {
     "react": "18.",

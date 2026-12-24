@@ -43,6 +43,7 @@ ACCEPTED = {
     "MPL-2.0",
     "OFL-1.1",
     "PSF-2.0",
+    "Unlicense",
     "Zlib",
 }
 
@@ -61,6 +62,8 @@ SPELLINGS = {
 READ_BY_HAND = {
     "bitsandbytes": "MIT",  # GPU computers only
     "colorama": "BSD-3-Clause",  # Windows only
+    "pycryptodome": "BSD-2-Clause AND Unlicense",  # its LICENSE.rst; the package says "BSD, Public Domain"
+    "pywin32": "PSF-2.0",  # Windows only, with web3
     "webgl-constants": "MIT",  # its LICENSE file; package.json names none
 }
 

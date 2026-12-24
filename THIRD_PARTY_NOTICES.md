@@ -34,26 +34,45 @@ downloaded from their makers.
 | Library | Version | Licence |
 |---|---|---|
 | accelerate | 1.16.0 | Apache-2.0 |
+| aiohappyeyeballs | 2.7.1 | PSF-2.0 |
+| aiohttp | 3.14.5 | Apache-2.0 AND MIT |
+| aiosignal | 1.4.0 | Apache-2.0 |
 | alembic | 1.20.1 | MIT |
 | annotated-doc | 0.0.7 | MIT |
 | annotated-types | 0.8.0 | MIT |
 | anyio | 4.16.0 | MIT |
 | argon2-cffi | 25.1.0 | MIT |
 | argon2-cffi-bindings | 26.2.0 | MIT |
+| attrs | 26.1.0 | MIT |
+| bitarray | 3.13.0 | PSF-2.0 |
 | bitsandbytes | 0.50.2 | MIT |
+| certifi | 2026.11.20 | MPL-2.0 |
 | cffi | 2.1.1 | MIT-0 |
+| charset-normalizer | 3.5.3 | MIT |
+| ckzg | 2.1.8 | Apache-2.0 |
 | click | 8.5.1 | BSD-3-Clause |
 | cloudpickle | 3.1.3 | BSD-3-Clause |
 | colorama | 0.4.6 | BSD-3-Clause |
 | contourpy | 1.3.3 | BSD |
 | cycler | 0.12.1 | BSD |
+| cytoolz | 1.2.0 | BSD-3-Clause |
 | datasets | 5.2.0 | Apache-2.0 |
 | dill | 0.4.1 | BSD |
+| eth-abi | 6.0.0 | MIT |
+| eth-account | 0.14.0 | MIT |
+| eth-hash | 0.8.0 | MIT |
+| eth-keyfile | 0.10.0 | MIT |
+| eth-keys | 0.8.0 | MIT |
+| eth-rlp | 3.0.0 | MIT |
+| eth-typing | 6.0.0 | MIT |
+| eth-utils | 6.0.0 | MIT |
 | fastapi | 0.167.0 | MIT |
 | filelock | 4.4.2 | MIT |
 | fonttools | 4.69.1 | MIT |
+| frozenlist | 1.8.0 | Apache-2.0 |
 | fsspec | 2026.9.0 | BSD-3-Clause |
 | h11 | 0.16.0 | MIT |
+| hexbytes | 2.0.0 | MIT |
 | hf-xet | 1.8.2 | Apache-2.0 |
 | httpcore2 | 2.18.1 | BSD-3-Clause |
 | httpx2 | 2.18.1 | BSD-3-Clause |
@@ -69,6 +88,7 @@ downloaded from their makers.
 | matplotlib | 3.11.2 | PSF-2.0 |
 | mdurl | 0.1.2 | MIT |
 | mpmath | 1.3.0 | BSD |
+| multidict | 7.3.0 | Apache-2.0 |
 | multiprocess | 0.70.19 | BSD |
 | narwhals | 2.31.0 | MIT |
 | networkx | 3.6.1 | BSD-3-Clause |
@@ -76,14 +96,18 @@ downloaded from their makers.
 | opentelemetry-api | 1.46.1 | Apache-2.0 |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pandas | 3.1.2 | BSD-3-Clause |
+| parsimonious | 0.10.0 | MIT |
 | peft | 0.22.0 | Apache-2.0 |
 | pillow | 13.0.0 | MIT-CMU |
 | prometheus-client | 0.26.0 | Apache-2.0 AND BSD-2-Clause |
+| propcache | 0.5.4 | Apache-2.0 |
 | psutil | 7.2.2 | BSD-3-Clause |
 | psycopg | 3.3.10 | LGPL-3.0-only |
 | psycopg-binary | 3.3.10 | LGPL-3.0-only |
+| py-ecc | 8.0.0 | MIT |
 | pyarrow | 26.0.1 | Apache-2.0 |
 | pycparser | 3.12 | BSD-3-Clause |
+| pycryptodome | 3.24.1 | BSD-2-Clause AND Unlicense |
 | pydantic | 2.14.4 | MIT |
 | pydantic-core | 2.50.5 | MIT |
 | pydantic-settings | 2.16.4 | MIT |
@@ -91,9 +115,13 @@ downloaded from their makers.
 | pyparsing | 3.3.3 | MIT |
 | python-dateutil | 4.0.0 | BSD-3-Clause |
 | python-dotenv | 1.2.4 | BSD-3-Clause |
+| pyunormalize | 18.0.0 | MIT |
+| pywin32 | 312 | PSF-2.0 |
 | pyyaml | 6.0.4 | MIT |
 | regex | 2026.12.8 | Apache-2.0 AND CNRI-Python |
+| requests | 2.34.2 | Apache-2.0 |
 | rich | 15.0.0 | MIT |
+| rlp | 5.0.0 | MIT |
 | safetensors | 0.8.0 | Apache-2.0 |
 | scikit-learn | 1.9.1 | BSD-3-Clause |
 | scipy | 1.17.1 | BSD |
@@ -105,6 +133,7 @@ downloaded from their makers.
 | threadpoolctl | 3.8.0 | BSD-3-Clause |
 | tokenizers | 0.23.3 | Apache-2.0 |
 | tomlkit | 0.15.3 | MIT |
+| toolz | 1.2.0 | BSD-3-Clause |
 | torch | 2.15.0+cpu | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT |
 | transformers | 5.27.0 | Apache-2.0 |
@@ -113,9 +142,12 @@ downloaded from their makers.
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.5 | MIT |
 | tzdata | 2026.6 | Apache-2.0 |
+| urllib3 | 2.8.1 | MIT |
 | uvicorn | 0.56.0 | BSD-3-Clause |
+| web3 | 8.0.0 | MIT |
 | websockets | 17.4 | BSD-3-Clause |
 | xxhash | 4.1.0 | BSD-2-Clause |
+| yarl | 1.25.1 | Apache-2.0 |
 
 ## Libraries of the console
 

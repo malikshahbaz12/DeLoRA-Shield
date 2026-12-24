@@ -1,0 +1,18 @@
+# Policy of the bridge's rehearsal (`delora-bridge rehearse`, P5-13). It applies ONLY to
+# the generated updates of delora_bridge.rehearsal, never to a trained round, and its
+# Stage 2 values say nothing about the real ones (P3-05).
+# Made by experiments/lab/calibrate_rehearsal.py.
+# Ranges [min, max]: {"honest_projected_peer": [-0.0073, 0.1298], "honest_persistence": [0.0682, 0.1717], "ring_persistence": [0.4058, 0.5367]}
+version: "0.0.3"
+model: distilbert-tiny
+lora_r: 8
+stage1:
+  decision_rule: v2
+  representation: factors
+  centring: none
+  tau_projected_peer: 0.1462
+stage2:
+  beta: 0.5
+  k: 2
+  tau_persist: 0.29
+  fitted_on: generated updates (experiments/lab/calibrate_rehearsal.py)
