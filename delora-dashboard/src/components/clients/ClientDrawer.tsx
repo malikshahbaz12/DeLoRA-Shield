@@ -31,7 +31,7 @@ import { VerdictBadge } from "../shared/VerdictBadge";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-t border-border py-4 first:border-t-0 first:pt-0">
+    <section className="border-t border-border py-4 first:border-t-0 first:pt-0 [.verdict-head+&]:border-t-0 [.verdict-head+&]:pt-0">
       <h3 className="mb-2 text-base font-semibold">{title}</h3>
       {children}
     </section>
@@ -110,7 +110,12 @@ export function Score({
     <div>
       <div className="flex items-baseline justify-between gap-4">
         <span className={lead ? "text-base font-medium" : "text-base"}>{f.label}</span>
-        <span className={cn("font-mono tabular", lead ? "text-lg font-medium" : "text-sm")}>
+        <span
+          className={cn(
+            "tabular",
+            lead ? "text-2xl font-medium tracking-heading" : "font-mono text-sm",
+          )}
+        >
           <ProvenanceTooltip source={source} plain>
             {formatNumber(value, f.decimals)}
           </ProvenanceTooltip>
@@ -160,17 +165,25 @@ export function ClientDetails({
   const fired = [...client.stage0.rules, ...client.reasons];
   return (
     <>
-      <Section title="Verdict">
+      <section
+        aria-label="Verdict"
+        className="verdict-head -mx-4 -mt-4 mb-5 border-b border-border bg-surface-sunken px-4 pt-4 pb-5"
+      >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <VerdictBadge verdict={client.verdict} />
           <StageFlag label="Stage 0" state={client.stage0.passed ? "off" : "on"} />
           <SpectralFlag flagged={client.spectral_flag} />
           <StageCapabilityFlag stage="stage2" label="Temporal" flagged={client.temporal_flag} />
         </div>
-        <p className="mt-2 text-sm text-ink-muted">
+        {leadKey !== null && leadKey in client.scores && (
+          <div className="mt-4">
+            <Score name={leadKey} client={client} round={round} source={source} lead />
+          </div>
+        )}
+        <p className="mt-3 text-sm text-ink-muted">
           <VerdictMeaning client={client} />
         </p>
-      </Section>
+      </section>
       <Section title="Why">
         {fired.length === 0 ? (
           <p className="text-base">No rule fired for this client.</p>
@@ -185,11 +198,6 @@ export function ClientDetails({
               </li>
             ))}
           </ul>
-        )}
-        {leadKey !== null && leadKey in client.scores && (
-          <div className="mt-4">
-            <Score name={leadKey} client={client} round={round} source={source} lead />
-          </div>
         )}
       </Section>
       {client.attribution && <SuspectedAttack attribution={client.attribution} />}

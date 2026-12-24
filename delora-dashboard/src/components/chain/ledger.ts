@@ -88,6 +88,19 @@ const until = (text: string, deadline: string | null, now: number): Now => ({
 
 const dlora = (amount: string | null) => formatToken(tokenUnits(amount ?? "0")).text;
 
+/** The headline of a round: how it ended, or where it stands. */
+export function ledgerAnswer(
+  r: LedgerRound,
+  clients: readonly Pick<LedgerClient, "client_id" | "state">[] = [],
+): string {
+  if (r.status !== "settled") return `${roundTitle(r)}: ${standing(r).word.toLowerCase()}`;
+  if (r.outcome !== "slashed") return `${roundTitle(r)} closed without a slash`;
+  const lost = formatToken(tokenUnits(r.burned ?? "0") + tokenUnits(r.redistributed ?? "0")).text;
+  const one = clients.find((c) => c.state === "slashed");
+  const who = r.slashed === 1 && one !== undefined ? one.client_id : plural(r.slashed, "client");
+  return `${roundTitle(r)} closed, ${who} lost ${lost}`;
+}
+
 /** One sentence: what happened, or what the round waits for. */
 export function ledgerNow(r: LedgerRound, now: number): Now {
   const { committed, revealed, clients, reported } = r;

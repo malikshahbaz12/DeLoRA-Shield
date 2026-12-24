@@ -200,23 +200,30 @@ export function RoundPhaseStepper({
     <ol
       aria-label="Round phases"
       className={cn(
-        "grid grid-cols-2 gap-y-3 px-4 py-3 sm:grid-cols-4 lg:grid-cols-7",
-        framed && "rounded-md border border-border bg-surface",
+        "flex flex-wrap items-center gap-x-0.5 gap-y-2 px-5 py-3",
+        framed && "rounded-lg border border-border bg-surface",
       )}
     >
       {phases.map((p, i) => {
         const next = phases[i + 1];
-        const stateText = p.state === "not-available" ? (p.help ?? p.note) : p.state;
+        const built = p.state !== "not-available";
+        const stateText = built ? p.state : (p.help ?? p.note);
         return (
-          <li key={p.key} className="relative min-w-0">
+          <li
+            key={p.key}
+            className={cn(
+              "flex min-w-0 items-center gap-2 text-sm whitespace-nowrap",
+              next === undefined ? "flex-none" : built ? "flex-[1_1_auto]" : "flex-[0.4_1_auto]",
+            )}
+          >
             {next !== undefined && (
               <span
                 aria-hidden
                 className={cn(
-                  "absolute top-2 right-0 left-4 border-t",
+                  "order-last mr-1.5 min-w-3 flex-1 border-t",
                   p.state === "done" && next.state === "done"
                     ? "border-ink"
-                    : next.state === "not-available" || p.state === "not-available"
+                    : next.state === "not-available" || !built
                       ? "border-dashed border-border-strong"
                       : "border-border-strong",
                 )}
@@ -227,18 +234,13 @@ export function RoundPhaseStepper({
                 tabIndex={0}
                 aria-label={`${p.label}: ${stateText}${p.state === "done" || p.state === "active" ? `, ${p.fact}` : ""}`}
                 data-state={p.state}
-                className="inline-block max-w-full rounded-sm pr-3"
+                className="flex items-center gap-2 rounded-sm"
               >
                 <Station state={p.state} />
-                <span
-                  className={cn(
-                    "mt-1.5 block text-sm",
-                    p.state === "done" ? "font-medium text-ink" : "text-ink-muted",
-                  )}
-                >
+                <span className={p.state === "done" ? "font-medium text-ink" : "text-ink-muted"}>
                   {p.label}
                 </span>
-                <span className="block truncate text-xs text-ink-muted tabular">{p.fact}</span>
+                {built && <span className="text-ink-muted tabular">{p.fact}</span>}
               </span>
             </Tooltip>
           </li>

@@ -20,10 +20,12 @@ import { ErrorState } from "../components/shared/ErrorState";
 import { QueryState } from "../components/shared/QueryState";
 import { SimulatedTag } from "../components/shared/SimulatedTag";
 import { SourceLine } from "../components/shared/SourceLine";
+import { ArmLanes } from "../components/studio/ArmLanes";
 import { RoundTicks } from "../components/studio/RoundTicks";
 import { SmallMultiples } from "../components/studio/SmallMultiples";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { cn } from "../lib/cn";
 import { formatCount, formatRate, plural } from "../lib/format";
@@ -201,12 +203,25 @@ function Charts({ c }: { c: Comparison }) {
   );
 }
 
+/** What the comparison's display says first. */
+export function comparisonAnswer(c: Pick<Comparison, "arms">): string {
+  const arm = c.arms.find((a) => a.arm.firewall);
+  if (arm === undefined) return "No arm of this comparison runs the firewall";
+  const m = arm.matrix;
+  const malicious = m.malicious_merged + m.malicious_excluded;
+  const honest = m.honest_merged + m.honest_excluded;
+  if (malicious + honest === 0) return "The firewall arm has not finished a round yet";
+  return malicious > 0
+    ? `With the firewall, ${formatCount(m.malicious_merged)} of ${plural(malicious, "malicious update")} were merged`
+    : `With the firewall, ${formatCount(m.honest_merged)} of ${plural(honest, "honest update")} were merged`;
+}
+
 function Body({ c }: { c: Comparison }) {
   const stop = useStopComparison(c.id);
   const can = useCan();
   const real = c.metrics.includes("asr");
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <SimulatedTag />
         <span data-testid="comparison-status" aria-live="polite" className="font-medium">
@@ -246,6 +261,14 @@ function Body({ c }: { c: Comparison }) {
         )}
       </div>
       {stop.error !== null && <ErrorState error={stop.error} />}
+      <Display
+        title={comparisonAnswer(c)}
+        lede="The same updates through every arm. Left of the line they were merged, right of it they were kept out."
+      >
+        <div className="px-6 pt-4 pb-5">
+          <ArmLanes arms={c.arms} />
+        </div>
+      </Display>
       <Banner tone={real ? "info" : "not-available"} title={real ? "Real mode" : "Detection only"}>
         {c.note}
       </Banner>

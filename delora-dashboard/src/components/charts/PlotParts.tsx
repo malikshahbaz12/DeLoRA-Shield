@@ -117,6 +117,43 @@ export function ThresholdLine({
   );
 }
 
+/** The firewall's line: solid and heavy, over everything it judges. */
+export function FirewallLine({
+  y,
+  from,
+  to,
+  labelX,
+  value,
+  note,
+  large = false,
+}: {
+  y: number;
+  from: number;
+  to: number;
+  labelX: number;
+  value: string;
+  note?: string | undefined;
+  large?: boolean;
+}) {
+  const py = Math.round(y);
+  return (
+    <g data-testid="threshold-line" className={GLIDE} style={placed(0, py)}>
+      <line x1={from} x2={to} y1={0} y2={0} strokeWidth={2} className="stroke-ink" />
+      <text
+        x={labelX}
+        y={-10}
+        className={cn("tabular fill-ink font-medium", large ? "text-lg" : "text-sm")}
+      >
+        {value}
+      </text>
+      <text x={labelX} y={20} className="fill-ink-muted text-xs">
+        threshold
+        {note !== undefined && `, ${note}`}
+      </text>
+    </g>
+  );
+}
+
 /** The values of the mark under the pointer or the keyboard focus. */
 export function Readout({
   x,

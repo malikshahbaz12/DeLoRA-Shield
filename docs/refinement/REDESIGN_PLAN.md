@@ -1,8 +1,8 @@
 ---
 title: Console redesign, review and implementation plan
-status: draft
+status: living
 owner: Waqar, Shahbaz
-version: 0.3.0
+version: 0.4.0
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -17,7 +17,7 @@ threshold as one heavy line everywhere, without losing anything the console does
 
 **Architecture:** New values for today's colour tokens and four new ones for verdict marks. One new
 component (`Display`), one new mark (`FirewallLine`), and one headline function per page that works
-its sentence out from API data. One light ground; no second set of colours.
+its sentence out from API data. One light ground inside a midnight frame.
 
 **Tech stack:** React 18, TypeScript, Tailwind CSS v4, SVG, Three.js / React Three Fiber. No new
 library.
@@ -26,7 +26,8 @@ library.
 are copied here). Where part 1 corrects the prompt, this plan is right.
 
 For the two team members who decide on it and whoever builds it. Part 1 reviews the prompt, part 2
-is the plan. **Status: waiting for the team's go-ahead. Nothing of it is in the console yet.**
+is the plan. **Status: built in the console on 2026-12-24. The tests are written but have
+not been run; the pictures for the visual tests have to be taken again.**
 
 ## Part 1. Review of the prompt
 
@@ -50,14 +51,19 @@ cleaner. The look now follows what respected products do and publish:
 
 | Source | What it says or does | Here |
 |---|---|---|
-| [Linear, design refresh, March 2026](https://linear.app/now/behind-the-latest-design-refresh) | Navigation recedes; "structure should be felt not seen" | Navigation without a box, muted text, hairlines only |
+| [Linear, design refresh, March 2026](https://linear.app/now/behind-the-latest-design-refresh) | Navigation recedes; "structure should be felt not seen" | Muted entries; the open page's entry belongs to the page |
 | [Cloudflare Radar redesign, October 2026](https://blog.cloudflare.com/radar-redesign/) | Equal boxes give everything the same weight; lead with one thing | One display per page, the rest quieter below |
 | [Carbon, dashboards](https://www.carbondesignsystem.com/building-blocks/data-visualization/dashboards) | The most important data has the highest contrast and the largest area | Headline 32 px, the line as the only heavy stroke |
 | [Vectra AI, security dashboards](https://www.vectra.ai/blog/how-to-design-better-security-dashboards) | "Put the primary answer first" | The headline is the answer, not the name of a chart |
 | [Stripe, accessible colours](https://stripe.com/blog/accessible-color-systems) | Colours darkened until they are readable look muddy | Verdicts have one value for words and a brighter one for marks |
 
 So: white panels on a near-white page, near-black text, one blue for what can be clicked or is
-selected, and colour in a drawing only where the firewall acted. No dark surface.
+selected, and colour in a drawing only where the firewall acted.
+
+An all-white version of this was built and shown too, and the team wanted more character. So the console
+now stands in a **midnight frame** (`#0b1836`): the side navigation and the mark's half of the sign-in
+page. The entry of the open page has the page's own ground and runs out of the frame. The piece cut off
+the shield is amber, as every stopped update is. No panel or page is dark.
 
 Distance is OKLab × 100. The aim is 15 for normal sight and 8 for colour-deficient sight.
 
@@ -149,7 +155,7 @@ for two columns (task 9).
 | surface-sunken | `#f3f5f8` |
 | border | `#e3e7ed` |
 | border-strong | `#afbac9` |
-| ink | `#0e1626` |
+| ink, and the frame's ground | `#0b1836` |
 | ink-muted | `#465064` |
 | ink-subtle | `#667085` |
 | accent | `#1550c8` |
@@ -174,6 +180,8 @@ Each line has its test in the task named.
 5. Loading and failed answers: the headline stays true and the page keeps its height (tasks 3, 4, 7).
 
 ## Part 2. Tasks
+
+The boxes are left open: each task counts as done when its tests have passed.
 
 New tests go into `src/pages/displays.test.tsx` unless a task names another file. Paths are relative
 to `delora-dashboard/`.
@@ -209,7 +217,7 @@ to `delora-dashboard/`.
   centres its content.
 - [ ] `Station` has no ground of its own: today a white square shows on the selected model version.
 - [ ] Design reference: the marks as a group of their own.
-- [ ] Tab icon: ground `#0e1626`, bars white, the cut-off piece `#f5a524`.
+- [ ] Tab icon: ground `#0b1836`, bars white, the cut-off piece `#ffb224`.
 - [ ] The printed report (`delora-api/src/delora_api/studio/report.py`) takes the same ink, muted, border
   and subtle values. `tests/baseline/responses/getSessionReport.json` holds its page: the same
   colours change there, and nothing else.
@@ -258,8 +266,8 @@ to `delora-dashboard/`.
 - [ ] Groups: This round (Overview, Spectral, Clients, Model), This run (Attack monitor, Audit log),
   Experiments (Studio, Live nodes, Benchmarks), Firewall (Policy, Chain and ledger), Console. The
   order of `ROUTES` does not change; the palette and the shortcuts use it.
-- [ ] Navigation and top bar on the canvas, without borders. Items `text-ink-muted`; current page
-  `bg-accent-weak font-semibold text-accent`; icons 16 px. The drawer below 1024 px stays.
+- [ ] Navigation on `frame`, top bar on white. Items `text-ink-muted`; current page `nav-here`, on the
+  page's ground and out to the frame's edge; icons 16 px. The drawer below 1024 px stays.
 - [ ] Phase rail on one line, `whitespace-nowrap`. Unbuilt phases show mark and name; the reason stays
   in the tooltip and the accessible name. Checked at 1280 px: it fits.
 - [ ] Overview: header, display (trace 256 px with `scores`, foot = `VerdictBar` and today's tiles), rail, then
@@ -402,10 +410,10 @@ gains `firewall: boolean`; `MOVE_MS = 420`.
   No role rings: nobody knows a real node's role. The table stays in its panel.
 - [ ] Test for `ArrivalWall`: a node whose key was withdrawn is not waited for; with every node merged
   the right side says "No update was stopped in this round."
-- [ ] Sign-in: from `lg` two halves. Left, on white, `MARK_REST` in `ink`,
-  `MARK_CUT` in `quarantine` and the line across the whole half, `aria-hidden`; right the form as it is.
+- [ ] Sign-in: from `lg` two halves. Left, on `frame`, `MARK_REST` in `ink`
+  (white there), `MARK_CUT` in amber and the line across the whole half, `aria-hidden`; right the form as it is.
 - [ ] Studio: from 1400 px the presets become a compact list beside the scenarios. Audit log: the date
-  and the hash muted, no group rows. Both without a display. These two were not drawn; look first.
+  and the hash muted, no group rows. Both without a display. These two were not built.
 - [ ] Commit `feat(console): Benchmarks, Policy, Live nodes and sign-in on the display`.
 
 ### Task 10: Chain and ledger
@@ -467,6 +475,7 @@ checks of the global constraints have been run by the team or, if allowed, by th
 
 ## Changelog
 
+- 0.4.0 (2026-12-24): midnight frame; built in the console, tests written but not run.
 - 0.3.0 (2026-12-24): new look after studying published design work: white panels, one blue, brighter colours for marks;
   the dark display is gone.
 - 0.2.0 (2026-12-24): second design pass: every display drawn; Benchmarks, Policy, Live nodes, Chain, Model, Spectral and

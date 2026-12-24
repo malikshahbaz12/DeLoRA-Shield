@@ -45,6 +45,33 @@ export function madeSentence(l: Lineage): string {
   return `${how}${s.made === null ? " The merge was recorded, but its file was not saved." : ""}${generated}`;
 }
 
+/** What the display of a round's model says first. */
+export function modelAnswer(l: Lineage): string {
+  if (l.under_way) return trainedText(l);
+  const s = stepOf(l);
+  if (s === undefined) return "This round is not recorded yet";
+  if (s.merge === "none") return "This round made no new model";
+  const all = formatCount(s.nodes);
+  if (s.merge === "unscreened") return `All ${all} updates were merged without a firewall`;
+  if (s.merged === null) return "The firewall chose the updates of this model";
+  return `${formatCount(s.merged)} of ${all} updates went into the new model`;
+}
+
+/** The sentence under it: what the headline and the drawing do not say. */
+export function modelLede(l: Lineage): string {
+  const s = stepOf(l);
+  const says: string[] = [];
+  if (l.under_way) says.push("The firewall judges the updates when all of them are in.");
+  else if (s?.merge === "none")
+    says.push(`The firewall judged ${plural(s.nodes, "update")} and merged none of them.`);
+  else if (s?.merge === "unscreened") says.push("No firewall judged them, whatever they held.");
+  else says.push("One strand per node; the firewall decides which ones run on.");
+  if (s !== undefined && s.merge !== "none" && s.made === null && !l.under_way)
+    says.push("The merge was recorded, but its file was not saved.");
+  if (l.generator !== null) says.push("The updates were generated; no model was trained.");
+  return says.join(" ");
+}
+
 /** Whether every round started from exactly what the round before it made; null when unknown. */
 export function unbroken(steps: readonly LineageStep[]): boolean | null {
   const known = steps.slice(1).flatMap((s) => (s.continues === null ? [] : [s.continues]));

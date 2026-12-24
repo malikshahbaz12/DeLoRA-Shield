@@ -393,7 +393,7 @@ export default function ClientsPage() {
         <div className="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-4 py-2 text-sm">
           {lead?.threshold != null && (
             <p className="flex items-center gap-2 text-ink-muted">
-              <span aria-hidden className="h-3 border-l border-ink" />
+              <span aria-hidden className="h-3.5 w-0.5 bg-ink" />
               {scoreField(lead.key).label}, threshold {formatScore(lead.threshold)}
             </p>
           )}

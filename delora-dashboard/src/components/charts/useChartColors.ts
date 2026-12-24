@@ -10,26 +10,41 @@ import { useMemo } from "react";
 
 import { tokenValue } from "../../design/tokens";
 
+const FALLBACK: Record<string, string> = {
+  ink: "#0b1836",
+  "ink-muted": "#465064",
+  "ink-subtle": "#667085",
+  border: "#e3e7ed",
+  "border-strong": "#afbac9",
+  surface: "#ffffff",
+  "surface-sunken": "#f3f5f8",
+  accent: "#1550c8",
+  "allow-mark": "#16a37a",
+  "quarantine-mark": "#d97b00",
+  "block-mark": "#d92d45",
+  "reject-mark": "#667085",
+};
+
 export function useChartColors() {
   return useMemo(() => {
-    const t = (name: string, fallback: string) => tokenValue(name) || fallback;
-    const text = t("--ds-ink", "#141a23");
-    const accent = t("--ds-accent", "#1d4ed8");
-    const muted = t("--ds-ink-muted", "#4b5563");
-    const subtle = t("--ds-ink-subtle", "#6b7280");
+    const t = (name: string) => tokenValue(`--ds-${name}`) || (FALLBACK[name] ?? "");
+    const text = t("ink");
+    const accent = t("accent");
+    const muted = t("ink-muted");
+    const subtle = t("ink-subtle");
     return {
       text,
       muted,
       subtle,
-      border: t("--ds-border", "#dde1e6"),
-      borderStrong: t("--ds-border-strong", "#c3c9d1"),
-      surface: t("--ds-surface", "#ffffff"),
-      sunken: t("--ds-surface-sunken", "#eef0f3"),
+      border: t("border"),
+      borderStrong: t("border-strong"),
+      surface: t("surface"),
+      sunken: t("surface-sunken"),
       accent,
-      allow: t("--ds-allow", "#157f3d"),
-      quarantine: t("--ds-quarantine", "#a15c07"),
-      block: t("--ds-block", "#b42318"),
-      reject: t("--ds-reject", "#475467"),
+      allow: t("allow-mark"),
+      quarantine: t("quarantine-mark"),
+      block: t("block-mark"),
+      reject: t("reject-mark"),
       /** Non-verdict series, in order: ink, accent, then slate tints. */
       series: [text, accent, muted, subtle] as const,
     };

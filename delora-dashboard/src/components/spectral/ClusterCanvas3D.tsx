@@ -70,6 +70,7 @@ export interface ClusterCanvasHandle {
 export interface ClusterColors {
   text: string;
   muted: string;
+  subtle: string;
   border: string;
   borderStrong: string;
   surface: string;
@@ -297,13 +298,17 @@ function Frame({
   const ticks = useMemo(() => axes.flatMap((a) => a.ticks.flatMap((t) => [t.from, t.to])), [axes]);
   const needles = useMemo(() => {
     const floor = walls[1] * box.half[1];
-    return points.flatMap((p): Vec3[] => {
-      const [x, y, z] = inBox(box, p);
-      return [
-        [x, y, z],
-        [x, floor, z],
-      ];
-    });
+    const of = instancesByVerdict(points);
+    return VERDICT_ORDER.map((v) => ({
+      verdict: v,
+      ends: of[v].flatMap((p): Vec3[] => {
+        const [x, y, z] = inBox(box, p);
+        return [
+          [x, y, z],
+          [x, floor, z],
+        ];
+      }),
+    })).filter((n) => n.ends.length > 0);
   }, [box, walls, points]);
   return (
     <>
@@ -311,7 +316,17 @@ function Frame({
       <Lines ends={lines.zero} color={colors.borderStrong} />
       <Lines ends={lines.edges} color={colors.muted} />
       <Lines ends={ticks} color={colors.muted} />
-      <Lines ends={needles} color={colors.borderStrong} />
+      {needles.map((n) => (
+        <Lines
+          key={n.verdict}
+          ends={n.ends}
+          color={
+            n.verdict === "ALLOW"
+              ? colors.borderStrong
+              : colors[n.verdict.toLowerCase() as "quarantine" | "block" | "reject"]
+          }
+        />
+      ))}
       {axes.map((axis, i) => {
         const [name = "", share = ""] = names[i] ?? [];
         return (
@@ -453,7 +468,7 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
     const wrap = useRef<HTMLDivElement>(null);
     const keyFn = useRef<((key: string) => boolean) | null>(null);
     const colorOf: Record<Verdict, string> = {
-      ALLOW: colors.allow,
+      ALLOW: colors.subtle, // colour starts at the line: what passed is quiet
       QUARANTINE: colors.quarantine,
       BLOCK: colors.block,
       REJECT: colors.reject,

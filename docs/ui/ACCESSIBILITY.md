@@ -2,7 +2,7 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.5.0
+version: 1.5.1
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -81,8 +81,8 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 - The policy "Active" status was green (`allow`) text; on a selected row (`accent-weak`) it measured
   below 4.5:1. axe flagged it on Policy. Status text that is not a verdict is now `ink`.
-- `ink-subtle` (#6B7280) measures 4.47:1 on `canvas`, just under AA. It is used on white only,
-  and `tokens.test.ts` documents the limit.
+- `ink-subtle` measured 4.47:1 on `canvas`, just under AA, and was used on white only. Since the colours
+  of 2026-12-24 it measures 4.68:1 there and 4.55:1 on `surface-sunken`.
 - Icon-only buttons drew their icon at a few pixels (padding squeezed it). They are square now, so
   the 16 px icon and its 32/36 px target are both full size.
 
@@ -128,6 +128,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.5.1 (2026-12-24): `ink-subtle` measured with the new colours.
 - 1.5.0 (2026-12-24): pages Model and Live nodes; what has not been checked yet (refinement Phases 3 and 4).
 - 1.4.0 (2026-12-23): reflow from 320 px, run picker, keys in open lists, new browser tests (refinement Phase 2).
 - 1.3.0 (2026-12-23): reduced motion also stops endless animations and the 3D view's glide; now tested.

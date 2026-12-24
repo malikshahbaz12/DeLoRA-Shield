@@ -57,7 +57,7 @@ export const buttonClass = (
   iconOnly = false,
 ) =>
   cn(
-    "inline-flex shrink-0 items-center justify-center rounded-sm font-medium whitespace-nowrap",
+    "inline-flex shrink-0 items-center justify-center rounded-sm font-medium whitespace-nowrap no-underline",
     "transition-colors disabled:cursor-not-allowed",
     VARIANT[variant],
     iconOnly ? ICON_SIZE[size] : SIZE[size],

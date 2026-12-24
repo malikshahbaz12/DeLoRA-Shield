@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * DeLoRA-Shield design tokens (I-25): one light theme, values from the PRODUCTION ADDENDUM.
+ * DeLoRA-Shield design tokens (I-25): one light theme: midnight, white, one blue, and amber.
  * Every token is documented in docs/ui/DESIGN_TOKENS.md and checked for WCAG contrast by
  * tokens.test.ts. There is one theme, no theme switch, and no colour of its own for
  * simulated data (it is drawn neutrally, see Banner and SimulatedTag).
@@ -15,26 +15,51 @@
 
 :root {
   color-scheme: light;
-  --ds-canvas: #f5f6f8;
+  --ds-canvas: #f7f8fa;
   --ds-surface: #ffffff;
-  --ds-surface-sunken: #eef0f3;
-  --ds-border: #dde1e6;
-  --ds-border-strong: #c3c9d1;
-  --ds-ink: #141a23;
-  --ds-ink-muted: #4b5563;
-  --ds-ink-subtle: #6b7280; /* 14 px and up only */
-  --ds-accent: #1d4ed8;
-  --ds-accent-hover: #1e40af;
-  --ds-accent-weak: #e8eefc;
-  --ds-allow: #157f3d;
-  --ds-allow-bg: #e7f5ec;
-  --ds-quarantine: #a15c07;
-  --ds-quarantine-bg: #fdf3e1;
-  --ds-block: #b42318;
-  --ds-block-bg: #fdecea;
-  --ds-reject: #475467;
-  --ds-reject-bg: #f0f2f5;
-  --ds-shadow-overlay: 0 4px 16px rgb(20 26 35 / 0.08);
+  --ds-surface-sunken: #f3f5f8;
+  --ds-border: #e3e7ed;
+  --ds-border-strong: #afbac9;
+  --ds-ink: #0b1836;
+  --ds-ink-muted: #465064;
+  --ds-ink-subtle: #667085; /* 14 px and up only */
+  --ds-accent: #1550c8;
+  --ds-accent-hover: #0f3f9f;
+  --ds-accent-weak: #eaf1fe;
+  --ds-allow: #0b7a5b;
+  --ds-allow-bg: #e6f5ef;
+  --ds-quarantine: #995c00;
+  --ds-quarantine-bg: #fef3dc;
+  --ds-block: #a20b2c;
+  --ds-block-bg: #fdecee;
+  --ds-reject: #4c566a;
+  --ds-reject-bg: #eff1f5;
+  /* The same verdicts as bars, dots and lines: brighter than text may be, 3:1 on white. */
+  --ds-allow-mark: #16a37a;
+  --ds-quarantine-mark: #d97b00;
+  --ds-block-mark: #d92d45;
+  --ds-reject-mark: #667085;
+  --ds-shadow-overlay: 0 8px 24px rgb(14 22 38 / 0.1);
+}
+
+/*
+ * The frame: the navigation and the half of the sign-in page that carries the mark. The same names
+ * with values for the midnight ground, so what stands in it needs no colours of its own.
+ */
+@utility frame {
+  --ds-surface: #0b1836;
+  --ds-surface-sunken: #14244a;
+  --ds-border: #22345f;
+  --ds-border-strong: #4a5f92;
+  --ds-ink: #ffffff;
+  --ds-ink-muted: #b4c1de;
+  --ds-ink-subtle: #8d9dc4;
+  --ds-accent: #9cc2ff;
+  --ds-accent-hover: #ffffff;
+  --ds-accent-weak: #1c3160;
+  --ds-quarantine-mark: #ffb224;
+  background-color: var(--ds-surface);
+  color: var(--ds-ink);
 }
 
 @theme inline {
@@ -58,6 +83,18 @@
   --color-block-bg: var(--ds-block-bg);
   --color-reject: var(--ds-reject);
   --color-reject-bg: var(--ds-reject-bg);
+  --background-color-allow: var(--ds-allow-mark);
+  --fill-allow: var(--ds-allow-mark);
+  --stroke-allow: var(--ds-allow-mark);
+  --background-color-quarantine: var(--ds-quarantine-mark);
+  --fill-quarantine: var(--ds-quarantine-mark);
+  --stroke-quarantine: var(--ds-quarantine-mark);
+  --background-color-block: var(--ds-block-mark);
+  --fill-block: var(--ds-block-mark);
+  --stroke-block: var(--ds-block-mark);
+  --background-color-reject: var(--ds-reject-mark);
+  --fill-reject: var(--ds-reject-mark);
+  --stroke-reject: var(--ds-reject-mark);
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -110,7 +147,7 @@
   --spacing-nav-collapsed: 56px;
   --spacing-row: 36px;
   --spacing-row-compact: 28px;
-  --container-page: 1440px;
+  --container-page: 1600px;
 
   /* Movement: 140 ms, only when something opens. The reduced-motion rule below removes it. */
   --animate-fade: ds-fade 140ms ease-out;
@@ -155,6 +192,8 @@
 
   a {
     color: var(--ds-accent);
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
   }
 
   a:hover {
@@ -184,6 +223,12 @@
 }
 
 @layer utilities {
+  /* The open page's name lies on the page's own ground: the page begins in the navigation. */
+  .nav-here {
+    background-color: var(--ds-canvas);
+    color: var(--ds-surface);
+  }
+
   /* Numbers line up in tables, stat tiles and charts. */
   .tabular {
     font-variant-numeric: tabular-nums;

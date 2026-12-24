@@ -49,7 +49,7 @@ for (const vp of VIEWPORTS) {
       await expect(page).toHaveScreenshot(`${name}-${size}.png`, {
         maxDiffPixelRatio: 0.01,
         mask: masks(page),
-        maskColor: "#c3c9d1", // border-strong: masked regions read as neutral blocks
+        maskColor: "#afbac9", // border-strong: masked regions read as neutral blocks
         animations: "disabled",
       });
     });

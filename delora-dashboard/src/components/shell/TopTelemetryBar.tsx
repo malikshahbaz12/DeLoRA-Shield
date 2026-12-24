@@ -56,7 +56,8 @@ export function TopTelemetryBar({
     <header className="z-30 flex items-center border-b border-border bg-surface max-md:flex-wrap md:sticky md:top-0">
       <div
         className={cn(
-          "flex h-topbar shrink-0 items-center gap-1 pl-2 lg:border-r lg:border-border",
+          "flex h-topbar shrink-0 items-center gap-1 pl-2",
+          "lg:frame lg:-mb-px lg:h-[calc(var(--spacing-topbar)+1px)]",
           navCollapsed ? "lg:w-nav-collapsed lg:justify-center lg:pl-0" : "lg:w-nav lg:pl-5",
         )}
       >
@@ -76,7 +77,7 @@ export function TopTelemetryBar({
       <div className="@container min-w-0 flex-1 max-md:contents">
         <div className="mx-auto flex h-topbar max-w-page items-center gap-3 px-4 max-md:contents lg:px-6">
           <ExperimentRoundPicker className="max-md:order-1 max-md:w-full max-md:px-4 max-md:pb-3 md:w-140 md:shrink" />
-          <div className="-mr-3 ml-auto flex shrink-0 items-center divide-x divide-border max-md:mr-1 max-md:h-10 max-[440px]:ml-1">
+          <div className="-mr-3 ml-auto flex shrink-0 items-center max-md:mr-1 max-md:h-10 max-[440px]:ml-1">
             {(tags || mode !== null) && (
               <span
                 className={cn(barField, "gap-2", !tags && "max-md:hidden @max-[1000px]:hidden")}

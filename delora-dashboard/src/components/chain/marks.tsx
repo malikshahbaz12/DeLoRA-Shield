@@ -20,7 +20,13 @@ export const Judged = ({ verdict, hollow = false }: { verdict: Verdict; hollow?:
     x={0}
     y={0}
     r={5.5}
-    fill={hollow ? "var(--ds-surface)" : `var(${VERDICTS[verdict].cssVar})`}
+    fill={
+      hollow
+        ? "var(--ds-surface)"
+        : verdict === "ALLOW"
+          ? "var(--ds-ink-subtle)"
+          : `var(${VERDICTS[verdict].cssVar})`
+    }
     stroke={hollow ? `var(${VERDICTS[verdict].cssVar})` : "var(--ds-surface)"}
   />
 );
@@ -49,7 +55,7 @@ export function MarksKey({ framed = true }: { framed?: boolean }) {
     <ul
       aria-label="Marks"
       className={cn(
-        "flex flex-wrap gap-x-5 gap-y-1.5 px-4 py-2.5 text-xs text-ink-muted",
+        "flex flex-wrap gap-x-5 gap-y-1.5 px-6 py-3 text-xs text-ink-muted",
         framed && "border-t border-border",
       )}
     >

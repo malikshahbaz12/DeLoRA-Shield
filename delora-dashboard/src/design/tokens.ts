@@ -48,7 +48,7 @@ export const COLOUR_GROUPS: { title: string; tokens: ColourToken[] }[] = [
     tokens: [
       { name: "ink", use: "Text, numbers, chart marks", on: "surface" },
       { name: "ink-muted", use: "Labels, notes, axes", on: "surface" },
-      { name: "ink-subtle", use: "Quiet marks on white, control outlines", on: "surface" },
+      { name: "ink-subtle", use: "Quiet text and marks, control outlines", on: "surface" },
     ],
   },
   {
@@ -66,6 +66,15 @@ export const COLOUR_GROUPS: { title: string; tokens: ColourToken[] }[] = [
       { name: "quarantine", use: "Quarantined, warnings", on: "quarantine-bg" },
       { name: "block", use: "Blocked, errors", on: "block-bg" },
       { name: "reject", use: "Rejected", on: "reject-bg" },
+    ],
+  },
+  {
+    title: "The same verdicts as bars, dots and lines",
+    tokens: [
+      { name: "allow-mark", use: "Allowed", on: "surface" },
+      { name: "quarantine-mark", use: "Quarantined", on: "surface" },
+      { name: "block-mark", use: "Blocked", on: "surface" },
+      { name: "reject-mark", use: "Rejected", on: "surface" },
     ],
   },
 ];

@@ -65,7 +65,7 @@ export function PageHeader({
   const crumbs: Crumb[] = [{ label: "Console", to: "/" }, ...trail];
   return (
     <header>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-x-1 text-xs break-all text-ink-muted">
@@ -118,7 +118,7 @@ export function PageHeader({
               )}
             </ol>
           </nav>
-          <h1 id="page-title" className="mt-1 text-xl font-semibold tracking-heading">
+          <h1 id="page-title" className="text-xl font-semibold tracking-heading">
             {title}
           </h1>
         </div>

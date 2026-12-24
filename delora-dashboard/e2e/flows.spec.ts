@@ -100,7 +100,7 @@ test("there is one light theme and no theme switch (I-25)", async ({ page }) => 
   const canvas = await page.evaluate(
     () => getComputedStyle(document.documentElement).backgroundColor,
   );
-  expect(canvas).toBe("rgb(245, 246, 248)");
+  expect(canvas).toBe("rgb(247, 248, 250)");
 });
 
 test("nothing moves when the reader's system asks for reduced motion", async ({ page }) => {

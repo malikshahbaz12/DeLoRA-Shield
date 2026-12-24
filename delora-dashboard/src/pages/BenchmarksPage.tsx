@@ -31,6 +31,7 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
 import { StatStrip, StatTile } from "../components/shared/StatTile";
+import { Display } from "../design/primitives/Display";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
@@ -126,7 +127,14 @@ const columns = [
     cell: (c) => {
       const { count } = c.row.original;
       return (
-        <Lines note={count !== null && `${CONFIDENCE} interval ${formatRange(count)}`}>
+        <Lines
+          note={
+            count !== null && (
+              // On its own ground, so that the line of the targets does not run through it.
+              <span className="relative bg-surface pr-1">{`${CONFIDENCE} interval ${formatRange(count)}`}</span>
+            )
+          }
+        >
           <GateScale gate={c.row.original} />
         </Lines>
       );
@@ -140,6 +148,16 @@ const columns = [
     cell: (c) => <Lines note={gateScope(c.row.original)}>{c.getValue() || "—"}</Lines>,
   }),
 ];
+
+/** How many of the targets were met. A missed one is counted, never left out. */
+export function gatesAnswer(
+  counts: { pass: number; missed: number; not_measured: number },
+  all: number,
+): string {
+  return counts.pass + counts.missed === 0
+    ? "No target has been measured yet"
+    : `${formatCount(counts.pass)} of ${plural(all, "target")} met`;
+}
 
 export default function BenchmarksPage() {
   const results = useResults();
@@ -177,41 +195,48 @@ export default function BenchmarksPage() {
           const sizes = [...new Set(others.flatMap((s) => s.points.map((p) => p.x)))];
           return (
             <>
-              <StatStrip label="Gates by status">
-                <StatTile
-                  label="Pass"
-                  icon={CircleCheck}
-                  tone="allow"
-                  value={formatCount(counts.pass)}
-                  source={prov.results()}
-                  footnote={`of ${plural(d.gates.length, "gate")}`}
-                />
-                <StatTile
-                  label="Missed"
-                  icon={CircleX}
-                  tone="block"
-                  value={formatCount(counts.missed)}
-                  source={prov.results()}
-                  footnote={namesOf(d.gates, "missed") ?? "No gate is missed"}
-                />
-                <StatTile
-                  label="Not measured"
-                  icon={CircleDashed}
-                  value={formatCount(counts.not_measured)}
-                  source={prov.results()}
-                  footnote={namesOf(d.gates, "not_measured") ?? "Every gate is measured"}
-                />
-              </StatStrip>
-              <Panel title="Gates" bodyClassName="p-0">
-                <DataTable
-                  tall
-                  label="Benchmark gates"
-                  data={d.gates}
-                  columns={columns}
-                  getRowId={(x) => x.id}
-                />
+              <Display
+                title={gatesAnswer(counts, d.gates.length)}
+                lede="Every target stands on the same upright line; each ruler starts at zero and has its own unit."
+                foot={
+                  <StatStrip onDisplay label="Gates by status">
+                    <StatTile
+                      label="Pass"
+                      icon={CircleCheck}
+                      tone="allow"
+                      value={formatCount(counts.pass)}
+                      source={prov.results()}
+                      footnote={`of ${plural(d.gates.length, "gate")}`}
+                    />
+                    <StatTile
+                      label="Missed"
+                      icon={CircleX}
+                      tone="block"
+                      value={formatCount(counts.missed)}
+                      source={prov.results()}
+                      footnote={namesOf(d.gates, "missed") ?? "No gate is missed"}
+                    />
+                    <StatTile
+                      label="Not measured"
+                      icon={CircleDashed}
+                      value={formatCount(counts.not_measured)}
+                      source={prov.results()}
+                      footnote={namesOf(d.gates, "not_measured") ?? "Every gate is measured"}
+                    />
+                  </StatStrip>
+                }
+              >
+                <div className="mt-4 border-t border-border [&_td:first-child]:pl-6 [&_th:first-child]:pl-6">
+                  <DataTable
+                    tall
+                    label="Benchmark gates"
+                    data={d.gates}
+                    columns={columns}
+                    getRowId={(x) => x.id}
+                  />
+                </div>
                 <GateMarks />
-              </Panel>
+              </Display>
               <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
                 <Panel
                   className="min-w-0 xl:col-span-8"

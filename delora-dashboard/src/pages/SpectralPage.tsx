@@ -15,7 +15,7 @@ import { useEvaluation, useProjection } from "../api/queries";
 import { prov } from "../app/provenance";
 import { useRoundData } from "../app/useRoundData";
 import { useSelectedClient, useSelectionSearch } from "../app/useRunSelection";
-import { EigenScreeChart } from "../components/charts/EigenScreeChart";
+import { EigenScreeChart, screeCaption, screeData } from "../components/charts/EigenScreeChart";
 import { leadScore } from "../components/charts/statistic";
 import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
@@ -41,6 +41,7 @@ import { attackerIds } from "../components/spectral/projection";
 import { Mark2D } from "../components/spectral/Shapes2D";
 import { hasWebGL } from "../components/spectral/webgl";
 import { ButtonGroup } from "../design/primitives/ButtonGroup";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { SegmentedControl } from "../design/primitives/SegmentedControl";
 import { ChartSkeleton, Skeleton } from "../design/primitives/Skeleton";
@@ -57,7 +58,7 @@ const CAMERAS: [ViewPreset, string, string][] = [
   ["side", "Side", "PC3 across, PC2 up"],
 ];
 const TRACE_PX = 280;
-const SPECTRUM_PX = 280;
+const SPECTRUM_PX = 368;
 
 function Legend({ overlay }: { overlay: boolean }) {
   return (
@@ -70,7 +71,7 @@ function Legend({ overlay }: { overlay: boolean }) {
               x={8}
               y={8}
               r={5}
-              fill={`var(${VERDICTS[v].cssVar})`}
+              fill={v === "ALLOW" ? "var(--ds-ink-subtle)" : `var(${VERDICTS[v].cssVar})`}
               stroke="var(--ds-surface)"
             />
           </svg>
@@ -96,6 +97,14 @@ function Legend({ overlay }: { overlay: boolean }) {
 }
 
 const ANSWERS = "The spectrum of the round's updates, and where each client sits in it.";
+
+/** What the round's spectrum says first. */
+export function spectralAnswer(result: { eigenvalues: number[] | null }): string {
+  const first = screeData(result.eigenvalues ?? [])[0];
+  return first === undefined
+    ? "No spectrum was recorded for this round"
+    : `One direction holds ${formatRate(first.share)} of this round`;
+}
 
 export default function SpectralPage() {
   const { sel, round, clients, source } = useRoundData();
@@ -174,6 +183,12 @@ export default function SpectralPage() {
     );
   }
 
+  const headline =
+    round.data !== undefined
+      ? spectralAnswer(round.data.result)
+      : round.isError
+        ? "This round could not be read"
+        : "Reading the round";
   return (
     <>
       <PageHeader
@@ -185,70 +200,77 @@ export default function SpectralPage() {
       />
       <RunBanners experiment={sel.experiment} />
       <RoundNotice result={round.data?.result} />
-      <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
-
-      <QueryState
-        query={clients}
-        loadingView={<ChartSkeleton height={TRACE_PX} />}
-        frame={(content) => <Panel title="Every client's score">{content}</Panel>}
-        empty={() => skipped}
-        emptyView={<NotCompared what="scores" />}
-      >
-        {(c) =>
-          round.data === undefined ? null : (
-            <ClientStatisticChart
-              panel
-              scores
-              height={TRACE_PX}
-              result={round.data.result}
-              clients={c.items}
-              source={source.clients}
-              selectedId={clientId}
-              onSelect={setClientId}
-              pointedId={pointed}
-              onPoint={setPointed}
-            />
+      <Display
+        title={headline}
+        foot={
+          round.data !== undefined &&
+          !skipped && (
+            <Stage1Rule bare result={round.data.result} className="bg-surface-sunken px-6 py-3" />
           )
         }
-      </QueryState>
-
-      <div className="grid grid-cols-1 gap-6 min-[1280px]:grid-cols-12">
-        <div className="min-w-0 min-[1280px]:col-span-7">
-          <Panel
-            title="Clients in PCA space"
-            className={noFiles ? undefined : "h-full"}
-            description="Clients whose updates point the same way stand close together."
-            actions={
-              webgl &&
-              !skipped &&
-              !noFiles && (
-                <>
-                  {!view2d && (
-                    <ButtonGroup
-                      label="Camera"
-                      actions={CAMERAS.map(([preset, label, title]) => ({
-                        key: preset,
-                        label,
-                        title,
-                        onClick: () => canvas.current?.view(preset),
-                      }))}
-                    />
-                  )}
-                  <SegmentedControl
-                    label="Dimensions"
-                    value={view2d ? "2d" : "3d"}
-                    onChange={(v) => {
-                      setParam("view", v === "2d" ? "2d" : null);
-                    }}
-                    segments={[
-                      { value: "3d", label: "3D" },
-                      { value: "2d", label: "2D" },
-                    ]}
-                  />
-                </>
-              )
-            }
-          >
+        lede={round.data === undefined || skipped ? undefined : screeCaption(round.data.result)}
+        actions={
+          webgl &&
+          !skipped &&
+          !noFiles && (
+            <>
+              {!view2d && (
+                <ButtonGroup
+                  label="Camera"
+                  actions={CAMERAS.map(([preset, label, title]) => ({
+                    key: preset,
+                    label,
+                    title,
+                    onClick: () => canvas.current?.view(preset),
+                  }))}
+                />
+              )}
+              <SegmentedControl
+                label="Dimensions"
+                value={view2d ? "2d" : "3d"}
+                onChange={(v) => {
+                  setParam("view", v === "2d" ? "2d" : null);
+                }}
+                segments={[
+                  { value: "3d", label: "3D" },
+                  { value: "2d", label: "2D" },
+                ]}
+              />
+            </>
+          )
+        }
+      >
+        <div className="grid grid-cols-1 gap-x-10 gap-y-6 px-6 pt-4 pb-5 min-[1280px]:grid-cols-12">
+          <div className="min-w-0 space-y-5 min-[1280px]:col-span-4">
+            <QueryState
+              query={round}
+              loadingView={<ChartSkeleton height={SPECTRUM_PX} />}
+              empty={() => skipped}
+              emptyView={<NotCompared what="spectrum" />}
+            >
+              {(d) => (
+                <EigenScreeChart
+                  result={d.result}
+                  source={source.round}
+                  height={SPECTRUM_PX}
+                  sentence={false}
+                />
+              )}
+            </QueryState>
+          </div>
+          <section aria-label="Clients in PCA space" className="min-w-0 min-[1280px]:col-span-8">
+            <h3 className="text-base font-semibold">Clients in PCA space</h3>
+            <p className="mb-2 text-xs text-ink-muted">
+              Clients whose updates point the same way stand close together.
+              {projection.data !== undefined &&
+                projection.data.points.length > 0 &&
+                ` The three axes hold ${formatRate(
+                  projection.data.explained_variance_ratio.slice(0, 3).reduce((a, b) => a + b, 0),
+                )} of the variance between the ${formatCount(projection.data.points.length)} clients.`}
+              {projection.data !== undefined &&
+                projection.data.excluded.length > 0 &&
+                ` ${formatCount(projection.data.excluded.length)} rejected at Stage 0 are not shown.`}
+            </p>
             {skipped ? (
               <NotCompared what="projection" />
             ) : (
@@ -325,15 +347,6 @@ export default function SpectralPage() {
                         </p>
                       )}
                     </div>
-                    <p className="mt-3 text-sm text-ink-muted">
-                      The first three components hold{" "}
-                      {formatRate(
-                        p.explained_variance_ratio.slice(0, 3).reduce((a, b) => a + b, 0),
-                      )}{" "}
-                      of the variance between the {formatCount(p.points.length)} clients.
-                      {p.excluded.length > 0 &&
-                        ` ${formatCount(p.excluded.length)} rejected at Stage 0 are not shown.`}
-                    </p>
                     <div className="mt-2 flex items-baseline justify-between gap-4">
                       <SourceLine
                         source={{
@@ -349,23 +362,36 @@ export default function SpectralPage() {
                 )}
               </QueryState>
             )}
-          </Panel>
+          </section>
         </div>
-        <div className="flex min-w-0 flex-col gap-6 min-[1280px]:col-span-5">
-          <QueryState
-            query={round}
-            loadingView={<ChartSkeleton height={SPECTRUM_PX} />}
-            frame={(content) => <Panel title="Eigenvalue spectrum">{content}</Panel>}
-            empty={() => skipped}
-            emptyView={<NotCompared what="spectrum" />}
-          >
-            {(d) => <EigenScreeChart panel result={d.result} source={source.round} />}
-          </QueryState>
-          {round.data !== undefined && !skipped && (
-            <Stage1Rule result={round.data.result} className="grow" />
-          )}
-        </div>
-      </div>
+      </Display>
+
+      <RoundPhaseStepper round={round.data} clients={clients.data?.items} />
+
+      <QueryState
+        query={clients}
+        loadingView={<ChartSkeleton height={TRACE_PX} />}
+        frame={(content) => <Panel title="Every client's score">{content}</Panel>}
+        empty={() => skipped}
+        emptyView={<NotCompared what="scores" />}
+      >
+        {(c) =>
+          round.data === undefined ? null : (
+            <ClientStatisticChart
+              panel
+              scores
+              height={TRACE_PX}
+              result={round.data.result}
+              clients={c.items}
+              source={source.clients}
+              selectedId={clientId}
+              onSelect={setClientId}
+              pointedId={pointed}
+              onPoint={setPointed}
+            />
+          )
+        }
+      </QueryState>
 
       <Panel
         title="Verdict log"

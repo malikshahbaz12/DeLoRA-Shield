@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import type { Schemas } from "../../api/client";
 import { useSelectionSearch } from "../../app/useRunSelection";
 import { Panel } from "../../design/primitives/Panel";
+import { cn } from "../../lib/cn";
 import { formatScore } from "../../lib/format";
 import { scoreName } from "../../lib/scoreFields";
 import { policyDoc } from "../policy/policyParams";
@@ -17,6 +18,8 @@ import { QueryState } from "../shared/QueryState";
 import { useRoundPolicy } from "./useRoundPolicy";
 
 type RoundResult = Schemas["RoundResult"];
+
+const TITLE = "How Stage 1 decided";
 
 /** "rule v2, projected peer score above 0.285 (null p99)", from the round's own record. */
 function recordedRule(result: RoundResult): string {
@@ -29,31 +32,32 @@ function recordedRule(result: RoundResult): string {
     : `${rule}, ${scoreName(result.measured_only)} measured without a threshold`;
 }
 
-export function Stage1Rule({ result, className }: { result: RoundResult; className?: string }) {
+export function Stage1Rule({
+  result,
+  className,
+  bare = false,
+}: {
+  result: RoundResult;
+  className?: string;
+  /** On the display: a heading under a hairline instead of a panel. */
+  bare?: boolean;
+}) {
   const { readable, catalogue, missing, policy } = useRoundPolicy(result.policy_version);
   const search = useSelectionSearch();
   const recorded = `The round recorded ${recordedRule(result)}.`;
-  return (
-    <Panel
-      title="How Stage 1 decided"
-      className={className}
-      description={
-        policy.data === undefined ? undefined : "The rule of the policy that scored this round"
-      }
-      actions={
-        policy.data !== undefined && (
-          <Link
-            className="text-sm"
-            to={{
-              pathname: "/policy",
-              search: `${search === "" ? "?" : `${search}&`}version=${result.policy_version}`,
-            }}
-          >
-            Open policy {result.policy_version}
-          </Link>
-        )
-      }
+  const link = policy.data !== undefined && (
+    <Link
+      className="text-sm"
+      to={{
+        pathname: "/policy",
+        search: `${search === "" ? "?" : `${search}&`}version=${result.policy_version}`,
+      }}
     >
+      Open policy {result.policy_version}
+    </Link>
+  );
+  const rule = (
+    <>
       {readable ? (
         <QueryState query={catalogue}>
           {() =>
@@ -76,6 +80,32 @@ export function Stage1Rule({ result, className }: { result: RoundResult; classNa
       ) : (
         <p>{recorded}</p>
       )}
+    </>
+  );
+  if (bare)
+    return (
+      <section
+        aria-label={TITLE}
+        className={cn(
+          "grid items-center gap-x-10 gap-y-2 border-t border-border lg:grid-cols-[auto_minmax(0,1fr)_auto]",
+          className,
+        )}
+      >
+        <h3 className="text-base font-semibold">{TITLE}</h3>
+        {rule}
+        {link}
+      </section>
+    );
+  return (
+    <Panel
+      title={TITLE}
+      className={className}
+      description={
+        policy.data === undefined ? undefined : "The rule of the policy that scored this round"
+      }
+      actions={link}
+    >
+      {rule}
     </Panel>
   );
 }

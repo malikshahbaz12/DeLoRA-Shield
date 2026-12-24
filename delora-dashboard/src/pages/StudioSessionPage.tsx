@@ -66,6 +66,7 @@ import { RoundTicks } from "../components/studio/RoundTicks";
 import { ScoreboardPanel, TimelinePanel } from "../components/studio/SessionPanels";
 import { maxNodes, nextRingId, type StudioOptions } from "../components/studio/studioForm";
 import { Button, buttonClass } from "../design/primitives/Button";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { ChartSkeleton } from "../design/primitives/Skeleton";
@@ -132,9 +133,14 @@ function ControlBar({ session, lastMs }: { session: Session; lastMs: number | nu
 
   const err: ApiError | null = control.error;
   return (
-    <div className="space-y-2">
-      <div className="overflow-hidden rounded-md border border-border bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
+    <div className="border-t border-border bg-surface-sunken">
+      <RoundTicks
+        done={session.current_round}
+        total={session.rounds}
+        running={ACTIVE.has(session.status)}
+      />
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3">
           {mayRun ? (
             <div
               role="toolbar"
@@ -229,14 +235,8 @@ function ControlBar({ session, lastMs }: { session: Session; lastMs: number | nu
                 {formatDurationMs(lastMs)}
               </Reading>
             </Readings>
-            <SimulatedTag />
           </div>
         </div>
-        <RoundTicks
-          done={session.current_round}
-          total={session.rounds}
-          running={ACTIVE.has(session.status)}
-        />
       </div>
       {err !== null && <ErrorState error={err} />}
       {session.status === "failed" && session.error !== null && (
@@ -585,6 +585,19 @@ const TABS = [
   { value: "timeline", label: "Timeline" },
 ] as const;
 
+/** What the session's display says first. */
+export function networkAnswer(tiles: readonly Tile[], view: number | null): string {
+  if (view === null)
+    return `${plural(tiles.length, "node")} ${tiles.length === 1 ? "is" : "are"} waiting for the first round`;
+  const took = tiles.filter((t) => t.result !== null);
+  if (took.length === 0) return "No node sent an update in this round";
+  const stopped = took.filter((t) => t.result?.merged === false).length;
+  if (stopped === 0 && took.length === 1) return "The one update was merged";
+  return stopped === 0
+    ? `All ${plural(took.length, "update")} were merged`
+    : `${formatCount(stopped)} of ${plural(took.length, "update")} stopped at the firewall`;
+}
+
 function Console({ session, caps }: { session: Session; caps: Capabilities }) {
   const rounds = useSessionRounds(session.id);
   const board = useScoreboard(session.id);
@@ -630,41 +643,56 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
   const tiles = tilesAt(session, items, view);
   const tile = tiles.find((t) => t.nodeId === selected);
   const roster = session.nodes.find((n) => n.node_id === selected);
+  const firewall = session.experiment_id !== null;
+  const headline =
+    rounds.data !== undefined
+      ? networkAnswer(tiles, view)
+      : rounds.isError
+        ? "The rounds of this session could not be read"
+        : "Reading the session";
+  const lede =
+    view === null
+      ? "Before the first round: every node in the roster is waiting."
+      : `${roundId(view)}${view === latest ? " (latest)" : ""}, ${firewall ? "left of the wall: merged; right of it: stopped." : "no firewall in this arm: every update is merged."}`;
   const malicious = session.nodes.filter((n) => n.designated_role === "malicious").length;
   const honest = session.nodes.length - malicious;
   return (
-    <div className="space-y-6">
-      <ControlBar session={session} lastMs={items.at(-1)?.wall_ms ?? null} />
+    <div className="space-y-5">
       {record.data?.result.round_id === shown?.round_id && (
         <RoundNotice result={record.data?.result} />
       )}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="min-w-0 xl:col-span-8">
-          <Panel
-            title="Network"
-            description={
-              view === null
-                ? "Before the first round: every node in the roster is waiting."
-                : `Round ${String(view)}${view === latest ? " (latest; the first round is round 0)" : ""}, ${session.experiment_id === null ? "no firewall in this arm: every update is merged" : "grouped by the firewall's verdict"}.`
-            }
-            actions={
-              pinned !== null && view !== latest ? (
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    set("view", null);
-                  }}
-                >
-                  Back to latest
-                </Button>
-              ) : undefined
-            }
-          >
-            <NetworkView tiles={tiles} selectedId={selected} onSelect={setSelected} />
-          </Panel>
+      <Display
+        title={headline}
+        lede={lede}
+        actions={
+          <>
+            {pinned !== null && view !== latest && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  set("view", null);
+                }}
+              >
+                Back to latest
+              </Button>
+            )}
+            <SimulatedTag />
+          </>
+        }
+        foot={<ControlBar session={session} lastMs={items.at(-1)?.wall_ms ?? null} />}
+      >
+        <div className="mt-4 border-t border-border px-6">
+          <NetworkView
+            tiles={tiles}
+            firewall={firewall}
+            selectedId={selected}
+            onSelect={setSelected}
+          />
         </div>
-        <div className="space-y-6 xl:col-span-4">
-          <Panel title="Node">
+      </Display>
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+        <>
+          <Panel title="Node" className="xl:col-span-5">
             {tile ? (
               <div className="space-y-3">
                 <NodeDetail
@@ -698,6 +726,7 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
           </Panel>
           <Panel
             title="Roster"
+            className="xl:col-span-7"
             description={
               ENDED.has(session.status)
                 ? `${String(session.nodes.length)} nodes.`
@@ -712,7 +741,7 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
               {`${String(honest)} honest, ${String(malicious)} malicious`}
             </p>
           </Panel>
-        </div>
+        </>
       </div>
       <Tabs
         label="Session results"

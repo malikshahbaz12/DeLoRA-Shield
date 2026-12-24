@@ -11,6 +11,7 @@ import type { Schemas } from "../../api/client";
 import { useStudioSessions } from "../../api/queries";
 import { prov } from "../../app/provenance";
 import { runLabel } from "../../app/useShellRun";
+import { Display } from "../../design/primitives/Display";
 import { Panel } from "../../design/primitives/Panel";
 import { TableSkeleton } from "../../design/primitives/Skeleton";
 import { Banner } from "../shared/Banner";
@@ -18,7 +19,13 @@ import { CopyCommand } from "../shared/CopyCommand";
 import { EmptyState } from "../shared/EmptyState";
 import { QueryState } from "../shared/QueryState";
 import { SourceLine } from "../shared/SourceLine";
-import { bridgeRuns, roundTitle, type Bridge, type LedgerDetail, type LedgerRound } from "./ledger";
+import {
+  bridgeRuns,
+  ledgerAnswer,
+  type Bridge,
+  type LedgerDetail,
+  type LedgerRound,
+} from "./ledger";
 import { LedgerTrack, type RunWords } from "./LedgerTrack";
 import { RoundOnChain } from "./RoundOnChain";
 
@@ -109,24 +116,27 @@ export function LedgerPanels({
   );
   return (
     <div className="grid grid-cols-1 items-start gap-6 min-[1280px]:grid-cols-12">
-      <Panel title="Rounds" bodyClassName="" className="min-w-0 min-[1280px]:col-span-3">
+      <Panel
+        title="Rounds"
+        bodyClassName=""
+        className="min-w-0 min-[1280px]:order-last min-[1280px]:col-span-3"
+      >
         <LedgerTrack rounds={rounds} selected={shown} wordsOf={wordsOf} onSelect={onSelect} />
       </Panel>
-      <Panel
-        title={drawn.number === null ? roundTitle(drawn) : `${roundTitle(drawn)} on the chain`}
-        description={
+      <Display
+        title={ledgerAnswer(drawn, detail.data?.client_rows)}
+        lede={
           <span title={words.title}>
             {[words.name, words.detail].filter((x) => x !== "").join(", ")},{" "}
             <span className="font-mono">{drawn.round_id}</span>
           </span>
         }
-        bodyClassName=""
         className="min-w-0 min-[1280px]:col-span-9"
       >
         <QueryState
           query={detail}
           loadingView={
-            <div className="px-4 pb-4">
+            <div className="px-6 pb-4">
               <TableSkeleton />
             </div>
           }
@@ -137,9 +147,9 @@ export function LedgerPanels({
         </QueryState>
         <SourceLine
           source={prov.chainRound(drawn.run_id, drawn.round_id)}
-          className="border-t border-border px-4 py-2"
+          className="border-t border-border bg-surface-sunken px-6 py-2"
         />
-      </Panel>
+      </Display>
     </div>
   );
 }

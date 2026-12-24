@@ -29,6 +29,8 @@ export interface EigenScreeChartProps extends ChartPlacement {
   source: Provenance;
   compact?: boolean;
   title?: string;
+  height?: number;
+  sentence?: boolean;
 }
 
 const UNITS = "Eigenvalues of the client Gram matrix, largest first";
@@ -38,6 +40,8 @@ export function EigenScreeChart({
   source,
   compact = false,
   title = "Eigenvalue spectrum",
+  height = compact ? 184 : 280,
+  sentence = true,
   ...placement
 }: EigenScreeChartProps) {
   const [scale, setScale] = useState<"linear" | "log">("linear");
@@ -50,7 +54,7 @@ export function EigenScreeChart({
       title={title}
       units={UNITS}
       source={source}
-      caption={screeCaption(result)}
+      caption={sentence ? screeCaption(result) : undefined}
       table={<ScreeTable data={data} />}
       {...placement}
       actions={
@@ -72,7 +76,7 @@ export function EigenScreeChart({
         threshold={lambdaThreshold(result)}
         ratio={result.threshold?.value}
         method={result.threshold?.method}
-        height={compact ? 184 : 280}
+        height={height}
         log={log}
         testId="scree-chart"
       />

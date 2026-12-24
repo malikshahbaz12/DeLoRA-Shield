@@ -22,8 +22,11 @@ const FOOT = 14;
 const LEFT = 148;
 const RIGHT = 164;
 const FAN = 84;
-/** From the firewall's line to the new model. */
+/** From the firewall's line to the new model: at least this, and a third of a wide figure. */
 const GATHER = 128;
+/** Width of a character of a node's name, and the room between a name and its strand. */
+const CHAR_PX = 7.25;
+const NAME_GAP = 10;
 const NARROWEST = 640;
 const LINE_HEIGHT = 14;
 
@@ -74,7 +77,7 @@ export function MergeFigure({
   const ys = nodes.map((_, i) => at(i));
   const xNode = LEFT + FAN;
   const xEnd = width - RIGHT;
-  const xLine = xEnd - GATHER;
+  const xLine = xEnd - Math.max(GATHER, Math.round(width * 0.3));
 
   const { names } = shortNames(nodes.map((n) => n.client_id));
   const out = nodes.map((n) => n.merged === false || (n.verdict !== null && n.verdict !== "ALLOW"));
@@ -84,6 +87,9 @@ export function MergeFigure({
     out,
     0,
   );
+  // Every strand goes on behind the longest name, so the names stand free in one column.
+  const longest = Math.max(0, ...names.filter((_, i) => named[i] === true).map((n) => n.length));
+  const xStrand = longest === 0 ? xNode : xNode + 8 + longest * CHAR_PX + NAME_GAP;
   const readout = shown === null ? undefined : nodes[shown];
 
   const move = (to: number) => {
@@ -138,9 +144,9 @@ export function MergeFigure({
               <line
                 x1={xLine}
                 x2={xLine}
-                y1={TOP - 12}
-                y2={height - 4}
-                strokeWidth={1.5}
+                y1={TOP - 14}
+                y2={height}
+                strokeWidth={2}
                 strokeDasharray={waiting ? "4 3" : undefined}
                 className="stroke-ink"
               />
@@ -168,7 +174,12 @@ export function MergeFigure({
           </text>
           {nodes.map((n, i) => {
             const y = ys[i] ?? middle;
-            const color = n.verdict === null ? "" : `var(${VERDICTS[n.verdict].cssVar})`;
+            const color =
+              n.verdict === null
+                ? ""
+                : n.verdict === "ALLOW"
+                  ? "var(--ds-ink-subtle)"
+                  : `var(${VERDICTS[n.verdict].cssVar})`;
             const pointed = shown === i;
             const left = out[i] === true;
             const labelled = named[i] === true || pointed;
@@ -220,9 +231,15 @@ export function MergeFigure({
                 <g fill="none" strokeWidth={wide} className={strandClass}>
                   <path d={strand(LEFT, middle, xNode, y)} />
                   <path
-                    d={`M${String(xNode)} ${String(y)}H${String(waiting ? xLine - 28 : xLine)}`}
+                    d={`M${String(xStrand)} ${String(y)}H${String(waiting ? xLine - 28 : xLine)}`}
                   />
-                  {n.merged === true && <path d={strand(xLine, y, xEnd, middle)} />}
+                  {n.merged === true && (
+                    <path
+                      d={strand(xLine, y, xEnd, middle)}
+                      strokeWidth={pointed ? 2.5 : 1.75}
+                      className={pointed ? undefined : "stroke-ink"}
+                    />
+                  )}
                 </g>
                 <circle cx={xNode} cy={y} r={2.5} className="fill-ink" />
                 {labelled && (
@@ -241,12 +258,12 @@ export function MergeFigure({
                     {names[i]}
                   </text>
                 )}
-                {n.verdict !== null && (
+                {n.verdict !== null && left && (
                   <Mark2D
                     verdict={n.verdict}
                     x={xLine}
                     y={y}
-                    r={left ? 5 : 3.5}
+                    r={5}
                     fill={color}
                     stroke="var(--ds-surface)"
                   />

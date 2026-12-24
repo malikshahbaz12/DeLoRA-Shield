@@ -90,7 +90,7 @@ const SCORES_PX = 208;
  * a ruler; with more rounds a cell says less, so that a whole run of 20 rounds stands side by side.
  */
 export function matrixLayout(width: number, rounds: number, scored: boolean): MatrixLayout {
-  const client = width >= 520 ? 232 : 148;
+  const client = width >= 520 ? 248 : 148;
   const room = width - client;
   const n = Math.max(1, rounds);
   if (room / n >= FORM_PX.ruler) return { client, round: room / n, scores: 0, form: "ruler" };

@@ -67,7 +67,7 @@ export function Layout() {
           }}
         />
         <Main>
-          <div className="mx-auto max-w-page space-y-6 p-4 lg:p-6">
+          <div className="mx-auto max-w-page space-y-5 px-4 pt-3 pb-10 lg:px-6">
             <ApiOfflineBanner />
             {permitted ? (
               <Outlet />
@@ -116,7 +116,7 @@ function Main({ children }: { children: ReactNode }) {
     >
       <span
         aria-hidden
-        className="pointer-events-none sticky top-0 z-20 -mb-0.5 block h-0.5 bg-ink opacity-0 transition-opacity group-aria-busy/main:opacity-100 group-aria-busy/main:delay-200 md:top-topbar"
+        className="pointer-events-none sticky top-0 z-20 -mb-px block h-px bg-ink opacity-0 transition-opacity group-aria-busy/main:opacity-100 group-aria-busy/main:delay-200 md:top-topbar"
       />
       {children}
     </main>

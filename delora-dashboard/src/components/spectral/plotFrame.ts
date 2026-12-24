@@ -298,7 +298,7 @@ export interface PlotView {
 /** The views that show the whole box in a plot of this size, with room for the words around it. */
 export function plotView(box: PlotBox, width: number, height: number): PlotView {
   const narrow = width < NARROW_PX;
-  const margin = narrow ? { x: 60, first: 48, flat: 92 } : { x: 84, first: 40, flat: 84 };
+  const margin = narrow ? { x: 60, first: 48, flat: 92 } : { x: 84, first: 32, flat: 84 };
   const tan = Math.tan((FOV * Math.PI) / 360);
   const inner = (px: number, free: number) => Math.max(0.4, 1 - (2 * free) / px);
   const camera = (preset: ViewPreset) => {

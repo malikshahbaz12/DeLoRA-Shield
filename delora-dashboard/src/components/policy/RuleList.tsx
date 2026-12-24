@@ -33,7 +33,7 @@ function Condition({
         <span
           title={c.path}
           className={cn(
-            "font-mono text-sm whitespace-nowrap",
+            "font-mono whitespace-nowrap",
             c.path !== undefined && changed.has(c.path) && "font-semibold",
           )}
         >
@@ -81,24 +81,45 @@ function RuleLine({
   version,
   changed,
   stages,
+  path,
 }: {
   line: ComparedRule;
   /** The version compared with. */
   version: string;
   changed: ReadonlySet<string>;
   stages: boolean;
+  path: boolean;
 }) {
   const note = missing ? undefined : r.note;
   return (
     <li
       className={cn(
-        "grid items-start gap-x-4 gap-y-1 py-2.5",
+        "group relative grid items-start gap-x-4 gap-y-1",
+        path ? "py-4 pr-6 pl-16 text-md" : "py-2.5",
         // in a narrow panel the words get a line of their own under the stage and the verdict
         stages
           ? "grid-cols-[minmax(0,1fr)_auto] @md:grid-cols-[56px_minmax(0,1fr)_112px]"
           : "grid-cols-[minmax(0,1fr)_112px]",
       )}
     >
+      {path && (
+        // The way of an update: down through the rules. A rule that stops is a bar across it.
+        <span aria-hidden className="absolute inset-y-0 left-6 w-6">
+          <span className="absolute inset-y-0 left-1/2 -ml-px w-0.5 bg-ink-subtle group-last:bottom-auto group-last:h-6" />
+          {r.verdict === "ALLOW" ? (
+            <span className="absolute top-5 left-1/2 size-3 -translate-x-1/2 rounded-full bg-ink-subtle" />
+          ) : (
+            <span
+              className={cn(
+                "absolute inset-x-0 top-6",
+                r.never === true || missing
+                  ? "border-t border-dashed border-ink-muted"
+                  : "h-0.5 bg-ink",
+              )}
+            />
+          )}
+        </span>
+      )}
       {stages && (
         <span className={cn("text-sm text-ink-muted", r.stage === "" && "@max-md:hidden")}>
           {r.stage}
@@ -143,12 +164,15 @@ export function RuleList({
   other,
   changed = NONE,
   stages = true,
+  path = false,
 }: {
   rules: readonly PolicyRule[];
   /** Another version to say beside each rule what that one has. */
   other?: { version: string; rules: readonly PolicyRule[] } | undefined;
   changed?: ReadonlySet<string>;
   stages?: boolean;
+  /** Drawn as the way of an update through the rules, on a display. */
+  path?: boolean;
 }) {
   const lines: ComparedRule[] =
     other === undefined ? rules.map((rule) => ({ rule })) : compareRules(rules, other.rules);
@@ -161,6 +185,7 @@ export function RuleList({
           version={other?.version ?? ""}
           changed={changed}
           stages={stages}
+          path={path}
         />
       ))}
     </ol>

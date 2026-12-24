@@ -57,7 +57,7 @@ export function TapeScale({
   const mark = threshold === null ? null : onGrid(y(threshold));
   return (
     <span className="relative block text-left text-xs font-normal" style={{ height: HEIGHT }}>
-      <span className="absolute top-2 right-16 left-4">
+      <span className="absolute top-2 right-16 left-6">
         <span className="block font-medium text-ink">{scoreField(score.key).label}</span>
         <span className="block text-ink-muted">
           {threshold !== null
@@ -68,7 +68,7 @@ export function TapeScale({
         </span>
       </span>
       {pointed !== null && (
-        <span aria-hidden data-testid="tape-readout" className="absolute bottom-2 left-4 font-mono">
+        <span aria-hidden data-testid="tape-readout" className="absolute bottom-2 left-6 font-mono">
           <span className="font-medium text-ink">{pointed.client}</span>
           <span className="ml-2 text-ink tabular">{formatScore(pointed.value)}</span>
           <span className="block text-ink-muted">{pointed.round}</span>
@@ -102,7 +102,14 @@ export function TapeScale({
         })}
         {mark !== null && (
           <g>
-            <path d={`M${String(SCALE_PX)} ${String(mark)}l-8 -4v8z`} className="fill-ink" />
+            <line
+              x1={SCALE_PX - 8}
+              x2={SCALE_PX}
+              y1={Math.round(mark)}
+              y2={Math.round(mark)}
+              strokeWidth={2}
+              className="stroke-ink"
+            />
             <text
               x={SCALE_PX - 12}
               y={mark}
@@ -133,15 +140,20 @@ const Needles = memo(function Needles({ round, score, width, places, showTruth }
   const { pad, step } = spacing(width, places.size);
   const y = linear(score.axis, FLOOR, TOP);
   const zero = Math.round(y(0));
+  const threshold = scoreThreshold(round);
   const apart = step >= GAP_FROM;
   return (
     <>
       {round.clients.map((c) => {
         const left = pad + (places.get(c.client_id) ?? 0) * step;
         const tip = c.score === null ? zero : y(c.score);
-        const color = `var(${VERDICTS[c.verdict].cssVar})`;
-        const thick = c.verdict === "ALLOW" ? 1.5 : 2.5;
-        const bar = apart ? Math.min(thick, step * 0.6) : step;
+        const excluded = c.verdict !== "ALLOW";
+        const color = excluded ? `var(${VERDICTS[c.verdict].cssVar})` : "var(--ds-ink-subtle)";
+        const over = threshold !== null && c.score !== null && c.score > threshold;
+        // Over the line, or without one, only a stopped client wears its verdict's colour.
+        const coloured = over || (threshold === null && excluded);
+        const cut = over ? y(threshold) : coloured ? zero : tip;
+        const bar = apart ? Math.max(1.5, step * 0.56) : step;
         const attacker = showTruth && c.actual !== null && c.actual !== "honest";
         return (
           <g key={c.client_id}>
@@ -151,17 +163,27 @@ const Needles = memo(function Needles({ round, score, width, places, showTruth }
               data-verdict={c.verdict}
               data-value={c.score ?? undefined}
               x={apart ? left + (step - bar) / 2 : left}
-              y={tip}
+              y={cut}
               width={bar}
-              height={Math.max(0, zero - tip)}
-              fill={color}
-              shapeRendering={apart ? undefined : "crispEdges"}
+              height={Math.max(0, zero - cut)}
+              className="fill-border-strong"
+              shapeRendering="crispEdges"
             />
-            {(step >= HEAD_FROM || c.score === null) && (
+            {coloured && (
+              <rect
+                x={apart ? left + (step - bar) / 2 : left}
+                y={tip}
+                width={bar}
+                height={Math.max(0, cut - tip)}
+                fill={color}
+                shapeRendering="crispEdges"
+              />
+            )}
+            {((step >= HEAD_FROM && excluded) || c.score === null) && (
               <Mark2D
                 verdict={c.verdict}
                 x={left + step / 2}
-                y={tip}
+                y={tip - (c.score === null ? 0 : 7)}
                 r={Math.min(4, Math.max(2, step * 0.28))}
                 fill={color}
                 stroke="var(--ds-surface)"
@@ -254,10 +276,9 @@ export function TapeRound({
           data-testid="tape-threshold"
           x1={0}
           x2={width}
-          y1={onGrid(y(threshold))}
-          y2={onGrid(y(threshold))}
-          strokeDasharray="6 4"
-          strokeDashoffset={(index * width) % 10}
+          y1={Math.round(y(threshold))}
+          y2={Math.round(y(threshold))}
+          strokeWidth={2}
           className="stroke-ink"
         />
       )}
@@ -269,7 +290,11 @@ export function TapeRound({
             x={x}
             y={cell.score === null ? y(0) : y(cell.score)}
             r={4.5}
-            fill={`var(${VERDICTS[cell.verdict].cssVar})`}
+            fill={
+              cell.verdict === "ALLOW"
+                ? "var(--ds-ink-subtle)"
+                : `var(${VERDICTS[cell.verdict].cssVar})`
+            }
             stroke="var(--ds-surface)"
           />
         </g>

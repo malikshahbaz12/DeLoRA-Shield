@@ -20,25 +20,38 @@ export function gateScaleMax(
   return Math.min(1, Math.max(own, (gate.count?.high ?? 0) * 1.1));
 }
 
-export function GateScale({ gate }: { gate: Gate }) {
+/**
+ * Where a value stands on a gate's ruler, in percent of its width. The target stands in the middle
+ * of every ruler, so that the targets of all gates form one line down the table; each ruler stays
+ * linear from zero, in its own unit.
+ */
+export function gatePlace(gate: Gate): { at: (v: number) => number; end: number } {
   const max = gateScaleMax(gate);
-  const at = (v: number) => `${String(Math.min(100, Math.max(0, (v / max) * 100)))}%`;
+  const perUnit = 50 / Math.max(gate.target, max - gate.target);
+  const at = (v: number) => Math.min(100, Math.max(0, 50 + (v - gate.target) * perUnit));
+  return { at, end: at(gate.unit === "ratio" ? 1 : Infinity) };
+}
+
+export function GateScale({ gate }: { gate: Gate }) {
+  const place = gatePlace(gate);
+  const at = (v: number) => `${String(place.at(v))}%`;
   const upTo = gate.comparison === "lt" || gate.comparison === "le";
+  const right = `${String(100 - place.end)}%`;
   return (
     <span
       aria-hidden
       data-testid="gate-scale"
-      className="relative block h-5 w-40 min-[1440px]:w-52"
+      className="relative block h-5 w-52 min-[1440px]:w-72"
     >
-      <span className="absolute inset-x-0 top-1/2 border-t border-border-strong" />
+      <span
+        className="absolute top-1/2 border-t border-border-strong"
+        style={{ left: at(0), right }}
+      />
       <span
         className="absolute top-1/2 h-1.5 -translate-y-1/2 bg-border-strong"
-        style={upTo ? { left: 0, width: at(gate.target) } : { left: at(gate.target), right: 0 }}
+        style={upTo ? { left: at(0), right: "50%" } : { left: "50%", right }}
       />
-      <span
-        className="absolute inset-y-0.5 -ml-px border-l-2 border-ink"
-        style={{ left: at(gate.target) }}
-      />
+      <span className="absolute inset-y-0 left-1/2 border-l border-ink-muted xl:-top-4 xl:-bottom-20 xl:[tr:last-child_&]:-bottom-8" />
       {gate.measured !== null && (
         <span
           className="absolute top-1/2 z-[1] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ink transition-[left] duration-200"
@@ -46,7 +59,7 @@ export function GateScale({ gate }: { gate: Gate }) {
         />
       )}
       {gate.count !== null && (
-        <IntervalLine low={gate.count.low} high={gate.count.high} max={max} />
+        <IntervalLine low={place.at(gate.count.low)} high={place.at(gate.count.high)} max={100} />
       )}
     </span>
   );
@@ -56,14 +69,14 @@ export function GateScale({ gate }: { gate: Gate }) {
 export function GateMarks() {
   const mark = "flex items-center gap-2";
   return (
-    <div className="space-y-2 border-t border-border px-4 py-3 text-xs">
+    <div className="space-y-2 border-t border-border px-6 py-3 text-xs">
       <ul aria-label="Marks" className="flex flex-wrap gap-x-5 gap-y-1">
         <li className={mark}>
           <span aria-hidden className="h-1.5 w-5 bg-border-strong" />
           Meets the target
         </li>
         <li className={mark}>
-          <span aria-hidden className="h-3.5 border-l-2 border-ink" />
+          <span aria-hidden className="h-3.5 border-l border-ink-muted" />
           Target
         </li>
         <li className={mark}>

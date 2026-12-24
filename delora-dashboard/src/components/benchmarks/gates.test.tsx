@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../api/client";
 import { body } from "../../test/fixtures";
 import { renderWithClient } from "../../test/render";
-import { GateScale, gateScaleMax } from "./GateScale";
+import { gatePlace, GateScale, gateScaleMax } from "./GateScale";
 import type { Gate } from "./gates";
 
 const gates = (body("results") as Schemas["Results"]).gates;
@@ -34,6 +34,30 @@ describe("gateScaleMax", () => {
   });
 });
 
+describe("gatePlace", () => {
+  it("puts the target of every gate at the middle, and nothing outside the ruler", () => {
+    for (const g of gates) {
+      const { at } = gatePlace(g);
+      expect(at(g.target), g.id).toBeCloseTo(50);
+      for (const v of [0, g.measured ?? 0, g.count?.low ?? 0, g.count?.high ?? 0]) {
+        expect(at(v), g.id).toBeGreaterThanOrEqual(0);
+        expect(at(v), g.id).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
+  it("stays linear from zero in the gate's own unit", () => {
+    const seconds = gatePlace(
+      gate({ comparison: "lt", unit: "s", target: 2, measured: 0.8, count: null }),
+    );
+    expect(seconds.at(0)).toBeCloseTo(0);
+    expect(seconds.at(0.8)).toBeCloseTo(20);
+    expect(gatePlace(gate({ unit: "ratio", target: 0.8, measured: 0.667 })).at(1)).toBeCloseTo(
+      62.5,
+    );
+  });
+});
+
 describe("GateScale", () => {
   it("puts the band on the side of the target that passes", () => {
     renderWithClient(
@@ -44,11 +68,12 @@ describe("GateScale", () => {
     );
     const [atLeast, below] = screen.getAllByTestId("gate-scale");
     const band = (scale: Element | undefined) => scale?.children[1] as HTMLElement | undefined;
-    expect(left(band(atLeast))).toBeCloseTo(80);
-    expect(band(below)?.style.width).toBe("80%");
+    expect(left(band(atLeast))).toBeCloseTo(50);
+    expect(left(band(below))).toBeCloseTo(0);
+    expect(band(below)?.style.right).toBe("50%");
     const dot = (scale: Element | undefined) => scale?.children[3];
-    expect(left(dot(atLeast))).toBeCloseTo(87.5);
-    expect(left(dot(below))).toBeCloseTo(8);
+    expect(left(dot(atLeast))).toBeCloseTo(54.6875);
+    expect(left(dot(below))).toBeCloseTo(5);
   });
 
   it("has no dot for a gate nobody has measured", () => {

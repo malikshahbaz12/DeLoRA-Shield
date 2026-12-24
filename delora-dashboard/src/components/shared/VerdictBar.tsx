@@ -37,13 +37,16 @@ export function VerdictBar({
     <div
       role="img"
       aria-label={words === "" ? "No verdicts" : words}
-      className={cn("flex h-1.5 gap-0.5 bg-surface", className)}
+      className={cn("flex h-1 gap-0.5 bg-surface", className)}
     >
       {parts.map((p) => (
         <span
           key={p.verdict}
           data-verdict={p.verdict}
-          style={{ flexGrow: p.n, backgroundColor: `var(${VERDICTS[p.verdict].cssVar})` }}
+          style={{
+            flexGrow: p.n,
+            backgroundColor: `var(${p.verdict === "ALLOW" ? "--ds-border-strong" : VERDICTS[p.verdict].cssVar})`,
+          }}
           className="min-w-1 basis-0"
         />
       ))}

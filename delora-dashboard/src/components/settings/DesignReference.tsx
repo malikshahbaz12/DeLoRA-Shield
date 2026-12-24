@@ -431,7 +431,7 @@ function RoundSpecimens() {
         description="From the selected round. Hover or focus a number to see the file it came from."
       >
         <Row label="Headline numbers" note="One surface, divided by hairlines.">
-          <StatStrip className="w-full" footer={<VerdictBar counts={counts} />}>
+          <StatStrip footer={<VerdictBar counts={counts} />}>
             <StatTile
               label="Quarantined"
               icon={VERDICTS.QUARANTINE.icon}

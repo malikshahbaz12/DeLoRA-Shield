@@ -51,7 +51,7 @@ export function Panel({
     <InPanel.Provider value>
       <section
         aria-labelledby={title !== undefined ? headingId : undefined}
-        className={cn("rounded-md border border-border bg-surface", className)}
+        className={cn("rounded-lg border border-border bg-surface", className)}
       >
         {hasHeader && (
           <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-1">

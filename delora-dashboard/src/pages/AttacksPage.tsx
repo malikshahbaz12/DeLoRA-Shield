@@ -12,7 +12,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useRound, useRunAttacks } from "../api/queries";
 import { prov } from "../app/provenance";
 import { useRunSelection } from "../app/useRunSelection";
-import { matrixRows, type RunAttacks } from "../components/attacks/attackModel";
+import { matrixRows, type AttackRound, type RunAttacks } from "../components/attacks/attackModel";
 import { AttackMatrix } from "../components/attacks/AttackMatrix";
 import {
   AttackConfigList,
@@ -28,10 +28,12 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
 import { PageHeader } from "../components/shell/PageHeader";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
 import { cn } from "../lib/cn";
+import { formatCount, formatOf, formatRate } from "../lib/format";
 
 const NOT_JUDGED = "No firewall judged this run, so it has no verdicts to show.";
 const NOBODY_ATTACKS =
@@ -41,42 +43,40 @@ const TRUTH_NOTE = {
   studio_roles: "You assigned these roles in the Studio. The firewall never sees them.",
 } as const;
 
-/**
- * One round leaves room for the other panels beside the matrix; two do on a wide screen. A run on
- * the chain has a third panel, for its stake.
- */
-function columns(rounds: number, table: boolean, stake: boolean, truth: boolean) {
-  if (rounds === 1) {
-    const [matrix, side] = ["min-[1280px]:col-span-7", "min-[1280px]:col-span-5"];
-    return { matrix, side, suspected: undefined, settings: undefined, stake: undefined };
-  }
-  const across = {
-    matrix: "min-[1280px]:col-span-12",
-    side: "min-[1280px]:col-span-12 min-[1280px]:grid-cols-12",
-    ...(stake
-      ? {
-          suspected: truth ? "min-[1280px]:col-span-5" : "min-[1280px]:col-span-8",
-          settings: "min-[1280px]:col-span-3",
-          stake: "min-[1280px]:col-span-4",
-        }
-      : {
-          suspected: !truth
-            ? "min-[1280px]:col-span-12"
-            : table
-              ? "min-[1280px]:col-span-8"
-              : "min-[1280px]:col-span-5",
-          settings: table ? "min-[1280px]:col-span-4" : "min-[1280px]:col-span-7",
-          stake: undefined,
-        }),
-  };
-  if (rounds > 2) return across;
+/** The panels under the display: what is suspected, the settings, and the stake on the chain. */
+function columns(stake: boolean, truth: boolean) {
   return {
-    matrix: cn(across.matrix, "min-[1440px]:col-span-7"),
-    side: cn(across.side, "min-[1440px]:col-span-5 min-[1440px]:grid-cols-1"),
-    suspected: cn(across.suspected, "min-[1440px]:col-span-1"),
-    settings: cn(across.settings, "min-[1440px]:col-span-1"),
-    stake: cn(across.stake, "min-[1440px]:col-span-1"),
+    suspected:
+      !truth && !stake
+        ? "xl:col-span-12"
+        : stake
+          ? truth
+            ? "xl:col-span-5"
+            : "xl:col-span-8"
+          : "xl:col-span-8",
+    settings: stake ? "xl:col-span-3" : "xl:col-span-4",
+    stake: "xl:col-span-4",
   };
+}
+
+/** What the shown round's display says first. */
+export function attackAnswer(round: AttackRound, showTruth: boolean): string {
+  const all = round.clients.length;
+  if (all === 0) return "No firewall judged this round";
+  const ring = round.clients.some((c) => c.actual !== null && c.actual !== "honest");
+  if (showTruth && ring && !round.clients.some((c) => c.attacking === true))
+    return "No attacker is active in this round yet";
+  if (showTruth && round.recall !== null) {
+    if (round.recall >= 1) return "Every attacker was stopped in this round";
+    if (round.recall <= 0) return "No attacker was stopped in this round";
+    return round.recall_count === null
+      ? `${formatRate(round.recall)} of the attackers were stopped in this round`
+      : `${formatOf(round.recall_count, "attacker")} were stopped in this round`;
+  }
+  const stopped = round.clients.filter((c) => c.verdict !== "ALLOW").length;
+  return stopped === 0
+    ? "Every update passed the firewall in this round"
+    : `${formatCount(stopped)} of ${formatCount(all)} updates stopped in this round`;
 }
 
 function Monitor({
@@ -115,93 +115,88 @@ function Monitor({
 
   const judged = wasJudged(data);
   const measured = data.rounds.some((r) => r.asr !== null || r.cta !== null);
-  const at = columns(
-    data.rounds.length,
-    shown.clients.some((c) => c.attribution !== null),
-    data.stake != null,
-    showTruth,
-  );
+  const at = columns(data.stake != null, showTruth);
   const onTheChain = `/chain?${new URLSearchParams({ exp, round: shown.round_id }).toString()}`;
 
   return (
     <>
       {unjudged && <RoundNotice result={record?.result} />}
-      <AttackReadings
-        data={data}
-        shown={shown}
-        clients={shown.clients.length > 0 ? shown.clients.length : clients}
-        showTruth={showTruth}
-        source={source}
-        onSelectRound={onSelectRound}
-        onOpenChain={() => void navigate(onTheChain)}
-      />
-      <div className="grid grid-cols-1 items-start gap-6 min-[1280px]:grid-cols-12">
-        <Panel
-          title={judged || !measured ? "Verdicts by round" : "Measured by round"}
-          description={
-            judged
-              ? "Select a round to see it on every page; open a verdict to see that client."
-              : measured
-                ? NOT_JUDGED
-                : undefined
-          }
-          bodyClassName="p-0"
-          className={cn("min-w-0", at.matrix)}
-          actions={
-            hasTruth ? (
-              <Switch
-                label="Simulation ground truth"
-                checked={showTruth}
-                onCheckedChange={(on) => {
-                  setParams(
-                    (prev) => {
-                      const next = new URLSearchParams(prev);
-                      if (on) next.delete("truth");
-                      else next.set("truth", "hidden");
-                      return next;
-                    },
-                    { replace: true },
-                  );
-                }}
-              />
-            ) : undefined
-          }
-        >
-          {judged || measured ? (
-            <AttackMatrix
-              rounds={data.rounds}
-              rows={rows}
-              selectedRound={shown.round_id}
-              showTruth={showTruth}
-              onSelectRound={onSelectRound}
-              clientHref={clientHref}
-              source={source}
-              measured={prov.measured(exp)}
+      <Display
+        title={attackAnswer(shown, showTruth)}
+        lede={
+          judged
+            ? "Select a round to see it on every page; open a verdict to see that client."
+            : measured
+              ? NOT_JUDGED
+              : undefined
+        }
+        actions={
+          hasTruth ? (
+            <Switch
+              label="Simulation ground truth"
+              checked={showTruth}
+              onCheckedChange={(on) => {
+                setParams(
+                  (prev) => {
+                    const next = new URLSearchParams(prev);
+                    if (on) next.delete("truth");
+                    else next.set("truth", "hidden");
+                    return next;
+                  },
+                  { replace: true },
+                );
+              }}
             />
-          ) : (
-            <div className="px-4">
-              <EmptyState icon={ShieldAlert} message={NOT_JUDGED} />
-            </div>
-          )}
-          <div className="space-y-1 border-t border-border px-4 py-3 text-xs text-ink-muted">
-            {data.truth === "none" ? (
-              <p>This run has no ground truth, so nothing here says who really attacked.</p>
-            ) : (
-              showTruth && (
-                <>
-                  <p>
-                    {data.truth === "simulator_labels" && data.attacks.length === 0
-                      ? NOBODY_ATTACKS
-                      : TRUTH_NOTE[data.truth]}
-                  </p>
-                  {judged && data.definition !== null && <p>{data.definition}</p>}
-                </>
-              )
-            )}
-            <SourceLine source={judged ? source : prov.measured(exp)} />
+          ) : undefined
+        }
+      >
+        <div className="mt-4 border-y border-border">
+          <AttackReadings
+            data={data}
+            shown={shown}
+            clients={shown.clients.length > 0 ? shown.clients.length : clients}
+            showTruth={showTruth}
+            source={source}
+            onSelectRound={onSelectRound}
+            onOpenChain={() => void navigate(onTheChain)}
+          />
+        </div>
+        {judged || measured ? (
+          <AttackMatrix
+            rounds={data.rounds}
+            rows={rows}
+            selectedRound={shown.round_id}
+            showTruth={showTruth}
+            onSelectRound={onSelectRound}
+            clientHref={clientHref}
+            source={source}
+            measured={prov.measured(exp)}
+          />
+        ) : (
+          <div className="px-4">
+            <EmptyState icon={ShieldAlert} message={NOT_JUDGED} />
           </div>
-        </Panel>
-        <div className={cn("grid min-w-0 grid-cols-1 items-start gap-6", at.side)}>
+        )}
+        <div className="space-y-1 border-t border-border px-6 py-3 text-xs text-ink-muted">
+          {data.truth === "none" ? (
+            <p>This run has no ground truth, so nothing here says who really attacked.</p>
+          ) : (
+            showTruth && (
+              <>
+                <p>
+                  {data.truth === "simulator_labels" && data.attacks.length === 0
+                    ? NOBODY_ATTACKS
+                    : TRUTH_NOTE[data.truth]}
+                </p>
+                {judged && data.definition !== null && <p>{data.definition}</p>}
+              </>
+            )
+          )}
+          <SourceLine source={judged ? source : prov.measured(exp)} />
+        </div>
+      </Display>
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+        <>
           <Panel
             title="Suspected attack"
             description={
@@ -226,7 +221,7 @@ function Monitor({
               </SlashedStake>
             </Panel>
           )}
-        </div>
+        </>
       </div>
     </>
   );

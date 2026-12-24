@@ -96,12 +96,11 @@ export function ScoreScale({
             <line
               x1={at(threshold)}
               x2={at(threshold)}
-              y1={10}
-              y2={LINE}
-              strokeDasharray="4 3"
+              y1={4}
+              y2={LINE + 6}
+              strokeWidth={2}
               className="stroke-ink"
             />
-            <path d={`M${String(at(threshold))} 14l-4 -7h8z`} className="fill-ink" />
             <text
               x={at(threshold) + (at(threshold) > width / 2 ? -8 : 8)}
               y={11}
@@ -159,6 +158,52 @@ export function Ruler({
   );
 }
 
+/** A row's piece of the firewall's line, with the score as a bar that is cut by it. */
+export function LineRuler({
+  value,
+  max,
+  threshold,
+  verdict,
+  className,
+}: {
+  value: number | null;
+  max: number;
+  threshold: number | null;
+  verdict: Verdict;
+  className?: string;
+}) {
+  const pct = (v: number) => Math.min(100, Math.max(0, (v / (max || 1)) * 100));
+  const at = (v: number) => `${String(pct(v))}%`;
+  const over = value !== null && threshold !== null && value > threshold;
+  const color = `var(${VERDICTS[verdict].cssVar})`;
+  return (
+    <span aria-hidden className={cn("relative h-2", className)}>
+      {value !== null && (
+        <span
+          className="absolute inset-y-0 left-0 bg-border-strong"
+          style={{
+            width: at(over ? threshold : value),
+            ...(threshold === null && verdict !== "ALLOW" ? { backgroundColor: color } : {}),
+          }}
+        />
+      )}
+      {over && (
+        <span
+          className="absolute inset-y-0"
+          style={{
+            left: at(threshold),
+            width: `${String(pct(value) - pct(threshold))}%`,
+            backgroundColor: color,
+          }}
+        />
+      )}
+      {threshold !== null && (
+        <span className="absolute -inset-y-4 -ml-px w-0.5 bg-ink" style={{ left: at(threshold) }} />
+      )}
+    </span>
+  );
+}
+
 /** A table cell's score with a small ruler under one shared scale, so rows compare by eye. */
 export function ScoreCell({
   value,
@@ -166,6 +211,7 @@ export function ScoreCell({
   max,
   verdict,
   wide = false,
+  lineOnly = false,
 }: {
   value: number | null;
   threshold: number | null;
@@ -174,17 +220,20 @@ export function ScoreCell({
   verdict: Verdict;
   /** The ruler takes the cell's spare width. */
   wide?: boolean;
+  lineOnly?: boolean;
 }) {
   return (
     <span className="flex items-center justify-end gap-3">
-      <Ruler
+      <LineRuler
         value={value}
         max={max}
         threshold={threshold}
-        color={`var(${VERDICTS[verdict].cssVar})`}
-        className={wide ? "min-w-16 flex-1" : "hidden w-16 shrink-0 lg:block 2xl:w-24"}
+        verdict={verdict}
+        className={
+          wide ? "min-w-24 flex-1" : "hidden w-16 shrink-0 lg:block min-[1400px]:w-20 2xl:w-40"
+        }
       />
-      <span className="w-12">{formatScore(value)}</span>
+      <span className="w-12">{lineOnly ? null : formatScore(value)}</span>
     </span>
   );
 }

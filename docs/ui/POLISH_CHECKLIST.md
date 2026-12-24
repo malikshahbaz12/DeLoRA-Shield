@@ -2,8 +2,8 @@
 title: Polish checklist
 status: living
 owner: Waqar
-version: 1.2.0
-last_updated: 2026-12-23
+version: 1.2.1
+last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
 
@@ -30,7 +30,7 @@ baselines in `delora-dashboard/e2e/__screenshots__/` show each page at both size
 | 7 | Tables: no zebra stripes; row hover `surface-sunken`; 1 px row dividers; numbers right-aligned in mono; headers 12 px 500, sentence case | `DataTable` primitive; review for the hand-built chart tables |
 | 8 | Tables in panels run edge to edge; first and last cells line up with the panel title | `className="-mx-4"` on `DataTable`; review |
 | 9 | Control heights 32 px (sm) or 36 px (md) only; icon-only buttons square | `Button`, `IconButton`, `Select`; review |
-| 10 | Icons 16 px in controls, 20 px in navigation and empty states | review |
+| 10 | Icons 16 px in controls and navigation, 20 px in empty states | review |
 | 11 | Everything on the 4 px grid | Shift+G overlay; review |
 | 12 | Empty states: a 20 px lucide icon, one sentence, at most one action; no illustrations | `EmptyState` primitive |
 | 13 | Charts: background `surface`, gridlines `border`, axes and labels `ink-muted` 12 px; series ink/accent/slate; verdict colours only for verdict series | `useChartColors`; review |
@@ -81,6 +81,7 @@ the table with the rule number.
 
 ## Changelog
 
+- 1.2.1 (2026-12-24): navigation icons are 16 px.
 - 1.2.0 (2026-12-23): rule 4 with the facts of the round, rule 20 (refinement Phase 2).
 - 1.1.0 (2026-12-23): rule 5 without the header line, rules 17 to 19, Attack monitor and administration pages; wide
   tables fit at 1440 px (refinement Phase 1).

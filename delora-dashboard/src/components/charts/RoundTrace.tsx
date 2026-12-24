@@ -19,24 +19,33 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import type { ClientRow, Schemas } from "../../api/client";
 import { formatNumber, formatScore } from "../../lib/format";
 import { scoreField, scoreName } from "../../lib/scoreFields";
+import { cn } from "../../lib/cn";
 import { VERDICTS } from "../../lib/verdicts";
+import { Display } from "../../design/primitives/Display";
 import { ChartFrame, type ChartPlacement } from "../shared/ChartFrame";
 import type { Provenance } from "../shared/ProvenanceTooltip";
 import { VerdictBadge } from "../shared/VerdictBadge";
 import { Mark2D } from "../spectral/Shapes2D";
 import { ChartTable } from "./ChartTable";
 import { axisFor, fittingLabels, linear, shortNames } from "./plot";
-import { GLIDE, placed, Readout, ReadoutRow, ScaleLine, ThresholdLine, YScale } from "./PlotParts";
+import { FirewallLine, GLIDE, placed, Readout, ReadoutRow, YScale } from "./PlotParts";
 import { noThreshold, statisticFor, thresholdFacts, traceData, type TraceDatum } from "./statistic";
 import { useWidth } from "./useWidth";
 
 type RoundResult = Schemas["RoundResult"];
 
-const LEFT = 52;
-const RIGHT_WITH_THRESHOLD = 104;
-const RIGHT = 16;
-const TOP = 16;
+const INSET = {
+  panel: { left: 44, right: 16, rightWithLine: 132, top: 28 },
+  display: { left: 72, right: 24, rightWithLine: 148, top: 36 },
+} as const;
+const GAUGE = 224;
 const FOOT = 28;
+
+function barParts(d: TraceDatum, threshold: number | null): { under: number; over: number } {
+  const v = d.value ?? 0;
+  if (threshold !== null && v > threshold) return { under: threshold, over: v };
+  return { under: v, over: v };
+}
 /** Width of one 12 px mono character. */
 const CHAR_PX = 7.3;
 /** Width of a score of three decimals in the interface typeface, and the room between two. */
@@ -57,6 +66,7 @@ export function traceSentence(
   data: readonly TraceDatum[],
   result: RoundResult,
   perClient: boolean,
+  display?: { label: string; gauge: boolean },
 ): string {
   const t = result.threshold;
   if (t === null)
@@ -64,8 +74,16 @@ export function traceSentence(
       ? "No threshold recorded for this round."
       : noThreshold(result);
   if (!perClient)
-    return `The recorded threshold is on the ${scoreName(t.statistic)}, a statistic of the whole round, so no line is drawn per client.`;
+    return `The threshold is on the ${scoreName(t.statistic)}, a statistic of the whole round, so ${
+      display?.gauge === true ? "it stands beside the clients" : "no line is drawn per client"
+    }.`;
   const f = thresholdFacts(data, t.value);
+  if (display !== undefined) {
+    const every = `${display.label} of every client.`;
+    return f.closest === null
+      ? every
+      : `${every} Closest below the threshold: ${f.closest.client_id}, by ${formatScore(f.closest.distance)}.`;
+  }
   const above = `${String(f.above)} of ${String(f.scored)} scored clients are above the threshold.`;
   return f.closest === null
     ? above
@@ -101,17 +119,35 @@ export function RoundTrace({
   ...placement
 }: RoundTraceProps) {
   const { key, perClient } = statisticFor(result, clients);
-  if (key === null)
-    return <p className="text-sm text-ink-muted">No client of this round has a score.</p>;
+  if (key === null) {
+    const none = "No client of this round has a score.";
+    return placement.display === undefined ? (
+      <p className="text-sm text-ink-muted">{none}</p>
+    ) : (
+      <Display title={placement.display.title} foot={placement.display.foot}>
+        <p className="px-6 pt-4 pb-6 text-base text-ink-muted">{none}</p>
+      </Display>
+    );
+  }
   const field = scoreField(key);
   const data = traceData(clients, key);
   const threshold = perClient ? (result.threshold?.value ?? null) : null;
+  const onDisplay = placement.display !== undefined;
+  const whole =
+    onDisplay && result.threshold?.statistic === "spectral_ratio" && result.spectral_ratio != null
+      ? { value: result.spectral_ratio, threshold: result.threshold.value }
+      : null;
   return (
     <ChartFrame
       title={title ?? `${field.label} of every client`}
       units={field.brief}
       source={source}
-      caption={traceSentence(data, result, perClient)}
+      caption={traceSentence(
+        data,
+        result,
+        perClient,
+        onDisplay ? { label: field.label, gauge: whole !== null } : undefined,
+      )}
       {...placement}
       table={
         <ChartTable
@@ -143,6 +179,8 @@ export function RoundTrace({
         scoreLabel={field.label}
         threshold={threshold}
         method={result.threshold?.method}
+        onDisplay={onDisplay}
+        whole={whole}
         height={height}
         selectedId={selectedId}
         onSelect={onSelect}
@@ -154,11 +192,70 @@ export function RoundTrace({
   );
 }
 
+/** The round's own bar, for a rule that holds the whole round against the threshold. */
+function RoundGauge({
+  x,
+  width,
+  top,
+  floor,
+  whole,
+  method,
+}: {
+  x: number;
+  width: number;
+  top: number;
+  floor: number;
+  whole: { value: number; threshold: number };
+  method: string | undefined;
+}) {
+  const axis = axisFor([whole.value], { include: [0, whole.threshold], count: 4, headroom: 0.2 });
+  const y = linear(axis, floor, top);
+  const zero = Math.round(y(0)) + 0.5;
+  const line = y(Math.min(whole.value, whole.threshold));
+  const centre = x + 54;
+  return (
+    <g data-testid="round-gauge">
+      <line x1={x + 0.5} x2={x + 0.5} y1={top - 12} y2={floor + 20} className="stroke-border" />
+      <rect
+        x={centre - 22}
+        y={line}
+        width={44}
+        height={zero - line}
+        className="fill-border-strong"
+      />
+      {whole.value > whole.threshold && (
+        <rect
+          x={centre - 22}
+          y={y(whole.value)}
+          width={44}
+          height={line - y(whole.value)}
+          className="fill-ink"
+        />
+      )}
+      <line x1={x + 16} x2={x + 96} y1={zero} y2={zero} className="stroke-ink-subtle" />
+      <FirewallLine
+        y={y(whole.threshold)}
+        from={x + 16}
+        to={x + width}
+        labelX={x + 108}
+        value={formatScore(whole.threshold)}
+        note={method}
+        large
+      />
+      <text x={centre} y={floor + 20} textAnchor="middle" className="fill-ink text-xs font-medium">
+        {`The round ${formatScore(whole.value)}`}
+      </text>
+    </g>
+  );
+}
+
 function TracePlot({
   data,
   scoreLabel,
   threshold,
   method,
+  onDisplay,
+  whole,
   height,
   selectedId,
   onSelect,
@@ -170,6 +267,8 @@ function TracePlot({
   scoreLabel: string;
   threshold: number | null;
   method: string | undefined;
+  onDisplay: boolean;
+  whole: { value: number; threshold: number } | null;
   height: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -182,10 +281,13 @@ function TracePlot({
   const [active, setActive] = useState(0);
   const [shown, setShown] = useState<number | null>(null);
 
-  const right = width - (threshold === null ? RIGHT : RIGHT_WITH_THRESHOLD);
+  const inset = onDisplay ? INSET.display : INSET.panel;
+  const gauge = whole === null ? 0 : GAUGE;
+  const LEFT = inset.left;
+  const TOP = inset.top;
+  const right = width - (threshold === null ? inset.right : inset.rightWithLine) - gauge;
   const floor = height - FOOT;
-  // A value over the highest needle needs a line of its own above the plot.
-  const top = scores ? TOP + 12 : TOP;
+  const top = scores ? TOP + 8 : TOP;
   const axis = axisFor(
     data.flatMap((d) => (d.value === null ? [] : [d.value])),
     { include: threshold === null ? [0] : [0, threshold], count: 4 },
@@ -194,6 +296,9 @@ function TracePlot({
   const zero = Math.round(y(0)) + 0.5;
   const step = (right - LEFT) / Math.max(1, data.length);
   const xs = data.map((_, i) => Math.round(LEFT + (i + 0.5) * step));
+  const bar = Math.max(3, Math.min(onDisplay ? 28 : 18, Math.round(step * 0.56)));
+  const r = Math.max(2.5, Math.min(onDisplay ? 6 : 5, step * 0.28));
+  const lift = r + (step < 20 ? 3 : 6);
   const over = data.map((d) => threshold !== null && d.value !== null && d.value > threshold);
   const { prefix, names } = shortNames(data.map((d) => d.client_id));
   const labelled = fittingLabels(
@@ -245,17 +350,6 @@ function TracePlot({
         className="block"
       >
         <YScale axis={axis} y={y} left={LEFT} right={right} format={formatNumber} />
-        <ScaleLine x={LEFT} top={top} bottom={floor} />
-        <line x1={LEFT} x2={right} y1={zero} y2={zero} className="stroke-ink-subtle" />
-        {threshold !== null && (
-          <ThresholdLine
-            y={y(threshold)}
-            left={LEFT}
-            right={right}
-            label={`threshold ${formatScore(threshold)}`}
-            note={method}
-          />
-        )}
         {prefix !== "" && (
           <text
             aria-hidden
@@ -270,7 +364,15 @@ function TracePlot({
         {data.map((d, i) => {
           const x = xs[i] ?? 0;
           const tip = d.value === null ? zero : y(d.value);
-          const color = `var(${VERDICTS[d.verdict].cssVar})`;
+          const excluded = d.verdict !== "ALLOW";
+          const color = excluded ? `var(${VERDICTS[d.verdict].cssVar})` : "var(--ds-ink-subtle)";
+          const part = barParts(d, threshold);
+          const line = y(part.under);
+          const from = threshold === null ? zero : line;
+          const over0 = Math.min(tip, zero) - lift;
+          // A mark over the line would say "stopped": who passed just under it has it in the bar.
+          const crosses = threshold !== null && over[i] !== true && over0 - r < y(threshold) + 2;
+          const markAt = crosses ? tip + r + 4 : over0;
           const selected = d.client_id === selectedId;
           const where = standing(d.value, threshold);
           const pointed = shown === i || (shown === null && d.client_id === pointedId);
@@ -316,29 +418,44 @@ function TracePlot({
                 y={TOP - 8}
                 width={step}
                 height={height - TOP + 8}
-                className={pointed ? "fill-surface-sunken" : "fill-transparent"}
-                opacity={0.6}
+                className={pointed || selected ? "fill-surface-sunken" : "fill-transparent"}
               />
-              <line
-                y2={-1}
-                stroke={color}
-                strokeWidth={over[i] === true ? 2.5 : 1.5}
-                className={GLIDE}
-                style={placed(x, zero, zero - tip)}
-              />
-              <g className={GLIDE} style={placed(x, tip)}>
-                {selected && <circle r={9} fill="none" strokeWidth={2} className="stroke-accent" />}
+              {d.value !== null && (
+                <rect
+                  x={-bar / 2}
+                  y={-1}
+                  width={bar}
+                  height={1}
+                  className={cn(GLIDE, "fill-border-strong")}
+                  style={placed(x, Math.max(zero, line), Math.abs(zero - line))}
+                />
+              )}
+              {d.value !== null && (over[i] === true || (threshold === null && excluded)) && (
+                <rect
+                  x={-bar / 2}
+                  y={-1}
+                  width={bar}
+                  height={1}
+                  fill={color}
+                  className={GLIDE}
+                  style={placed(x, Math.max(from, tip), Math.abs(from - tip))}
+                />
+              )}
+              <g className={GLIDE} style={placed(x, markAt)}>
+                {selected && (
+                  <circle r={r + 5} fill="none" strokeWidth={2} className="stroke-accent" />
+                )}
                 <Mark2D
                   verdict={d.verdict}
                   x={0}
                   y={0}
-                  r={over[i] === true ? 5 : 4}
+                  r={excluded ? r : Math.max(2, r * 0.6)}
                   fill={color}
                   stroke="var(--ds-surface)"
                 />
                 {valued.has(i) && (
                   <text
-                    y={-13}
+                    y={-r - 5}
                     textAnchor="middle"
                     paintOrder="stroke"
                     strokeWidth={3}
@@ -366,6 +483,36 @@ function TracePlot({
             </g>
           );
         })}
+        <line
+          x1={LEFT}
+          x2={right}
+          y1={zero}
+          y2={zero}
+          className="pointer-events-none stroke-ink-subtle"
+        />
+        {threshold !== null && (
+          <g className="pointer-events-none">
+            <FirewallLine
+              y={y(threshold)}
+              from={onDisplay ? 0 : LEFT}
+              to={onDisplay ? width : width - 8}
+              labelX={right + 16}
+              value={formatScore(threshold)}
+              note={method}
+              large={onDisplay}
+            />
+          </g>
+        )}
+        {whole !== null && (
+          <RoundGauge
+            x={width - GAUGE}
+            width={GAUGE}
+            top={top}
+            floor={floor}
+            whole={whole}
+            method={method}
+          />
+        )}
       </svg>
       {readout !== undefined && shown !== null && (
         <Readout x={xs[shown] ?? 0} y={TOP} width={width}>

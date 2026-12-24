@@ -29,12 +29,13 @@ import { Link } from "react-router";
 import { cn } from "../../lib/cn";
 import { formatCount, formatOf, formatRate, formatScore } from "../../lib/format";
 import { scoreField } from "../../lib/scoreFields";
-import { verdictInfo, VERDICT_ORDER, VERDICTS } from "../../lib/verdicts";
+import { verdictInfo, VERDICT_ORDER, VERDICTS, type Verdict } from "../../lib/verdicts";
 import { shortNames } from "../charts/plot";
-import { Ruler, ScoreCell } from "../charts/ScoreScale";
+import { LineRuler, Ruler, ScoreCell } from "../charts/ScoreScale";
 import { useWidth } from "../charts/useWidth";
 import { ProvenanceTooltip, type Provenance } from "../shared/ProvenanceTooltip";
 import { VerdictBadge } from "../shared/VerdictBadge";
+import { Mark2D } from "../spectral/Shapes2D";
 import { RoleRing } from "../studio/RoleRing";
 import {
   attackLabel,
@@ -191,6 +192,23 @@ function RateCell({
   );
 }
 
+/** A verdict as its mark: what passed is a small grey dot, what was stopped has its shape. */
+function VerdictMark({ verdict }: { verdict: Verdict }) {
+  const passed = verdict === "ALLOW";
+  return (
+    <svg width={16} height={16} aria-hidden className="block shrink-0">
+      <Mark2D
+        verdict={verdict}
+        x={8}
+        y={8}
+        r={passed ? 2.5 : 6}
+        fill={passed ? "var(--ds-ink-subtle)" : `var(${VERDICTS[verdict].cssVar})`}
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
 /** The verdict, as a word where the column has room for one: what a cell's link shows. */
 function Verdict({
   cell,
@@ -210,12 +228,14 @@ function Verdict({
         className={cn(asleep && !says && "border-b border-dotted border-ink-subtle")}
         data-asleep={asleep || undefined}
       >
-        <VerdictBadge
-          verdict={cell.verdict}
-          size="sm"
-          quiet
-          word={form === "word" || form === "ruler"}
-        />
+        {form === "word" || form === "ruler" ? (
+          <VerdictBadge verdict={cell.verdict} size="sm" quiet />
+        ) : (
+          <>
+            <VerdictMark verdict={cell.verdict} />
+            <span className="sr-only">{VERDICTS[cell.verdict].label}</span>
+          </>
+        )}
       </span>
       {asleep && says && <span className="text-xs whitespace-pre text-ink-muted">{" asleep"}</span>}
     </>
@@ -255,11 +275,11 @@ function CellScore({
         words={null}
         roomy={roomy}
         ruler={
-          <Ruler
+          <LineRuler
             value={value}
             max={score.max}
             threshold={scoreThreshold(round)}
-            color={`var(${VERDICTS[cell.verdict].cssVar})`}
+            verdict={cell.verdict}
             className="flex-1"
           />
         }
@@ -313,6 +333,7 @@ const Row = memo(function Row({
   onKeyDown,
 }: RowProps) {
   const ground = cn("group-hover:bg-surface-sunken", pointed && "bg-surface-sunken");
+  const height = form === "icon" ? "h-7" : "h-9";
   const shown = row.cells[selected];
   const shownRound = rounds[selected];
   const says = form === "word" || width >= ASLEEP_PX;
@@ -326,7 +347,12 @@ const Row = memo(function Row({
     >
       <th
         scope="row"
-        className={cn(STICKY, "h-9 border-t border-border px-4 text-left font-normal", ground)}
+        className={cn(
+          STICKY,
+          height,
+          "border-t border-border pr-4 pl-6 text-left font-normal",
+          ground,
+        )}
         onMouseEnter={() => {
           onPoint(row.clientId, null);
         }}
@@ -351,7 +377,8 @@ const Row = memo(function Row({
           <td
             key={r.round_id}
             className={cn(
-              "h-9 border-t border-border p-0",
+              height,
+              "border-t border-border p-0",
               c === marked && "bg-accent-weak",
               ground,
             )}
@@ -389,7 +416,8 @@ const Row = memo(function Row({
                       : `${scoreField(score.key).label} ${formatScore(cell.score)}`
                   }
                   className={cn(
-                    "flex h-9 items-center rounded-sm no-underline focus-visible:-outline-offset-2",
+                    "flex items-center rounded-sm no-underline focus-visible:-outline-offset-2",
+                    height,
                     form === "icon" ? "justify-center" : "px-2",
                   )}
                 >
@@ -402,7 +430,7 @@ const Row = memo(function Row({
         );
       })}
       {withScores && (
-        <td className={cn("border-t border-border pr-4 pl-6 text-right font-mono tabular", ground)}>
+        <td className={cn("border-t border-border pr-6 pl-6 text-right font-mono tabular", ground)}>
           {shown !== undefined && shownRound !== undefined && score !== null && (
             <ScoreCell
               wide
@@ -435,12 +463,13 @@ function Marks({
   return (
     <ul
       aria-label="Marks"
-      className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border px-4 py-2 text-xs"
+      className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border px-6 py-2 text-xs"
     >
       {icons &&
         VERDICT_ORDER.filter((v) => present.has(v)).map((v) => (
-          <li key={v}>
-            <VerdictBadge verdict={v} size="sm" quiet />
+          <li key={v} className="flex items-center gap-1.5">
+            <VerdictMark verdict={v} />
+            {VERDICTS[v].label}
           </li>
         ))}
       {asleep && (
@@ -565,7 +594,7 @@ export function AttackMatrix({
       : [{ name: null, from: 0, rows }];
   const asleep = rows.some((r) => r.cells.some((c) => isAsleep(c, r.attack, showTruth)));
   const column = (c: number) => cn("p-0", c === marked && "bg-accent-weak");
-  const label = "border-t border-border px-4 text-left font-normal whitespace-nowrap";
+  const label = "border-t border-border pr-4 pl-6 text-left font-normal whitespace-nowrap";
   const withScores = layout.scores > 0;
   const icons = form === "icon" || form === "score";
 
@@ -610,7 +639,7 @@ export function AttackMatrix({
             <tr>
               <th
                 scope="col"
-                className={cn(STICKY, "h-9 px-4 text-left text-xs font-medium text-ink-muted")}
+                className={cn(STICKY, "h-9 pr-4 pl-6 text-left text-xs font-medium text-ink-muted")}
               >
                 {rows.length > 0 ? "Client" : "Rate"}
               </th>
@@ -647,7 +676,7 @@ export function AttackMatrix({
                 <th
                   scope="col"
                   aria-label={`Scores of ${shown?.round_id ?? ""}`}
-                  className="h-9 pr-4 pl-6 text-right text-xs font-medium whitespace-nowrap text-ink-muted"
+                  className="h-9 pr-6 pl-6 text-right text-xs font-medium whitespace-nowrap text-ink-muted"
                 >
                   Scores of <span className="font-mono text-ink">{shown?.round_id}</span>
                 </th>
@@ -694,7 +723,7 @@ export function AttackMatrix({
                   </td>
                 ))}
                 {withScores && (
-                  <td className="h-7 border-t border-border pr-4 text-right font-mono tabular">
+                  <td className="h-7 border-t border-border pr-6 text-right font-mono tabular">
                     {formatCount(attacking[selected])}
                   </td>
                 )}
@@ -730,7 +759,7 @@ export function AttackMatrix({
                     </td>
                   ))}
                   {withScores && (
-                    <td className="h-7 border-t border-border pr-4 text-right whitespace-nowrap">
+                    <td className="h-7 border-t border-border pr-6 text-right whitespace-nowrap">
                       {own !== null && (
                         <span className="mr-3 text-xs text-ink-muted tabular">{own.short}</span>
                       )}
@@ -757,7 +786,7 @@ export function AttackMatrix({
                     scope="rowgroup"
                     className={cn(
                       STICKY,
-                      "h-9 border-t border-border-strong px-4 text-left align-bottom text-xs font-medium whitespace-nowrap",
+                      "h-9 border-t border-border-strong pr-4 pl-6 text-left align-bottom text-xs font-medium whitespace-nowrap",
                     )}
                   >
                     <span className="block pb-1.5">
@@ -772,9 +801,40 @@ export function AttackMatrix({
                       key={r.round_id}
                       aria-hidden
                       className={cn(column(c), "border-t border-border-strong")}
-                    />
+                    >
+                      {form === "ruler" && score !== null && scoreThreshold(r) !== null && (
+                        <span className="flex h-9 items-center gap-2 px-2">
+                          <Parts
+                            words={null}
+                            ruler={
+                              <LineRuler
+                                value={null}
+                                max={score.max}
+                                threshold={scoreThreshold(r)}
+                                verdict="ALLOW"
+                                className="flex-1"
+                              />
+                            }
+                            number={null}
+                          />
+                        </span>
+                      )}
+                    </td>
                   ))}
-                  {withScores && <td aria-hidden className="border-t border-border-strong" />}
+                  {withScores && (
+                    <td aria-hidden className="border-t border-border-strong pr-6 pl-6">
+                      {score !== null && shown !== undefined && scoreThreshold(shown) !== null && (
+                        <ScoreCell
+                          wide
+                          lineOnly
+                          value={null}
+                          threshold={scoreThreshold(shown)}
+                          max={score.max}
+                          verdict="ALLOW"
+                        />
+                      )}
+                    </td>
+                  )}
                 </tr>
               )}
               {g.rows.map((row, i) => {

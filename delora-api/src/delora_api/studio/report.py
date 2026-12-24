@@ -329,43 +329,43 @@ CSS = (
     + """
 @page { size: A4; margin: 16mm 14mm 18mm;
   @bottom-left { content: "DeLoRA-Shield, Studio session report"; font: 8pt "IBM Plex Sans", sans-serif;
-    color: #4B5563; }
+    color: #465064; }
   @bottom-right { content: counter(page) " of " counter(pages); font: 8pt "IBM Plex Sans", sans-serif;
-    color: #4B5563; } }
+    color: #465064; } }
 * { box-sizing: border-box; }
-body { font-family: "IBM Plex Sans", system-ui, sans-serif; color: #141A23; background: #FFFFFF;
+body { font-family: "IBM Plex Sans", system-ui, sans-serif; color: #0B1836; background: #FFFFFF;
   font-size: 10.5pt; line-height: 1.4; margin: 0 auto; max-width: 182mm; padding: 8mm 0; }
 .brand { display: flex; align-items: center; gap: 2.5mm; margin: 0 0 5mm; font-size: 12pt; }
-.brand b { font-weight: 600; } .brand path { fill: #141A23; }
+.brand b { font-weight: 600; } .brand path { fill: #0B1836; }
 h1 { font-size: 18pt; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 2mm; }
-h2 { font-size: 13pt; font-weight: 600; margin: 7mm 0 2mm; border-bottom: 1px solid #DDE1E6;
+h2 { font-size: 13pt; font-weight: 600; margin: 7mm 0 2mm; border-bottom: 1px solid #E3E7ED;
   padding-bottom: 1mm; break-after: avoid; }
 h3 { font-size: 11pt; font-weight: 600; margin: 4mm 0 1mm; break-after: avoid; }
 p, li { margin: 1mm 0; }
-.muted { color: #4B5563; }
+.muted { color: #465064; }
 .mono, td.mono, code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 8.5pt; }
 .hash { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 7pt; word-break: break-all; }
-.simulated { border: 1px dashed #4B5563; padding: 2mm 3mm; margin: 3mm 0; break-inside: avoid; }
+.simulated { border: 1px dashed #465064; padding: 2mm 3mm; margin: 3mm 0; break-inside: avoid; }
 .simulated b { font-weight: 600; }
 table { border-collapse: collapse; width: 100%; margin: 1mm 0 3mm; font-variant-numeric: tabular-nums; }
 td.nowrap, .mono { white-space: nowrap; }
-th, td { text-align: left; padding: 0.8mm 1.5mm; border-bottom: 1px solid #DDE1E6; vertical-align: top; }
-th { font-weight: 600; font-size: 9pt; color: #4B5563; }
+th, td { text-align: left; padding: 0.8mm 1.5mm; border-bottom: 1px solid #E3E7ED; vertical-align: top; }
+th { font-weight: 600; font-size: 9pt; color: #465064; }
 thead { display: table-header-group; } tr { break-inside: avoid; }
 p { orphans: 3; widows: 3; }
 dl.meta { break-inside: avoid; display: grid; grid-template-columns: max-content 1fr; gap: 0.5mm 4mm; margin: 2mm 0; }
-dl.meta dt { color: #4B5563; } dl.meta dd { margin: 0; }
+dl.meta dt { color: #465064; } dl.meta dd { margin: 0; }
 .charts { display: flex; gap: 6mm; flex-wrap: wrap; break-inside: avoid; }
-.charts figure { margin: 0; } figcaption { font-size: 9pt; color: #4B5563; }
-svg .axis { stroke: #4B5563; stroke-width: 1; } svg .tick { font-size: 9px; fill: #4B5563; }
-svg .excluded { fill: #141A23; } svg .merged { fill: #FFFFFF; stroke: #6B7280; }
-.sw-excluded { background: #141A23; } .sw-merged { border: 1px solid #6B7280; }
+.charts figure { margin: 0; } figcaption { font-size: 9pt; color: #465064; }
+svg .axis { stroke: #465064; stroke-width: 1; } svg .tick { font-size: 9px; fill: #465064; }
+svg .excluded { fill: #0B1836; } svg .merged { fill: #FFFFFF; stroke: #667085; }
+.sw-excluded { background: #0B1836; } .sw-merged { border: 1px solid #667085; }
 .legend span { display: inline-block; width: 3mm; height: 3mm; margin: 0 1mm 0 3mm; vertical-align: middle; }
 .round { break-inside: auto; } .round h3 + p { break-after: avoid; }
-.ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #141A23;
+.ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #0B1836;
   margin-right: 4px; vertical-align: -1px; }
 .ring.malicious { border-style: dashed; }
-footer { margin-top: 8mm; font-size: 8.5pt; color: #4B5563; border-top: 1px solid #DDE1E6; padding-top: 2mm; }
+footer { margin-top: 8mm; font-size: 8.5pt; color: #465064; border-top: 1px solid #E3E7ED; padding-top: 2mm; }
 @media print { body { padding: 0; } a { color: inherit; text-decoration: none; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 """

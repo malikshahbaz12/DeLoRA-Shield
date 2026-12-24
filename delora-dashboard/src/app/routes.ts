@@ -22,7 +22,13 @@ import type { ComponentType } from "react";
  * What a page is for, and the order of the navigation: the round on screen, the runs it belongs
  * to, the evidence kept of it, and the console itself.
  */
-export const ROUTE_GROUPS = ["Round", "Experiment", "Evidence", "Console"] as const;
+export const ROUTE_GROUPS = [
+  "This round",
+  "This run",
+  "Experiments",
+  "Firewall",
+  "Console",
+] as const;
 export type RouteGroup = (typeof ROUTE_GROUPS)[number];
 
 /**
@@ -55,7 +61,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/",
     title: "Overview",
-    group: "Round",
+    group: "This round",
     icon: LayoutDashboard,
     description: "What happened in the selected round.",
     load: () => import("../pages/OverviewPage"),
@@ -63,7 +69,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/spectral",
     title: "Spectral",
-    group: "Round",
+    group: "This round",
     icon: Orbit,
     description: "The eigenvalue spectrum and where each client sits.",
     load: () => import("../pages/SpectralPage"),
@@ -71,7 +77,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/clients",
     title: "Clients",
-    group: "Round",
+    group: "This round",
     icon: Users,
     description: "Every client in the round, with its verdict and scores.",
     load: () => import("../pages/ClientsPage"),
@@ -79,7 +85,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/attacks",
     title: "Attack monitor",
-    group: "Round",
+    group: "This run",
     icon: ShieldAlert,
     description: "What was attempted in the run, and what the firewall saw.",
     load: () => import("../pages/AttacksPage"),
@@ -88,7 +94,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/model",
     title: "Model",
-    group: "Round",
+    group: "This round",
     icon: GitMerge,
     description: "How this round's model was made: open-source model, nodes, new version.",
     load: () => import("../pages/ModelPage"),
@@ -96,7 +102,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/studio",
     title: "Studio",
-    group: "Experiment",
+    group: "Experiments",
     icon: FlaskConical,
     description: "Build a network node by node and run it round by round; quick runs.",
     load: () => import("../pages/StudioPage"),
@@ -104,7 +110,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/live",
     title: "Live nodes",
-    group: "Experiment",
+    group: "Experiments",
     icon: MonitorUp,
     description: "Nodes on other computers: add them, watch their updates arrive, judge the round.",
     load: () => import("../pages/LiveNodesPage"),
@@ -112,7 +118,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/benchmarks",
     title: "Benchmarks",
-    group: "Experiment",
+    group: "Experiments",
     icon: Gauge,
     description: "Measured results beside their targets.",
     load: () => import("../pages/BenchmarksPage"),
@@ -120,7 +126,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/audit",
     title: "Audit log",
-    group: "Evidence",
+    group: "This run",
     icon: ScrollText,
     description: "Every verdict with its reasons, scores and evidence hash.",
     load: () => import("../pages/AuditPage"),
@@ -128,7 +134,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/policy",
     title: "Policy",
-    group: "Evidence",
+    group: "Firewall",
     icon: SlidersHorizontal,
     description: "The firewall policy files and their thresholds.",
     load: () => import("../pages/PolicyPage"),
@@ -137,7 +143,7 @@ export const ROUTES: readonly RouteSpec[] = [
   {
     path: "/chain",
     title: "Chain and ledger",
-    group: "Evidence",
+    group: "Firewall",
     icon: Blocks,
     description: "Contract status, stakes and settlements.",
     load: () => import("../pages/ChainPage"),

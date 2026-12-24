@@ -11,9 +11,12 @@ import { cn } from "../../lib/cn";
 
 export const MARK_WIDTH = 19;
 export const MARK_HEIGHT = 20;
-export const MARK_PATH =
+/** The piece over the line: what the firewall took out. */
+export const MARK_CUT = "M12 0H15V5H12Z";
+export const MARK_REST =
   "M0 0H3V15.1L0 11.4Z M4 0H7V18.4L4 16.1Z M8 0H11V19.1L9.5 20L8 19.1Z " +
-  "M12 0H15V5H12Z M12 7H15V16.1L12 18.4Z M16 0H19V11.4L16 15.1Z";
+  "M12 7H15V16.1L12 18.4Z M16 0H19V11.4L16 15.1Z";
+export const MARK_PATH = `${MARK_REST} ${MARK_CUT}`;
 
 export function Mark({ height = MARK_HEIGHT, className }: { height?: number; className?: string }) {
   return (
@@ -24,7 +27,8 @@ export function Mark({ height = MARK_HEIGHT, className }: { height?: number; cla
       height={height}
       className={cn("shrink-0", className)}
     >
-      <path d={MARK_PATH} fill="currentColor" />
+      <path d={MARK_REST} fill="currentColor" />
+      <path d={MARK_CUT} className="fill-quarantine" />
     </svg>
   );
 }

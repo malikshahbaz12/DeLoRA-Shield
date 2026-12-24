@@ -128,7 +128,7 @@ async function main() {
         path: path.join(outDir, file),
         animations: "disabled",
         mask: [page.getByText(hostname())],
-        maskColor: "#c3c9d1",
+        maskColor: "#afbac9",
       });
       console.log(file);
     }

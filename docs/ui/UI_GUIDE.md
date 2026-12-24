@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.18.0
+version: 1.19.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -69,9 +69,14 @@ hidden button is a convenience, not the protection.
   no room for: how this run was made and scored, each readiness check with its reason, the last
   answer of the API, and the environment the runs come from (for example "Single-host simulation",
   with the number of rounds and computers this rests on).
-- **Navigation.** The pages stand in four groups by the job they serve: Round, Experiment, Evidence
-  and Console. **Collapse** leaves the icons only, and the console remembers it. Point at an entry to
+- **Navigation.** The pages stand in five groups on the dark frame at the left: This round, This run,
+  Experiments, Firewall and Console. The open page's entry has the page's own ground. **Collapse** leaves the icons only, and the console remembers it. Point at an entry to
   see its keys. Below 1024 px the navigation opens from the menu button at the left of the top bar.
+- **The answer first.** Overview, Spectral, Model, Attack monitor, a Studio session, a comparison, Live
+  nodes, Benchmarks, Policy and Chain and ledger open with one large panel. Its headline is worked out
+  from the data on screen, for example "7 of 20 updates stopped at the firewall".
+- **The heavy line.** A thick dark line in a drawing is the firewall: its threshold, or the wall between
+  merged and stopped updates. Amber and red mark what it took out; grey marks what passed.
 - **Live data.** Charts, tables and numbers update by themselves, usually within one to two seconds
   after a file is written. While you look at the newest round, the next one takes its place as soon as
   it is scored. On an older round, or with a drawer open, the page stays and offers "New round
@@ -504,6 +509,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.19.0 (2026-12-24): navigation groups, the headline panel and the firewall's line. The pictures in this guide still show the look before 2026-12-24.
 - 1.18.0 (2026-12-24): Chain and ledger with the bridge; slashed stake on the Attack monitor; the chain's phases on Overview (P5-09, P5-10).
 - 1.17.0 (2026-12-24): pictures of every page; the start in containers.
 - 1.16.0 (2026-12-24): every page as it is after refinement Phases 3 and 4. New: Model, Live nodes, the notices

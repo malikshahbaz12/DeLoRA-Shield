@@ -12,6 +12,7 @@
  */
 import { useState, type ReactNode } from "react";
 
+import { Display } from "../../design/primitives/Display";
 import { Panel } from "../../design/primitives/Panel";
 import { SegmentedControl } from "../../design/primitives/SegmentedControl";
 import type { Provenance } from "./ProvenanceTooltip";
@@ -22,6 +23,7 @@ type View = "chart" | "table";
 /** How a chart is framed; every chart component takes these and hands them on. */
 export interface ChartPlacement {
   panel?: boolean | undefined;
+  display?: { title: ReactNode; lede?: ReactNode; foot?: ReactNode } | undefined;
   link?: ReactNode;
   fill?: boolean | undefined;
 }
@@ -47,6 +49,7 @@ export function ChartFrame({
   actions,
   defaultView = "chart",
   panel = false,
+  display,
   link,
   fill = false,
 }: ChartFrameProps) {
@@ -79,6 +82,24 @@ export function ChartFrame({
       </div>
     </>
   );
+  if (display !== undefined) {
+    return (
+      <Display
+        title={display.title}
+        lede={display.lede ?? caption}
+        actions={controls}
+        foot={display.foot}
+      >
+        <figure aria-label={title} className="min-w-0">
+          {view === "chart" ? children : <div className="px-6 py-4">{table}</div>}
+          <div className="flex items-baseline justify-between gap-4 px-6 pb-3">
+            <SourceLine source={source} />
+            {link !== undefined && <span className="shrink-0 text-sm">{link}</span>}
+          </div>
+        </figure>
+      </Display>
+    );
+  }
   if (panel) {
     return (
       <Panel

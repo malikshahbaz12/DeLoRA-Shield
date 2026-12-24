@@ -26,7 +26,7 @@ const SURFACES = ["ds-canvas", "ds-surface", "ds-surface-sunken"] as const;
 const TEXT: [string, string][] = [
   ...SURFACES.map((s): [string, string] => ["ds-ink", s]),
   ...SURFACES.map((s): [string, string] => ["ds-ink-muted", s]),
-  ["ds-ink-subtle", "ds-surface"],
+  ...SURFACES.map((s): [string, string] => ["ds-ink-subtle", s]),
   ["ds-ink", "ds-accent-weak"],
   ["ds-accent", "ds-canvas"],
   ["ds-accent", "ds-surface"],
@@ -52,32 +52,40 @@ const GRAPHICS: [string, string][] = [
   ...(["ds-allow", "ds-quarantine", "ds-block", "ds-reject"] as const).flatMap((v) =>
     (["ds-surface", "ds-canvas"] as const).map((s): [string, string] => [v, s]),
   ),
+  ...(["allow", "quarantine", "block", "reject"] as const).map((v): [string, string] => [
+    `ds-${v}-mark`,
+    "ds-surface",
+  ]),
   ["ds-ink-muted", "ds-surface"], // chart axes
   ["ds-ink-subtle", "ds-surface"], // outlines of inputs, selects and switches (WCAG 1.4.11)
 ];
 
 describe("single theme tokens", () => {
-  it("defines every token of the PRODUCTION ADDENDUM with its exact value", () => {
+  it("defines every token with its exact value (docs/ui/DESIGN_TOKENS.md)", () => {
     expect(T).toEqual({
-      "ds-canvas": "#f5f6f8",
+      "ds-canvas": "#f7f8fa",
       "ds-surface": "#ffffff",
-      "ds-surface-sunken": "#eef0f3",
-      "ds-border": "#dde1e6",
-      "ds-border-strong": "#c3c9d1",
-      "ds-ink": "#141a23",
-      "ds-ink-muted": "#4b5563",
-      "ds-ink-subtle": "#6b7280",
-      "ds-accent": "#1d4ed8",
-      "ds-accent-hover": "#1e40af",
-      "ds-accent-weak": "#e8eefc",
-      "ds-allow": "#157f3d",
-      "ds-allow-bg": "#e7f5ec",
-      "ds-quarantine": "#a15c07",
-      "ds-quarantine-bg": "#fdf3e1",
-      "ds-block": "#b42318",
-      "ds-block-bg": "#fdecea",
-      "ds-reject": "#475467",
-      "ds-reject-bg": "#f0f2f5",
+      "ds-surface-sunken": "#f3f5f8",
+      "ds-border": "#e3e7ed",
+      "ds-border-strong": "#afbac9",
+      "ds-ink": "#0b1836",
+      "ds-ink-muted": "#465064",
+      "ds-ink-subtle": "#667085",
+      "ds-accent": "#1550c8",
+      "ds-accent-hover": "#0f3f9f",
+      "ds-accent-weak": "#eaf1fe",
+      "ds-allow": "#0b7a5b",
+      "ds-allow-bg": "#e6f5ef",
+      "ds-quarantine": "#995c00",
+      "ds-quarantine-bg": "#fef3dc",
+      "ds-block": "#a20b2c",
+      "ds-block-bg": "#fdecee",
+      "ds-reject": "#4c566a",
+      "ds-reject-bg": "#eff1f5",
+      "ds-allow-mark": "#16a37a",
+      "ds-quarantine-mark": "#d97b00",
+      "ds-block-mark": "#d92d45",
+      "ds-reject-mark": "#667085",
     });
   });
 
@@ -91,10 +99,20 @@ describe("single theme tokens", () => {
     expect(css).not.toMatch(/data-theme|prefers-color-scheme/);
   });
 
-  it("ink-subtle is below AA on canvas and sunken surfaces, so it is used on white only", () => {
-    // Documented in DESIGN_TOKENS.md; if the tokens change and this starts failing, relax the rule.
-    expect(contrast(T["ds-ink-subtle"] ?? "", T["ds-canvas"] ?? "")).toBeLessThan(4.5);
-    expect(contrast(T["ds-ink-subtle"] ?? "", T["ds-surface-sunken"] ?? "")).toBeLessThan(4.5);
+  it("the frame gives new values only to names that exist, and every text on it reads", () => {
+    const body = css.slice(css.indexOf("@utility frame {"));
+    const F = Object.fromEntries(
+      [...body.slice(0, body.indexOf("}")).matchAll(/--(ds-[a-z-]+):\s*(#[0-9a-f]{6})/gi)].map(
+        (m) => [m[1] ?? "", m[2] ?? ""],
+      ),
+    );
+    expect(Object.keys(F).filter((k) => !(k in T))).toEqual([]);
+    for (const text of ["ds-ink", "ds-ink-muted", "ds-ink-subtle", "ds-accent"])
+      for (const ground of ["ds-surface", "ds-surface-sunken"])
+        expect(contrast(F[text] ?? "", F[ground] ?? ""), `${text} on ${ground}`).toBeGreaterThan(
+          4.5,
+        );
+    expect(contrast(F["ds-surface"] ?? "", T["ds-canvas"] ?? "")).toBeGreaterThan(4.5);
   });
 
   it.each(TEXT)("text %s on %s is at least 4.5:1", (fg, bg) => {

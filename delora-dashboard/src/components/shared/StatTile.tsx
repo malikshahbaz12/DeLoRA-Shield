@@ -21,18 +21,24 @@ export function StatStrip({
   children,
   footer,
   label,
-  className,
+  onDisplay = false,
 }: {
   children: ReactNode;
   /** Runs under all tiles, e.g. a bar that shows how the round divides. */
   footer?: ReactNode;
   label?: string;
-  className?: string;
+  /** The strip is part of a display: square, and its first name stands under the headline. */
+  onDisplay?: boolean;
 }) {
   return (
     <div
       {...(label !== undefined ? { role: "group", "aria-label": label } : {})}
-      className={cn("overflow-hidden rounded-md border border-border bg-surface", className)}
+      className={cn(
+        "overflow-hidden bg-surface",
+        onDisplay
+          ? "border-t border-border [&_[data-tile]:first-child]:pl-6 max-lg:[&_[data-tile]]:pl-6"
+          : "rounded-lg border border-border",
+      )}
     >
       <div className="flex flex-wrap gap-px bg-border">{children}</div>
       {footer !== undefined && <div className="border-t border-border">{footer}</div>}
@@ -153,17 +159,19 @@ export function StatTile({
       </span>
     </>
   );
-  const base = "group block min-w-0 flex-1 basis-40 px-4 py-3 text-left";
+  const base = "group min-w-0 flex-1 basis-40 px-4 py-3 text-left";
   if (onClick) {
     return (
       <button
         type="button"
+        data-tile
         onClick={onClick}
         {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
         title={source ? `Source: ${source.artifact ?? source.endpoint}` : undefined}
         className={cn(
           base,
-          "transition-colors focus-visible:outline-offset-[-2px]",
+          // a button centres its content: beside a taller tile its name would drop off the line
+          "flex flex-col justify-start transition-colors focus-visible:outline-offset-[-2px]",
           // one ground only: two background classes on one element compete in the stylesheet
           pressed === true
             ? "bg-accent-weak shadow-[inset_0_-2px_0_var(--ds-accent)]"
@@ -174,5 +182,9 @@ export function StatTile({
       </button>
     );
   }
-  return <div className={cn(base, "bg-surface")}>{body}</div>;
+  return (
+    <div data-tile className={cn(base, "bg-surface")}>
+      {body}
+    </div>
+  );
 }

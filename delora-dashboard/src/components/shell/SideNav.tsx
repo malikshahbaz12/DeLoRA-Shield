@@ -1,8 +1,9 @@
 /**
  * The navigation: the pages by the job they serve (ROUTE_GROUPS), 224 px with icon and name, or
  * 56 px with the icons alone; the frame remembers which. On a window narrower than 1024 px it
- * opens as a drawer from the top bar instead, so the page keeps the width. The active item uses
- * the accent. Links keep ?exp=&round= and return to each page's last viewed client or job
+ * opens as a drawer from the top bar instead, so the page keeps the width. It stands on the
+ * midnight frame; the open page's name lies on the page's own ground, so the page begins here.
+ * Links keep ?exp=&round= and return to each page's last viewed client or job
  * (app/lastViewed.ts); a page's own keys (g c) show while its link is pointed at.
  */
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -46,14 +47,14 @@ function NavItem({
       aria-label={collapsed ? route.title : undefined}
       onClick={onChoose}
       className={cn(
-        "group flex h-8 items-center gap-3 rounded-sm text-base no-underline",
-        collapsed ? "justify-center" : "px-3",
+        "group flex h-8 items-center gap-2.5 rounded-sm text-base no-underline",
+        collapsed ? "justify-center" : "px-2",
         here
-          ? "bg-surface-sunken font-medium text-accent shadow-[inset_2px_0_0_var(--ds-accent)]"
-          : "text-ink hover:bg-surface-sunken",
+          ? cn("nav-here font-semibold", !collapsed && "-mr-3 rounded-r-none")
+          : "text-ink-muted hover:bg-surface-sunken hover:text-ink",
       )}
     >
-      <Icon aria-hidden className="size-5 shrink-0" />
+      <Icon aria-hidden className="size-4 shrink-0" />
       {!collapsed && <span className="truncate">{route.title}</span>}
       {!collapsed && keys !== undefined && (
         <span aria-hidden className="ml-auto hidden group-hover:flex group-focus-visible:flex">
@@ -86,12 +87,12 @@ function NavGroups({
     routes: ROUTES.filter((r) => r.group === group && allowed(r)),
   })).filter((g) => g.routes.length > 0);
   return (
-    <div className={cn("p-2", collapsed ? "divide-y divide-border" : "space-y-3")}>
+    <div className={cn("px-3 pt-4 pb-3", collapsed ? "space-y-3" : "space-y-5")}>
       {groups.map(({ group, routes }) => (
-        <div key={group} className={cn(collapsed && "py-2 first:pt-0")}>
+        <div key={group} className={cn()}>
           <p
             id={`${id}${group}`}
-            className={cn(collapsed ? "sr-only" : "px-3 pt-1 pb-1 text-xs text-ink-muted")}
+            className={cn(collapsed ? "sr-only" : "px-2 pb-1 text-xs text-ink-subtle")}
           >
             {group}
           </p>
@@ -119,25 +120,25 @@ export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle:
     <nav
       aria-label="Main"
       className={cn(
-        "sticky top-topbar flex h-[calc(100vh-var(--spacing-topbar))] shrink-0 flex-col border-r border-border bg-surface max-lg:hidden",
+        "frame sticky top-topbar flex h-[calc(100vh-var(--spacing-topbar))] shrink-0 flex-col max-lg:hidden",
         collapsed ? "w-nav-collapsed" : "w-nav",
       )}
     >
       <div className="flex-1 overflow-y-auto">
         <NavGroups collapsed={collapsed} />
       </div>
-      <div className="border-t border-border p-2">
+      <div className="px-3 py-2">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
           className={cn(
-            "flex h-8 w-full items-center gap-3 rounded-sm text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink",
-            collapsed ? "justify-center" : "px-3",
+            "flex h-8 w-full items-center gap-2.5 rounded-sm text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink",
+            collapsed ? "justify-center" : "px-2",
           )}
         >
-          <ToggleIcon aria-hidden className="size-5" />
+          <ToggleIcon aria-hidden className="size-4" />
           {!collapsed && <span>Collapse</span>}
         </button>
       </div>
@@ -161,7 +162,7 @@ export function NavDrawer({
       title="Navigation"
       description="Every page of the console"
     >
-      <nav aria-label="Main">
+      <nav aria-label="Main" className="frame min-h-full">
         <NavGroups
           onChoose={() => {
             onOpenChange(false);

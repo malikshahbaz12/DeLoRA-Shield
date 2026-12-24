@@ -24,9 +24,11 @@ import { useCan } from "../api/account";
 import { useClients } from "../api/queries";
 import { Can } from "../components/account/Can";
 import { AddLiveNode, NewLiveRun, StopLiveRun } from "../components/live/LiveDialogs";
+import { ArrivalWall } from "../components/live/ArrivalWall";
 import {
   judgedRound,
   LIVE_STATUS,
+  liveAnswer,
   MODEL_NAME,
   NODE_STATE,
   nodeState,
@@ -45,7 +47,9 @@ import { PageHeader } from "../components/shell/PageHeader";
 import { RoundTicks } from "../components/studio/RoundTicks";
 import { Button } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
+import type { Verdict } from "../lib/verdicts";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import {
   formatClock,
@@ -118,7 +122,7 @@ const runColumns = [
 interface Judged {
   exp: string;
   round: string;
-  verdicts: ReadonlyMap<string, string>;
+  verdicts: ReadonlyMap<string, Verdict>;
 }
 
 const nc = createColumnHelper<LiveNode>();
@@ -403,50 +407,9 @@ function RunView({ run }: { run: LiveRunDetail }) {
           {run.error}
         </Banner>
       )}
-      <StatStrip label={`Live run ${run.name}`}>
-        <StatTile
-          label={LIVE_STATUS[run.status]}
-          value={`${formatCount(run.current_round)} / ${formatCount(run.rounds)}`}
-          unit="rounds judged"
-          source={source}
-          footnote={MODEL_NAME[run.model]}
-        />
-        {running || judged === null ? (
-          <StatTile
-            label="Updates arrived"
-            value={`${formatCount(run.sent)} / ${formatCount(run.nodes)}`}
-            source={source}
-            footnote={running ? "In the round that is open" : "No round is open"}
-          />
-        ) : (
-          <StatTile
-            label="Allowed"
-            value={`${formatCount(allowed)} / ${formatCount(judged.verdicts.size)}`}
-            unit="updates"
-            source={{
-              endpoint: `GET /api/v1/experiments/${judged.exp}/rounds/${judged.round}/clients`,
-            }}
-            footnote="In the last round, merged into the model"
-          />
-        )}
-        <StatTile
-          label="Needed to judge"
-          value={formatCount(run.min_nodes)}
-          unit={run.min_nodes === 1 ? "update" : "updates"}
-          source={source}
-          footnote="With fewer, nodes cannot be compared"
-        />
-        <StatTile
-          label="Policy"
-          value={run.policy_version}
-          source={source}
-          footnote={run.detects ? "Judges every update" : "Only measures"}
-        />
-      </StatStrip>
-      <Panel
-        title={run.name}
-        description={standing(run)}
-        bodyClassName="p-0"
+      <Display
+        title={liveAnswer(run, judged === null ? null : { allowed, all: judged.verdicts.size })}
+        lede={`${run.name}. ${standing(run)}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {round !== null && (
@@ -497,6 +460,59 @@ function RunView({ run }: { run: LiveRunDetail }) {
             )}
           </div>
         }
+        foot={
+          <StatStrip onDisplay label={`Live run ${run.name}`}>
+            <StatTile
+              label={LIVE_STATUS[run.status]}
+              value={`${formatCount(run.current_round)} / ${formatCount(run.rounds)}`}
+              unit="rounds judged"
+              source={source}
+              footnote={MODEL_NAME[run.model]}
+            />
+            {running || judged === null ? (
+              <StatTile
+                label="Updates arrived"
+                value={`${formatCount(run.sent)} / ${formatCount(run.nodes)}`}
+                source={source}
+                footnote={running ? "In the round that is open" : "No round is open"}
+              />
+            ) : (
+              <StatTile
+                label="Allowed"
+                value={`${formatCount(allowed)} / ${formatCount(judged.verdicts.size)}`}
+                unit="updates"
+                source={{
+                  endpoint: `GET /api/v1/experiments/${judged.exp}/rounds/${judged.round}/clients`,
+                }}
+                footnote="In the last round, merged into the model"
+              />
+            )}
+            <StatTile
+              label="Needed to judge"
+              value={formatCount(run.min_nodes)}
+              unit={run.min_nodes === 1 ? "update" : "updates"}
+              source={source}
+              footnote="With fewer, nodes cannot be compared"
+            />
+            <StatTile
+              label="Policy"
+              value={run.policy_version}
+              source={source}
+              footnote={run.detects ? "Judges every update" : "Only measures"}
+            />
+          </StatStrip>
+        }
+      >
+        <ArrivalWall
+          nodes={run.items}
+          verdicts={running ? null : (judged?.verdicts ?? null)}
+          now={now}
+        />
+      </Display>
+      <Panel
+        title="Nodes"
+        description={`Who takes part in ${run.name}, and what each node sent.`}
+        bodyClassName="p-0"
       >
         {(close.error ?? revoke.error) !== null && (
           <p role="alert" className="px-4 py-2 text-sm text-block">

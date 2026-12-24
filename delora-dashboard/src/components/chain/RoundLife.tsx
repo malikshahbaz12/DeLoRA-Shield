@@ -111,15 +111,7 @@ const PICTURES: Record<"commit" | "reveal" | "firewall" | "verify" | "finish", R
           {i === BLOCKED && <Line i={i} from={LEVEL} width={2.5} className="stroke-block" />}
         </g>
       ))}
-      <line
-        x1={0}
-        x2="100%"
-        y1={LEVEL}
-        y2={LEVEL}
-        strokeWidth={1.5}
-        strokeDasharray="4 3"
-        className="stroke-ink"
-      />
+      <line x1={0} x2="100%" y1={LEVEL} y2={LEVEL} strokeWidth={2} className="stroke-ink" />
       {VERDICT_OF.map((verdict, i) => (
         <On key={i} i={i} y={LEVEL}>
           <Judged verdict={verdict} />
@@ -267,11 +259,14 @@ function StepRow({ step, on }: { step: Step; on: OnChain | undefined }) {
       data-state={state}
       aria-current={here === null ? undefined : "step"}
       className={cn(
-        "group grid grid-cols-[96px_minmax(0,1fr)] @3xl:grid-cols-[172px_minmax(0,1fr)_328px]",
+        "group grid grid-cols-[96px_minmax(0,1fr)] @3xl:grid-cols-[192px_minmax(0,1fr)_328px]",
         phase === null && "bg-surface-sunken",
       )}
     >
-      <div aria-hidden className="relative row-span-2 ml-1 min-h-22 w-20 @3xl:row-span-1 @3xl:w-36">
+      <div
+        aria-hidden
+        className="relative row-span-2 ml-2 min-h-22 @3xl:ml-4 w-20 @3xl:row-span-1 @3xl:w-36"
+      >
         <svg className="absolute inset-0 size-full">{PICTURES[step.picture]}</svg>
       </div>
       <div className="border-t border-border pt-3.5 pr-4 pb-2 text-base group-first:border-t-0 @3xl:pr-8 @3xl:pb-4">
@@ -294,7 +289,7 @@ function StepRow({ step, on }: { step: Step; on: OnChain | undefined }) {
           </p>
         )}
       </div>
-      <dl className="col-start-2 space-y-1 pr-4 pb-4 text-sm @3xl:col-start-3 @3xl:border-t @3xl:border-border @3xl:pt-3.5 @3xl:group-first:border-t-0">
+      <dl className="col-start-2 space-y-1 pr-2 pb-4 @3xl:pr-4 text-sm @3xl:col-start-3 @3xl:border-t @3xl:border-border @3xl:pt-3.5 @3xl:group-first:border-t-0">
         <div className="flex gap-3">
           <dt className="w-20 shrink-0 text-ink-muted">Who acts</dt>
           <dd className="min-w-0">{step.who}</dd>

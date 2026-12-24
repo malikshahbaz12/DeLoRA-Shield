@@ -222,7 +222,11 @@ export function ClusterScatter2D({
                 x={0}
                 y={0}
                 r={pointed ? 8 : 6}
-                fill={`var(${VERDICTS[p.verdict].cssVar})`}
+                fill={
+                  p.verdict === "ALLOW"
+                    ? "var(--ds-ink-subtle)"
+                    : `var(${VERDICTS[p.verdict].cssVar})`
+                }
                 stroke="var(--ds-surface)"
               />
             </g>

@@ -23,11 +23,12 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
 import { Button } from "../design/primitives/Button";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
-import { formatTime, plural } from "../lib/format";
+import { formatScore, formatTime, plural } from "../lib/format";
 
 type PolicyDetail = Schemas["PolicyDetail"];
 type PolicyList = Schemas["PolicyList"];
@@ -54,9 +55,9 @@ const fileOf = (p: PolicyDetail) => (p.synthetic ? p.file : `policies/${p.file}`
 
 function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-ink-muted">{name}</dt>
-      <dd>{children}</dd>
+    <div className="min-w-0 bg-surface-sunken px-4 py-3 max-sm:pl-6">
+      <dt className="text-xs text-ink-muted">{name}</dt>
+      <dd className="mt-0.5">{children}</dd>
     </div>
   );
 }
@@ -64,7 +65,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
 function PolicyFacts({ policy: p }: { policy: PolicyDetail }) {
   const { model, lora_r } = p.content;
   return (
-    <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
+    <dl className="grid gap-px border-t border-border bg-border text-sm sm:grid-cols-3 sm:[&>:last-child]:col-span-2 sm:[&>:nth-child(3n+1)]:pl-6">
       <Fact name="Status">
         <span className={p.active ? "font-medium" : ""}>{statusOf(p)}</span>
       </Fact>
@@ -88,6 +89,16 @@ function PolicyFacts({ policy: p }: { policy: PolicyDetail }) {
       </Fact>
     </dl>
   );
+}
+
+/** What the policy does with an update, from its own threshold. */
+export function policyAnswer(p: PolicyDetail): string {
+  if (!p.can_quarantine) return "This policy measures and quarantines nobody";
+  const { stage1 } = policyDoc(p) as { stage1?: Record<string, unknown> };
+  const limit = stage1?.tau_projected_peer;
+  return p.decision_rule === "v2" && typeof limit === "number"
+    ? `A score above ${formatScore(limit)} is quarantined`
+    : "Clients are judged only when their round stands out";
 }
 
 function differenceText(n: number, version: string): string {
@@ -153,12 +164,12 @@ export default function PolicyPage() {
         }
       >
         {() => (
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,476px)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 min-[1400px]:grid-cols-[minmax(0,476px)_minmax(0,1fr)]">
             <Panel
               title="Versions"
               bodyClassName="p-0"
               // the list stays at hand along the parameters, which are several screens long
-              className="min-w-0 xl:sticky xl:top-[calc(var(--spacing-topbar)+24px)]"
+              className="order-2 min-w-0 min-[1400px]:order-none min-[1400px]:sticky min-[1400px]:top-[calc(var(--spacing-topbar)+24px)]"
             >
               <div className="p-4 pt-2">
                 <PolicyVersions policies={all} selected={version} onSelect={open} />
@@ -166,10 +177,15 @@ export default function PolicyPage() {
               </div>
             </Panel>
             {known(version) ? (
-              <div className="min-w-0 space-y-6">
-                <Panel
-                  title={`Policy ${version ?? ""}`}
-                  description="The rules in the order the firewall applies them. A later stage can only make a verdict stricter."
+              <div className="min-w-0 space-y-5 max-[1399px]:contents">
+                <Display
+                  className="order-1 min-[1400px]:order-none"
+                  title={
+                    policy.data === undefined
+                      ? `Policy ${version ?? ""}`
+                      : policyAnswer(policy.data)
+                  }
+                  lede={`Policy ${version ?? ""}: the rules in the order the firewall applies them. A later stage can only make a verdict stricter.`}
                   actions={
                     <Select
                       label="Compare with"
@@ -188,26 +204,32 @@ export default function PolicyPage() {
                     />
                   }
                 >
-                  <QueryState query={policy}>
-                    {(p) => (
-                      <>
-                        {limitOf(p) !== null && <p className="max-w-prose pb-2">{limitOf(p)}</p>}
-                        <RuleList
-                          rules={policyRules(policyDoc(p))}
-                          other={
-                            other && {
-                              version: other.version,
-                              rules: policyRules(policyDoc(other)),
+                  <div className="mt-4 border-t border-border">
+                    <QueryState query={policy}>
+                      {(p) => (
+                        <>
+                          {limitOf(p) !== null && (
+                            <p className="max-w-prose px-6 pt-4 text-ink-muted">{limitOf(p)}</p>
+                          )}
+                          <RuleList
+                            path
+                            rules={policyRules(policyDoc(p))}
+                            other={
+                              other && {
+                                version: other.version,
+                                rules: policyRules(policyDoc(other)),
+                              }
                             }
-                          }
-                          changed={changed}
-                        />
-                        <PolicyFacts policy={p} />
-                      </>
-                    )}
-                  </QueryState>
-                </Panel>
+                            changed={changed}
+                          />
+                          <PolicyFacts policy={p} />
+                        </>
+                      )}
+                    </QueryState>
+                  </div>
+                </Display>
                 <Panel
+                  className="order-3 min-[1400px]:order-none"
                   title="Parameters"
                   description={
                     other

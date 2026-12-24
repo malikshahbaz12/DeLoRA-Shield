@@ -35,7 +35,7 @@ export function RoleRing({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="var(--color-ink)"
+          stroke="var(--ds-ink)"
           strokeWidth={1.5}
           strokeDasharray={role === "malicious" ? "2.5 2" : undefined}
         />

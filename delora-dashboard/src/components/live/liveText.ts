@@ -58,6 +58,30 @@ export function standing(run: LiveRun): string {
     : `${lead}${arrived}It is judged when an operator closes it.`;
 }
 
+/** The headline: who has sent, or what became of the last round. */
+export function liveAnswer(
+  run: LiveRun,
+  judged: { allowed: number; all: number } | null = null,
+): string {
+  switch (run.status) {
+    case "preparing":
+      return "The model is being prepared";
+    case "failed":
+      return "The model could not be prepared";
+    case "judging":
+      return `The firewall is judging ${plural(run.sent, "update")}`;
+    case "open":
+      if (run.nodes === 0) return "The run is waiting for its first node";
+      return run.sent === 0
+        ? "No node has sent its update yet"
+        : `${formatCount(run.sent)} of ${plural(run.nodes, "node")} ${run.sent === 1 ? "has" : "have"} sent their update`;
+    default:
+      if (judged !== null && judged.all > 0)
+        return `${formatCount(judged.allowed)} of ${plural(judged.all, "update")} ${judged.allowed === 1 ? "was" : "were"} merged in the last round`;
+      return run.status === "stopped" ? "The run was stopped" : "The run has finished";
+  }
+}
+
 export type NodeState = "sent" | "training" | "silent" | "never" | "withdrawn";
 
 /** A node's program asks for its task every few seconds, but not while it trains. */

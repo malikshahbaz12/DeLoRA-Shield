@@ -17,7 +17,8 @@ import { ChartTable } from "../components/charts/ChartTable";
 import {
   altered,
   inModel,
-  madeSentence,
+  modelAnswer,
+  modelLede,
   unbroken,
   type Lineage,
   type LineageNode,
@@ -39,6 +40,7 @@ import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Button } from "../design/primitives/Button";
 import { DataTable, type TableHandle } from "../design/primitives/DataTable";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { ChartSkeleton } from "../design/primitives/Skeleton";
 import { downloadText, toCsv } from "../lib/csv";
@@ -196,9 +198,11 @@ export default function ModelPage() {
       <QueryState
         query={lineage}
         loadingView={
-          <Panel title="From the nodes to the new model">
-            <ChartSkeleton height={360} />
-          </Panel>
+          <Display title="Reading the round">
+            <div className="px-6 py-5">
+              <ChartSkeleton height={360} />
+            </div>
+          </Display>
         }
         empty={(l) => l.nodes.length === 0}
         emptyView={
@@ -208,11 +212,9 @@ export default function ModelPage() {
         {(l) => (
           <>
             <ChartFrame
-              panel
+              display={{ title: modelAnswer(l), lede: modelLede(l) }}
               title="From the nodes to the new model"
-              units="One strand per node; the firewall decides which ones run on"
               source={source}
-              caption={madeSentence(l)}
               table={
                 <ChartTable
                   caption="Nodes and the new model"
@@ -232,50 +234,53 @@ export default function ModelPage() {
                 />
               }
             >
-              <MergeFigure lineage={l} onSelect={openNode} />
-            </ChartFrame>
-            <Panel
-              title="Model versions"
-              description="The model after each round. Select one to see how it was made."
-            >
-              <ModelVersions lineage={l} onSelect={sel.setRound} />
-              <div className="mt-2">
-                <Checked lineage={l} />
+              <div className="px-6 pt-5 pb-3">
+                <MergeFigure lineage={l} onSelect={openNode} />
               </div>
-            </Panel>
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            </ChartFrame>
+            <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+              <Panel
+                className="min-w-0"
+                title="Model versions"
+                description="The model after each round. Select one to see how it was made."
+              >
+                <ModelVersions lineage={l} onSelect={sel.setRound} />
+                <div className="mt-2">
+                  <Checked lineage={l} />
+                </div>
+              </Panel>
               <Panel
                 title="Where it comes from"
                 description="The open-source model and its data, as the run recorded them."
               >
                 <Origin lineage={l} />
               </Panel>
-              <Panel
-                title="Nodes of this round"
-                bodyClassName="p-0"
-                actions={
-                  <Can op="exportAudit">
-                    <Button size="sm" onClick={exportCsv}>
-                      Export CSV
-                    </Button>
-                  </Can>
-                }
-              >
-                <DataTable
-                  handle={table}
-                  label="Nodes of this round"
-                  data={l.nodes}
-                  columns={columns}
-                  getRowId={(n) => n.client_id}
-                  onRowActivate={(n) => {
-                    openNode(n.client_id);
-                  }}
-                  density="compact"
-                  maxHeight={480}
-                />
-                <SourceLine source={source} className="border-t border-border px-4 py-3" />
-              </Panel>
             </div>
+            <Panel
+              title="Nodes of this round"
+              bodyClassName="p-0"
+              actions={
+                <Can op="exportAudit">
+                  <Button size="sm" onClick={exportCsv}>
+                    Export CSV
+                  </Button>
+                </Can>
+              }
+            >
+              <DataTable
+                handle={table}
+                label="Nodes of this round"
+                data={l.nodes}
+                columns={columns}
+                getRowId={(n) => n.client_id}
+                onRowActivate={(n) => {
+                  openNode(n.client_id);
+                }}
+                density="compact"
+                maxHeight={480}
+              />
+              <SourceLine source={source} className="border-t border-border px-4 py-3" />
+            </Panel>
           </>
         )}
       </QueryState>

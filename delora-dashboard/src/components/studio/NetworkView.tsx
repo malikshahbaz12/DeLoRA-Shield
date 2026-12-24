@@ -13,7 +13,10 @@ import { VERDICTS } from "../../lib/verdicts";
 import { GROUP_ORDER, groupTiles, type GroupId, type Tile } from "./network";
 import { ROLE_LABEL, RoleRing } from "./RoleRing";
 
-export const MOVE_MS = 150;
+/** The one long movement of the console: a node that crosses the wall. */
+export const MOVE_MS = 420;
+
+const STOPPED: readonly GroupId[] = ["QUARANTINE", "BLOCK", "REJECT"];
 
 const GROUP_LABEL: Record<GroupId, string> = {
   ALLOW: "Allowed (merged)",
@@ -38,7 +41,7 @@ function useFlip(layoutKey: string) {
         el.style.transition = "none";
         el.style.transform = `translate(${String(before.left - now.left)}px, ${String(before.top - now.top)}px)`;
         el.getBoundingClientRect(); // apply the start position before transitioning
-        el.style.transition = `transform ${String(MOVE_MS)}ms ease-out`;
+        el.style.transition = `transform ${String(MOVE_MS)}ms cubic-bezier(0.2, 0, 0, 1)`;
         el.style.transform = "";
       }
       last.current.set(id, now);
@@ -102,7 +105,12 @@ function TileView({
               style={
                 h.verdict === null
                   ? undefined
-                  : { background: `var(${VERDICTS[h.verdict].cssVar})` }
+                  : {
+                      background:
+                        h.verdict === "ALLOW"
+                          ? "var(--ds-ink-subtle)"
+                          : `var(${VERDICTS[h.verdict].cssVar})`,
+                    }
               }
             />
           ))}
@@ -115,7 +123,7 @@ function TileView({
 /** How to read a tile. */
 function Key() {
   return (
-    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border pt-3 text-xs text-ink-muted">
+    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-muted">
       <span>Designated role (you assigned):</span>
       <RoleRing kind="honest" size={12} showLabel />
       <RoleRing kind="malicious" size={12} showLabel />
@@ -125,7 +133,7 @@ function Key() {
           <span className="flex-1 bg-ink-subtle" />
           <span className="flex-1 bg-ink-subtle" />
         </span>
-        One mark per round so far, in the colour of its verdict
+        One mark per round so far; a stopped one has the colour of its verdict
       </span>
     </p>
   );
@@ -133,49 +141,81 @@ function Key() {
 
 export function NetworkView({
   tiles,
+  firewall,
   selectedId,
   onSelect,
 }: {
   tiles: readonly Tile[];
+  /** False for the baseline arm of a comparison: no firewall ran, so no wall is drawn. */
+  firewall: boolean;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
   const groups = groupTiles(tiles);
   const layoutKey = tiles.map((t) => `${t.nodeId}:${t.group}`).join("|");
   const refFor = useFlip(layoutKey);
+  const stopped = STOPPED.reduce((n, g) => n + (groups.get(g)?.length ?? 0), 0);
+  const section = (g: GroupId) => {
+    const list = groups.get(g) ?? [];
+    if (list.length === 0) return null;
+    const v = g in VERDICTS ? VERDICTS[g as keyof typeof VERDICTS] : null;
+    const Icon = v?.icon;
+    return (
+      <section
+        key={g}
+        aria-label={`${GROUP_LABEL[g]}: ${String(list.length)}`}
+        data-group-section={g}
+      >
+        <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
+          {Icon && <Icon aria-hidden className={cn("size-4", v.text)} />}
+          {GROUP_LABEL[g]}
+          <span className="font-normal text-ink-muted">{list.length}</span>
+        </h3>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+          {list.map((t) => (
+            <TileView
+              key={t.nodeId}
+              tile={t}
+              selected={t.nodeId === selectedId}
+              onSelect={onSelect}
+              refFor={refFor(t.nodeId)}
+            />
+          ))}
+        </ul>
+      </section>
+    );
+  };
   return (
-    <div className="space-y-4" data-testid="network-view">
-      {GROUP_ORDER.map((g) => {
-        const list = groups.get(g) ?? [];
-        if (list.length === 0) return null;
-        const v = g in VERDICTS ? VERDICTS[g as keyof typeof VERDICTS] : null;
-        const Icon = v?.icon;
-        return (
-          <section
-            key={g}
-            aria-label={`${GROUP_LABEL[g]}: ${String(list.length)}`}
-            data-group-section={g}
-          >
-            <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
-              {Icon && <Icon aria-hidden className={cn("size-4", v.text)} />}
-              {GROUP_LABEL[g]}
-              <span className="font-normal text-ink-muted">{list.length}</span>
-            </h3>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
-              {list.map((t) => (
-                <TileView
-                  key={t.nodeId}
-                  tile={t}
-                  selected={t.nodeId === selectedId}
-                  onSelect={onSelect}
-                  refFor={refFor(t.nodeId)}
-                />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      <Key />
+    <div data-testid="network-view">
+      <div
+        className={cn(
+          "grid grid-cols-1",
+          firewall && "md:grid-cols-[minmax(0,7fr)_2px_minmax(0,5fr)]",
+        )}
+      >
+        <div className={cn("space-y-5 py-5", firewall && "md:pr-6")}>
+          {GROUP_ORDER.filter((g) => !STOPPED.includes(g)).map(section)}
+        </div>
+        {firewall && (
+          <>
+            {/* The firewall: the line of every chart, here as the wall between the two sides. */}
+            <div aria-hidden data-testid="firewall-wall" className="h-0.5 bg-ink md:h-auto" />
+            <div className="space-y-5 py-5 md:pl-6">
+              {STOPPED.map(section)}
+              {stopped === 0 && (
+                <p className="text-sm text-ink-muted">
+                  {tiles.some((t) => t.result !== null)
+                    ? "No update was stopped in this round."
+                    : "Updates that the firewall stops will stand here."}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+      <div className="border-t border-border py-3">
+        <Key />
+      </div>
     </div>
   );
 }

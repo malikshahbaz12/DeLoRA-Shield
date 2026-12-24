@@ -40,15 +40,15 @@ import { NotYetAvailable } from "../components/shared/NotYetAvailable";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
 import { PageHeader } from "../components/shell/PageHeader";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
+
+const EXAMPLE =
+  "Six clients as an example. The chain keeps hashes and stake; the updates themselves never go there.";
 
 function LifePanel({ on }: { on?: OnChain | undefined }) {
   return (
-    <Panel
-      title="The life of a round and of its stake"
-      description="Six clients as an example. The chain keeps hashes and stake; the updates themselves never go there."
-      bodyClassName="pt-2"
-    >
+    <Panel title="The life of a round and of its stake" description={EXAMPLE} bodyClassName="pt-2">
       <RoundLife on={on} />
     </Panel>
   );
@@ -56,7 +56,12 @@ function LifePanel({ on }: { on?: OnChain | undefined }) {
 
 function NotDeployed() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <Display title="Nothing is on a chain yet" lede={EXAMPLE}>
+        <div className="mt-4 border-t border-border">
+          <RoundLife />
+        </div>
+      </Display>
       <Panel title="On-chain tier">
         <p className="max-w-[80ch] text-base">
           Nobody can lose a stake yet: the firewall&apos;s verdicts only decide whose update is
@@ -74,7 +79,6 @@ function NotDeployed() {
         </div>
         <SourceLine source={prov.chain()} />
       </Panel>
-      <LifePanel />
       <Panel title="Contracts">
         <ContractList />
       </Panel>
@@ -155,14 +159,6 @@ function Ledger({ status: s }: { status: ChainStatus }) {
           actions={<CopyCommand command="make bridge" />}
         />
       )}
-      <LedgerReadings
-        status={s}
-        read={read}
-        loading={reads.isLoading}
-        url={url}
-        rounds={rounds.data}
-        slashes={slashes.data}
-      />
       {other !== null && <NotOnChain run={other} words={wordsOf(other)} />}
       {shown !== undefined ? (
         <LedgerPanels
@@ -183,6 +179,14 @@ function Ledger({ status: s }: { status: ChainStatus }) {
           </QueryState>
         </Panel>
       )}
+      <LedgerReadings
+        status={s}
+        read={read}
+        loading={reads.isLoading}
+        url={url}
+        rounds={rounds.data}
+        slashes={slashes.data}
+      />
       <Panel title="Contracts">
         <ContractList status={s} code={read?.code} />
         {s.rules != null && <RulesOfTheContracts rules={s.rules} />}

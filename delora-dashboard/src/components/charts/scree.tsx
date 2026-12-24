@@ -148,7 +148,7 @@ export function ScreePlot({
               style={placed(x, floor, Math.max(1, floor - top))}
               className={cn(
                 GLIDE,
-                d.index === 1 || cursor.shown === i ? "fill-ink" : "fill-ink-subtle",
+                d.index === 1 || cursor.shown === i ? "fill-ink" : "fill-border-strong",
               )}
             />
           );

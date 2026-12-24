@@ -47,7 +47,7 @@ function Evidence({ round }: { round: LedgerDetail }) {
   const gas = round.steps.reduce((sum, s) => sum + (s.gas_used ?? 0), 0);
   const sent = round.steps.filter((s) => s.tx_hash !== null).length;
   return (
-    <section aria-label="Evidence" className="space-y-3 px-4 py-3">
+    <section aria-label="Evidence" className="space-y-3 bg-surface-sunken px-6 py-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0 flex-1 basis-72">
           <h3 className="text-base font-medium">Evidence</h3>
@@ -158,7 +158,7 @@ export function RoundOnChain({
   const { text, left } = ledgerNow(round, now);
   return (
     <div>
-      <p className="px-4 pt-1 pb-3 text-base">
+      <p className="px-6 pt-1 pb-4 text-base">
         {text}
         {left !== null && (
           <>
@@ -178,7 +178,7 @@ export function RoundOnChain({
       </p>
       <StrandTable round={round} now={now} explorer={explorer} clientHref={clientHref} />
       <MarksKey framed={false} />
-      <p className="px-4 pb-3 text-xs text-ink-muted">
+      <p className="px-6 pb-3 text-xs text-ink-muted">
         The bridge signs for every client, because this lab keeps all wallets in one place.
       </p>
       <Stopped round={round} />

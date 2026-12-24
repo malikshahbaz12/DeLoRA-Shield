@@ -12,12 +12,7 @@ export type PhaseState = "done" | "active" | "pending" | "skipped" | "not-availa
 export function Station({ state, className }: { state: PhaseState; className?: string }) {
   const built = state !== "not-available";
   return (
-    <svg
-      width="16"
-      height="16"
-      aria-hidden
-      className={cn("relative block shrink-0 bg-surface", className)}
-    >
+    <svg width="16" height="16" aria-hidden className={cn("relative block shrink-0", className)}>
       <circle
         cx={8}
         cy={8}

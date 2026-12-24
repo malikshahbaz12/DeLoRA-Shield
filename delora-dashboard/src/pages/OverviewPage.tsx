@@ -38,6 +38,7 @@ import { StatStrip, StatTile } from "../components/shared/StatTile";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
 import { VerdictBar } from "../components/shared/VerdictBar";
 import { DataTable } from "../design/primitives/DataTable";
+import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { ChartSkeleton, TableSkeleton } from "../design/primitives/Skeleton";
 import {
@@ -51,8 +52,8 @@ import { VERDICTS, VERDICT_ORDER } from "../lib/verdicts";
 
 const TOP_N = 10;
 /** Their panels come out at the same height: the narrow one has a line more under its figure. */
-const TRACE_PX = 192;
-const SPECTRUM_PX = 164;
+const TRACE_PX = 256;
+const SPECTRUM_PX = 176;
 
 const col = createColumnHelper<ClientRow>();
 const columns = [
@@ -108,6 +109,19 @@ export function topRisk(items: readonly ClientRow[], n = TOP_N): ClientRow[] {
 
 const ANSWERS = "How the firewall judged this round, and what decided it.";
 
+/** What the round's display says first. */
+export function roundAnswer(result: {
+  n_clients: number;
+  verdict_counts: Record<string, number>;
+}): string {
+  const all = result.n_clients;
+  if (all === 0) return "No client sent an update in this round";
+  const passed = result.verdict_counts.ALLOW ?? 0;
+  if (passed >= all && all === 1) return "The one update passed the firewall";
+  if (passed >= all) return `All ${formatCount(all)} updates passed the firewall`;
+  return `${formatCount(all - passed)} of ${formatCount(all)} updates stopped at the firewall`;
+}
+
 export default function OverviewPage() {
   const { sel, round, clients, source } = useRoundData();
   const results = useResults();
@@ -149,6 +163,55 @@ export default function OverviewPage() {
       ? undefined
       : formatRate(n / result.n_clients);
   const stage2Skipped = clients.data !== undefined && !ranStage2(clients.data.items);
+  const headline = result === undefined ? "Reading the round" : roundAnswer(result);
+  const readouts = (
+    <>
+      <VerdictBar counts={counts} />
+      <StatStrip label="Round readout" onDisplay>
+        <StatTile
+          label="Clients"
+          value={formatCount(result?.n_clients)}
+          loading={loading}
+          footnote="sent an update"
+          onClick={() => {
+            toClients();
+          }}
+          source={source.round}
+        />
+        {VERDICT_ORDER.map((v) => {
+          const n = counts[v] ?? 0;
+          return (
+            <StatTile
+              key={v}
+              label={VERDICTS[v].label}
+              icon={VERDICTS[v].icon}
+              tone={TONES[v]}
+              value={formatCount(n)}
+              loading={loading}
+              footnote={v === "BLOCK" && stage2Skipped ? "Stage 2 did not run" : share(n)}
+              onClick={() => {
+                toClients(v);
+              }}
+              source={source.round}
+            />
+          );
+        })}
+        <StatTile
+          label="Stage 1 time"
+          value={formatDurationMs(stage1Ms)}
+          loading={loading}
+          source={source.round}
+          status={
+            budget?.target == null || stage1Ms === null
+              ? undefined
+              : overBudget
+                ? { kind: "warning", text: `Over the ${formatDurationS(budget.target)} budget` }
+                : { kind: "pass", text: `Within the ${formatDurationS(budget.target)} budget` }
+          }
+        />
+      </StatStrip>
+    </>
+  );
   return (
     <>
       <PageHeader
@@ -168,111 +231,40 @@ export default function OverviewPage() {
           <QueryState query={round}>{() => null}</QueryState>
         </Panel>
       ) : (
-        <StatStrip
-          label="Round readout"
-          footer={
-            <>
-              <VerdictBar counts={counts} />
-              <RoundPhaseStepper round={round.data} clients={clients.data?.items} framed={false} />
-            </>
-          }
+        <QueryState
+          query={clients}
+          loadingView={<ChartSkeleton height={248} />}
+          frame={(content) => (
+            <Display title={headline} foot={readouts}>
+              <div className="px-6 py-4">{content}</div>
+            </Display>
+          )}
+          empty={() => skipped}
+          emptyView={<NotCompared what="scores" />}
         >
-          <StatTile
-            label="Clients"
-            value={formatCount(result?.n_clients)}
-            loading={loading}
-            footnote="sent an update"
-            onClick={() => {
-              toClients();
-            }}
-            source={source.round}
-          />
-          {VERDICT_ORDER.map((v) => {
-            const n = counts[v] ?? 0;
-            return (
-              <StatTile
-                key={v}
-                label={VERDICTS[v].label}
-                icon={VERDICTS[v].icon}
-                tone={TONES[v]}
-                value={formatCount(n)}
-                loading={loading}
-                footnote={v === "BLOCK" && stage2Skipped ? "Stage 2 did not run" : share(n)}
-                onClick={() => {
-                  toClients(v);
-                }}
-                source={source.round}
+          {(d) =>
+            result === undefined ? (
+              <Display title={headline} foot={readouts} />
+            ) : (
+              <RoundTrace
+                scores
+                display={{ title: headline, foot: readouts }}
+                result={result}
+                clients={d.items}
+                source={source.clients}
+                selectedId={clientId}
+                onSelect={setClientId}
+                height={TRACE_PX}
+                link={<Link to={{ pathname: "/clients", search }}>All clients</Link>}
               />
-            );
-          })}
-          <StatTile
-            label="Stage 1 time"
-            value={formatDurationMs(stage1Ms)}
-            loading={loading}
-            source={source.round}
-            status={
-              budget?.target == null || stage1Ms === null
-                ? undefined
-                : overBudget
-                  ? { kind: "warning", text: `Over the ${formatDurationS(budget.target)} budget` }
-                  : { kind: "pass", text: `Within the ${formatDurationS(budget.target)} budget` }
-            }
-          />
-        </StatStrip>
+            )
+          }
+        </QueryState>
       )}
 
-      {!failed && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="min-w-0 xl:col-span-8">
-            <QueryState
-              query={clients}
-              loadingView={<ChartSkeleton height={260} />}
-              frame={(content) => <Panel title="Every client's score">{content}</Panel>}
-              empty={() => skipped}
-              emptyView={<NotCompared what="scores" />}
-            >
-              {(d) =>
-                result === undefined ? null : (
-                  <RoundTrace
-                    panel
-                    fill
-                    result={result}
-                    clients={d.items}
-                    source={source.clients}
-                    selectedId={clientId}
-                    onSelect={setClientId}
-                    height={TRACE_PX}
-                    link={<Link to={{ pathname: "/clients", search }}>All clients</Link>}
-                  />
-                )
-              }
-            </QueryState>
-          </div>
-          <div className="min-w-0 xl:col-span-4">
-            <QueryState
-              query={round}
-              loadingView={<ChartSkeleton height={260} />}
-              frame={(content) => <Panel title="Spectrum">{content}</Panel>}
-              empty={() => skipped}
-              emptyView={<NotCompared what="spectrum" />}
-            >
-              {(d) => (
-                <ScreePreview
-                  panel
-                  fill
-                  result={d.result}
-                  source={source.round}
-                  title="Spectrum"
-                  height={SPECTRUM_PX}
-                  link={<Link to={{ pathname: "/spectral", search }}>Open Spectral</Link>}
-                />
-              )}
-            </QueryState>
-          </div>
-        </div>
-      )}
+      {!failed && <RoundPhaseStepper round={round.data} clients={clients.data?.items} />}
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-8">
           <Panel
             title="Highest-risk clients"
@@ -304,7 +296,27 @@ export default function OverviewPage() {
             </QueryState>
           </Panel>
         </div>
-        <div className="min-w-0 xl:col-span-4">
+        <div className="min-w-0 space-y-5 xl:col-span-4">
+          {!failed && (
+            <QueryState
+              query={round}
+              loadingView={<ChartSkeleton height={240} />}
+              frame={(content) => <Panel title="Spectrum">{content}</Panel>}
+              empty={() => skipped}
+              emptyView={<NotCompared what="spectrum" />}
+            >
+              {(d) => (
+                <ScreePreview
+                  panel
+                  result={d.result}
+                  source={source.round}
+                  title="Spectrum"
+                  height={SPECTRUM_PX}
+                  link={<Link to={{ pathname: "/spectral", search }}>Open Spectral</Link>}
+                />
+              )}
+            </QueryState>
+          )}
           <Panel title="Live events">
             <LiveEventList />
           </Panel>

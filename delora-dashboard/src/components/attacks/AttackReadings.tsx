@@ -81,7 +81,7 @@ function TruthReadings(props: ReadingsProps) {
   const asleep = shown.clients.filter((c) => c.actual !== "honest" && c.attacking === false).length;
   const missing = (none: string) => (shown.clients.length === 0 ? unjudged(data) : none);
   return (
-    <StatStrip label="Attackers and detection">
+    <StatStrip label="Attackers and detection" onDisplay>
       <StatTile
         label="Attack"
         value={names.length === 0 ? "None" : names.length === 1 ? names.join("") : "Mixed"}
@@ -145,7 +145,7 @@ function FirewallReadings(props: ReadingsProps) {
   const top = highestScore(shown);
   const first = firstFlagged(data.rounds);
   return (
-    <StatStrip label="What the firewall saw">
+    <StatStrip label="What the firewall saw" onDisplay>
       <StatTile
         label="Clients this round"
         value={formatCount(clients)}

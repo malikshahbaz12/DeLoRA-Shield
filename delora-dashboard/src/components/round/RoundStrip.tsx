@@ -82,7 +82,7 @@ export function RoundStrip({ sel }: { sel: ReturnType<typeof useRunSelection> })
                       key={p.verdict}
                       style={{
                         flexGrow: p.n,
-                        backgroundColor: `var(${VERDICTS[p.verdict].cssVar})`,
+                        backgroundColor: `var(${p.verdict === "ALLOW" ? "--ds-border-strong" : VERDICTS[p.verdict].cssVar})`,
                       }}
                       className="min-h-0.5 basis-0"
                     />

@@ -126,9 +126,10 @@ describe("the navigation", () => {
     renderRoute("/" + RUN);
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const group = (name: string) => paths(within(nav).getByRole("list", { name }));
-    expect(group("Round")).toEqual(["/", "/spectral", "/clients", "/attacks", "/model"]);
-    expect(group("Experiment")).toEqual(["/studio", "/live", "/benchmarks"]);
-    expect(group("Evidence")).toEqual(["/audit", "/policy", "/chain"]);
+    expect(group("This round")).toEqual(["/", "/spectral", "/clients", "/model"]);
+    expect(group("This run")).toEqual(["/attacks", "/audit"]);
+    expect(group("Experiments")).toEqual(["/studio", "/live", "/benchmarks"]);
+    expect(group("Firewall")).toEqual(["/policy", "/chain"]);
     expect(group("Console")).toEqual(["/settings", "/admin/activity", "/admin/system"]);
   });
 
@@ -144,9 +145,9 @@ describe("the navigation", () => {
     // Regression: under the tooltip every icon had lost its style, the page on screen its mark.
     const here = within(nav).getByRole("link", { name: "Overview" });
     const other = within(nav).getByRole("link", { name: "Attack monitor" });
-    expect(here).toHaveClass("text-accent", "justify-center");
-    expect(other).toHaveClass("text-ink", "justify-center");
-    expect(other).not.toHaveClass("text-accent");
+    expect(here).toHaveClass("nav-here", "justify-center");
+    expect(other).toHaveClass("text-ink-muted", "justify-center");
+    expect(other).not.toHaveClass("nav-here");
     expect(screen.getByRole("link", { name: "DeLoRA-Shield, Overview" })).toBeInTheDocument();
   });
 

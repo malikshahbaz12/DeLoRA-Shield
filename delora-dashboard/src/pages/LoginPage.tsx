@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 
 import { useLogin } from "../api/account";
 import { LabeledInput } from "../components/account/LabeledInput";
-import { Wordmark } from "../design/brand/Mark";
+import { MARK_CUT, MARK_REST, Wordmark } from "../design/brand/Mark";
 import { Button } from "../design/primitives/Button";
 
 export default function LoginPage({ expired = false }: { expired?: boolean }) {
@@ -31,8 +31,27 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
           : `${error.title}: ${error.detail}`;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
-      <main className="w-full max-w-sm rounded-md border border-border bg-surface p-8">
+    <div className="grid min-h-screen bg-canvas lg:grid-cols-2">
+      {/* The mark, large: the line takes one bar out. */}
+      <div aria-hidden className="frame relative overflow-hidden max-lg:hidden">
+        <svg
+          viewBox="0 0 19 20"
+          className="absolute top-1/2 left-1/2 h-1/2 -translate-1/2 overflow-visible"
+        >
+          <path d={MARK_REST} className="fill-ink" />
+          <path d={MARK_CUT} className="fill-quarantine" />
+          <line
+            x1={-100}
+            x2={100}
+            y1={6}
+            y2={6}
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+            className="stroke-ink"
+          />
+        </svg>
+      </div>
+      <main className="m-auto w-full max-w-sm p-8">
         <h1>
           <Wordmark size="lg" />
         </h1>

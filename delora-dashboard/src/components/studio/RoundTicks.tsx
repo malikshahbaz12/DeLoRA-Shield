@@ -25,7 +25,7 @@ export function RoundTicks({
     return (
       <span aria-hidden data-testid="round-ticks" className={cn("block h-1 bg-border", className)}>
         <span
-          className="block h-full bg-ink transition-[width] duration-200"
+          className="block h-full bg-ink-subtle transition-[width] duration-200"
           style={{ width: `${String((Math.min(done, total) / total) * 100)}%` }}
         />
       </span>
@@ -40,9 +40,9 @@ export function RoundTicks({
           className={cn(
             "min-w-0.5 flex-1 transition-colors duration-200",
             i < done
-              ? "bg-ink"
+              ? "bg-ink-subtle"
               : running && i === done
-                ? "animate-pulse bg-ink-subtle"
+                ? "animate-pulse bg-ink-muted"
                 : "bg-border-strong",
           )}
         />
