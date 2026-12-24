@@ -2,7 +2,7 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.21.0
+version: 1.22.0
 last_updated: 2026-12-24
 applies_to: v0.4.0
 ---
@@ -45,7 +45,7 @@ confirms it; only confirmed attackers lose their stake.
 | Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
 | Dashboard | [UI README](ui/README.md), [UI_GUIDE](ui/UI_GUIDE.md), [DESIGN_TOKENS](ui/DESIGN_TOKENS.md), [ACCESSIBILITY](ui/ACCESSIBILITY.md), [CHAIN_VIEW](ui/CHAIN_VIEW.md), [PERFORMANCE](ui/PERFORMANCE.md) |
-| Refinement | [DEVELOPMENT_PLAN](refinement/DEVELOPMENT_PLAN.md) (what each feature gains, in which order, and how it is proven), [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) |
+| Refinement | [REDESIGN_PLAN](refinement/REDESIGN_PLAN.md) (review of the redesign prompt and the plan for it, not started), [DEVELOPMENT_PLAN](refinement/DEVELOPMENT_PLAN.md) (what each feature gains, in which order, and how it is proven), [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) |
 | Results | [RESULTS](results/RESULTS.md) (generated) |
 | Models and data | [MODEL_CARD](ai/MODEL_CARD.md), [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) |
 | AI sessions | [MASTER_CONTEXT](ai/MASTER_CONTEXT.md) |
@@ -87,6 +87,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.22.0 (2026-12-24): the redesign plan (review and tasks, not started).
 - 1.21.0 (2026-12-24): the bridge: status and runbook (P5).
 - 1.20.0 (2026-12-24): INSTALL, LIMITATIONS, RELEASE_VERIFICATION, ADMIN_GUIDE, API_REFERENCE, MODEL_CARD,
   notices and ADR-024; the milestones as they stand.
