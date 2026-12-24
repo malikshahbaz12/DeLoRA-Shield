@@ -2,7 +2,7 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -10,8 +10,8 @@ applies_to: v1.0.0-rc.1
 # Runbook
 
 How to start, stop, upgrade, back up and restore a DeLoRA-Shield deployment, and what to do in
-the five incidents most likely to happen. Settings: [CONFIGURATION](CONFIGURATION.md). Backups:
-[BACKUP](BACKUP.md).
+the incidents most likely to happen. Settings: [CONFIGURATION](CONFIGURATION.md). Backups:
+[BACKUP](BACKUP.md). The bridge to the contracts has a runbook of its own: [BRIDGE_RUNBOOK](BRIDGE_RUNBOOK.md).
 
 ## Where to look first
 
@@ -22,7 +22,8 @@ the five incidents most likely to happen. Settings: [CONFIGURATION](CONFIGURATIO
 | Details | the console's **System** page (Admin): versions, uptime, readiness, queue, workers and their heartbeat age, disk use of `RUNS_DIR`, the API's recent errors, recently failed or interrupted jobs |
 | Trends | `GET /metrics` (Prometheus; server mode needs `DELORA_METRICS_TOKEN`) and the Grafana dashboard in `deploy/observability/` |
 | Alerts | [Alerts](#alerts) below |
-| Logs | JSON lines on stderr of the API and the worker; every request line has `request_id` and `user_id`, every job line `job_id`. A problem answer in the console shows its request id: search the logs for it |
+| Are the rounds settled on the chain? | the page **Chain and ledger**, or `delora-bridge status` |
+| Logs | JSON lines on stderr of the API, the worker and the bridge; every request line has `request_id` and `user_id`, every job line `job_id`. A problem answer in the console shows its request id: search the logs for it |
 
 ## In containers
 
@@ -58,6 +59,9 @@ point in Grafana.
 | `DeloraJobsFail` | 3 or more jobs failed within an hour | incident 3 |
 | `DeloraDiskNearlyFull` | less than 10% of the disk with the runs is free | incident 4 |
 | `DeloraErrorRate` | more than 5% of the answers are server errors | the API's log |
+| `DeloraBridgeDown` | rounds wait for the chain and no bridge has run for 5 minutes | [bridge, section 2](BRIDGE_RUNBOOK.md#2-start-stop-and-restart) |
+| `DeloraChainDown` | the bridge has had no answer from the chain for 5 minutes | [bridge, section 5](BRIDGE_RUNBOOK.md#5-the-chain-does-not-answer) |
+| `DeloraBridgeStuck` | the bridge gave up a step, a round or a run and waits for a person | [bridge, section 3](BRIDGE_RUNBOOK.md#3-a-round-is-stuck) |
 
 ## Start
 
@@ -75,9 +79,10 @@ python -m delora_api db upgrade           # once per install and after every upg
 delora-admin create-user --username alice --role admin   # first install only
 python -m delora_api                      # the API (one process)
 python -m delora_worker                   # one or more workers, on this or other hosts
+python -m delora_bridge run               # only with contracts, and only one: see BRIDGE_RUNBOOK
 ```
 
-Run both under a supervisor (systemd, or the compose file) that restarts them and sends SIGTERM
+Run them under a supervisor (systemd, or the compose file) that restarts them and sends SIGTERM
 to stop them. Start order does not matter: the API waits for the schema and the worker waits for
 jobs. The deployment is ready when `/api/v1/readyz` answers 200.
 
@@ -92,6 +97,8 @@ Send SIGTERM (`systemctl stop`, `docker compose stop`, Ctrl-C):
   `interrupted`. A job still running after `DELORA_SHUTDOWN_GRACE_S` is marked `interrupted`
   before the worker exits. Interrupted jobs are retried (quick runs start again from round 0)
   or resumed (Studio sessions continue from the next round) in the console.
+- **Bridge:** stops at once, also in the middle of a round, and goes on where the chain is when it starts
+  again. The deadlines of an open round pass meanwhile.
 
 Set the supervisor's stop timeout above `DELORA_SHUTDOWN_GRACE_S` (for example 60 s), so it does
 not kill the process before it has finished.
@@ -99,11 +106,11 @@ not kill the process before it has finished.
 ## Upgrade
 
 1. `delora-admin backup --out /var/backups/delora` and back up `RUNS_DIR`.
-2. Stop the workers, then the API.
+2. Stop the workers and the bridge, then the API.
 3. Install the new version.
 4. `python -m delora_api db upgrade` (server mode refuses an outdated schema: `/readyz` and every
    database route answer 503 `schema-outdated` until this runs).
-5. Start the API and the workers; check `/api/v1/readyz` and the System page (the schema
+5. Start the API, the workers and the bridge; check `/api/v1/readyz` and the System page (the schema
    revision equals the code's).
 6. Read `CHANGELOG.md` for new settings; `.env.example` lists every variable.
 
@@ -221,6 +228,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.5.0 (2026-12-24): the bridge: where to look, start, stop, upgrade and its three alerts (P5-15).
 - 1.4.0 (2026-12-24): containers, log retention and the alert rules (P6-10).
 - 1.3.0 (2026-12-24): live runs (ADR-023).
 - 1.2.0 (2026-12-23): incident 6, a run that was cut off.

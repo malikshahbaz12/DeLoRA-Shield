@@ -2,8 +2,8 @@
 title: Architecture
 status: accepted
 owner: Shahbaz
-version: 1.5.0
-last_updated: 2026-12-22
+version: 1.6.0
+last_updated: 2026-12-24
 applies_to: v0.4.0
 ---
 
@@ -25,12 +25,13 @@ an adapter delta; the firewall returns one verdict per participant:
 |---|---|---|---|
 | 1 Edge | LoRA clients, attacks, round simulator | `delora-client` (`delora_client`) | built |
 | 2 Defense | Firewall stages, aggregation, audit log, evaluation | `delora-engine` (`delora_engine`) | Stage 0, Stage 1 built; Stage 2 stub |
-| 3 Settlement | Token, staking, commit-reveal, slashing | `delora-contracts` | contracts built and tested ([CONTRACTS](CONTRACTS.md)); bridge in P5 |
+| 3 Settlement | Token, staking, commit-reveal, slashing; the bridge that carries verdicts to them ([ADR-020](adr/ADR-020-bridge-and-contract-changes.md)) | `delora-contracts`; `delora-bridge` (`delora_bridge`) | contracts built and tested ([CONTRACTS](CONTRACTS.md)); bridge built, run on local chains only ([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md)) |
 | 4 Presentation | Read API (run artifacts to the console, [API.md](API.md)); job queue and worker ([ADR-013](adr/ADR-013-db-job-queue.md)); operations console | `delora-api` (`delora_api`, `delora_api.db`); `delora-worker` (`delora_worker`); `delora-dashboard` | API: I-13 built (read only over run artifacts, loopback); queue and worker: I-27; console: I-16 onward |
 
 Shared types live in `delora-common` (`delora_common`); experiment orchestration in
 `delora-lab` (`delora_lab`, ADR-011). Dependency direction: `common <- engine`,
-`common <- client`, `{client, engine} <- lab`, `{common, engine} <- api`. The engine never imports
+`common <- client`, `{client, engine} <- lab`, `{common, engine} <- api`, `{engine, api} <- bridge`. The bridge
+uses the API's database tables and never its web server. The engine never imports
 the client; the API imports the client only inside the Detection Lab job runner (I-15).
 
 ## Firewall rule chain
@@ -100,8 +101,9 @@ when a ring dominates the round, mean centring pushes honest clients onto the sp
 
 ### Stage 2 (M4)
 
-Interface stub at 40% (`stage2_temporal.apply`), returns Stage 1 decisions unchanged. M4 adds
-directional momentum keyed by client_id, probation for new identities, and BLOCK.
+Written and tested (`stage2_temporal`, [ADR-019](adr/ADR-019-stage2-temporal-memory.md)): a memory of each
+client's direction over the rounds, keyed by client_id; BLOCK when a flagged client keeps its direction. Its
+thresholds need the development runs (P3-05). Until then no policy in use turns it on, and nobody is Blocked.
 
 ### Aggregation
 
@@ -131,6 +133,43 @@ sequenceDiagram
   E->>SE: slash claim with evidence hash (BLOCK only), challenge window
   E->>D: verdict telemetry events
 ```
+
+### Settlement as it is built (FR-11)
+
+The drawing above is the design for clients that hold their own wallets. In the lab every client runs on the
+operator's side, so the bridge holds their wallets and does their two steps for them, after the round was
+judged. The contracts and the order of the steps are the same.
+
+```mermaid
+sequenceDiagram
+  participant W as Runs folder and audit log
+  participant B as delora-bridge
+  participant RC as RoundCoordinator
+  participant SE as SlashingEngine
+  participant V as StakingVault
+  participant DB as Database
+  participant API as API and console
+  W->>B: round_result.json is there and agrees with the audit lines
+  B->>V: stake of each client (once per run)
+  B->>RC: open the round, commit each declared hash
+  B->>RC: reveal, if the judged file has that hash
+  alt somebody was Blocked
+    B->>SE: report: hash of the verdict table, Blocked clients, merged model
+    Note over SE: dispute window, appeal, arbiter
+    B->>SE: execute
+    SE->>V: burn one half, share the other half among the clients that revealed
+  else nobody was Blocked
+    B->>RC: close the round as clean
+  end
+  RC-->>B: events, read after their confirmations
+  B->>DB: rounds, steps, events
+  DB->>API: read only, no call to the chain
+```
+
+The bridge is the only program with keys. The engine and the API have none and never call a chain
+([ADR-020](adr/ADR-020-bridge-and-contract-changes.md)). A crash, a second start or a lost database sends nothing
+twice, because the bridge asks the chain what is done before each step
+([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md)).
 
 ## Data flow
 
@@ -169,6 +208,7 @@ runs/<exp>/audit.jsonl                          append-only verdict log
 
 ## Changelog
 
+- 1.6.0 (2026-12-24): settlement as it is built: the bridge (P5); Stage 2 is written and waits for its thresholds.
 - 1.5.0 (2026-12-22): settlement contracts (P4).
 - 1.4.0 (2026-12-11): tier 4 includes the job queue and worker (I-27, ADR-013).
 - 1.3.0 (2026-12-11): read API (`delora-api`) in Tier 4; `round_result.json` in the round layout (I-13).

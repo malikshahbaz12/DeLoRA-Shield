@@ -2,7 +2,7 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.5.1
+version: 1.6.0
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -43,7 +43,9 @@ REST endpoints; it never draws numbers straight from an event (ADR-008).
 | `studio.round.completed` | Studio worker job (relayed from the job queue) | a session round has run and its row is stored |
 | `studio.node.added` / `studio.node.changed` / `studio.node.removed` | Studio API | the live roster of a session is edited; `applies_from_round` says from which round |
 | `studio.session.finished` | Studio worker job (relayed), or the API for a stop while idle | a session finished, was stopped or failed |
-| `chain.status.changed` | (M5) | reserved in the schema; not emitted while the chain is not deployed |
+| `chain.status.changed` | the bridge (relayed from `bridge_events`) | it starts or stops, the chain is lost or found again, other contracts are seen, or a local chain's clock was moved |
+| `chain.round.updated` | the bridge (relayed) | a round is put on the list, reaches the next phase, is parked or let go again, or a client's commitment or reveal is confirmed |
+| `chain.slash.executed` | the bridge (relayed) | a slash is confirmed on the chain |
 
 The tailer polls RUNS_DIR every `EVENTS_POLL_S` (1 s) and looks for new run folders on every pass;
 it does not use `watchfiles`, which avoids a dependency. Files present at startup are recorded silently, so only changes become
@@ -55,8 +57,12 @@ The API drops its scan of the run folders before it sends an event. What a page 
 an event is therefore read after the change, also when the file was written while the tailer was
 still looking.
 
-Reserved for M5, in the schema but never emitted: `commit.received`, `reveal.received`,
-`reveal.timed_out`, `slash.executed`.
+The bridge writes its events in the same transaction as what they tell about, and the API passes them
+on in order. They are written only after the confirmations, so a page never shows what the chain may
+still take back. A bridge that is killed can send nothing: the pages see its silence after 30 s.
+
+Reserved in the schema but never emitted: `commit.received`, `reveal.received`, `reveal.timed_out`,
+`slash.executed`. The `chain.*` events took their place.
 
 ## How the console stays current
 
@@ -120,6 +126,8 @@ the lab and the Studio against them.
     "lab.job.progress",
     "lab.job.finished",
     "chain.status.changed",
+    "chain.round.updated",
+    "chain.slash.executed",
     "studio.session.started",
     "studio.round.completed",
     "studio.node.added",
@@ -622,6 +630,92 @@ the lab and the Studio against them.
 }
 ```
 
+### `chain.round.updated` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "run_id": {
+   "title": "Run Id",
+   "type": "string"
+  },
+  "round_id": {
+   "title": "Round Id",
+   "type": "string"
+  },
+  "phase": {
+   "description": "commit | reveal | verifying | finalized, or the bridge's status before the round is on the chain: queued | failed",
+   "title": "Phase",
+   "type": "string"
+  }
+ },
+ "required": [
+  "run_id",
+  "round_id",
+  "phase"
+ ],
+ "title": "ChainRoundUpdated",
+ "type": "object"
+}
+```
+
+### `chain.slash.executed` payload
+
+```json
+{
+ "additionalProperties": false,
+ "properties": {
+  "run_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Null for a round that no run here opened.",
+   "title": "Run Id"
+  },
+  "round_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "title": "Round Id"
+  },
+  "attackers": {
+   "title": "Attackers",
+   "type": "integer"
+  },
+  "burned": {
+   "description": "In wei (10^-18 DLORA), as text.",
+   "title": "Burned",
+   "type": "string"
+  },
+  "redistributed": {
+   "description": "In wei (10^-18 DLORA), as text.",
+   "title": "Redistributed",
+   "type": "string"
+  }
+ },
+ "required": [
+  "run_id",
+  "round_id",
+  "attackers",
+  "burned",
+  "redistributed"
+ ],
+ "title": "ChainSlashExecuted",
+ "type": "object"
+}
+```
+
 ### `studio.session.started` payload
 
 ```json
@@ -891,6 +985,7 @@ the lab and the Studio against them.
 
 ## Changelog
 
+- 1.6.0 (2026-12-24): the bridge's events: `chain.round.updated`, `chain.slash.executed`, and `chain.status.changed` is sent (P5-07).
 - 1.5.1 (2026-12-24): no new events. A round whose nodes are still training and a live run (ADR-023) send none until the
   round is judged, so the pages that show them ask again every 2 s while one is active.
 - 1.5.0 (2026-12-23): `round.measured`, so accuracy appears round by round while a run trains.

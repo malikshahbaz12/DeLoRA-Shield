@@ -2,8 +2,8 @@
 title: Threat model
 status: accepted
 owner: Shahbaz
-version: 1.4.0
-last_updated: 2026-12-22
+version: 1.5.0
+last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
 
@@ -133,8 +133,10 @@ stages (ADR-006; enforced by `tests/test_repo_rules.py`).
 
 ## Chain and bridge (Tier 2)
 
-Contracts: [CONTRACTS](../architecture/CONTRACTS.md). Bridge: ADR-020 Part A, built in P5. Tests named
-"P5" do not exist yet; until they do, the control is a design and not a verified fact.
+Contracts: [CONTRACTS](../architecture/CONTRACTS.md). Bridge: ADR-020 Part A and its
+[runbook](../ops/BRIDGE_RUNBOOK.md). The bridge's own tests (`delora-bridge/tests/`, marked with a star below)
+were written on 2026-12-24 and have not been run as a suite yet. What was seen by running the bridge itself
+is listed in the runbook under "What was tried".
 
 **Assets.** C1 staked tokens; C2 the integrity of settlement (only BLOCK clients are slashed, once);
 C3 the keys of operator, reporter, arbiter, governor and clients; C4 the link between a verdict table
@@ -150,16 +152,19 @@ contract to contract (fixed links).
 |---|---|---|---|---|
 | CS1 | The reporter key is stolen: false reports | C1, C2 | dispute window; appeal to a separate arbiter; only clients that revealed can be flagged; the reporter cannot choose who is rewarded; replaceable through the timelock | `test_UpheldAppealCancelsAndNobodyIsSlashed`, `test_ProposeChecks`, `test_ParametersChangeOnlyThroughTheTimelock`. Residual: a false report nobody appeals is executed |
 | CS2 | The arbiter key is stolen | C2 | the arbiter can only decide open appeals; it cannot propose or slash; the roles must differ | `test_OnlyTheArbiterResolves`, `test_SettersAreOwnerOnlyAndKeepTheRolesApart`. Residual: with the reporter it can slash an honest client; alone it can let attackers escape by upholding appeals |
-| CS3 | A commitment is copied, or front-run from the mempool | C2 | the sender is inside the hash; one commitment per client | `test_CopiedCommitmentCannotBeRevealed`, `test_CommitChecks` |
+| CS3 | A commitment is copied, or front-run from the mempool | C2 | the sender is inside the hash; one commitment per client | `test_CopiedCommitmentCannotBeRevealed`, `test_CommitChecks`. Residual in the lab: the bridge commits for the clients after the round was judged, so this protection is in the contract but not shown by our rounds |
 | CS4 | A commitment or signature is replayed on another chain or round | C2 | chain id and round id are inside the hash | `test_CommitmentFromAnotherChainIsRejected`, `testFuzz_WrongPreimageIsRejected` |
-| CT1 | The firewall blocks an honest client by mistake | C1 | only BLOCK is reported, never QUARANTINE; BLOCK needs persistence (ADR-019); appeal; an unresolved appeal cancels | `test_UnresolvedAppealCancelsAfterItsDeadline`; reporting filter: P5. Residual: the verdict is statistical and the chain cannot check it |
+| CS5 | The bridge's keys are read from a disk, a log or the repository | C1, C3 | encrypted key files that only their owner can read, never inside a repository; secrets are cut out of every log line; the arbiter's key is not on the bridge's computer; public accounts work on a local chain only | `test_a_key_file_does_not_go_into_a_repository`*, `test_a_file_that_others_can_read_is_told`*, `test_a_wrong_setting_is_named_without_what_it_held`*, `test_public_chains_get_no_public_keys`*. Residual: whoever controls the bridge's computer while it runs can act as operator, reporter and every client, because in the lab one seed holds all wallets |
+| CT1 | The firewall blocks an honest client by mistake | C1 | only BLOCK is reported, never QUARANTINE; BLOCK needs persistence (ADR-019); appeal; an unresolved appeal cancels | `test_UnresolvedAppealCancelsAfterItsDeadline`, `test_only_blocked_clients_are_reported`*. Residual: the verdict is statistical and the chain cannot check it |
 | CT2 | An attacker withdraws before the slash | C1 | stake is locked until every joined round is settled | `test_StakeStaysLockedUntilTheRoundIsSettled`, `invariant_LocksAndBlacklistHold` |
 | CT3 | Tokens are created or lost in a slash | C1 | one pool, one pass, remainder burned | `testFuzz_SlashConservesEveryWei`, `invariant_TokensAreConserved`, `invariant_VaultIsFullyBacked` |
 | CT4 | Reentrancy through a malicious token or receiver | C1 | `ReentrancyGuard`; state changes before transfers; rewards are credited, not sent | `Reentrancy.t.sol` (deposit, withdraw, slash) |
-| CT5 | A chain reorganisation removes a transaction the bridge acted on | C2 | the bridge waits for confirmations and re-reads chain state before each step | P5. On Arbitrum the sequencer orders transactions; final ordering depends on L1 |
-| CT6 | The bridge crashes, or sends a step twice | C2 | contract state machine; one report per round; `metricsHash` used once | `test_MetricsHashIsUsedOnce`, `test_CleanRoundIsFinalisedOnceByTheOperator`, `invariant_RoundsExecuteOnce`; crash and duplicate-run test: P5 |
-| CR1 | The reporter denies a report, or its evidence is changed later | C4 | the event names the reporter; `metricsHash` pins the verdict table kept in the audit log | `test_ProposeChecks`; recomputing the hash from the audit log: P5 |
+| CT5 | A chain reorganisation removes a transaction the bridge acted on | C2 | the bridge waits for confirmations and re-reads chain state before each step | `test_an_event_counts_after_its_confirmations`*, `test_a_step_whose_block_was_taken_back_is_sent_again`*, `test_events_of_a_block_that_was_taken_back_go_away`*. On Arbitrum the sequencer orders transactions; final ordering depends on L1 |
+| CT6 | The bridge crashes, or sends a step twice | C2 | contract state machine; one report per round; `metricsHash` used once; the hash of a transaction is written down before it is sent; one bridge at a time | `test_MetricsHashIsUsedOnce`, `test_CleanRoundIsFinalisedOnceByTheOperator`, `invariant_RoundsExecuteOnce`; `test_a_bridge_killed_between_the_commitments_sends_none_twice`*, `test_a_second_pass_sends_nothing_also_when_the_database_is_lost`*, `test_a_second_bridge_waits_until_the_first_is_gone`* |
+| CT7 | The RPC endpoint lies or falls silent | C2 | the bridge asks for the chain id and checks the contracts and their roles before it starts; transactions are signed here, so an endpoint cannot make one | `test_the_contracts_must_know_the_keys`*. Residual: an endpoint can hide events or keep transactions back until a deadline has passed; the round then ends without a report |
+| CR1 | The reporter denies a report, or its evidence is changed later | C4 | the event names the reporter; `metricsHash` pins the verdict table built from the audit log; `delora-bridge verify` builds it again, and the console works out its hash in the browser | `test_ProposeChecks`, `test_another_audit_log_gives_another_hash`*, `test_the_evidence_can_be_checked_by_anybody_who_has_the_files`* |
 | CI1 | Updates or personal data leak on chain | - | hashes and a URI only; the salt is public after the reveal | by design (NFR-2, NFR-4). Residual: a wallet's participation is public |
+| CI2 | A published update reveals something about the client's data | - | nothing is published by default, only its hash; with Pinata only adapters that the firewall judged go out, and what is public on IPFS cannot be taken back | `test_the_local_store_publishes_nothing`*, `test_only_adapters_are_published`*, `test_another_file_than_the_judged_one_is_not_published`*. Residual: an adapter can hold traces of its training texts; that was not measured |
 | CD1 | Too many participants make a slash exceed the gas limit | C2 | participant cap, at most 256; stake needed to commit | `test_RoundIsFullAtTheCap`, `test_GasAtTheHardLimit`. Residual: Sybils with stake can fill a round and keep honest clients out |
 | CD2 | Appeals are used to delay a slash | C2 | one appeal per client, only inside the dispute window; stake stays locked | `test_AppealChecks`, `test_NoAppealAfterTheDisputeWindow`. Residual: if the arbiter is absent the attacker escapes with its stake; an appeal bond is a follow-up |
 | CD3 | Operator, reporter or arbiter disappears, or loses its key | C1 | every wait ends and anyone can take the last step | `test_AbandonedRoundFreesTheStakeWithoutAnyPrivilegedCall`, `test_UnresolvedAppealCancelsAfterItsDeadline`. Residual: a lost operator key stops new rounds; a client that loses its key loses its stake |
@@ -172,6 +177,7 @@ An emergency pause was evaluated and not adopted: ADR-020 B13.
 
 ## Changelog
 
+- 1.5.0 (2026-12-24): the bridge is built: its tests named, threats CS5, CT7 and CI2 added (P5-14).
 - 1.4.0 (2026-12-22): chain and bridge threats (P4-08).
 - 1.3.0 (2026-12-22): T2 adaptive ring implemented (P3-04, ADR-022).
 - 1.2.0 (2026-12-11): T2/T3 defenses updated for decision rule v2 (ADR-012); coordinator root-data trust assumption.

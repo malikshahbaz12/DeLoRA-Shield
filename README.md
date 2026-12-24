@@ -39,6 +39,14 @@ DELORA_LAB_ENABLED=1 make dev   # API, worker and console: http://127.0.0.1:5173
 make test                       # the fast tests
 ```
 
+To see a slash on a local chain, with [Foundry](https://getfoundry.sh), in three more terminals:
+
+```bash
+make chain                      # a local chain with the contracts
+make bridge                     # carries every finished round to them
+make rehearse                   # generated rounds, the attackers lose their stake in the third
+```
+
 More: [ENVIRONMENT](docs/process/ENVIRONMENT.md).
 
 ## What works today
@@ -54,8 +62,8 @@ More: [ENVIRONMENT](docs/process/ENVIRONMENT.md).
 | Console: 12 pages and 3 for administration, live | works |
 | Studio: build a network, choose the attackers, watch the firewall | works |
 | Nodes on other computers | written and tried on one computer; not yet between two ([LIVE_NODES](docs/ops/LIVE_NODES.md)) |
-| Contracts for stake and slashing | written and tested on a local chain; not deployed, not audited ([CONTRACTS](docs/architecture/CONTRACTS.md)) |
-| Bridge from the firewall to the contracts | not built yet |
+| Contracts for stake and slashing | written and tested on a local chain; not on a public one, not audited ([CONTRACTS](docs/architecture/CONTRACTS.md)) |
+| Bridge from the verdicts to the contracts | works on a local chain: stake, commitments, report, appeal, slash ([BRIDGE_RUNBOOK](docs/ops/BRIDGE_RUNBOOK.md)). A real round has nobody to slash until Stage 2 has its thresholds |
 
 What has been checked and what has not, feature by feature: [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
@@ -85,6 +93,7 @@ All numbers, with their intervals and manifests: [RESULTS](docs/results/RESULTS.
 | `delora-api/`, `delora-worker/` | the API and the job worker |
 | `delora-dashboard/` | the console (React, TypeScript) |
 | `delora-contracts/` | the contracts (Solidity, Foundry) |
+| `delora-bridge/` | the bridge from the verdicts to the contracts (Web3.py), the only program with keys |
 | `policies/` | versioned rules of the firewall |
 | `experiments/configs/` | one file per experiment |
 | `deploy/` | images, compose file, web server, monitoring |

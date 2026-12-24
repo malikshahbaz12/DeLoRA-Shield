@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.26.0
+version: 1.27.0
 last_updated: 2026-12-24
 applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
@@ -86,37 +86,42 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
-| P5-01 | 2 | Waqar | 1 | todo |  |  |
-| P5-02 | 2 | Waqar | 2 | todo |  |  |
-| P5-03 | 2 | Waqar | 2 | todo |  |  |
-| P5-04 | 2 | Waqar | 6 | todo |  |  |
-| P5-05 | 2 | Waqar | 3 | todo |  |  |
-| P5-06 | 2 | Waqar | 1.5 | todo |  |  |
-| P5-07 | 2 | Shahbaz | 4 | todo |  |  |
-| P5-08 | 2 | Shahbaz | 3 | partial | 2026-12-22 | Started before the P2 and P3 gates. Endpoint done and tested; slashed stake waits for the bridge tables (P5-02, P5-07). |
-| P5-09 | 2 | Shahbaz | 4 | todo |  |  |
-| P5-10 | 2 | Shahbaz | 6 | partial | 2026-12-22 | Started before the P2 and P3 gates. Page done; numbers equal the Studio scoreboard and update live. Slashed stake per client waits for P5-07. |
+| P5-01 | 2 | Waqar | 1 | done | 2026-12-24 | 04b5e56, 3480a52. Package `delora-bridge`, web3 8 pinned, `make chain`, `bridge`, `rehearse`, `abi`. Started before gate P3 (no real policy can Block yet); say so in the report. Tests written, not run. |
+| P5-02 | 2 | Waqar | 2 | done | 2026-12-24 | e389a0c. Migration 0005 (0004 was taken by ADR-023), nine tables. Up and down tests written, not run; on SQLite it ran by hand. |
+| P5-03 | 2 | Waqar | 2 | done | 2026-12-24 | 04b5e56. Encrypted key files, one seed for the clients' wallets; `enrol` and `keys` tried by hand. Tests written, not run. |
+| P5-04 | 2 | Waqar | 6 | done | 2026-12-24 | 04b5e56. Tried on Anvil: three rounds to the slash, SIGKILL in the commitments and during a report, a second pass, an empty database, stuck transactions (BRIDGE_RUNBOOK, What was tried). Tests written, not run. |
+| P5-05 | 2 | Waqar | 3 | done | 2026-12-24 | 04b5e56. Confirmed events only, block hashes checked again. Tests written, not run. |
+| P5-06 | 2 | Waqar | 1.5 | done | 2026-12-24 | 04b5e56. Every command run once by hand; the arbiter's needs no database. Tests written, not run. |
+| P5-07 | 2 | Shahbaz | 4 | done | 2026-12-24 | e389a0c. IF-API-25 (20 is the behaviour probe). `openapi.json` and `schema.d.ts` made again. Tests written, not run. |
+| P5-08 | 2 | Shahbaz | 3 | done | 2026-12-24 | e389a0c. Slashed stake per client in `GET /runs/{run_id}/attacks`. Tests written, not run. |
+| P5-09 | 2 | Shahbaz | 4 | done | 2026-12-24 | 7176060. On 2026-12-24 the open page followed a rehearsal from the verdicts to the slash in 16 s without a reload. Tests written, not run. |
+| P5-10 | 2 | Shahbaz | 6 | done | 2026-12-24 | 7176060. Slashed stake added; the open page changed from 0 to 400 DLORA without a reload. Tests written, not run. |
 | P5-11 | 2 | Shahbaz | 4 | done | 2026-12-22 | Started before the P3 gate. The 3D PCA, 2D view and scree existed (I-19); added the verdict log. |
 | P5-12 | 2 | Shahbaz | 2 | done | 2026-12-22 | Started before the P2 and P3 gates (console only, no GPU). Attribution columns in Clients, detail in the drawer shared with Spectral; `ClientRow.attribution`. Shown only for policies with attribution rules, so not for the default policy 0.3.0. |
-| P5-13 | 2 | Waqar | 4 | todo |  |  |
-| P5-14 | 2 | Shahbaz | 3 | todo |  |  |
-| P5-15 | 2 | Waqar | 1.5 | todo |  |  |
-| P5-16 | 2 | Waqar | 2 | todo |  | needs the team's free Pinata account |
+| P5-13 | 2 | Waqar | 4 | partial | 2026-12-24 | 04b5e56, 3480a52. `test_bridge_anvil.py` and its step in the CI job `contracts` are written; neither has run. |
+| P5-14 | 2 | Shahbaz | 3 | partial | 2026-12-24 | 7176060. Recorded answers, unit, page and browser tests written, not run; no visual baselines made. Documents done. |
+| P5-15 | 2 | Waqar | 1.5 | done | 2026-12-24 | BRIDGE_RUNBOOK.md: each procedure run once on a local chain, with its result. |
+| P5-16 | 2 | Waqar | 2 | partial | 2026-12-24 | 04b5e56. Written, off by default. Not tried: it needs the team's free Pinata account. |
+
+Gate P5 is not declared. Seen by hand: ten clients with four attackers from the verdicts to the slash, a second
+pass without a transaction, a killed bridge that went on, an appeal decided by command, both pages following
+without a reload. Missing: a run of the test suites, a green CI, and a slash that starts from trained updates,
+which needs the Stage 2 policy (P3-05). The slash that was seen starts from generated updates.
 
 ## P6. Sepolia and deployable
 
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
 | P6-01 | 2 | Waqar | 3 | todo |  |  |
-| P6-02 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. Images for API and worker, console, chain; Caddy instead of nginx, bridge command waits for P5 (ADR-024, with sizes). Built from a fresh clone; the CI job `containers` builds them, its first run on GitHub has not been looked at. |
-| P6-03 | 2 | Shahbaz | 3 | partial | 2026-12-24 | a8ffa5d. `make up`, `up-server`, `down`, `logs`; profiles `local`, `server`, `chain`, `observability`; healthy on the laptop. The bridge is missing (P5). |
-| P6-04 | 2 | Shahbaz | 4 | partial | 2026-12-24 | a8ffa5d. CI jobs `containers` and `supply-chain`; accepted findings in THREAT_MODEL_CONSOLE. Open: a green run on GitHub, a round on the chain. |
+| P6-02 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. Images for API and worker, console, chain; Caddy instead of nginx; the bridge runs in the image of the API and the worker (3480a52; ADR-024, with sizes). Built from a fresh clone; the CI job `containers` builds them, its first run on GitHub has not been looked at. |
+| P6-03 | 2 | Shahbaz | 3 | partial | 2026-12-24 | a8ffa5d. `make up`, `up-server`, `down`, `logs`; profiles `local`, `server`, `chain`, `observability`; healthy on the laptop. 3480a52: the bridge with `WITH=chain`, a rehearsal settled in the containers. Open: the server profile with the bridge was not started. |
+| P6-04 | 2 | Shahbaz | 4 | partial | 2026-12-24 | a8ffa5d. CI jobs `containers` and `supply-chain`; accepted findings in THREAT_MODEL_CONSOLE. 3480a52: the job settles a round on the chain. Open: a green run on GitHub. |
 | P6-05 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `.github/workflows/release.yml`; never run yet. |
 | P6-06 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. INSTALL.md with upgrade and way back; drill in docs/ops/BACKUP.md. |
 | P6-07 | 2 | Shahbaz | 1.5 | done | 2026-12-24 | Started by hand with PostgreSQL 16, Prometheus and Grafana; results in docs/RELEASE_VERIFICATION.md. |
 | P6-08 | 2 | Shahbaz | 3 | todo |  |  |
 | P6-09 | 2 | both | 1 | waiting-user | 2026-12-24 | Needs a person from outside the team and a clean computer. |
-| P6-10 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `promtool check rules` passes (7 rules); retention in CONFIGURATION. Open: fire each alert once; the bridge's alert. |
+| P6-10 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `promtool check rules` passes (10 rules, three of the bridge since 3480a52); retention in CONFIGURATION. Open: fire each alert once. |
 | P6-11 | 2 | both | 2 | waiting-user | 2026-12-24 | a8ffa5d. THIRD_PARTY_NOTICES.md, `make notices-check`, MODEL_CARD.md. The team has to choose the licence. |
 
 ## P7. Matrix, applicability, defence
@@ -135,6 +140,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 ## Changelog
 
+- 1.27.0 (2026-12-24): P5-01 to P5-16: the bridge; gate P5 open until the tests have run.
 - 1.26.0 (2026-12-24): P6-02 to P6-11 after refinement Phase 5.
 - 1.25.0 (2026-12-23): P5-16 (Web3.py and Pinata) added.
 - 1.24.0 (2026-12-22): P5-11 done.

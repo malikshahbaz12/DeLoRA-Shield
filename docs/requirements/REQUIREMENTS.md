@@ -2,7 +2,7 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.7.0
+version: 1.8.0
 last_updated: 2026-12-24
 applies_to: v0.4.0
 ---
@@ -59,11 +59,11 @@ names.
 | Hugging Face bitsandbytes | `bitsandbytes`, with its helper `accelerate` | Written; runs only on an NVIDIA GPU, so it waits for the TinyLlama run (P1-01) |
 | NumPy, SciPy, Scikit-Learn | `numpy`, `scipy`, `scikit-learn` | In use: SciPy decomposes the client matrix, Scikit-Learn projects it for the 3D view |
 | Hugging Face safetensors | `safetensors` | In use; the only adapter format the firewall accepts |
-| Pinata IPFS | - | **Missing.** The contracts take an IPFS address for each update and for the merged model; nothing uploads yet (P5-16) |
+| Pinata IPFS | its API, called with `requests` | Written, off by default, not tried yet: it needs the team's own account (P5-16). Without it the contracts get the hash of each file instead of an address |
 | Solidity ^0.8.24 | solc 0.8.24 | In use |
 | Foundry (anvil, forge, cast) | `forge-std` | In use |
 | OpenZeppelin Contracts | `openzeppelin-contracts` | In use |
-| Web3.py | - | **Missing.** Arrives with the bridge (FR-11, P5-01) |
+| Web3.py | `web3` | In use: the bridge from the verdicts to the contracts (FR-11) |
 | Foundry Anvil and Arbitrum Sepolia | deploy scripts | Anvil in use; Sepolia is P6-01 |
 | React 18, TypeScript | `react`, `react-dom`, `typescript` | In use |
 | Vite | `vite` | In use |
@@ -85,7 +85,8 @@ names.
 | FR-12 | `@tanstack/react-query`, `@tanstack/react-table`, `@tanstack/react-virtual`, `react-router`, `openapi-fetch` | Parts for React: loading data, long tables, pages, typed API calls. |
 | FR-12 | `radix-ui`, `react-hook-form`, `@hookform/resolvers`, `zod` | Parts for React: dialogs and menus that work from the keyboard, forms with checked input. |
 | FR-12 | `lucide-react`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono` | Icons and typefaces, stored with the console so that it works offline. |
-| FR-12 | `viem` | Reads the contracts from the browser. Web3.py takes this over when the bridge delivers the same data through the API (P5-07, P5-09). |
+| FR-11 | `requests` | Comes with Web3.py; the bridge also uses it to upload files to Pinata. |
+| FR-12 | `viem` | Reads the contracts from the browser without the bridge: current phase, rules, roles, and the hash of the evidence worked out a second time. The rounds themselves come from the bridge through the API. |
 
 Tools for writing, testing and scanning the code (pytest, ruff, mypy, Vitest, Playwright, Trivy, gitleaks
 and similar) are not part of the product and are not listed.
@@ -128,6 +129,7 @@ evidence, is in [REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md).
 
 ## Changelog
 
+- 1.8.0 (2026-12-24): Web3.py is in use and Pinata IPFS is written (P5-01, P5-16); `requests` listed.
 - 1.7.0 (2026-12-24): technologies of FR-15: Docker, Caddy, Prometheus, Grafana (ADR-024).
 - 1.6.0 (2026-12-22): technologies: what the proposal names, what is missing (Web3.py, Pinata IPFS) and what a requirement adds.
 - 1.5.0 (2026-12-22): link to the current traceability of all requirements (refinement Phase 0).

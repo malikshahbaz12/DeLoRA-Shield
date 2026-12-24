@@ -120,11 +120,19 @@ What the roles may do is in the [threat model](docs/security/THREAT_MODEL_CONSOL
 
 | Command | Adds | Where |
 |---|---|---|
-| `make up WITH=chain` | a local Anvil chain with the project's contracts | the page **Chain and ledger** |
+| `make up WITH=chain` | a local Anvil chain with the project's contracts, and the bridge that carries the verdicts to them | the page **Chain and ledger** |
 | `make up-server WITH=observability` | Prometheus with alert rules, and Grafana | <http://localhost:3000> on the server, user `admin`, password `GRAFANA_PASSWORD` in `deploy/.env` |
 
-The chain starts empty each time and holds nothing of value. The bridge that will report blocked clients to
-it does not exist yet, so the page shows the contracts and no slashing.
+Every round that finishes from then on is settled on the chain; both are kept when the containers stop. The
+chain holds nothing of value, and its accounts are public ones. No policy in use today can Block a client, so a
+real round closes without a slash. To see one, send generated rounds with attackers through the firewall and
+the contracts; they are marked **Simulated** and count in no result:
+
+```bash
+docker compose -f deploy/compose.yml exec local-bridge delora-bridge rehearse     # on a server: bridge
+```
+
+How to run the bridge, and what to do when a round is stuck: [BRIDGE_RUNBOOK](docs/ops/BRIDGE_RUNBOOK.md).
 
 ## Upgrade
 
@@ -169,6 +177,13 @@ docker compose -f deploy/compose.yml --profile local up --build --detach --wait
 docker compose -f deploy/compose.yml --profile local exec -T local-api python first_scenario.py
 ```
 
+With the chain and the bridge, the first command is:
+
+```bash
+DELORA_CHAIN_FILE=/srv/delora/chain/31337.json docker compose -f deploy/compose.yml \
+  --profile local --profile chain --profile local-chain up --build --detach --wait
+```
+
 For a server, copy the container section of [.env.example](.env.example) to `deploy/.env`, replace every
 `CHANGE_ME` by a long random value, and use `--profile server` in the first command. Manifests of runs then
 do not name the code's commit unless you also set `DELORA_BUILD_COMMIT`.
@@ -184,4 +199,5 @@ do not name the code's commit unless you also set `DELORA_BUILD_COMMIT`.
 | The browser warns about the certificate | step 5 of [the server](#a-server-for-a-team) |
 | Let's Encrypt gives no certificate | the name must point to this server and ports 80 and 443 must be reachable from the internet |
 | A real round stops at the start | the model could not be downloaded; check the connection of the server and run it again |
+| **Chain and ledger** says **Waiting** under Bridge, or a round is stuck | [BRIDGE_RUNBOOK](docs/ops/BRIDGE_RUNBOOK.md) |
 | "API not ready" or "No worker" in the console | [RUNBOOK](docs/ops/RUNBOOK.md#incidents) |

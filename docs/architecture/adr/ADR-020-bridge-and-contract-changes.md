@@ -1,16 +1,17 @@
 ---
 title: "ADR-020: Bridge, chain read model and contract changes"
-status: proposed
+status: accepted
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-22
+version: 1.2.0
+last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
 
 # ADR-020: Bridge, chain read model and contract changes
 
-**Status:** Part B (contracts) accepted 2026-12-22 and implemented (P4). Part A (bridge) proposed, final
-before P5. Covers FR-9, FR-10, FR-11, NFR-4.
+**Status:** accepted. Part B (contracts) 2026-12-22, implemented in P4. Part A (bridge) 2026-12-24,
+implemented in P5, before gate P3 had passed: no policy in use can Block a client yet, so real rounds close
+without a report. Covers FR-9, FR-10, FR-11, NFR-4.
 
 ## Context
 
@@ -33,13 +34,39 @@ Part A. Process boundary.
    failures are retried with backoff and then parked; a crash resumes from stored state.
 3. Only BLOCK clients are reported. QUARANTINE and REJECT are never slashed. `metricsHash` is the
    keccak256 of the canonical JSON verdict table (with attribution, policy hash and firewall
-   version), which is also stored in the audit log (NFR-4: only 32-byte hashes on chain).
-4. Trigger for "a round finished with verdicts" and per-run opt-in (`attach`) are fixed in P5-04
-   and recorded here.
-5. Data model (migration 0004): wallets, chain rounds, chain steps, chain events (unique on chain
-   id, transaction hash and log index, written only after confirmations).
-6. API (read only, IF-API-20): `/chain/rounds`, `/chain/rounds/{run_id}/{round_id}`,
-   `/chain/slashes`; events `chain.round.updated`, `chain.slash.executed`, `chain.status.changed`.
+   version). The table is built from the round's audit lines alone and kept in the bridge's own
+   table: the audit log belongs to the engine, and no other program writes to it. `delora-bridge
+   verify` builds it again from the files and compares (NFR-4: only 32-byte hashes on chain).
+4. **Trigger.** A round is finished when its `round_result.json` is there and agrees with its audit
+   lines; it can then not change any more. **Opt-in.** A run is settled after `delora-bridge attach`,
+   or by itself with `DELORA_BRIDGE_AUTO_ATTACH` (`live` or `new`; default `off`), and then only its
+   rounds that finish after the bridge first saw these contracts: old results never go on a chain by
+   themselves. A run that was detached by hand stays detached.
+5. **Data model** (migration 0005): the deployments seen, the bridges, attachments, wallets, rounds,
+   steps, events of the contracts (written only after the confirmations), published files, and the
+   messages the API passes on. Everything belongs to one deployment, which is the chain id, the hash of
+   the first block and the RoundCoordinator's address. So a local chain that was started anew begins an
+   empty ledger, and one database can serve two networks.
+6. **API** (read only, IF-API-25): `/chain/rounds`, `/chain/rounds/{run_id}/{round_id}`,
+   `/chain/slashes`; events `chain.round.updated`, `chain.slash.executed`, `chain.status.changed`. It
+   makes no RPC call: phases, stakes and amounts come from the confirmed events.
+7. **Commitment and reveal.** Committed is the hash the client declared for its file. It is revealed only
+   when the file that the firewall read has that hash; a client that sent another one is marked as
+   unrevealed. The bridge computes the commitment itself, so the RPC provider never sees a salt before
+   the reveal. The round's `modelVersion` is "run/round#policy hash", by which a round is found again.
+8. **Keys.** The operator, the reporter and one seed for the clients' wallets, as encrypted key files.
+   A client's wallet for a run is HMAC-SHA256(seed, run, client), derived when it is needed and never
+   stored. A run keeps the seed it began with. The arbiter's key is not the bridge's: `resolve-appeal`
+   is a command for another person's computer, needs no database, and never becomes a web address.
+9. **Chains.** 31337 (Anvil) and 421614 (Arbitrum Sepolia), no others. Only on 31337 are the public
+   accounts used and may the clock be moved past the windows (`DELORA_BRIDGE_FAST_FORWARD`).
+10. **One bridge** works on a database at a time; a second one waits for its place. A client that was
+    slashed takes no part in later rounds.
+11. **Files.** By default only hashes are published. With `DELORA_BRIDGE_STORE=pinata` revealed updates
+    and merged adapters go to public IPFS (Pinata, named in the proposal), safetensors only, under
+    their hash; when that fails the round goes on with the hash.
+12. **Rehearsal.** The slash can be shown with generated updates (`delora-bridge rehearse`), judged by
+    the real firewall under a policy of its own that no real run uses, and marked Simulated.
 
 Part B. Contract changes (stay inside FR-9 and FR-10).
 1. Commitment `keccak256(abi.encode(roundId, sender, block.chainid, payloadHash, salt))`.
@@ -96,5 +123,7 @@ Part B. Contract changes (stay inside FR-9 and FR-10).
 
 ## Changelog
 
+- 1.2.0 (2026-12-24): Part A accepted with the decisions made while it was built (A3 to A12): trigger, opt-in, evidence, data
+  model, commitment, keys, chains, files, rehearsal (P5).
 - 1.1.0 (2026-12-22): Part B accepted; B9 to B13 added (round-based locks, report window, one-shot links, whole-report arbitration, no pause).
 - 1.0.0 (2026-12-17): proposed.

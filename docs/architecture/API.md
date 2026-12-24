@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.21.0
+version: 1.22.0
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -124,7 +124,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-5 | `GET /experiments/{id}/rounds/{round}` | `RoundDetail` | `round_result.json`, sha256 of `manifest.json` |
 | IF-API-6 | `GET /experiments/{id}/rounds/{round}/clients` | `ClientList` | audit log lines of the round's primary run |
 | IF-API-7 | `GET /experiments/{id}/rounds/{round}/projection` | `Projection` | update files via `stage1_spectral.client_matrix()`; cache `projection.json` |
-| IF-API-21 | `GET /runs/{run_id}/attacks` | `RunAttacks` | the audit log of every round, joined with the simulator's labels or the Studio's designated roles |
+| IF-API-21 | `GET /runs/{run_id}/attacks` | `RunAttacks` | the audit log of every round, joined with the simulator's labels or the Studio's designated roles; the slashes of IF-API-25 |
 | IF-API-8 | `GET /experiments/{id}/clients/{client}/history` | `ClientHistory` | audit log, primary run of every round |
 | IF-API-9 | `GET /experiments/{id}/audit` | `AuditPage` | audit log lines (all runs of the entry); `round_result.json` for which scoring is current |
 | IF-API-22 | `GET /experiments/{id}/rounds/{round}/lineage` | `RoundLineage` | round `manifest.json`, the record of the merge, the adapters (hashed again), the audit log |
@@ -135,7 +135,8 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | IF-API-13 | `WS /ws/events?since_seq=N` | `Event` ([TELEMETRY_EVENTS.md](TELEMETRY_EVENTS.md)) | broadcaster: artifact tailer + lab hooks |
 | IF-API-14 | `POST/GET /lab/jobs`, `GET/DELETE /lab/jobs/{id}`, `POST /lab/jobs/{id}/retry` | `LabJob`, `LabJobList` | `jobs` table; lab output under `runs/lab/<id>` |
 | IF-API-20 | `POST/GET /experiments/{id}/probes`, `GET /probes/{id}` | `ProbeJob`, `ProbeList` | `jobs` table (kind `probe`); the run's `manifest.json` and `round-*/global_out.safetensors` |
-| IF-API-15 | `GET /chain/status` | `ChainStatus` | configuration only (no RPC call) |
+| IF-API-15 | `GET /chain/status` | `ChainStatus` | configuration, else what the bridge wrote down (no RPC call) |
+| IF-API-25 | `GET /chain/rounds`, `GET /chain/rounds/{run_id}/{round_id}`, `GET /chain/slashes` | `ChainRoundPage`, `ChainRoundDetail`, `ChainSlashes` | the bridge's tables `chain_*` (no RPC call) |
 | IF-API-16 | `GET /capabilities` | `Capabilities` | engine and attack registries, settings, worker heartbeats |
 | IF-API-17 | `/studio/...` (presets, scenarios, nodes, sessions, results) | `Scenario`, `Session`, `Scoreboard`, ... | `scenarios`, `nodes`, `sessions`, `session_rounds` tables; rounds under `runs/studio/<session>` |
 | IF-API-19 | `GET /healthz`, `GET /readyz`, `GET /admin/system`, `GET /metrics` (no prefix) | `Liveness`, `Readiness`, `SystemStatus`, Prometheus text | database, worker heartbeats, RUNS_DIR (I-34) |
@@ -237,7 +238,10 @@ truth; the engine never sees it (ADR-006). Role: Viewer, as for the evaluation o
 A round no firewall judged is listed with no clients. When its manifest says simulated, the
 simulator's labels still say how many clients attacked in it, and with which attack; the rates stay
 null, because nothing was caught or missed. The same holds for a round of a Studio session that is
-still under way. Slashed stake joins with the bridge (P5-07).
+still under way.
+
+`stake` says what the contracts did with the run: rounds settled of all the bridge knows, the DLORA each
+client lost, and what was burned and shared out. It is null for a run that no bridge settles.
 
 ### IF-API-7: projection
 
@@ -612,7 +616,9 @@ jobs), `worker_heartbeat_age_seconds{worker}`, `workers_online`, `database_up`, 
 `runs_disk_free_bytes` (the disk that holds `RUNS_DIR`), read from the
 database at scrape time; `stage1_seconds` and `verdicts_total{verdict}` from the rounds this API
 process published; `websocket_connections`; `build_info{version}`; plus the standard `process_*`
-and `python_*` series.
+and `python_*` series. Once a bridge has seen contracts also `bridge_up`, `bridge_chain_up`,
+`bridge_stuck{what}` (steps, rounds and runs that wait for a person) and `chain_rounds{status}`; before that
+they are missing, so that an installation without a chain raises no alarm.
 
 ### IF-API-24: live runs (ADR-023)
 
@@ -658,10 +664,35 @@ Problem slugs: `live-disabled`, `wrong-node` (403), `unknown-node-key` (401), `u
 
 ### IF-API-15: chain status
 
-`mode` is `not_deployed` unless `CHAIN_RPC_URL`, `CHAIN_ID` (31337 Anvil or 421614 Arbitrum
-Sepolia) and `CHAIN_CONTRACTS` are configured (M5). `simulated` is reported only with
+The contracts are those of `CHAIN_RPC_URL`, `CHAIN_ID` (31337 Anvil or 421614 Arbitrum Sepolia) and
+`CHAIN_CONTRACTS` when these are set, else the ones the bridge saw last; `mode` is `not_deployed` when
+neither knows any. `rules` (stake, windows, roles) comes from the bridge, `bridge` says whether one runs,
+what it waits for and how far a local chain's clock was moved. `simulated` is reported only with
 `DELORA_CHAIN_SIMULATED=1`, and then `simulated: true`. The API holds no keys, signs nothing and
 makes no RPC call.
+
+### IF-API-25: rounds on the chain
+
+Read only, role Viewer. Everything belongs to the contracts that were seen last. Phases, counts, deadlines
+and stakes come from events the bridge has confirmed; `status` and `steps` say what the bridge does.
+Amounts are DLORA as decimal text, because a number in JSON would lose digits.
+
+| Field | Meaning |
+|---|---|
+| `items[].number` | the round's number on the chain; null before it is opened |
+| `items[].status` | `queued`, `open`, `settled`, or `failed`: parked until a person looks |
+| `items[].outcome` | `clean`, `slashed`, `cancelled` (an appeal was upheld or never decided), `expired` (too late to report) |
+| `runs[]` | the runs the bridge settles, and `problem` when one does not move on |
+| `client_rows[]` | a client's wallet, verdict, hashes, transactions, and its stake before and after |
+| `client_rows[].state` | `missing`: committed and did not reveal, or not the file it had declared; `absent`: took no part |
+| `evidence` | the verdict table as text, its keccak256, and the hash in the report. They must be equal |
+| `steps[]` | the bridge's transactions for the round. While the round is open, also stakes of the run that could not be paid in |
+
+`GET /chain/slashes` lists each slash with the stake of every client before and after it, worked out from
+the vault's events. Problem slug: `chain-round-not-found` (404). Deciding an appeal, or anything else that
+changes the chain, is a command of the bridge and never a route.
+
+The plan called this interface IF-API-20, a number the behaviour probe already had.
 
 ## IF-ENGINE-4: `round_result.json`
 
@@ -689,6 +720,8 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.22.0 (2026-12-24): IF-API-25 rounds on the chain (P5-07); IF-API-15 learns the contracts from the bridge; `stake` in
+  IF-API-21; `/metrics` reports the bridge.
 - 1.21.0 (2026-12-24): `/metrics` reports the size and the free space of the disk that holds the runs.
 - 1.20.0 (2026-12-24): IF-API-24 live runs: nodes on other computers (ADR-023), with the `LIVE_*` settings.
   IF-API-22: `under_way`, `expected`, `live`, and real quick runs that save the model of each round.

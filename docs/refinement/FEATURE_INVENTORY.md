@@ -2,7 +2,7 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.5.0
+version: 1.6.0
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -84,8 +84,8 @@ Faults that were there before and that Phase 0 did not see. Each has a test that
 
 | # | Item | Waits for |
 |---|---|---|
-| W-1 | Event `chain.status.changed` is defined and handled by the console, but nothing sends it. | the bridge (FR-11) |
-| W-2 | Slashed stake on the Attack monitor and the ledger on the Chain page. | the bridge (FR-11) |
+| W-1 | Event `chain.status.changed` is defined and handled by the console, but nothing sends it. | **Closed**: the API sends it since the bridge exists (P5) |
+| W-2 | Slashed stake on the Attack monitor and the ledger on the Chain page. | **Closed**: both show what the bridge settled (P5). A slash of a real round waits for W-3 |
 | W-3 | `make p3-05-stage2-heldout`: `policies/stage2.yaml` is written by `make p3-05-stage2-fit`, which needs the development runs. Until then no shipped policy can answer BLOCK. | training runs (P3-05) |
 | W-4 | Benchmark gate "ASR at 40% Sybils with the firewall" says Not measured. Its stated reason in `experiments/gates.yaml` ("no run aggregates only ALLOWed updates yet") is out of date; the multi-round measurement is P2-07. | training runs (P2-07) |
 | W-5 | TinyLlama results (FR-1, second model). | the university lab PC |
@@ -117,7 +117,7 @@ navigation also have an accessibility (axe) and an API-error check in `e2e/route
 | `/` | Overview | `OverviewPage.test.tsx` | flows, perf, visual | working |
 | `/spectral` | Spectral (3D, 2D, verdict log) | `SpectralPage.test.tsx` | flows, perf, visual | working |
 | `/clients` | Clients and the client drawer | `ClientsPage.test.tsx`, `ClientsPage.refined.test.tsx`, `table.test.tsx` | keyboard, visual | working since Phase 3 |
-| `/attacks` | Attack monitor | `AttacksPage.test.tsx` | attacks, visual | working (W-2) |
+| `/attacks` | Attack monitor | `AttacksPage.test.tsx`, `AttacksPage.refined.test.tsx` | attacks, chain, visual | working; the stake that was lost (P5): not run yet |
 | `/studio` | Studio: scenarios, sessions, comparisons, quick run | `StudioPage.test.tsx`, `LabPage.test.tsx` | studio, flows, visual | working |
 | `/studio/scenarios/:scenarioId` | Scenario builder | `StudioPage.test.tsx` | studio, frame, links | working since Phase 2 |
 | `/studio/sessions/:sessionId` | Session | `StudioSessionPage.test.tsx` | studio, attacks, frame, links | working since Phase 2 |
@@ -125,7 +125,7 @@ navigation also have an accessibility (axe) and an API-error check in `e2e/route
 | `/benchmarks` | Benchmarks | `I22Pages.test.tsx` | visual | working (W-4) |
 | `/audit` | Audit log | `I22Pages.test.tsx`, `AuditPage.test.tsx` | flows, visual | working since Phase 3 |
 | `/policy` | Policy versions and comparison | `I22Pages.test.tsx`, `PolicyPage.refined.test.tsx` | visual | working since Phase 3 |
-| `/chain` | Chain and ledger | `ChainPage.test.tsx`, `ChainPage.refined.test.tsx`, `abi.test.ts` | visual | working (W-2) |
+| `/chain` | Chain and ledger | `ChainPage.test.tsx`, `ChainPage.refined.test.tsx`, `ChainPage.ledger.test.tsx`, `ledger.test.ts`, `abi.test.ts` | chain, visual | working; the rounds of the bridge (P5): not run yet |
 | `/model` | How a round's model was made (added in Phase 3) | none for the page; its data: `test_lineage.py` | routes | not run yet |
 | `/live` | Live nodes (added in Phase 4, ADR-023) | none for the page; its data: `test_live.py` | routes | one round run by hand; tests not run yet |
 | `/settings` | Settings and design reference | `I22Pages.test.tsx` | routes, visual | working |
@@ -173,6 +173,7 @@ their own test instead), and `test_auth_i33.py` calls each one as every role. Pa
 | `POST /auth/password` | Signed in | `test_ops_i34.py` | working |
 | `GET /capabilities` | Viewer | `test_api_i27.py`, `test_host_rule_p1_07.py`, `test_studio_i29.py` | working |
 | `GET /chain/status` | Viewer | `test_api_i15.py`, `test_settings_keys.py` | working |
+| `GET /chain/rounds`, `GET /chain/rounds/{run_id}/{round_id}`, `GET /chain/slashes` | Viewer | `test_chain_p5_07.py` | not run yet (P5) |
 | `GET /experiments` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
 | `GET /experiments/{experiment_id}/audit` | Viewer | `test_api.py`, `test_api_i14.py` | working |
 | `GET /experiments/{experiment_id}/clients/{client_id}/history` | Viewer | `test_api_i14.py` | working |
@@ -257,7 +258,8 @@ the console is tested in `events.test.ts`.
 | `studio.session.started`, `studio.round.completed`, `studio.session.finished` | worker | `test_studio_i29.py` | working |
 | `studio.node.added`, `studio.node.changed`, `studio.node.removed` | API | `test_studio_i29.py` | working |
 | `resync` | API | `test_api_i15.py` | working |
-| `chain.status.changed` | nothing yet | `test_settings_keys.py` (payload) | waiting (W-1) |
+| `chain.status.changed` | API, when the bridge or its chain changes its state | `test_settings_keys.py` (payload), `test_chain_p5_07.py` | not run yet (P5) |
+| `chain.round.updated`, `chain.slash.executed` | bridge, passed on by the API | `test_chain_p5_07.py`, `test_bridge_indexer.py` | not run yet (P5) |
 
 ## Commands
 
@@ -268,6 +270,7 @@ the console is tested in `events.test.ts`.
 | `delora_api` (serve, `openapi`, `db upgrade`, `db downgrade`, `db current`) | API server, API document, database migrations | `test_api_i15.py`, `test_worker.py`, `test_settings_keys.py` |
 | `delora_api.admin_cli` = `delora-admin` (`create-user`, `reset-password`, `unlock`, `list-users`, `backup`, `restore`, `import-run`) | administration | `test_auth_i33.py`, `test_ops_i34.py`, `test_import_run_p1_09.py` |
 | `delora_worker` = `delora-worker` | job worker; `--check` says whether this computer's worker is alive (Phase 5) | `test_worker.py` (`--check`: not run yet; the containers use it) |
+| `delora_bridge` = `delora-bridge` (`run`, `check`, `status`, `attach`, `detach`, `enrol`, `dry-run`, `verify`, `retry`, `replace`, `appeal`, `resolve-appeal`, `keys`, `rehearse`) | the bridge to the contracts (P5) | `test_bridge_cli.py` and the other `test_bridge_*.py`: not run yet; each command run by hand on 2026-12-24 ([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md#what-was-tried)) |
 | `delora_engine.firewall`, `delora_engine.firewall.round_result` | firewall on one round; write missing round results | `test_stage1.py`, `test_round_result.py` |
 | `delora_client.simulate`, `.train`, `.data.partition`, `.training.reference` | simulator, single client, partitions, class references | `test_training_tiny.py`, `test_roster.py`, `test_partition.py` |
 | `delora_common.config_reference` | configuration tables | `test_config_reference.py` |
@@ -281,6 +284,7 @@ the console is tested in `events.test.ts`.
 
 | `scripts/check_containers.sh`, `scripts/scan_images.sh` | look at a running installation from outside; scan the images (Phase 5) | run on 2026-12-24 for both set-ups; CI job `containers` |
 | `scripts/third_party.py`, `scripts/release_notes.py` | third-party notices; notes for a release (Phase 5) | run on 2026-12-24; CI job `supply-chain`, workflow `release` |
+| `scripts/export_abi.py` | the contracts' interfaces for the bridge (P5) | run on 2026-12-24; CI job `contracts` |
 | `scripts/api_reference.py` | the API reference from the API's own description (Phase 6) | run on 2026-12-24; `make docs-check`, CI job `python` |
 
 ## Make targets
@@ -295,6 +299,7 @@ the console is tested in `events.test.ts`.
 | `watch-load` | added in Phase 1; run on 2026-12-23 with 10 and 50 pages ([PERFORMANCE](../ui/PERFORMANCE.md)) | working |
 | `up`, `down`, `images`, `server-env`, `up-server`, `scan-images`, `scan-libraries`, `scan-secrets`, `notices`, `notices-check` | added in Phase 5; run on 2026-12-24 ([BACKUP](../ops/BACKUP.md#drill) has the times of the drill) | working |
 | `logs` | added in Phase 5; shows what `docker compose logs` shows | working |
+| `chain`, `bridge`, `rehearse`, `abi` | added in P5; run on 2026-12-24 in a new copy of the project | working |
 | `simulate`, `demo` | see `scripts/demo_40.sh` above; both call the same simulator | working |
 | `p2-07-local` | one of eight seed-14 runs finished; paused by the team | working |
 | `p2-07-rescore`, `p3-05-dev-local`, `p3-05-stage2-fit`, `p3-05-stage2-heldout`, `p3-05-adaptive-collect`, `llm-run` | code tested on small models; no real run yet | waiting (W-3, W-5) |
@@ -344,7 +349,8 @@ Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
 `VITE_CHAIN_RPC_URL`
 
 The settings of the containers have their own section there
-([Containers](../ops/CONFIGURATION.md#containers)).
+([Containers](../ops/CONFIGURATION.md#containers)), and so do the `DELORA_BRIDGE_*` settings of the bridge
+([Bridge](../ops/CONFIGURATION.md#bridge-to-the-contracts-fr-11)).
 
 ## Written reasons for missing tests
 
@@ -352,13 +358,15 @@ The settings of the containers have their own section there
 |---|---|
 | Research make targets | Hours of training; held-out data may be scored only once. The commands are tested on small models. |
 | TinyLlama on a GPU | No NVIDIA card available; refused on a CPU by design, which is tested. |
-| `chain.status.changed` being sent | The bridge does not exist yet. |
+| The bridge on the public test network | The contracts are not deployed there (P6-01), and it needs the team's own accounts. The settings were tried on a local chain with the same number. |
+| Uploads to Pinata IPFS | Needs the team's account. The tests answer in its place. |
 | Printed A4 look of the session report | Its page rules are tested; the paper result is checked by eye. |
 | A round between two computers | Needs a second computer; [LIVE_NODES](../ops/LIVE_NODES.md) has the steps and the round that ran on one. |
 | Accessibility check of `/model` and `/live` | `routes.spec.ts` covers them; it has not been run since they exist. |
 
 ## Changelog
 
+- 1.6.0 (2026-12-24): P5: W-1 and W-2 closed; the bridge, its commands, endpoints, events and make targets.
 - 1.5.0 (2026-12-24): Phases 5 and 6: P-5 to P-8 fixed; faults found and fixed; the container, scan and
   notices commands.
 - 1.4.0 (2026-12-24): Phases 3 and 4: P-1, P-4 and the console part of P-7 fixed; faults found and fixed;

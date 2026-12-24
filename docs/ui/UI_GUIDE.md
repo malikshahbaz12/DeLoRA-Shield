@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.17.0
+version: 1.18.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -134,8 +134,9 @@ edge is a resize handle: drag it, or focus it and use Left/Right; Enter or a dou
 
 The selected round at a glance: six readings (clients, each verdict, Stage 1 time against the NFR-1
 budget) with a bar that shows how the round divides, and under it the phases of the round. Validate,
-Spectral and Temporal come from the round's result; Commit, Reveal and Settle say "not deployed" until
-the contracts are. Then the round trace (the deciding score of every client with the threshold across
+Spectral and Temporal come from the round's result; Commit, Reveal and Settle say how far the round is on
+the chain, "not on the chain" when no bridge settles its run, and "not deployed" when there are no contracts.
+Then the round trace (the deciding score of every client with the threshold across
 it, and a sentence that names the closest client under it), the spectrum, the ten highest-risk clients
 by combined score and the live event list. Select a tile to open Clients filtered by that verdict.
 Select a row (or press Enter on it) to open the client drawer.
@@ -225,6 +226,11 @@ For simulated runs the ground truth is shown next to the verdicts: attackers are
 the dashed ring, "asleep" marks a sleeper that has not attacked yet, and the lower table compares
 the suspected attack with the actual one. The **Simulation ground truth** switch hides all of it and
 leaves only what the firewall knows. The page fills in by itself while a session runs.
+
+For a run that is settled on the chain the page also shows what the attack cost: the stake each client lost,
+and how much of it was burned and shared out. The number leads to the round on Chain and ledger.
+
+![A rehearsal: four attackers quarantined twice, Blocked in the third round, 400 DLORA slashed](screenshots/attacks-stake.png)
 
 ## Model
 
@@ -432,12 +438,23 @@ in its place; a switch shows all parameters.
 
 ## Chain and ledger
 
-![Chain and ledger without a chain: the life of a round and of its stake](screenshots/chain.png)
+![Chain and ledger: the rounds on the chain, and one of them with each client from its hash to its stake](screenshots/chain-ledger.png)
 
-What a round leaves on the chain: the state of the contracts and of the bridge, the life of a round and
-of its stake as a figure, what each contract does, and how to run the contracts on this computer. With a
-chain configured it also reads the current round, its phase, deadlines and report, and recent events. It
-never signs or sends a transaction. See [CHAIN_VIEW](CHAIN_VIEW.md).
+What a round leaves on the chain. On the left stand the rounds that the bridge settles, on the right the chosen
+one: each client from the hash it sent, over the update it showed and the firewall's verdict, to the report and
+its stake. One sentence says who lost what, or what the round waits for and how long. Below stand the evidence
+(the verdict table and its hash, worked out in your browser and compared with the one in the report), the
+contracts with their rules and roles, and the recent events. The page follows a round while it happens. It never
+signs or sends a transaction.
+
+With today's policies no client can be Blocked, so a real round ends with "Nobody was reported". `make rehearse`
+sends generated rounds with attackers through the whole way, marked **Simulated**.
+
+![Chain and ledger without contracts: the life of a round and of its stake](screenshots/chain.png)
+
+Without contracts the page explains the life of a round and shows three commands that start a chain, the bridge
+and a rehearsal on this computer. See [CHAIN_VIEW](CHAIN_VIEW.md); for running the bridge
+[BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md).
 
 ## Users (Admin, server mode)
 
@@ -487,6 +504,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.18.0 (2026-12-24): Chain and ledger with the bridge; slashed stake on the Attack monitor; the chain's phases on Overview (P5-09, P5-10).
 - 1.17.0 (2026-12-24): pictures of every page; the start in containers.
 - 1.16.0 (2026-12-24): every page as it is after refinement Phases 3 and 4. New: Model, Live nodes, the notices
   for rounds that were only format-checked, only measured or are under way, which scoring counts, counts

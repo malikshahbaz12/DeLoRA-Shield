@@ -2,15 +2,15 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.12.0
+version: 1.13.0
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
 
 # Configuration
 
-Every environment variable that the API (`delora-api`), the job worker (`delora-worker`) and the
-operations console read. Experiment configs (YAML) are covered in
+Every environment variable that the API (`delora-api`), the job worker (`delora-worker`), the bridge
+(`delora-bridge`) and the operations console read. Experiment configs (YAML) are covered in
 [CONFIG_REFERENCE](../config/CONFIG_REFERENCE.md).
 
 The processes read the **process environment**. `.env` is not loaded automatically. Copy
@@ -81,8 +81,8 @@ python -m delora_api db downgrade REV  # e.g. base
 | `DELORA_METRICS_TOKEN`, `DELORA_API_METRICS_TOKEN` | unset | server mode: the bearer token Prometheus sends to scrape `/metrics` (32 or more characters). Unset: `/metrics` answers 404 in server mode. Local mode needs none |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | read by uvicorn: addresses trusted to set `X-Forwarded-For` (the reverse proxy), so logs, rate limits and the user action audit see the real client address |
 
-Log lines never contain the values of keys that name a credential (password, secret, token,
-cookie, authorization, csrf): they are written as `[redacted]`.
+Log lines never contain the values of keys that name a credential (password, passphrase, secret, token,
+JWT, private key, mnemonic, cookie, authorization, csrf): they are written as `[redacted]`.
 
 ## API
 
@@ -138,7 +138,43 @@ prompt set is `delora-common/src/delora_common/probe_prompts/<dataset>.yaml` (`v
 `HF_HUB_OFFLINE=1` a run whose model is not in the local Hugging Face cache is refused
 (`model-not-available`) instead of failing in the worker.
 
+## Bridge to the contracts (FR-11)
+
+Read by `delora-bridge` ([runbook](BRIDGE_RUNBOOK.md), [ADR-020](../architecture/adr/ADR-020-bridge-and-contract-changes.md)).
+It works on the same data as the API, so give it the same `DATABASE_URL` and `DELORA_API_RUNS_DIR`;
+`DELORA_MODE` and `DELORA_LOG_LEVEL` count for it too. No setting holds a private key: keys are encrypted files.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DELORA_BRIDGE_CHAIN_ID` | `31337` | 31337 Anvil, 421614 Arbitrum Sepolia; no other chain is accepted |
+| `DELORA_BRIDGE_RPC_URL` | `http://127.0.0.1:8545` | JSON-RPC address of the chain. It may hold a provider's key, so only its host is ever shown |
+| `DELORA_BRIDGE_DEPLOYMENT_FILE` | `delora-contracts/deployments/<chain id>.json` | the contracts' addresses, written by the deploy script |
+| `DELORA_BRIDGE_OPERATOR_KEYSTORE` | unset | key file of the account that opens and closes rounds and pays gas and stakes. On chain 31337 the public accounts of Anvil are used when no file is named |
+| `DELORA_BRIDGE_REPORTER_KEYSTORE` | unset | key file of the account that reports Blocked clients |
+| `DELORA_BRIDGE_SEED_KEYSTORE` | unset | encrypted seed that the clients' wallets are derived from. A run keeps the seed it began with |
+| `DELORA_BRIDGE_PASSPHRASE_FILE`, `DELORA_BRIDGE_PASSPHRASE` | unset | the passphrase of these three files: in a file, or directly |
+| `DELORA_BRIDGE_ARBITER_KEYSTORE` | unset | key file of the arbiter. Only `resolve-appeal` reads it: keep it on the arbiter's own computer |
+| `DELORA_BRIDGE_ARBITER_PASSPHRASE_FILE`, `DELORA_BRIDGE_ARBITER_PASSPHRASE` | unset | its passphrase |
+| `DELORA_BRIDGE_COMMIT_SECONDS`, `DELORA_BRIDGE_REVEAL_SECONDS` | `120`, `120` | how long the clients may commit, and after that reveal |
+| `DELORA_BRIDGE_CONFIRMATIONS` | 1 on 31337, else 10 | blocks before a transaction or an event counts |
+| `DELORA_BRIDGE_AUTO_ATTACH` | `off` | runs that are settled without `attach`: `off` none, `live` the live runs, `new` all runs; always only rounds that finish after the bridge first saw these contracts. `make bridge` and the containers use `new` |
+| `DELORA_BRIDGE_FAST_FORWARD` | `0` | `1` moves the clock of a local chain instead of waiting for its deadlines; refused on any other chain. `make bridge` and the containers use `1` |
+| `DELORA_BRIDGE_FAST_FORWARD_HOLD_S` | `0` | with the moved clock: real seconds a report stays open for an appeal. `make bridge` and the containers use `20` |
+| `DELORA_BRIDGE_POLL_S` | `2` | seconds between two looks at the runs and the chain |
+| `DELORA_BRIDGE_MAX_ATTEMPTS`, `DELORA_BRIDGE_BACKOFF_S` | `5`, `2` | attempts before a step is parked, and the pause after the first one, which doubles each time (at most 300 seconds) |
+| `DELORA_BRIDGE_REPLACE_AFTER_S` | `180` | a transaction that still waits after this is sent again with a higher fee |
+| `DELORA_BRIDGE_STORE` | `local` | `pinata` puts revealed updates and merged adapters on public IPFS; `local` publishes only their hash |
+| `DELORA_BRIDGE_PINATA_JWT_FILE`, `DELORA_BRIDGE_PINATA_JWT` | unset | the key of the Pinata account, with `pinata` |
+| `DELORA_BRIDGE_PINATA_GATEWAY` | `https://gateway.pinata.cloud` | gateway that a stored file is read back from |
+
+The local chain of `make chain` and of the containers reads `DELORA_CHAIN_DIR` (folder that keeps it),
+`DELORA_CHAIN_HOST`, `DELORA_CHAIN_PORT` (`8545`) and `DELORA_CHAIN_ADDRESSES` (a second place for the
+addresses); `make` sets them. `make rehearse` takes `ROUNDS` (3).
+
 ## Chain view (M5)
+
+The bridge writes down the contracts it works with, and the API reads them there. So with a bridge on the same
+database the first four settings are not needed. When they are set, they win.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -217,9 +253,10 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 | `PROMETHEUS_RETENTION` | `30d` | monitoring: how long the figures are kept |
 | `DELORA_IMAGE_PREFIX`, `DELORA_VERSION`, `DELORA_PULL_POLICY` | `delora-shield`, `local`, `never` | names of the images; with `missing` they are taken from the registry that the prefix names instead of being built here |
 | `DELORA_CHAIN_FILE`, `DELORA_CHAIN_ID`, `DELORA_CHAIN_RPC_URL` | unset, `31337`, `http://127.0.0.1:8545` | the local chain; `make` sets the file with `WITH=chain` |
+| `DELORA_BRIDGE_FAST_FORWARD_HOLD_S`, `DELORA_BRIDGE_AUTO_ATTACH` | `20`, `new` | the bridge that comes with `WITH=chain`; its other settings are fixed for the local chain |
 | `DELORA_BUILD_COMMIT`, `DELORA_BUILD_DIRTY` | set by `make` | the commit an image is built from; manifests of runs made in it name that commit |
 
-`make` variables: `WITH` adds profiles (`chain`, `observability`); `SITE` and `TLS` go to `make server-env`.
+`make` variables: `WITH` adds profiles (`chain`, with the bridge to it, and `observability`); `SITE` and `TLS` go to `make server-env`.
 
 ## Tests and CI
 
@@ -228,6 +265,7 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 | `DELORA_TEST_BACKEND=postgres` with `DELORA_TEST_POSTGRES_URL` | run the API and worker tests on PostgreSQL: each test gets its own database, created and dropped through that server URL (CI uses PostgreSQL 16) |
 | `DELORA_TEST_POSTGRES_URL` alone | also run the PostgreSQL migration and claim tests; the rest stay on SQLite |
 | `PAGES`, `ROUNDS`, `EVERY` | `make watch-load`: open pages (10), rounds (10) and seconds between two rounds (2) |
+| `DELORA_TEST_NEEDS_ANVIL` | `1`: `delora-bridge/tests/test_bridge_anvil.py` fails without Foundry instead of being skipped (CI sets it) |
 | `CI` | Playwright: no reuse of running servers, retries, `forbidOnly` |
 | `DELORA_PROXY_API` | `vite preview` forwards `/api` (and the events WebSocket) to this API, so a server-mode API is on the console's origin; Playwright then starts no servers of its own (I-33) |
 | `E2E_BASE_URL` | Playwright: address of an installation that is already running, instead of `vite preview` |
@@ -238,6 +276,8 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 
 ## Changelog
 
+- 1.13.0 (2026-12-24): the bridge (FR-11): every `DELORA_BRIDGE_` variable, the local chain, and what the API learns from the
+  bridge; more names of credentials are kept out of the logs.
 - 1.12.0 (2026-12-24): containers (ADR-024): the variables of `deploy/compose.yml`.
 - 1.11.0 (2026-12-24): live nodes (ADR-023): `DELORA_LIVE_ENABLED`, its folder and size limit, `DELORA_NODE_KEY`.
 - 1.10.0 (2026-12-23): `make watch-load`; what `INDEX_TTL_S` covers.

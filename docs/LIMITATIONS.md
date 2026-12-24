@@ -2,7 +2,7 @@
 title: Limitations
 status: living
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -75,8 +75,17 @@ about the person who sent the update.
 
 - **The contracts are not deployed on a public network and have not been audited.** They passed their own
   tests and a static check; that is not an audit ([CONTRACTS](architecture/CONTRACTS.md)).
-- The program that carries verdicts to the contracts (the bridge) is not built yet. Slashed stake on the
-  pages stays empty until it is.
+- The bridge, which carries the verdicts to the contracts, has only run on **local chains**. The steps for
+  the public test network were tried on a local chain with the same settings, not on the network itself.
+- **No real client has lost stake.** Nobody is Blocked today (see above), so every real round closes without a
+  report. The slash that can be shown comes from a rehearsal: generated updates, judged by the real firewall
+  under a policy that no real run uses, marked Simulated.
+- In the lab the bridge holds the wallets of all clients and acts for them after the round was judged. So our
+  rounds show how stake is taken and shared, but not that independent people stake, and not that a commitment
+  keeps a client from copying another one's update.
+- Whoever controls the bridge's computer while it runs can act as operator, reporter and every client.
+- Only hashes go on the chain. Uploading the files to IPFS (Pinata) is written and was never tried with an
+  account.
 - The contracts cannot see whether an update was poisoned. They trust one **reporter**, who signs what the
   firewall said. A reporter can accuse wrongly; an **arbiter** can cancel that. Reporter and arbiter together
   can take an honest node's stake.
@@ -106,4 +115,5 @@ project has tested, audited or certified it against any of them.
 
 ## Changelog
 
+- 1.1.0 (2026-12-24): the chain: what the bridge does and does not show (P5).
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).

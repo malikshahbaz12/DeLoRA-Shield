@@ -2,7 +2,7 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.11.0
+version: 0.12.0
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -26,7 +26,7 @@ page shows, and how to read it, is in the [UI guide](UI_GUIDE.md).
 | [DESIGN_TOKENS](DESIGN_TOKENS.md) | the single theme: colours, type, spacing, verdict colours and shapes, chart palette |
 | [POLISH_CHECKLIST](POLISH_CHECKLIST.md) | visual rules every page must meet, with a page-by-page review grid |
 | [ACCESSIBILITY](ACCESSIBILITY.md) | WCAG 2.2 AA targets, keyboard map, how it is tested |
-| [CHAIN_VIEW](CHAIN_VIEW.md) | the Chain and ledger page: modes, RPC, contracts, events |
+| [CHAIN_VIEW](CHAIN_VIEW.md) | the Chain and ledger page: rounds on the chain, evidence, modes, RPC, events |
 | [PERFORMANCE](PERFORMANCE.md) | budgets and measured numbers |
 | [Demo runbook](../process/DEMO_RUNBOOK.md) | a 15-minute walk-through |
 
@@ -136,7 +136,8 @@ so they have their own flags:
 Fixtures that answer the same request as a default fixture (the 403, the 409s, the chain variants,
 `capabilities-no-worker`, `studio-import`, `studio-import-dry`, `studio-import-invalid`, the
 `auth-me-*` role variants, `readyz-no-worker`, `experiments-unauthenticated`, `studio-create-forbidden`)
-are opt-in: a test enables one with `server.use(fixtureHandler("<name>"))`. WebSocket fixtures
+and those of the ledger (`*-ledger*`, `chain-round*`, `chain-slashes`, recorded with `--get` from an API
+beside a local chain and a bridge) are opt-in: a test enables one with `server.use(fixtureHandler("<name>"))`. WebSocket fixtures
 (`events-*.json`) hold the recorded event frames and are replayed by `src/api/events.test.ts`.
 
 ## End-to-end tests
@@ -155,6 +156,7 @@ Playwright against the real API and a job worker, started together with the Stud
 | `links.spec.ts` | every kind of old link (27), among them `/lab`, a client, a filter, an audit line and a later page of the audit log, opens what it named |
 | `demo.spec.ts` | from a recorded run to a ring that joins a running network, without a mouse |
 | `attacks.spec.ts` | the Attack monitor with and without ground truth, filled round by round by a session |
+| `chain.spec.ts` | the ledger on recorded answers: widths, keyboard, axe, the stake in the Attack monitor. The live test (a round judged and settled while the page is open) runs only beside contracts and a bridge that takes new runs, for example `make up WITH=chain` with `E2E_BASE_URL=http://localhost:8080` |
 | `visual.spec.ts` | screenshot comparison of every page at 1440×900 and 1920×1080; baselines in `e2e/__screenshots__/` (`--update-snapshots` after an intended change, then review each image) |
 | `security.spec.ts` | I-33: the console's CSP and security headers; an injected inline script and an inline event handler are blocked |
 | `auth.spec.ts` | I-33 (skipped unless `DELORA_PROXY_API` and `E2E_ADMIN_PASSWORD` are set): sign-in, a wrong password, cookie `HttpOnly` and `SameSite=Lax`, the Users and User activity pages, sign-out ends the session |
@@ -192,6 +194,7 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.12.0 (2026-12-24): `chain.spec.ts` and the recorded ledger (P5-14).
 - 0.11.0 (2026-12-24): pages Model and Live nodes, the recorder's `--again`, `--get` and `--only-chain` (refinement Phases 3 and 4).
 - 0.10.0 (2026-12-23): pages by job, one source for the run on screen, what the browser stores, the browser tests of
   refinement Phase 2.

@@ -2,8 +2,8 @@
 title: Smart contracts
 status: living
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-22
+version: 1.1.0
+last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
 
@@ -30,7 +30,11 @@ OpenZeppelin Contracts 5.0.2 and forge-std 1.9.7 are vendored in `delora-contrac
 | The client is an attacker | **not** proved: a statistical judgement of the firewall, signed by the reporter |
 
 The last row is why a report waits for a dispute window and can be appealed. `metricsHash` pins the
-verdict table, so the judgement can be checked later against the audit log.
+verdict table, so the judgement can be checked later against the audit log (`delora-bridge verify`).
+
+In the lab the first two rows are true of the wallets, not of ten people: one bridge holds all wallets and
+commits after the firewall has judged the round. So the lab shows how the contracts work, not that
+commit-reveal keeps clients from copying each other.
 
 ## Roles
 
@@ -133,7 +137,8 @@ be withdrawn eventually, even if the operator, reporter and arbiter all disappea
 
 ## Events
 
-The bridge and the console read these (P5). `RoundCreated`, `CommitmentRecorded`, `UpdateRevealed`,
+The bridge and the console read these. Their interfaces are in `delora-bridge/src/delora_bridge/abi/`, written
+by `make abi`; CI fails when they are older than the contracts. `RoundCreated`, `CommitmentRecorded`, `UpdateRevealed`,
 `MissingRevealMarked`, `RoundFinalized` (coordinator); `AnomalyReportProposed`,
 `AnomalyReportAppealed`, `AppealResolved`, `ReportCancelled`, `SlashingFinalized`, and one event per
 changed parameter (engine); `StakeDeposited`, `StakeWithdrawn`, `RoundStakeLocked`,
@@ -145,16 +150,18 @@ the aggregated CID of the round (NFR-4).
 
 Both scripts deploy the four contracts, link them, renounce the vault's ownership and write
 `delora-contracts/deployments/<chainId>.json`: addresses, roles, parameters, and the block to start
-reading events from. The API setting comes straight from that file:
+reading events from. The bridge reads that file ([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md)), and the console
+learns the contracts from the bridge. To look at contracts without a bridge:
 
 ```bash
 export DELORA_API_CHAIN_CONTRACTS="$(jq -c .contracts delora-contracts/deployments/31337.json)"
 ```
 
 - **Local** (`DeployLocal.s.sol`): refuses any chain other than 31337. It uses Anvil's first three
-  accounts, whose keys are public. The deployer owns the parameters; there is no timelock.
+  accounts, whose keys are public. The deployer owns the parameters; there is no timelock. `make chain`
+  starts a chain, deploys there, and deploys again when a contract's source has changed.
 - **Arbitrum Sepolia** (`DeployArbitrumSepolia.s.sol`): refuses any other chain. The signer comes from an
-  encrypted Foundry keystore (`--account`), never from a file or argument. Set `DELORA_REPORTER`,
+  encrypted Foundry keystore (`--account` or `--keystore`), never from a plain file or an argument. Set `DELORA_REPORTER`,
   `DELORA_ARBITER`, `DELORA_GOVERNOR` and optionally `DELORA_TIMELOCK_DELAY` (seconds, default two
   days). It deploys an OpenZeppelin `TimelockController` without an admin as owner of the engine and
   the token. It refuses a missing governor, a zero delay, and one key in two roles. It has been run
@@ -219,5 +226,7 @@ CI fails on any new medium or high finding. Slither is a development tool here, 
 
 ## Changelog
 
+- 1.1.0 (2026-12-24): the bridge uses the contracts: where it reads the addresses, `make chain`, `make abi`, and what the lab
+  does not show about commit-reveal (P5).
 - 1.0.0 (2026-12-22): deployment, tests, gas, static analysis and the cached fuzz failure (P4-02 to P4-07).
 - 0.1.0 (2026-12-22): specification, before the code (P4-01).

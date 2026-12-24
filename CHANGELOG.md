@@ -6,10 +6,14 @@ All notable changes to this project are documented here. Format:
 
 ## [Unreleased]
 
-Refinement Phases 3 to 6. Which of it has been run against its tests, and which has not yet:
+The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been run against its tests, and which has not yet:
 [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
 ### Changed
+- `make up WITH=chain`: the bridge runs beside the chain, and the chain keeps its contracts, rounds and stakes in a volume. It was empty after each start before.
+- Chain and ledger: with a bridge the page shows the rounds it settles. Without one it shows what it did before. The contracts' own numbers are still read in the browser, from the address that the status names.
+- The phases Commit, Reveal and Settle on Overview say how far the round is on the chain, instead of "not deployed".
+- More kinds of secrets are cut out of the logs: tokens (JWT), private keys and recovery words.
 - Refinement Phase 3, the pages: Overview, Spectral, Clients, Attack monitor, Benchmarks, Audit log, Policy, Chain and ledger, Users, User activity, System and Settings rebuilt around the question each one answers. Every rate shows how many cases it stands on and its 95% interval; every threshold is drawn on the scale of its score; every verdict says why in a sentence. Same links and numbers as before.
 - An installation without runs sends an Operator to the Studio. Where the Studio is off, the page still names `make demo`.
 - `make demo` names the planted files that were rejected and no longer says "rejected 0" about them.
@@ -59,6 +63,12 @@ Refinement Phases 3 to 6. Which of it has been run against its tests, and which 
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
+- **Bridge from the verdicts to the contracts (FR-11, ADR-020)**: `delora-bridge`, written with Web3.py. It takes every finished round of an attached run, pays in the stakes, commits and reveals the declared hashes, reports the Blocked clients with the hash of the verdict table, waits for appeals and carries out the slash. Only Blocked clients are ever reported. A crash, a second start or a lost database sends nothing twice. Keys are encrypted files or the public accounts of a local chain, never in the repository or a log. Tried on local chains only; its tests have not been run yet. Until Stage 2 has its thresholds no real client can be Blocked, so real rounds close without a slash.
+- `make chain`, `make bridge` and `make rehearse`: a chain on this computer, the bridge, and generated rounds in which four attackers lose their stake, judged by the real firewall and marked Simulated.
+- The rounds on the chain in the API: `GET /chain/rounds`, `/chain/rounds/{run_id}/{round_id}` and `/chain/slashes`, more fields in `/chain/status`, the stake in the answer of the Attack monitor, events `chain.round.updated` and `chain.slash.executed` (IF-API-25, migration 0005).
+- **Chain and ledger** shows each round on the chain with each client's way from its commitment to its stake, the evidence behind a report with its hash worked out in the browser, the rules and roles of the contracts and the recent events, all live. The **Attack monitor** shows what each attacker lost.
+- [BRIDGE_RUNBOOK](docs/ops/BRIDGE_RUNBOOK.md): rounds that are stuck, transactions that do not move, appeals, change of every key, the test network, a lost database, and what was tried. Alerts `DeloraBridgeDown`, `DeloraChainDown` and `DeloraBridgeStuck`.
+- Pinata IPFS (P5-16): the bridge can publish revealed updates and merged adapters under their hash. Off by default, and not tried yet, because it needs the team's account.
 - **Containers (FR-15, ADR-024)**: `make up` starts everything on one computer; `make up-server` starts PostgreSQL, the API, a worker and the console behind HTTPS with accounts; `WITH="chain observability"` adds a local chain with the contracts and Prometheus with Grafana. [INSTALL](INSTALL.md) goes from an empty computer to a working console, and through upgrade and return. `make down`, `logs`, `images`, `server-env`.
 - Scans: `make scan-images`, `scan-libraries` and `scan-secrets`, with every accepted finding explained; CI jobs `containers` and `supply-chain`; a release workflow with lists of what is inside each image. Alert rules for Prometheus, sizes of the runs' disk in `/metrics`, `delora-worker --check`.
 - Documents: [LIMITATIONS](docs/LIMITATIONS.md), [model card](docs/ai/MODEL_CARD.md), [third-party notices](THIRD_PARTY_NOTICES.md) (`make notices`), [admin guide](docs/ops/ADMIN_GUIDE.md), [API reference](docs/architecture/API_REFERENCE.md), pictures in the [user guide](docs/ui/UI_GUIDE.md), a new [demo runbook](docs/process/DEMO_RUNBOOK.md).

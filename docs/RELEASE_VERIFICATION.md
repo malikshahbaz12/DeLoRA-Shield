@@ -2,7 +2,7 @@
 title: Release verification
 status: living
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -30,19 +30,21 @@ On 2026-12-23 the team decided to run the tests itself; everything written since
 | 4 Studio, progress, live nodes | yes | **not run**, except: updates after a cut connection, a restart and missed events passed, 2026-12-24; live nodes run by hand |
 | 5 Containers, scans, alerts | yes | run by hand, 2026-12-24; CI has the same steps |
 | 6 Documents | yes | links and versions checked; the walk-through by a teammate is **not done** |
+| P5 Bridge to the contracts | yes | run by hand on local chains, 2026-12-24 ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); its tests **not run**; the public test network **waiting** |
 
 ## Automatic tests
 
 | Suite | Command | Last full run | Since then |
 |---|---|---|---|
 | Console, unit | `make dashboard-test` | 1176 passed, commit `f0d9788`, 2026-12-23 | 39 of the System page passed; the rest **not run** |
-| API | `make test` | 390 passed, same commit | 72 of the administration passed; the rest **not run** |
+| API | `make test` | 390 passed, same commit | 72 of the administration passed; the rest **not run**, also the new ones of the chain (`test_chain_p5_07.py`) |
 | Engine and common | `make test` | 259 passed | changed in Phase 6 (one new function), **not run** |
 | Lab, client, simulator | `make test` | 164 passed | node program new, **not run** |
 | Worker | `make test` | 24 passed | live rounds and `--check` new, **not run** |
+| Bridge | `make test`; `test_bridge_anvil.py` needs Foundry and starts its own chain | never | new, **not run** |
 | Contracts | `make contracts-test` | passed, 2026-12-22 | unchanged |
-| Browser | `make dashboard-e2e` | passed at the end of Phase 2 | `consistency.spec.ts` and `live.spec.ts` passed on 2026-12-24 (8 tests); the rest **not run**. Pictures changed on purpose, so `visual.spec.ts` needs new baselines |
-| PostgreSQL | CI job `postgres` | passed before Phase 3 | **not run** with migration 0004; the migration itself ran by hand on PostgreSQL 16 |
+| Browser | `make dashboard-e2e` | passed at the end of Phase 2 | `consistency.spec.ts` and `live.spec.ts` passed on 2026-12-24 (8 tests); the rest **not run**, also the new `chain.spec.ts`. Pictures changed on purpose, so `visual.spec.ts` needs new baselines |
+| PostgreSQL | CI job `postgres` | passed before Phase 3 | **not run** with the migrations 0004 and 0005; 0004 itself ran by hand on PostgreSQL 16 |
 | Compiler and linters | `make lint typecheck dashboard-lint` | clean, 2026-12-24 | |
 
 **To finish the verification**, in this order:
@@ -68,7 +70,7 @@ make dashboard-e2e          # look at each changed picture before accepting it w
 | FR-7 | memory over rounds; BLOCK only when both agree | `test_stage2_p3_01.py` | code passed; **waiting** for its thresholds (P3-05), so no policy blocks |
 | FR-8 | trimmed mean of the allowed updates | `test_aggregation_audit_detection.py`, `test_federated.py` | passed |
 | FR-9, FR-10 | stake, commit and reveal, slashing | `make contracts-test` (unit, fuzz, invariants) | passed on a local chain; not on a public one |
-| FR-11 | bridge from verdicts to contracts | none | **waiting**: not built |
+| FR-11 | bridge from verdicts to contracts | `delora-bridge/tests/`, `test_chain_p5_07.py`, `chain.spec.ts` | run by hand on local chains; the tests **not run**. A slash of a real round is **waiting** for Stage 2 (FR-7) |
 | FR-12 | live console | the console suites | as above |
 | FR-13 | stress tests and benchmarks | RESULTS with manifests | done for one round; several rounds (P2-07) **waiting** |
 | FR-14 | suspected attack | `test_attribution_eval.py`; RESULTS P2-05 | passed; never names a reversed update |
@@ -89,7 +91,9 @@ On the development laptop (i5-8250U, 16 GB). Each is a look at the real program,
 | `make up-server WITH=observability` | did not start at first (the token of Prometheus), fixed; healthy in 38 s; 11 of 11 checks right; Grafana has its dashboard and data source |
 | Sign-in in a browser over HTTPS | `auth.spec.ts` passed against the containers |
 | Backup, a lost database, restore, one version back and forward | [BACKUP](ops/BACKUP.md#drill) |
-| A fresh clone from GitHub, `make up WITH=chain` | up in 29 s with the libraries in the cache; the Python files in the image are those of GitHub; 12 of 12 checks right; 14 pages opened without an error |
+| The bridge in containers, `make up WITH=chain` | three rehearsed rounds up to the slash; they were still there after `make down` and `make up` |
+| `make chain`, `make bridge`, `make rehearse` in a new copy | three rounds, the third slashed; the chain went on after a restart. All the other trials: [BRIDGE_RUNBOOK](ops/BRIDGE_RUNBOOK.md#what-was-tried) |
+| A fresh clone from GitHub, `make up WITH=chain`, before the bridge | up in 29 s with the libraries in the cache; the Python files in the image are those of GitHub; 12 of 12 checks right; 14 pages opened without an error |
 | Scans | images, libraries, git history: no unhandled high finding ([accepted ones](security/THREAT_MODEL_CONSOLE.md#accepted-risks)) |
 | Live nodes | see below |
 
@@ -130,6 +134,7 @@ model and the data set. The worker needed 1.7 GB of memory.
 The tag `v1.0.0-rc.1` is made by the team, when:
 
 - [ ] the commands above pass, and CI is green on `main`;
+- [ ] the bridge has settled a round on the public test network, or [LIMITATIONS](LIMITATIONS.md) still says that it has not;
 - [ ] a round between two computers has worked ([LIVE_NODES](ops/LIVE_NODES.md));
 - [ ] somebody from outside has installed it from [INSTALL](../INSTALL.md) alone;
 - [ ] a teammate has done the [demo](process/DEMO_RUNBOOK.md) alone from a fresh clone;
@@ -139,4 +144,5 @@ The tag `v1.0.0-rc.1` is made by the team, when:
 
 ## Changelog
 
+- 1.1.0 (2026-12-24): the bridge (P5): what was run by hand and what was not.
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).

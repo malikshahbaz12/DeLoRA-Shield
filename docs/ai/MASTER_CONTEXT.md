@@ -2,7 +2,7 @@
 title: Master context prompt for AI coding sessions
 status: living
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -34,11 +34,13 @@ Threats: (1) stealth backdoors that pass clean validation, (2) Sybil rings of up
 (3) honest Non-IID clients that must NOT be flagged.
 
 # CURRENT SCOPE (2026-12-24): THE WHOLE PRODUCT, M1 TO M7
-Built: training, attacks and Stages 0 and 1 with DistilBERT; the contracts on a local chain; the API,
-the worker and the console; the Studio; live nodes on other computers; containers (`make up`).
+Built: training, attacks and Stages 0 and 1 with DistilBERT; the contracts on a local chain; the bridge
+from verdicts to contracts (Web3.py); the API, the worker and the console; the Studio; live nodes on
+other computers; containers (`make up`).
 Written, waiting for training: Stage 2 (its thresholds, P3-05), TinyLlama (an NVIDIA GPU), runs of
-several rounds (P2-07). Until then no policy says BLOCK.
-Not built: the bridge from verdicts to contracts (Web3.py), Pinata IPFS, Arbitrum Sepolia.
+several rounds (P2-07). Until then no policy says BLOCK, so a real round is settled without a slash;
+`make rehearse` shows one with generated updates.
+Written, never tried on the real service: Pinata IPFS, Arbitrum Sepolia (both need the team's accounts).
 Checked or not, feature by feature: docs/RELEASE_VERIFICATION.md. What the system does not do:
 docs/LIMITATIONS.md. Never claim more than these two say.
 Permanent exclusions: contract auditing as a feature, full-parameter pretraining, real-value tokens.
@@ -85,8 +87,10 @@ ADR-012 Decision rule v2 (default policy 0.3.0): the coordinator trains one LoRA
         e3_holdout); seeds 0-2 of E-1/E-2/E-3 are development data.
 Later ones, read before touching the area: 013 job queue, 014 rosters and synthetic updates,
         015 aggregator comparison, 016 accounts and roles, 017 attack attribution, 018 TinyLlama and
-        imported runs, 021 norm and alignment checks, 023 live nodes, 024 containers.
-        Proposed: 019 Stage 2, 020 bridge, 022 adaptive attacker.
+        imported runs, 020 bridge and contracts, 021 norm and alignment checks, 023 live nodes,
+        024 containers. Proposed: 019 Stage 2, 022 adaptive attacker.
+Bridge (ADR-020): the only program with keys and the only one that calls a chain. Only BLOCK is ever
+        reported. No web endpoint decides an appeal. Keys never in the repository, a log or a command line.
 
 # REPO LAYOUT (uv workspace)
 delora-shield/
@@ -98,7 +102,8 @@ delora-shield/
                                      verdicts, pipeline), aggregation/, audit/, evaluation/
   delora-lab/src/delora_lab/         runner.py, federated.py, calibrate.py, figures.py, report.py, ...
   delora-api/ (FastAPI, database)   delora-worker/ (jobs)   delora-dashboard/ (React, TypeScript)
-  delora-contracts/ (Solidity, Foundry)   deploy/ (images, compose file, web server, monitoring)
+  delora-contracts/ (Solidity, Foundry)   delora-bridge/ (Web3.py, keys)
+  deploy/ (images, compose file, web server, monitoring)
   policies/   experiments/configs/   runs/ (gitignored)   notebooks/   docs/   scripts/   tests/
 
 # ENGINEERING STANDARDS
@@ -123,6 +128,7 @@ When code changes behaviour, update the doc in the same commit and bump its vers
 
 ## Changelog
 
+- 1.5.0 (2026-12-24): the bridge is built; ADR-020 accepted.
 - 1.4.0 (2026-12-24): the scope is the whole product, no longer the 40% submission; ADR-013 to ADR-024; one branch.
 - 1.3.1 (2026-12-17): legacy/ removed from the layout.
 - 1.3.0 (2026-12-11): ADR-012 decision rule v2; ADR-010 superseded.

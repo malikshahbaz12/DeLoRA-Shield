@@ -2,7 +2,7 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.20.0
+version: 1.21.0
 last_updated: 2026-12-24
 applies_to: v0.4.0
 ---
@@ -25,10 +25,10 @@ confirms it; only confirmed attackers lose their stake.
 | M1 Set-up and training | DistilBERT complete; TinyLlama waits for training on the lab PC (P1-01) |
 | M2 Threat simulation | complete, with an adaptive attacker (not measured yet) |
 | M3 Spectral core | complete; decision rule v1 measured recall 0 (ADR-010), replaced by v2 label-skew projection (ADR-012). Pre-registered held-out evaluation: honest FPR 0 (pass), recall 0.667 at 20% attackers against the 0.8 target (missed); see RESULTS |
-| Operations console | twelve pages and three for administration, live events, the Studio, nodes on other computers, chain reads; see [UI README](ui/README.md) |
+| Operations console | twelve pages and three for administration, live events, the Studio, nodes on other computers, the rounds on the chain; see [UI README](ui/README.md) |
 | M4 Temporal memory and merge | code and tests complete; waits for its development runs (P3-05), so no policy blocks yet. The merge of allowed updates runs in every Studio session |
-| M5 Contracts | written and tested on a local chain; not deployed, not audited |
-| M6 Bridge and console | the console is complete; the bridge is not built |
+| M5 Contracts | written and tested on a local chain; not on a public one, not audited |
+| M6 Bridge and console | both are built. The bridge has settled rounds on local chains only, and real rounds have nobody to slash yet (M4); its test suite has not been run. Open: the public test network (P6-01) |
 | M7 Evaluation | one-round comparisons done; several rounds (P2-07) paused; see [PROGRESS](process/PROGRESS.md) |
 | Refinement Phases 0 to 6 | built; what has been run and what has not: [RELEASE_VERIFICATION](RELEASE_VERIFICATION.md) |
 
@@ -40,7 +40,7 @@ confirms it; only confirmed attackers lose their stake.
 | Requirements | [REQUIREMENTS](requirements/REQUIREMENTS.md), [THREAT_MODEL](requirements/THREAT_MODEL.md) |
 | Architecture | [ARCHITECTURE](architecture/ARCHITECTURE.md), [INTERFACES](architecture/INTERFACES.md), [API](architecture/API.md), [API_REFERENCE](architecture/API_REFERENCE.md) (generated), [AUDIT_FINDINGS](architecture/AUDIT_FINDINGS.md), [ADRs](architecture/adr/ADR-000-template.md) |
 | Configuration | [CONFIG_REFERENCE](config/CONFIG_REFERENCE.md) (experiment configs), [CONFIGURATION](ops/CONFIGURATION.md) (environment variables of the API, worker and console) |
-| Operations | [ADMIN_GUIDE](ops/ADMIN_GUIDE.md) (first day, each week, updates), [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers); Prometheus, alert and Grafana files in `deploy/observability/` |
+| Operations | [ADMIN_GUIDE](ops/ADMIN_GUIDE.md) (first day, each week, updates), [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers), [BRIDGE_RUNBOOK](ops/BRIDGE_RUNBOOK.md) (the bridge to the contracts: rounds that are stuck, appeals, keys, the test network); Prometheus, alert and Grafana files in `deploy/observability/` |
 | Contracts | [CONTRACTS](architecture/CONTRACTS.md) (specification, tests, gas, deployment) |
 | Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
@@ -87,6 +87,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.21.0 (2026-12-24): the bridge: status and runbook (P5).
 - 1.20.0 (2026-12-24): INSTALL, LIMITATIONS, RELEASE_VERIFICATION, ADMIN_GUIDE, API_REFERENCE, MODEL_CARD,
   notices and ADR-024; the milestones as they stand.
 - 1.19.0 (2026-12-24): LIVE_NODES, ADR-022 and ADR-023; the console's pages.

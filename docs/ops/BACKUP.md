@@ -2,19 +2,21 @@
 title: Backups and restore
 status: living
 owner: Shahbaz
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
 
 # Backups and restore
 
-Two things hold the state of a deployment:
+These hold the state of a deployment. The last two matter only with contracts:
 
 | What | Where | Backed up by |
 |---|---|---|
-| The database: accounts, the user action audit, Studio scenarios, nodes, sessions, comparisons, the job queue and its events | `DATABASE_URL` (SQLite file or PostgreSQL) | `delora-admin backup` |
+| The database: accounts, the user action audit, Studio scenarios, nodes, sessions, comparisons, the job queue and its events, and what the bridge did and read on the chain | `DATABASE_URL` (SQLite file or PostgreSQL) | `delora-admin backup` |
 | Run artifacts: rounds, `round_result.json`, `manifest.json`, the firewall's `audit.jsonl`, lab and Studio runs | `RUNS_DIR` (default `runs/`) | your file system tools (rsync, restic, snapshots) |
+| Key files of the bridge and their passphrase | the folder you made them in, never the repository | by hand, once, kept apart from each other. Without the clients' seed nobody can move the clients' stake or prove whose wallet was whose |
+| A local chain | `data/chain`, or the volume `delora_chain` | copy the folder while the chain is stopped. A public chain needs no backup |
 
 `delora-admin backup` also writes an index of every `manifest.json` under `RUNS_DIR` with its
 sha256, so a restore can prove that the run files you put back are the ones the database refers to.
@@ -36,6 +38,9 @@ storage, limited access). It does not hold `DELORA_SECRET_KEY`; keep that in you
 
 The format is logical, so a SQLite backup restores into PostgreSQL and the other way round.
 
+Rounds that were settled after the backup are on the chain, not in the archive. The bridge finds them again:
+[BRIDGE_RUNBOOK, section 9](BRIDGE_RUNBOOK.md#9-the-database-was-lost-or-restored).
+
 ## Schedule
 
 | What | When | Keep |
@@ -56,7 +61,7 @@ Old archives are not deleted by `delora-admin`; prune them with your backup tool
 
 ## Restoring
 
-1. Stop the API and every worker (restore refuses while a worker heartbeat is fresh; `--force`
+1. Stop the API, the bridge and every worker (restore refuses while a worker heartbeat is fresh; `--force`
    overrides that, for a worker you know is gone).
 2. Put `RUNS_DIR` back from its backup.
 3. Check the archive and see what would change:
@@ -78,7 +83,7 @@ Old archives are not deleted by `delora-admin`; prune them with your backup tool
    empty (it is then migrated to the archive's revision first) or already at the archive's
    revision; otherwise the restore stops and says which revision to migrate to.
 5. If the code is newer than the backup, `python -m delora_api db upgrade`.
-6. Start the API and the workers; check `GET /api/v1/readyz` and the System page.
+6. Start the API, the workers and the bridge; check `GET /api/v1/readyz` and the System page.
 
 A job that was running when the backup was taken is restored as `running`; once a worker starts
 and its heartbeat is missing, it becomes `interrupted` and can be retried or resumed.
@@ -99,7 +104,7 @@ docker run --rm -v delora_runs:/runs:ro -v "$PWD/backups:/out" alpine:3.25.1 \
 Keep copies on another computer. `deploy/.env` is part of the state too (the password of the database and
 the key of the sessions): keep a copy of it with your secrets, never next to the archives.
 
-To restore, stop the programs but not the database:
+To restore, stop the programs but not the database (with `WITH=chain`, the bridge too: `$C stop bridge`):
 
 ```bash
 $C stop api worker
@@ -127,5 +132,6 @@ server, and write the result down:
 
 ## Changelog
 
+- 1.2.0 (2026-12-24): the bridge: its tables, key files and the local chain.
 - 1.1.0 (2026-12-24): backup and restore in containers; the drill, done once.
 - 1.0.0 (2026-12-13): first version (I-34).

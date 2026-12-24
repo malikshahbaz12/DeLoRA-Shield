@@ -2,7 +2,7 @@
 title: "ADR-024: Container images, compose profiles and the web server"
 status: accepted
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -64,7 +64,11 @@ session cookie only travels to the console's own origin.
   103 MB and 27 MB, chain 1.1 GB and 308 MB.
 - In use, right after the start on the development laptop: API 193 MB, worker 90 MB, PostgreSQL 32 MB, web
   12 MB of memory. A real training run needs more: DistilBERT and its data are loaded by the worker.
-- The `chain` profile has no bridge yet. The Chain page shows deployed contracts and nothing more.
+- **Since 1.1.0** the `chain` profile also starts the bridge (FR-11), in the image of the API and the worker:
+  as `local-bridge` beside the local set-up and as `bridge` beside the server. It has no port. Compose knows two
+  more profiles for that, `local-chain` and `server-chain`; `WITH=chain` picks the right one. The chain keeps
+  its state in the volume `delora_chain`, so rounds and stakes survive a restart. Its accounts are the public
+  ones of Anvil: this chain is for one laboratory and holds nothing of value.
 - A browser and a node program must be told to trust the laboratory's certificate authority once.
   [INSTALL](../../../INSTALL.md) says how.
 
@@ -79,4 +83,5 @@ session cookie only travels to the console's own origin.
 
 ## Changelog
 
+- 1.1.0 (2026-12-24): the bridge in containers, a chain that keeps its state (P5).
 - 1.0.0 (2026-12-24): first version.
