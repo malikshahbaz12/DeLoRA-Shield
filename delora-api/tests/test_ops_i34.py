@@ -19,6 +19,7 @@ import logging
 import os
 import sys
 import tarfile
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -431,3 +432,28 @@ def test_admin_cli_backup_and_restore(
     assert admin_cli.main(["restore", str(archive), "--yes"]) == 0
     assert "restored" in capsys.readouterr().out
     assert admin_cli.main(["restore", str(tmp_path / "none.tar.gz"), "--dry-run"]) == 1
+
+
+def test_a_new_database_may_be_opened_by_several_at_once(tmp_path: Path) -> None:
+    """The API and the worker of a new installation open the same new file in the same moment.
+    Without the wait in db/engine.py about one opener in thirty is told "database is locked"."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from sqlalchemy import text
+
+    from delora_api.db.engine import make_engine
+
+    for n in range(25):
+        gate = threading.Barrier(6)
+
+        def first_words(url: str, gate: threading.Barrier = gate) -> str:
+            engine = make_engine(url)
+            gate.wait()
+            try:
+                with engine.connect() as c:
+                    return str(c.execute(text("PRAGMA journal_mode")).scalar_one())
+            finally:
+                engine.dispose()
+
+        with ThreadPoolExecutor(6) as pool:
+            assert set(pool.map(first_words, [f"sqlite:///{tmp_path / str(n)}.db"] * 6)) == {"wal"}

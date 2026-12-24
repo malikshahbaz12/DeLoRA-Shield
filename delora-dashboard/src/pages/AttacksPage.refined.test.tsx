@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "../api/client";
 import { formatScore } from "../lib/format";
+import { VERDICTS } from "../lib/verdicts";
 import { body } from "../test/fixtures";
 import { chainHandler } from "../test/msw/chain";
 import { fixtureHandler } from "../test/msw/handlers";
@@ -138,8 +139,16 @@ describe("the trace of every round", () => {
       const needle = drawn.get(c.client_id);
       expect(needle?.dataset.value).toBe(String(c.score));
       expect(needle?.dataset.verdict).toBe(c.verdict);
-      if ((c.score ?? 0) > limit) expect(num(needle, "y")).toBeLessThan(line);
-      else expect(num(needle, "y")).toBeGreaterThan(line - 1);
+      if ((c.score ?? 0) > limit) {
+        // grey up to the line, and what stands above it in the colour of its verdict
+        expect(Math.abs(num(needle, "y") - line)).toBeLessThan(1);
+        const above = needle?.nextElementSibling;
+        expect(num(above ?? undefined, "y")).toBeLessThan(line);
+        expect(above).toHaveAttribute("fill", `var(${VERDICTS[c.verdict].cssVar})`);
+      } else {
+        expect(num(needle, "y")).toBeGreaterThan(line - 1);
+        expect(needle?.nextElementSibling?.getAttribute("fill") ?? null).toBeNull();
+      }
     }
     expect(trace).toHaveAccessibleName(
       "round-000: 7 of 20 scored clients above the threshold 0.285",

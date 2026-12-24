@@ -190,7 +190,7 @@ test("a Studio session names its own run, and its rounds are stepped with [ and 
   await page.keyboard.press("[");
   await expect(round(page)).toHaveText("round-001");
   await expect(page).toHaveURL(/view=1$/);
-  await expect(page.getByText(/^Round 1, grouped/)).toBeVisible();
+  await expect(page.getByText(/^round-001, left of the wall/)).toBeVisible();
   // To another page and back: the same run, the same round.
   await page.keyboard.press("g");
   await page.keyboard.press("c");

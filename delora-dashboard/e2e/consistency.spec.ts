@@ -35,6 +35,8 @@ const PAGES: Record<string, (page: Page) => Promise<Counts>> = {
     return count(async (verdict) => {
       const tile = page.getByRole("button", { name: new RegExp(`^${WORD[verdict]}`) });
       await expect(tile).toBeVisible();
+      // the tile stands there before its number has arrived
+      await expect(tile).toHaveText(/\d/);
       const lines = (await tile.innerText()).split("\n").map((line) => line.trim());
       return Number(lines.find((line) => /^\d+$/.test(line)));
     });

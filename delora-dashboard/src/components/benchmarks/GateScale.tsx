@@ -41,7 +41,7 @@ export function GateScale({ gate }: { gate: Gate }) {
     <span
       aria-hidden
       data-testid="gate-scale"
-      className="relative block h-5 w-52 min-[1440px]:w-72"
+      className="relative block h-5 w-48 min-[1440px]:w-72"
     >
       <span
         className="absolute top-1/2 border-t border-border-strong"

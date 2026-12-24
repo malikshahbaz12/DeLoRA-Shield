@@ -181,7 +181,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         expose_headers=["X-Request-ID"],
     )
-    problems.install(app)
+    problems.install(app, settings.runs_root())
     for router in routers.ALL:
         app.include_router(router)
     app.include_router(studio_router)

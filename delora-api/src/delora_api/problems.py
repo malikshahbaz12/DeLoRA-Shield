@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from http import HTTPStatus
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -68,7 +69,14 @@ _SLUGS = {
 }
 
 
-def install(app: FastAPI) -> None:
+def removed() -> ProblemError:
+    return ProblemError(404, "removed", "the files of this run were removed while they were read")
+
+
+def install(app: FastAPI, runs_root: Path) -> None:
+    """``runs_root``: a file that is missing in there was removed with its run since the list of
+    runs was read (a cancelled job, a clean-up). Any other missing file is a fault of the server."""
+
     async def on_problem(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, ProblemError)
         return problem_response(request, exc.status, exc.slug, exc.detail, exc.headers)
@@ -88,6 +96,13 @@ def install(app: FastAPI) -> None:
         log.exception("unhandled error", extra={"request_id": request_id(request)})
         return problem_response(request, 500, "internal", "internal error; see the server log")
 
+    async def on_missing_file(request: Request, exc: Exception) -> JSONResponse:
+        assert isinstance(exc, OSError)
+        name = exc.filename
+        if not isinstance(name, str | Path) or not Path(name).is_relative_to(runs_root):
+            raise exc
+        return await on_problem(request, removed())
+
     async def on_unreadable(request: Request, exc: Exception) -> JSONResponse:
         return problem_response(request, 500, "unreadable-artifact", str(exc))
 
@@ -95,4 +110,5 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(UnreadableError, on_unreadable)
     app.add_exception_handler(StarletteHTTPException, on_http)
     app.add_exception_handler(RequestValidationError, on_validation)
+    app.add_exception_handler(FileNotFoundError, on_missing_file)
     app.add_exception_handler(Exception, on_unhandled)

@@ -134,7 +134,9 @@ test.describe("the ledger, recorded", () => {
     await expectNoAxeViolations(page);
     await page.getByRole("link", { name: "See it on the chain" }).click();
     await expect(page).toHaveURL(/\/chain\?/);
-    await expect(page.getByRole("heading", { name: "Round 3 on the chain" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /^Round 3 closed, 4 clients lost / }),
+    ).toBeVisible();
   });
 });
 

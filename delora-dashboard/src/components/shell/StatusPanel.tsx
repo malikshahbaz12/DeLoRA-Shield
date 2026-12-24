@@ -91,7 +91,7 @@ function StatusFacts({ shell, onLeave }: { shell: ShellRun; onLeave: () => void 
   const me = useMe();
   const live = useLiveState();
   const can = useCan();
-  const round = useRounds(shell.exp).data?.items.find((r) => r.round_id === shell.round);
+  const round = useRounds(shell.recorded).data?.items.find((r) => r.round_id === shell.round);
   const mode = runModeOf(shell.experiment);
   const { search } = shell;
   const policy = system.data?.active_policy;

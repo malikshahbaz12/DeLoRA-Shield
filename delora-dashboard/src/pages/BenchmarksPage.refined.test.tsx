@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
 import { rulerEnd } from "../components/benchmarks/ComparisonTable";
-import { gateScaleMax } from "../components/benchmarks/GateScale";
+import { gatePlace, gateScaleMax } from "../components/benchmarks/GateScale";
 import { formatRange, gateNote, gateScope } from "../components/benchmarks/gates";
 import { body } from "../test/fixtures";
 import { server } from "../test/msw/server";
@@ -68,11 +68,12 @@ describe("a gate names its sample (N-3)", () => {
       }
       const max = gateScaleMax(g);
       expect(g.count.high, g.id).toBeLessThanOrEqual(max);
-      expect(percent(line?.style.left ?? "")).toBeCloseTo((g.count.low / max) * 100, 3);
-      expect(percent(line?.style.width ?? "")).toBeCloseTo(
-        ((g.count.high - g.count.low) / max) * 100,
-        3,
-      );
+      // the target stands in the middle of every ruler, zero at or right of its left end
+      const { at } = gatePlace(g);
+      expect(at(g.target), g.id).toBe(50);
+      expect(at(g.count.high), g.id).toBeGreaterThan(at(g.count.low));
+      expect(percent(line?.style.left ?? "")).toBeCloseTo(at(g.count.low), 3);
+      expect(percent(line?.style.width ?? "")).toBeCloseTo(at(g.count.high) - at(g.count.low), 3);
     }
     const marks = screen.getByRole("list", { name: "Marks" });
     for (const name of [/meets the target/i, /target/i, /measured/i, /95% interval/i])

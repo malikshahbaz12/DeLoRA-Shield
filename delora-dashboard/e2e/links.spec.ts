@@ -179,7 +179,7 @@ test("links to a scenario, a comparison and a round of a session", async ({ page
     waitUntil: "networkidle",
   });
   await expect(heading(page)).toHaveText("Linked session");
-  await expect(page.getByText(/^Round 1, grouped/)).toBeVisible();
+  await expect(page.getByText(/^round-001, left of the wall/)).toBeVisible();
   await expect(page.getByRole("tab", { name: "Timeline" })).toHaveAttribute(
     "aria-selected",
     "true",

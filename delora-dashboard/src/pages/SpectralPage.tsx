@@ -241,24 +241,8 @@ export default function SpectralPage() {
         }
       >
         <div className="grid grid-cols-1 gap-x-10 gap-y-6 px-6 pt-4 pb-5 min-[1280px]:grid-cols-12">
-          <div className="min-w-0 space-y-5 min-[1280px]:col-span-4">
-            <QueryState
-              query={round}
-              loadingView={<ChartSkeleton height={SPECTRUM_PX} />}
-              empty={() => skipped}
-              emptyView={<NotCompared what="spectrum" />}
-            >
-              {(d) => (
-                <EigenScreeChart
-                  result={d.result}
-                  source={source.round}
-                  height={SPECTRUM_PX}
-                  sentence={false}
-                />
-              )}
-            </QueryState>
-          </div>
-          <section aria-label="Clients in PCA space" className="min-w-0 min-[1280px]:col-span-8">
+          {/* At the left: the drawer of a selected client covers the right of the page. */}
+          <section aria-label="Clients in PCA space" className="min-w-0 min-[1280px]:col-span-7">
             <h3 className="text-base font-semibold">Clients in PCA space</h3>
             <p className="mb-2 text-xs text-ink-muted">
               Clients whose updates point the same way stand close together.
@@ -363,6 +347,23 @@ export default function SpectralPage() {
               </QueryState>
             )}
           </section>
+          <div className="min-w-0 space-y-5 min-[1280px]:col-span-5">
+            <QueryState
+              query={round}
+              loadingView={<ChartSkeleton height={SPECTRUM_PX} />}
+              empty={() => skipped}
+              emptyView={<NotCompared what="spectrum" />}
+            >
+              {(d) => (
+                <EigenScreeChart
+                  result={d.result}
+                  source={source.round}
+                  height={SPECTRUM_PX}
+                  sentence={false}
+                />
+              )}
+            </QueryState>
+          </div>
         </div>
       </Display>
 

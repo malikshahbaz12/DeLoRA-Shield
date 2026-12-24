@@ -293,6 +293,8 @@ test("events that never arrived are made up for by the next one", async ({ page 
     const round = page.getByRole("combobox", { name: "Round" });
 
     cable.lose(true);
+    // the last refetch for the first round's own events must not be the one that finds the second
+    await page.waitForTimeout(1_000);
     run.write(1);
     await page.waitForTimeout(3_000);
     await expect(round).toHaveText(id(0)); // it cannot know yet

@@ -49,15 +49,27 @@ export function collectErrors(page: Page): string[] {
 
 /** WCAG 2.2 A/AA rules; any violation fails with the rule ids and targets. */
 export async function expectNoAxeViolations(page: Page) {
+  // Something that arrives fades in for 140 ms (a new round may come at any time): colours are
+  // measured at rest, not on the way.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ).then(() => undefined),
+  );
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   const summary = result.violations.map(
     (v) =>
       `${v.id} (${v.impact ?? "?"}): ${v.nodes
-        .map((n) => n.target.join(" "))
+        .map((n) => `${n.target.join(" ")} [${n.any[0]?.message ?? ""}] ${n.html.slice(0, 160)}`)
         .slice(0, 3)
         .join(", ")}`,
   );
+  await page.emulateMedia({ reducedMotion: null });
   expect(summary).toEqual([]);
 }

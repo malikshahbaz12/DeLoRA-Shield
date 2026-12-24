@@ -6,7 +6,7 @@
  *
  * Up and Down move between the nodes, Enter opens one.
  */
-import { useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent } from "react";
 
 import { formatCount, formatDurationS, formatHash, formatRate } from "../../lib/format";
 import { reasonLabel, reasonCode } from "../../lib/reasons";
@@ -197,86 +197,90 @@ export function MergeFigure({
                 : "stroke-ink-muted";
             const wide = pointed ? 2.5 : 1.25;
             return (
-              <g
-                key={n.client_id}
-                ref={(el) => {
-                  marks.current[i] = el;
-                }}
-                role="button"
-                tabIndex={i === active ? 0 : -1}
-                aria-label={described(n)}
-                data-merged={n.merged ?? undefined}
-                className="cursor-pointer"
-                onClick={() => {
-                  setActive(i);
-                  onSelect(n.client_id);
-                }}
-                onKeyDown={(e) => {
-                  onKeyDown(e, i);
-                }}
-                onMouseEnter={() => {
-                  setShown(i);
-                }}
-                onMouseLeave={() => {
-                  setShown(null);
-                }}
-                onFocus={() => {
-                  setActive(i);
-                  setShown(i);
-                }}
-                onBlur={() => {
-                  setShown(null);
-                }}
-              >
-                <rect
-                  x={xNode - 8}
-                  y={y - row / 2}
-                  width={xLine - xNode + 100}
-                  height={row}
-                  className="fill-transparent"
-                />
-                <g fill="none" strokeWidth={wide} className={strandClass}>
-                  <path d={strand(LEFT, middle, xNode, y)} />
-                  <path
-                    d={`M${String(xStrand)} ${String(y)}H${String(waiting ? xLine - 28 : xLine)}`}
+              <Fragment key={n.client_id}>
+                <g
+                  ref={(el) => {
+                    marks.current[i] = el;
+                  }}
+                  role="button"
+                  tabIndex={i === active ? 0 : -1}
+                  aria-label={described(n)}
+                  data-merged={n.merged ?? undefined}
+                  className="cursor-pointer"
+                  onClick={() => {
+                    setActive(i);
+                    onSelect(n.client_id);
+                  }}
+                  onKeyDown={(e) => {
+                    onKeyDown(e, i);
+                  }}
+                  onMouseEnter={() => {
+                    setShown(i);
+                  }}
+                  onMouseLeave={() => {
+                    setShown(null);
+                  }}
+                  onFocus={() => {
+                    setActive(i);
+                    setShown(i);
+                  }}
+                  onBlur={() => {
+                    setShown(null);
+                  }}
+                >
+                  <rect
+                    x={xNode - 8}
+                    y={y - row / 2}
+                    width={xLine - xNode + 100}
+                    height={row}
+                    className="fill-transparent"
                   />
-                  {n.merged === true && (
+                  <g fill="none" strokeWidth={wide} className={strandClass}>
+                    <path d={strand(LEFT, middle, xNode, y)} />
                     <path
-                      d={strand(xLine, y, xEnd, middle)}
-                      strokeWidth={pointed ? 2.5 : 1.75}
-                      className={pointed ? undefined : "stroke-ink"}
+                      d={`M${String(xStrand)} ${String(y)}H${String(waiting ? xLine - 28 : xLine)}`}
+                    />
+                    {n.merged === true && (
+                      <path
+                        d={strand(xLine, y, xEnd, middle)}
+                        strokeWidth={pointed ? 2.5 : 1.75}
+                        className={pointed ? undefined : "stroke-ink"}
+                      />
+                    )}
+                  </g>
+                  <circle cx={xNode} cy={y} r={2.5} className="fill-ink" />
+                  {labelled && (
+                    <text
+                      x={xNode + 8}
+                      y={y}
+                      dy="0.32em"
+                      paintOrder="stroke"
+                      strokeWidth={4}
+                      className={
+                        left || pointed
+                          ? "fill-ink stroke-surface font-mono text-xs font-medium"
+                          : "fill-ink-muted stroke-surface font-mono text-xs"
+                      }
+                    >
+                      {names[i]}
+                    </text>
+                  )}
+                  {n.verdict !== null && left && (
+                    <Mark2D
+                      verdict={n.verdict}
+                      x={xLine}
+                      y={y}
+                      r={5}
+                      fill={color}
+                      stroke="var(--ds-surface)"
                     />
                   )}
                 </g>
-                <circle cx={xNode} cy={y} r={2.5} className="fill-ink" />
-                {labelled && (
-                  <text
-                    x={xNode + 8}
-                    y={y}
-                    dy="0.32em"
-                    paintOrder="stroke"
-                    strokeWidth={4}
-                    className={
-                      left || pointed
-                        ? "fill-ink stroke-surface font-mono text-xs font-medium"
-                        : "fill-ink-muted stroke-surface font-mono text-xs"
-                    }
-                  >
-                    {names[i]}
-                  </text>
-                )}
-                {n.verdict !== null && left && (
-                  <Mark2D
-                    verdict={n.verdict}
-                    x={xLine}
-                    y={y}
-                    r={5}
-                    fill={color}
-                    stroke="var(--ds-surface)"
-                  />
-                )}
+                {/* Beside the button, not in it: the button's own name already says the verdict. */}
                 {left && labelled && n.verdict !== null && (
                   <text
+                    aria-hidden
+                    pointerEvents="none"
                     x={xLine + 12}
                     y={y}
                     dy="0.32em"
@@ -287,7 +291,7 @@ export function MergeFigure({
                     {VERDICTS[n.verdict].label}
                   </text>
                 )}
-              </g>
+              </Fragment>
             );
           })}
           {/* the model the round made */}

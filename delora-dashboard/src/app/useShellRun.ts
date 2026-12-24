@@ -50,6 +50,11 @@ export interface ShellRun {
   /** The Studio page on screen; null on every other page. */
   page: StudioPageKind | null;
   exp: string | null;
+  /**
+   * The run whose files can be asked for. A Studio session names its run before the first round is
+   * written, and until then the API knows no such run.
+   */
+  recorded: string | null;
   experiment: Experiment | undefined;
   /** Null until something is known. */
   label: ShellLabel | null;
@@ -133,6 +138,7 @@ function useSelectedRun(active: boolean): ShellRun {
   return {
     page: null,
     exp: sel.exp,
+    recorded: sel.exp,
     experiment: sel.experiment,
     label:
       sel.experiment !== undefined
@@ -213,6 +219,7 @@ function useStudioRun(page: ReturnType<typeof studioPage>): ShellRun {
   return {
     page: page?.kind ?? null,
     exp,
+    recorded: rounds.some((r) => r.result_available) ? exp : null,
     experiment: experiments.data?.items.find((e) => e.id === exp),
     label:
       page === null || shown === undefined

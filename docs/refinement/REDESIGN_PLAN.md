@@ -2,7 +2,7 @@
 title: Console redesign, review and implementation plan
 status: living
 owner: Waqar, Shahbaz
-version: 0.5.0
+version: 0.6.1
 last_updated: 2026-12-24
 applies_to: v0.5.0-dev
 ---
@@ -26,8 +26,8 @@ library.
 are copied here). Where part 1 corrects the prompt, this plan is right.
 
 For the two team members who decide on it and whoever builds it. Part 1 reviews the prompt, part 2
-is the plan. **Status: built in the console on 2026-12-24. The tests are written but have
-not been run; the pictures for the visual tests have to be taken again.**
+is the plan. **Status: built in the console on 2026-12-24. All tests were run
+and pass (part 1.7).**
 
 ## Part 1. Review of the prompt
 
@@ -143,6 +143,30 @@ clients, with rule v1 and v2, and while loading, after a failure and in an insta
 | On a phone the threshold's label took the room of the bars | Narrower margins and a shorter label |
 | "0 of 0 clients" when nothing could be read | No count without data |
 | Preset buttons lay over the next preset at 1280 px | Two columns there, one beside the scenarios from 1400 px |
+
+### 1.7 The tests
+
+On 2026-12-24 every suite was run for the first time since the redesign began, on copies of the runs. All of them
+pass now: the console's unit tests, the browser tests with the API, a worker, live updates, a sign-in in
+server mode and a round settled on local contracts, the Python tests and the contract tests. The 20
+pictures of the visual tests were taken again. Most first failures were tests that still looked for
+the old headings. These were faults of the console:
+
+| What was wrong | What it is now |
+|---|---|
+| The groups of the navigation had no name for a screen reader: an id held a space | Named |
+| The smaller margin of the 3D plot (task 4) cut the lowest numbers of some rounds | 40 px again |
+| The drawer of a client covered the 3D plot, which stood at the right | The plot stands at the left (7 of 12), the spectrum at the right (5 of 12); this replaces task 4's order |
+| The score over a bar and the verdict in the Model drawing were part of a button whose name says them in other words | They stand beside the button |
+| Clients was 4 px too wide at 1440 px, the gates 7 px at 1280 px | They fit |
+| A new Studio session asked for the rounds of a run that was not written yet (404) | Asked for once a round is there |
+
+And two of the API:
+
+| What was wrong | What it is now |
+|---|---|
+| A run removed while the API read it made the list of policies fail (500) | Lists leave it out; asked for itself, it is a 404 `removed` |
+| A new database opened by the API and the worker at the same moment could say "database is locked" | The second one waits its turn |
 
 ## Global constraints
 
@@ -492,6 +516,8 @@ checks of the global constraints have been run by the team or, if allowed, by th
 
 ## Changelog
 
+- 0.6.1 (2026-12-24): part 1.7 names the two faults of the API that the tests found.
+- 0.6.0 (2026-12-24): every suite run; the faults it found and what changed (1.7).
 - 0.5.0 (2026-12-24): third pass: every page at five sizes and in every state; Studio presets and Audit log built.
 - 0.4.0 (2026-12-24): midnight frame; built in the console, tests written but not run.
 - 0.3.0 (2026-12-24): new look after studying published design work: white panels, one blue, brighter colours for marks;

@@ -230,7 +230,7 @@ export function ScoreCell({
         threshold={threshold}
         verdict={verdict}
         className={
-          wide ? "min-w-24 flex-1" : "hidden w-16 shrink-0 lg:block min-[1400px]:w-20 2xl:w-40"
+          wide ? "min-w-24 flex-1" : "hidden w-16 shrink-0 lg:block min-[1400px]:w-18 2xl:w-40"
         }
       />
       <span className="w-12">{lineOnly ? null : formatScore(value)}</span>

@@ -150,7 +150,7 @@ describe("RoundTrace", () => {
     draw(roundWide);
     expect(screen.queryByTestId("threshold-line")).not.toBeInTheDocument();
     expect(screen.getByText(/a statistic of the whole round/)).toHaveTextContent(
-      "The recorded threshold is on the spectral ratio,",
+      "The threshold is on the spectral ratio, a statistic of the whole round, so no line is drawn per client.",
     );
   });
 

@@ -669,3 +669,7 @@ def main(argv: list[str] | None = None) -> int:
     except SQLAlchemyError as exc:  # its text may hold the database's address
         sys.stderr.write(f"delora-bridge: the database does not answer ({type(exc).__name__})\n")
         return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

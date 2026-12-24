@@ -153,7 +153,14 @@ def test_every_role_sees_which_software_answers(app: Any) -> None:
 
 
 #: where a new computer rightly answers with a problem of its own (nothing is there yet)
-_NOT_READY = {"/api/v1/readyz": 503}
+_NOT_READY = {
+    "/api/v1/readyz": 503,
+    "/api/v1/live/runs": 403,  # live runs are off until DELORA_LIVE_ENABLED=1 (ADR-023)
+    # a node shows its own key; nobody has one yet
+    "/api/v1/live/node": 401,
+    "/api/v1/live/node/adapter": 401,
+    "/api/v1/live/node/head": 401,
+}
 
 
 def _without_parameters() -> list[str]:

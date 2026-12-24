@@ -305,7 +305,14 @@ def test_openapi_snapshot_is_current() -> None:
 
 
 # text/plain: the Prometheus exposition of /metrics (I-34)
-FILE_TYPES = {"application/yaml", "text/html", "text/csv", "application/x-ndjson", "text/plain"}
+FILE_TYPES = {
+    "application/yaml",
+    "text/html",
+    "text/csv",
+    "application/x-ndjson",
+    "text/plain",
+    "application/octet-stream",  # the adapter and the head a live node downloads (safetensors)
+}
 
 
 def test_every_route_declares_a_response_model() -> None:
@@ -322,7 +329,9 @@ def test_every_route_declares_a_response_model() -> None:
             # Files (I-32): a YAML scenario, an HTML report, CSV/JSONL exports. Each declares
             # its media types, and only those; no route falls back to an untyped JSON body.
             assert set(content) <= FILE_TYPES, (path, sorted(content))
-            assert all(c["schema"] == {"type": "string"} for c in content.values()), path
+            for kind, c in content.items():
+                binary = {"format": "binary"} if kind == "application/octet-stream" else {}
+                assert c["schema"] == {"type": "string", **binary}, (path, kind)
 
 
 def test_attribution_is_passed_through_and_changes_no_verdict(tmp_path: Path) -> None:

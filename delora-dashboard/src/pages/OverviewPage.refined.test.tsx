@@ -115,7 +115,9 @@ describe("the phase track", () => {
     const track = await screen.findByRole("list", { name: "Round phases" });
     await waitFor(() => {
       for (const phase of ["Commit", "Reveal", "Settle"])
-        expect(within(track).getByText(phase).parentElement).toHaveTextContent("not on the chain");
+        expect(within(track).getByText(phase).parentElement).toHaveAccessibleName(
+          `${phase}: This run is not attached to the bridge, so its rounds are not settled`,
+        );
     });
     // it asks for the run on screen only, not for the whole ledger
     expect(asked).toBe("e2_detection--backdoor-r0_4-a0_5-s0");
@@ -125,7 +127,7 @@ describe("the phase track", () => {
     renderRoute("/" + RUN);
     const track = await screen.findByRole("list", { name: "Round phases" });
     for (const phase of ["Commit", "Reveal", "Settle"]) {
-      expect(within(track).getByText(phase).parentElement).toHaveTextContent("not deployed");
+      expect(within(track).getByText(phase).parentElement).toHaveAccessibleName(/not deployed/i);
     }
   });
 });

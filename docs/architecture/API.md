@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.22.0
+version: 1.22.1
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -70,7 +70,8 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
   `type`, `title`, `status`, `detail`, `instance` and `request_id`. `type` is a URN
   (`urn:delora-shield:problem:<slug>`). Slugs: `unknown-experiment`, `unknown-round`,
   `round-result-missing`, `audit-missing`, `audit-mismatch` (409), `not-found`, `validation`
-  (422), `unreadable-artifact` (500), `internal` (500). Error bodies never contain stack traces or
+  (422), `removed` (404: the run was removed while the answer was being read),
+  `unreadable-artifact` (500), `internal` (500). Error bodies never contain stack traces or
   file system paths.
 - **Files that cannot be read.** A run that was cut off (a power failure, a full disk) can leave
   half a file or half a line. Lists leave it out and go on, so one bad file never hides the other
@@ -720,6 +721,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.22.1 (2026-12-24): problem slug `removed` (404) for a run removed while it is read; what is read over all runs leaves it out (it was a 500, and one removed run could fail the list of policies).
 - 1.22.0 (2026-12-24): IF-API-25 rounds on the chain (P5-07); IF-API-15 learns the contracts from the bridge; `stake` in
   IF-API-21; `/metrics` reports the bridge.
 - 1.21.0 (2026-12-24): `/metrics` reports the size and the free space of the disk that holds the runs.

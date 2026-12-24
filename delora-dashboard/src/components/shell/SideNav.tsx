@@ -81,6 +81,7 @@ function NavGroups({
 }) {
   const { search } = useShellRun();
   const allowed = useRouteAccess();
+  // The ids count: a group's name holds a space, and a label's id must not.
   const id = useId();
   const groups = ROUTE_GROUPS.map((group) => ({
     group,
@@ -88,15 +89,15 @@ function NavGroups({
   })).filter((g) => g.routes.length > 0);
   return (
     <div className={cn("px-3 pt-4 pb-3", collapsed ? "space-y-3" : "space-y-5")}>
-      {groups.map(({ group, routes }) => (
-        <div key={group} className={cn()}>
+      {groups.map(({ group, routes }, i) => (
+        <div key={group}>
           <p
-            id={`${id}${group}`}
+            id={`${id}${String(i)}`}
             className={cn(collapsed ? "sr-only" : "px-2 pb-1 text-xs text-ink-subtle")}
           >
             {group}
           </p>
-          <ul aria-labelledby={`${id}${group}`} className="space-y-0.5">
+          <ul aria-labelledby={`${id}${String(i)}`} className="space-y-0.5">
             {routes.map((route) => (
               <li key={route.path}>
                 <NavItem

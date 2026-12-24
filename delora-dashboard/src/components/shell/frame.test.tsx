@@ -190,7 +190,8 @@ describe("the loading line", () => {
     await user.click(control);
     await user.keyboard("{ArrowDown}");
     await waitFor(() => {
-      expect(asked).toEqual(["e2_detection--backdoor-r0_4-a0_5-s1"]);
+      // the picker opens on the run on screen; the key moves it to the next one
+      expect(asked.at(-1)).toBe("e2_detection--backdoor-r0_4-a0_5-s1");
     });
     expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "false");
   });

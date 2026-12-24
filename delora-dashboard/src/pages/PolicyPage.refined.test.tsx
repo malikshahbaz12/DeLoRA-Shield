@@ -90,7 +90,7 @@ describe("the parameters of two versions", () => {
     await lines();
     const list = screen.getByRole("grid", { name: "Policy versions" });
     await user.click(within(list).getByText("0.2.0"));
-    expect(await screen.findByRole("heading", { name: "Policy 0.2.0" })).toBeInTheDocument();
+    expect(await screen.findByText(/^Policy 0\.2\.0: the rules in the order/)).toBeInTheDocument();
     const query = new URLSearchParams(router.state.location.search);
     expect([query.get("version"), query.get("compare")]).toEqual(["0.2.0", "0.3.0"]);
   });
@@ -112,7 +112,9 @@ describe("what a value means in this policy", () => {
 
   it("names the model and the rank of the adapters it judges", async () => {
     open("&version=0.6.0");
-    const fact = (await screen.findByText("Model")).closest("div");
+    // the navigation has a page called Model as well
+    const main = await screen.findByRole("main");
+    const fact = (await within(main).findByText("Model")).closest("div");
     expect(fact).toHaveTextContent("tinyllama, LoRA rank 8");
   });
 });
@@ -195,7 +197,9 @@ describe("a version that is not there", () => {
     expect(screen.queryByRole("grid", { name: "Policy parameters" })).toBeNull();
     expect(asked).toEqual([]);
     await user.click(screen.getByRole("button", { name: `Open the active policy, ${active}` }));
-    expect(await screen.findByRole("heading", { name: `Policy ${active}` })).toBeInTheDocument();
+    expect(
+      await screen.findByText((text) => text.startsWith(`Policy ${active}: the rules`)),
+    ).toBeInTheDocument();
   });
 
   it("is not compared with, and the page says why", async () => {

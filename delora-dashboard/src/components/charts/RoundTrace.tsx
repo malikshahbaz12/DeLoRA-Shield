@@ -14,7 +14,7 @@
  * Keyboard: the trace is one tab stop; Left and Right move between clients, Home and End jump, and
  * Enter opens the client.
  */
-import { useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent } from "react";
 
 import type { ClientRow, Schemas } from "../../api/client";
 import { formatNumber, formatScore } from "../../lib/format";
@@ -402,82 +402,104 @@ function TracePlot({
           const pointed = shown === i || (shown === null && d.client_id === pointedId);
           const strong = over[i] === true || selected || pointed;
           return (
-            <g
-              key={d.client_id}
-              ref={(el) => {
-                marks.current[i] = el;
-              }}
-              role="button"
-              tabIndex={i === active ? 0 : -1}
-              aria-label={`${scoreLabel} of ${d.client_id}: ${d.value === null ? "not scored" : formatScore(d.value)}${where === null ? "" : `, ${where}`}. ${VERDICTS[d.verdict].label}.`}
-              aria-pressed={selected}
-              data-verdict={d.verdict}
-              data-value={d.value ?? undefined}
-              data-pointed={pointed || undefined}
-              className="cursor-pointer"
-              onClick={() => {
-                setActive(i);
-                onSelect(d.client_id);
-              }}
-              onKeyDown={(e) => {
-                onKeyDown(e, i);
-              }}
-              onMouseEnter={() => {
-                point(i);
-              }}
-              onMouseLeave={() => {
-                point(null);
-              }}
-              onFocus={() => {
-                setActive(i);
-                point(i);
-              }}
-              onBlur={() => {
-                point(null);
-              }}
-            >
-              {/* The whole column answers to the pointer, not only the thin needle. */}
-              <rect
-                x={x - step / 2}
-                y={TOP - 8}
-                width={step}
-                height={height - TOP + 8}
-                className={pointed || selected ? "fill-surface-sunken" : "fill-transparent"}
-              />
-              {d.value !== null && (
+            <Fragment key={d.client_id}>
+              <g
+                ref={(el) => {
+                  marks.current[i] = el;
+                }}
+                role="button"
+                tabIndex={i === active ? 0 : -1}
+                aria-label={`${scoreLabel} of ${d.client_id}: ${d.value === null ? "not scored" : formatScore(d.value)}${where === null ? "" : `, ${where}`}. ${VERDICTS[d.verdict].label}.`}
+                aria-pressed={selected}
+                data-verdict={d.verdict}
+                data-value={d.value ?? undefined}
+                data-pointed={pointed || undefined}
+                className="cursor-pointer"
+                onClick={() => {
+                  setActive(i);
+                  onSelect(d.client_id);
+                }}
+                onKeyDown={(e) => {
+                  onKeyDown(e, i);
+                }}
+                onMouseEnter={() => {
+                  point(i);
+                }}
+                onMouseLeave={() => {
+                  point(null);
+                }}
+                onFocus={() => {
+                  setActive(i);
+                  point(i);
+                }}
+                onBlur={() => {
+                  point(null);
+                }}
+              >
+                {/* The whole column answers to the pointer, not only the thin needle. */}
                 <rect
-                  x={-bar / 2}
-                  y={-1}
-                  width={bar}
-                  height={1}
-                  className={cn(GLIDE, "fill-border-strong")}
-                  style={placed(x, Math.max(zero, line), Math.abs(zero - line))}
+                  x={x - step / 2}
+                  y={TOP - 8}
+                  width={step}
+                  height={height - TOP + 8}
+                  className={pointed || selected ? "fill-surface-sunken" : "fill-transparent"}
                 />
-              )}
-              {d.value !== null && (over[i] === true || (threshold === null && excluded)) && (
-                <rect
-                  x={-bar / 2}
-                  y={-1}
-                  width={bar}
-                  height={1}
-                  fill={color}
-                  className={GLIDE}
-                  style={placed(x, Math.max(from, tip), Math.abs(from - tip))}
-                />
-              )}
-              <g className={GLIDE} style={placed(x, markAt)}>
-                {selected && (
-                  <circle r={r + 5} fill="none" strokeWidth={2} className="stroke-accent" />
+                {d.value !== null && (
+                  <rect
+                    x={-bar / 2}
+                    y={-1}
+                    width={bar}
+                    height={1}
+                    className={cn(GLIDE, "fill-border-strong")}
+                    style={placed(x, Math.max(zero, line), Math.abs(zero - line))}
+                  />
                 )}
-                <Mark2D
-                  verdict={d.verdict}
-                  x={0}
-                  y={0}
-                  r={excluded ? r : Math.max(2, r * 0.6)}
-                  fill={color}
-                  stroke="var(--ds-surface)"
-                />
-                {valued.has(i) && (
+                {d.value !== null && (over[i] === true || (threshold === null && excluded)) && (
+                  <rect
+                    x={-bar / 2}
+                    y={-1}
+                    width={bar}
+                    height={1}
+                    fill={color}
+                    className={GLIDE}
+                    style={placed(x, Math.max(from, tip), Math.abs(from - tip))}
+                  />
+                )}
+                <g className={GLIDE} style={placed(x, markAt)}>
+                  {selected && (
+                    <circle r={r + 5} fill="none" strokeWidth={2} className="stroke-accent" />
+                  )}
+                  <Mark2D
+                    verdict={d.verdict}
+                    x={0}
+                    y={0}
+                    r={excluded ? r : Math.max(2, r * 0.6)}
+                    fill={color}
+                    stroke="var(--ds-surface)"
+                  />
+                </g>
+                {(labelled[i] === true || selected || pointed) && (
+                  <text
+                    x={x}
+                    y={height - 8}
+                    textAnchor="middle"
+                    className={
+                      strong
+                        ? "fill-ink font-mono text-xs font-medium"
+                        : "fill-ink-muted font-mono text-xs"
+                    }
+                  >
+                    {names[i]}
+                  </text>
+                )}
+              </g>
+              {/* Beside the button, not in it: the button's own name already says the score. */}
+              {valued.has(i) && (
+                <g
+                  aria-hidden
+                  className={cn(GLIDE, "pointer-events-none")}
+                  style={placed(x, markAt)}
+                >
                   <text
                     y={-r - 5}
                     textAnchor="middle"
@@ -485,26 +507,13 @@ function TracePlot({
                     strokeWidth={3}
                     className="tabular fill-ink stroke-surface text-xs font-medium"
                     data-testid="needle-score"
+                    data-client={d.client_id}
                   >
                     {formatScore(d.value)}
                   </text>
-                )}
-              </g>
-              {(labelled[i] === true || selected || pointed) && (
-                <text
-                  x={x}
-                  y={height - 8}
-                  textAnchor="middle"
-                  className={
-                    strong
-                      ? "fill-ink font-mono text-xs font-medium"
-                      : "fill-ink-muted font-mono text-xs"
-                  }
-                >
-                  {names[i]}
-                </text>
+                </g>
               )}
-            </g>
+            </Fragment>
           );
         })}
         <line

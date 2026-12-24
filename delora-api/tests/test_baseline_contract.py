@@ -59,6 +59,11 @@ LAB_JOB = {
 ELSEWHERE = {
     "createProbe": "delora-worker/tests/test_probe_p1_10.py (needs a federated llama-tiny run)",
     "getProbe": "delora-worker/tests/test_probe_p1_10.py (needs a federated llama-tiny run)",
+    # they need rounds that a bridge has settled
+    **{
+        op: "delora-api/tests/test_chain_p5_07.py"
+        for op in ("listChainRounds", "getChainRound", "listChainSlashes")
+    },
     # ADR-023: off by default
     **{
         op: "delora-api/tests/test_live.py"

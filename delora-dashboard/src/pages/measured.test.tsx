@@ -60,7 +60,7 @@ describe("a round that was only measured", () => {
 
   it("is not said of a round that a policy judged", async () => {
     renderRoute("/" + RUN);
-    await screen.findByRole("heading", { name: "Projected peer score of every client" });
+    await screen.findByTestId("round-trace");
     expect(screen.queryByText(TITLE)).toBeNull();
   });
 

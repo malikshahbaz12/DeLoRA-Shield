@@ -40,7 +40,7 @@ describe("an installation without runs", () => {
       answer("/auth/me", body("auth-me-viewer") as object),
     );
     renderRoute("/");
-    expect(await screen.findByText(/No runs yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/^No runs yet; run the demo/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open the Studio" })).not.toBeInTheDocument();
   });
 });

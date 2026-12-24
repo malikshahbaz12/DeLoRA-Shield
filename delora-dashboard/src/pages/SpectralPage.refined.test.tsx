@@ -41,16 +41,14 @@ const placeOf = (el: Element): [number, number] => {
 };
 
 describe("the round's scores", () => {
-  it("come first, across the page, before the plots that explain them", async () => {
+  it("follow the answer and the plots it is read from, before the log", async () => {
     renderRoute(PAGE);
     await trace();
     await screen.findByTestId("scatter-2d");
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titles).toEqual([
+      expect.stringMatching(/^One direction holds [\d.]+% of this round$/),
       "Projected peer score of every client",
-      "Clients in PCA space",
-      "Eigenvalue spectrum",
-      "How Stage 1 decided",
       "Verdict log",
     ]);
   });
@@ -59,8 +57,9 @@ describe("the round's scores", () => {
     wide();
     renderRoute(PAGE);
     expect(above.length).toBeGreaterThan(1);
+    const scores = (await trace()).queryAllByTestId("needle-score");
     for (const c of clients) {
-      const label = within(await needle(c.client_id)).queryByTestId("needle-score");
+      const label = scores.find((s) => s.dataset.client === c.client_id) ?? null;
       if (scoreOf(c) > threshold) expect(label).toHaveTextContent(formatScore(scoreOf(c)));
       else expect(label).toBeNull();
     }

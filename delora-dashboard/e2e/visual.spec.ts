@@ -44,6 +44,12 @@ for (const vp of VIEWPORTS) {
     const size = `${String(vp.width)}x${String(vp.height)}`;
     test(`${name} at ${size} looks as approved`, async ({ page }) => {
       await page.setViewportSize(vp);
+      // The panel of the last quick run is as tall as the run it shows: here there never was one.
+      await page.route(/\/api\/v1\/lab\/jobs(\?|$)/, async (route) => {
+        const answer = await route.fetch();
+        const jobs = (await answer.json()) as object;
+        await route.fulfill({ response: answer, json: { ...jobs, items: [], running: null } });
+      });
       await page.goto(url, { waitUntil: "networkidle" });
       await expect(page.locator("main h1")).toBeVisible();
       await expect(page).toHaveScreenshot(`${name}-${size}.png`, {

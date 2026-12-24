@@ -69,7 +69,7 @@ test("3D cluster view frame time at 60 clients", async ({ page, request }) => {
   const view = page.getByTestId("cluster-3d");
   await expect(view.locator("canvas")).toBeVisible();
   // The plot's own caption: the run picker and the page header name the number of clients too.
-  await expect(page.getByText(/^The first three components/)).toContainText("60 clients");
+  await expect(page.getByText(/of the variance between the/)).toContainText("60 clients");
   await view.focus();
   const frames = await page.evaluate(async () => {
     const el = document.querySelector('[data-testid="cluster-3d"]');

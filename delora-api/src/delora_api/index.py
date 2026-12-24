@@ -52,7 +52,7 @@ def run_id(name: str) -> str:
     return _UNSAFE.sub("_", name)
 
 
-def _folders(folder: Path) -> list[str]:
+def real_folders(folder: Path) -> list[str]:
     """Names of the real folders in ``folder``, sorted; hidden ones and links are left out. The
     listing itself says what each entry is, so a scan costs one system call per folder."""
     try:
@@ -84,16 +84,16 @@ def scan(runs_root: Path) -> dict[str, RunEntry]:
         else:
             index[entry.id] = entry
 
-    for exp in _folders(runs_root):
+    for exp in real_folders(runs_root):
         exp_dir = runs_root / exp
-        inner = _folders(exp_dir)
+        inner = real_folders(exp_dir)
         direct = _rounds(inner)
         if direct:
             add(RunEntry(run_id(exp), exp, None, exp_dir, direct))
         for var in inner:
             if ROUND_RE.match(var):
                 continue
-            rounds = _rounds(_folders(exp_dir / var))
+            rounds = _rounds(real_folders(exp_dir / var))
             if rounds:
                 rid = f"{run_id(exp)}--{run_id(var)}"
                 add(RunEntry(rid, exp, var, exp_dir / var, rounds))

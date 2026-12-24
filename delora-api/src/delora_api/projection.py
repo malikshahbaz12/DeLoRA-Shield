@@ -24,10 +24,10 @@ from sklearn.decomposition import PCA
 
 from delora_api import service
 from delora_api.index import RunIndex
-from delora_api.problems import ProblemError
+from delora_api.problems import ProblemError, removed
 from delora_api.readers import file_sha256, read_json
 from delora_api.schemas import Projection, ProjectionPoint
-from delora_common.artifacts import load_artifact
+from delora_common.artifacts import ArtifactError, load_artifact
 from delora_common.hashing import sha256_json
 from delora_common.registry import get_spec
 from delora_engine.firewall.round_result import FILE_NAME
@@ -100,7 +100,12 @@ def projection(index: RunIndex, run_id: str, round_id: str) -> Projection:
     if isinstance(cached, dict) and cached.get("input_hash") == input_hash:
         return Projection.model_validate({**cached, "cache": "hit"})
 
-    loaded = [load_artifact(files[r.client_id]) for r in passed]
+    try:
+        loaded = [load_artifact(files[r.client_id]) for r in passed]
+    except ArtifactError:
+        if all(p.is_file() for p in files.values()):
+            raise
+        raise removed() from None
     meta = loaded[0][1]
     ids, coords, evr = compute(
         [r.client_id for r in passed],

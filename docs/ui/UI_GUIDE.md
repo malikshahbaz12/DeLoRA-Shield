@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.20.0
+version: 1.20.1
 last_updated: 2026-12-24
 applies_to: v1.0.0-rc.1
 ---
@@ -509,6 +509,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.20.1 (2026-12-24): the Users picture in the new look as well; Spectral shows the clients at the left and the spectrum at the right.
 - 1.20.0 (2026-12-24): 25 of the 26 pictures taken again in the new look; the one of the Users page is still the old one. An installation without runs says so on every page.
 - 1.19.0 (2026-12-24): navigation groups, the headline panel and the firewall's line. The pictures in this guide still show the look before 2026-12-24.
 - 1.18.0 (2026-12-24): Chain and ledger with the bridge; slashed stake on the Attack monitor; the chain's phases on Overview (P5-09, P5-10).

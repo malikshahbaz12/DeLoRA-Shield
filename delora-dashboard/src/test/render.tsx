@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 
 import "../api/register";
+import { EventsProvider } from "../app/EventsProvider";
 import { sessionCaches } from "../app/queryClient";
 import { routeObjects } from "../app/router";
 import { TooltipProvider } from "../design/primitives/Tooltip";
@@ -27,8 +28,11 @@ export function renderWithClient(ui: ReactNode, client = testQueryClient()) {
   };
 }
 
-/** Render the real route tree at a URL, as the app does, with a fresh query cache. */
-export function renderRoute(url: string, client = testQueryClient()) {
+/**
+ * Render the real route tree at a URL, as the app does, with a fresh query cache. With `live` the
+ * page also hears the API's events; stub the WebSocket first (test/socket.ts).
+ */
+export function renderRoute(url: string, client = testQueryClient(), { live = false } = {}) {
   const router = createMemoryRouter(routeObjects, { initialEntries: [url] });
   return {
     client,
@@ -36,7 +40,13 @@ export function renderRoute(url: string, client = testQueryClient()) {
     ...render(
       <QueryClientProvider client={client}>
         <TooltipProvider>
-          <RouterProvider router={router} />
+          {live ? (
+            <EventsProvider>
+              <RouterProvider router={router} />
+            </EventsProvider>
+          ) : (
+            <RouterProvider router={router} />
+          )}
         </TooltipProvider>
       </QueryClientProvider>,
     ),

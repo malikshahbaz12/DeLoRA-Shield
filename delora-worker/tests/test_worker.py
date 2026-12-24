@@ -374,7 +374,7 @@ def test_sigterm_stops_cleanly_and_leaves_the_job_resumable(
     # new job and signal again. A job that was still running when signalled must be interrupted.
     for _attempt in range(5):
         proc = _start_worker_process(s)
-        jid = c.post(f"{V1}/lab/jobs", json={**JOB, "rounds": 5}).json()["id"]
+        jid = c.post(f"{V1}/lab/jobs", json={**JOB, "n_clients": 20, "rounds": 5}).json()["id"]
         _running_with_a_round(s, c, jid)
         proc.send_signal(signal.SIGTERM)
         assert proc.wait(timeout=30) == 0

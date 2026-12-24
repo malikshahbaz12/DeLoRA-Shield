@@ -136,9 +136,13 @@ test.describe("Spectral", () => {
   test("nothing of the plot shows over the top bar when the page scrolls under it", async ({
     page,
   }) => {
+    // a run that finishes meanwhile, in another test, is offered in the bar: no events here
+    await page.routeWebSocket(/\/api\/v1\/ws\/events/, () => undefined);
     await page.goto(`/spectral?${PINNED}`);
     await expect(plot(page).getByText(/^PC2 \(/)).toBeVisible();
     const bar = page.getByRole("banner").first();
+    await expect(bar.getByText(/^Policy \d/)).toBeVisible();
+    await expect(bar.getByText("Backdoor 40%")).toBeVisible();
     const before = await bar.screenshot({ animations: "disabled" });
     const top = (await plot(page).boundingBox())?.y ?? 0;
     // the names of the axes pass behind the bar one after the other
@@ -156,12 +160,14 @@ test("the titles of panels side by side stand on one line", async ({ page }) => 
   await page.goto(`/attacks?${PINNED}`);
   await expect(page.getByRole("heading", { name: "Attack settings" })).toBeVisible();
   const offsets = await page.evaluate(() =>
-    Array.from(document.querySelectorAll("main section > header h2")).map((h) => {
-      const panel = h.closest("section");
-      return h.getBoundingClientRect().top - (panel?.getBoundingClientRect().top ?? 0);
-    }),
+    Array.from(document.querySelectorAll("main section > header h2"))
+      .slice(1) // the display stands alone, with a larger title
+      .map((h) => {
+        const panel = h.closest("section");
+        return h.getBoundingClientRect().top - (panel?.getBoundingClientRect().top ?? 0);
+      }),
   );
-  expect(offsets.length).toBeGreaterThan(2);
+  expect(offsets.length).toBeGreaterThan(1);
   expect(new Set(offsets).size).toBe(1);
 });
 
@@ -291,7 +297,7 @@ test.describe("Policy", () => {
 
   test("the policy of the synthetic rounds has a page of its own", async ({ page }) => {
     await page.goto(`/policy?${PINNED}&version=0.0.2`);
-    await expect(page.getByRole("heading", { name: "Policy 0.0.2" })).toBeVisible();
+    await expect(page.getByText(/^Policy 0\.0\.2: the rules in the order/)).toBeVisible();
     await expect(page.locator("main")).toContainText("synthetic");
   });
 });

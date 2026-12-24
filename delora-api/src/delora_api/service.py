@@ -18,11 +18,11 @@ from typing import Any, Literal, cast
 import delora_engine
 from delora_api import __version__, chain
 from delora_api.db import Database
-from delora_api.index import ID_RE, RunEntry, RunIndex
+from delora_api.index import ID_RE, RunEntry, RunIndex, real_folders
 from delora_api.measured import federated_rounds
 from delora_api.ops.import_run import read_import
 from delora_api.origin import model_source
-from delora_api.problems import ProblemError
+from delora_api.problems import ProblemError, removed
 from delora_api.readers import (
     UnreadableError,
     audit_lines,
@@ -479,16 +479,14 @@ _SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 def _first_use(index: RunIndex) -> dict[str, str]:
     """policy hash -> earliest audit timestamp citing it, over every audit log in RUNS_DIR."""
     first: dict[str, str] = {}
-    logs = sorted(
-        p for p in index.root.glob("*/audit.jsonl") if not p.parent.name.startswith(("_", "."))
-    )
-    logs += sorted(
-        p
-        for p in index.root.glob("*/*/audit.jsonl")
-        if not any(part.startswith(("_", ".")) for part in p.relative_to(index.root).parts[:-1])
-    )
-    for path in logs:
-        for rec in audit_lines(path):
+    folders = [index.root / name for name in real_folders(index.root)]
+    folders += [folder / name for folder in folders for name in real_folders(folder)]
+    for folder in folders:
+        try:
+            records = audit_lines(folder / "audit.jsonl")
+        except (FileNotFoundError, NotADirectoryError):
+            continue  # it has none, or the run was removed since the folders were listed
+        for rec in records:
             h, ts = rec.get("policy_hash"), rec.get("timestamp")
             if isinstance(h, str) and isinstance(ts, str) and (h not in first or ts < first[h]):
                 first[h] = ts
@@ -667,6 +665,8 @@ def _evaluation(index: RunIndex, entry: RunEntry, rdir: Path) -> RoundEvaluation
         ev = second_look(evaluate)
     except ValueError:  # half a line that stays: the run was cut off there, its whole lines count
         ev = evaluate(cut_off=True)
+    if rdir.name not in ev["per_round"] and not rdir.is_dir():
+        raise removed()
     m = ev["per_round"][rdir.name]
     verdicts = {r.client_id: r.verdict for r in rows.items}
     return RoundEvaluation(

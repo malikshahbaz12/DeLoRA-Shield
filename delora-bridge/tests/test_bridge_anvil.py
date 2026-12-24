@@ -224,7 +224,8 @@ class Look:
 def test_from_the_verdicts_to_the_slash(chain: ChainClient) -> None:
     """Ten clients, four of them a ring. They are Quarantined twice, which costs nothing, and
     Blocked in the third round, which costs them their stake."""
-    supply = int(chain.call(chain.token.totalSupply()))
+    burn_address = chain.call(chain.vault.BURN_ADDRESS())
+    gone = int(chain.call(chain.token.balanceOf(burn_address)))
     look = Look(chain, _make("slash"))
     with _running():
         rows = look.wait_settled(3)
@@ -250,7 +251,8 @@ def test_from_the_verdicts_to_the_slash(chain: ChainClient) -> None:
     assert {c: look.staked(c) for c in RING} == dict.fromkeys(RING, 0)
     share = redistributed // len(OTHERS)
     assert {c: look.staked(c) for c in OTHERS} == dict.fromkeys(OTHERS, stake + share)
-    assert int(chain.call(chain.token.totalSupply())) == supply - burned
+    # burned means sent to an address nobody has the key of; the supply itself stays as minted
+    assert int(chain.call(chain.token.balanceOf(burn_address))) == gone + burned
     for c in RING:
         assert chain.call(chain.vault.isSlashedAndBlacklisted(look.address(c)))
 

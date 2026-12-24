@@ -41,6 +41,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
 });
 afterEach(() => {
+  live = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -48,6 +49,9 @@ afterEach(() => {
 
 const answers = (path: string, value: unknown) =>
   http.get(apiBaseUrl() + path, () => HttpResponse.json(value as never));
+
+/** Whether the page hears the events of the API. */
+let live = false;
 
 /** The page on the recorded ledger; `first` answers before the recorded API does. */
 function show(url: string, ...first: Parameters<typeof server.use>) {
@@ -57,7 +61,7 @@ function show(url: string, ...first: Parameters<typeof server.use>) {
     fixtureHandler("experiments-ledger"),
     chainHandler(),
   );
-  return renderRoute("/chain" + url);
+  return renderRoute("/chain" + url, undefined, { live });
 }
 
 const track = () => screen.findByRole("group", { name: "Rounds on the chain" });
@@ -88,7 +92,9 @@ describe("a round with a slash", () => {
         "4 clients lost their stake. 200 DLORA burned, 200 DLORA shared out among the others that showed their update.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Round 3 on the chain" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /^Round 3 closed, 4 clients lost / }),
+    ).toBeInTheDocument();
     // nothing counts down in a closed round
     expect(screen.queryByRole("timer")).toBeNull();
   });
@@ -229,6 +235,7 @@ describe("an open round", () => {
 
   it("goes on by itself when the bridge has done the next step", async () => {
     stubWebSocket();
+    live = true;
     let settled = false;
     const path = `/api/v1/chain/rounds/${waiting.run_id}/${waiting.round_id}`;
     show(
@@ -327,7 +334,7 @@ describe("the track of rounds", () => {
       expect(router.state.location.search).toBe(at(missing));
     });
     expect(
-      await screen.findByRole("heading", { name: "Round 2 on the chain" }),
+      await screen.findByRole("heading", { name: "Round 2 closed without a slash" }),
     ).toBeInTheDocument();
     expect(within(await track()).getByRole("button", { pressed: true })).toHaveFocus();
     // only one stop for the Tab key in the whole list
@@ -343,9 +350,7 @@ describe("the track of rounds", () => {
     expect(told.parentElement).toHaveTextContent(
       "delora-bridge attach --run e2_detection--backdoor-r0_4-a0_5-s0",
     );
-    expect(
-      await screen.findByRole("heading", { name: "Round 9 on the chain" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Round 9: reported" })).toBeInTheDocument();
   });
 });
 

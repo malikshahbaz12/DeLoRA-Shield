@@ -46,7 +46,7 @@ export function TopTelemetryBar({
   const { experiment, search } = shell;
   const mode = runModeOf(experiment);
   const policy = system.data?.active_policy;
-  const round = useRounds(shell.exp).data?.items.find((r) => r.round_id === shell.round);
+  const round = useRounds(shell.recorded).data?.items.find((r) => r.round_id === shell.round);
   // The page header names the policy of the round: two numbers need a word that tells them apart.
   const otherJudged = round?.policy_version != null && round.policy_version !== policy?.version;
   const chainMode = chain.data?.mode ?? system.data?.chain.status;

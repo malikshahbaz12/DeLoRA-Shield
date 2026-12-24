@@ -47,7 +47,7 @@ def test_make_targets_name_real_files_and_modules() -> None:
     for name in set(re.findall(r"(?:experiments|policies|scripts)/[\w./-]+\.(?:yaml|sh|py)", text)):
         assert (REPO / name).exists() or name in NOT_YET, name
     for module in set(re.findall(r"-m (delora_\w+(?:\.\w+)*)", text)):
-        assert module in MODULES or module == "delora_api", module
+        assert module in MODULES or module in ("delora_api", "delora_bridge"), module
 
 
 @pytest.mark.parametrize("script", sorted(p.name for p in REPO.glob("scripts/**/*.sh")))
