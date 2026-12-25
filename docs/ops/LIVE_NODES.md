@@ -2,8 +2,8 @@
 title: Live nodes
 status: living
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-24
+version: 1.1.1
+last_updated: 2026-12-25
 applies_to: v1.0.0-rc.1
 ---
 
@@ -41,7 +41,9 @@ Why it is built this way: [ADR-023](../architecture/adr/ADR-023-live-nodes.md). 
    now**. It is never judged with fewer updates than Stage 1 needs to compare them with each other
    (4 with policy 0.3.0).
 4. The updates that the firewall allowed are merged into the new model, and the next round starts
-   from it.
+   from it. At least the smallest and the largest value of every weight are left out, so one huge update
+   cannot take the model over. Nothing is merged, and the next round starts from the same model, when
+   broken files left too few updates to compare, or when fewer than three were allowed.
 
 A node is told that its update arrived. It is not told its verdict, because an attacker could use
 that to find out how close it is to a threshold.
@@ -210,6 +212,7 @@ It judges a live update exactly like a simulated one. Two limits to know:
 
 ## Changelog
 
+- 1.1.1 (2026-12-25): what is merged in a small round; two holes closed: one huge update of four, and one broken file of four.
 - 1.1.0 (2026-12-24): the first complete round, with its result.
 - 1.0.1 (2026-12-24): where the certificate for `--ca-file` comes from.
 - 1.0.0 (2026-12-24): first version.

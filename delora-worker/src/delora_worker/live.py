@@ -12,6 +12,7 @@ that was interrupted is simply done again: it starts from the updates that arriv
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import time
 import traceback
@@ -57,6 +58,17 @@ MADE = "global_out.safetensors"
 AUDIT = "audit.jsonl"
 #: heads and class references, shared by all live runs with the same settings
 CACHE_DIR = "_live_cache"
+
+
+#: With fewer, no value can be cut from each end and still leave one.
+MIN_MERGE = 3
+
+
+def trim_for(n: int) -> float:
+    """The trimmed mean's beta for ``n`` updates: the project's, but at least one update from each
+    end. A fifth of four is less than one, so nothing was cut and one huge update was the model."""
+    beta = trimmed_beta()
+    return beta if math.floor(beta * n) >= 1 else 1.5 / n if n > MIN_MERGE else 1 / 3
 
 
 class _Stopped(Exception):  # noqa: N818 - not an error: the worker is shutting down
@@ -311,9 +323,17 @@ def _judge(ctx: JobContext, run: _Run) -> None:
         stage2_root=run.folder / STAGE2_DIR if policy.stage2 is not None else None,
     )
     allowed = sorted(result.allowed())
+    method = "nothing merged: no update was allowed"
+    if policy.stage1.enabled and result.stage1 is None:
+        # Files that Stage 0 refused left too few to compare. The others passed a check of their
+        # format only: one broken file must not switch the firewall off for everybody.
+        allowed, method = [], "nothing merged: too few valid updates to compare with each other"
+    elif 0 < len(allowed) < MIN_MERGE:
+        allowed, method = [], f"nothing merged: a robust merge needs {MIN_MERGE} allowed updates"
     made, norm = start, 0.0
-    beta = trimmed_beta()
     if allowed:
+        beta = trim_for(len(allowed))
+        method = f"trimmed_mean (engine aggregator, beta {beta:.3g})"
         ups = [load_artifact(rdir / "updates" / f"{n}.safetensors")[0] for n in allowed]
         mean = get_aggregator("trimmed_mean", beta=beta)(ups, None)
         norm = float(sum(float((v.astype(np.float64) ** 2).sum()) for v in mean.values()) ** 0.5)
@@ -322,7 +342,7 @@ def _judge(ctx: JobContext, run: _Run) -> None:
     write_json(
         rdir / MERGE_RECORD,
         {
-            "method": f"trimmed_mean (engine aggregator, beta {beta})",
+            "method": method,
             "included": allowed,
             "excluded": sorted(set(arrived) - set(allowed)),
             "norm": norm,

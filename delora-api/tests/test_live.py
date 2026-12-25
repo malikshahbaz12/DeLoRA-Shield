@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sys
 import threading
 from pathlib import Path
@@ -23,7 +24,7 @@ from delora_api.auth.ratelimit import WRONG_KEYS_PER_MINUTE
 from delora_api.db import LiveNode, LiveUpdate, UserAction
 from delora_api.db import queue as q
 from delora_api.live.service import MODEL_DIR, TASK, write_json
-from delora_common.artifacts import TensorDict, build_metadata, save_artifact
+from delora_common.artifacts import TensorDict, build_metadata, load_artifact, save_artifact
 from delora_common.config import load_config
 from delora_common.registry import get_spec
 from delora_worker import live
@@ -53,8 +54,18 @@ def tensors(seed: int, scale: float = 0.01) -> TensorDict:
     return {k: rng.normal(0, scale, s).astype(np.float32) for k, s in shapes.items()}
 
 
-def update_bytes(tmp: Path, node: str, round_id: str = "round-000", seed: int = 1) -> bytes:
-    delta = tensors(seed)
+def update_bytes(
+    tmp: Path,
+    node: str,
+    round_id: str = "round-000",
+    seed: int = 1,
+    *,
+    times: float = 1.0,
+    broken: bool = False,
+) -> bytes:
+    delta = {k: v * np.float32(times) for k, v in tensors(seed).items()}
+    if broken:
+        delta[min(delta)].flat[0] = np.nan
     meta = build_metadata(
         delta,
         client_id=node,
@@ -273,6 +284,49 @@ def test_a_round_from_the_first_update_to_the_next_round(
     assert all(n["verdict"] is not None for n in done["nodes"])
     task = site.http.get(NODE, headers=keys["anna"]).json()
     assert (task["round_id"], task["sent"]) == ("round-001", False)
+
+
+def _judged(site: Site, sent: dict[str, dict[str, Any]]) -> tuple[Path, dict[str, Any]]:
+    """The folder of a judged first round, and its record of the merge."""
+    run_id = site.run()
+    keys = {n: site.add(run_id, n) for n in sent}
+    for i, (n, how) in enumerate(sent.items(), start=1):
+        body = update_bytes(site.tmp, n, seed=i, **how)
+        assert site.send(keys[n], body).status_code == 201
+    live.run_live_job(site.job())
+    assert site.http.get(f"{RUNS}/{run_id}").json()["error"] is None
+    rdir = site.settings.runs_root() / "live" / run_id / "round-000"
+    return rdir, json.loads((rdir / live.MERGE_RECORD).read_text())
+
+
+def test_one_huge_update_of_four_does_not_take_over_the_model(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fifth of four nodes is less than one: nothing was trimmed, and one node was the model."""
+    monkeypatch.setattr(live, "_Coordinator", Coordinator)
+    _, merge = _judged(site, {"anna": {"times": 1000.0}, "bilal": {}, "chen": {}, "dua": {}})
+    assert "anna" in merge["included"], "policy v1 does not look at the size of one update"
+    size = float(sum(float((v.astype(np.float64) ** 2).sum()) for v in tensors(1).values()) ** 0.5)
+    assert merge["norm"] < 2 * size
+
+
+def test_nothing_is_merged_that_was_not_compared(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One broken file of four leaves three, and Stage 1 needs four: it does not run."""
+    monkeypatch.setattr(live, "_Coordinator", Coordinator)
+    rdir, merge = _judged(site, {"anna": {"broken": True}, "bilal": {}, "chen": {}, "dua": {}})
+    assert merge["included"] == [] and merge["excluded"] == ["anna", "bilal", "chen", "dua"]
+    assert merge["norm"] == 0.0 and not (rdir / live.MADE).exists()
+    following, _ = load_artifact(rdir.parent / "round-001" / live.STARTED_FROM)
+    before, _ = load_artifact(rdir / live.STARTED_FROM)
+    assert all(np.array_equal(following[k], before[k]) for k in before)
+
+
+@pytest.mark.parametrize("n", range(3, 60))
+def test_at_least_one_value_is_cut_from_each_end(n: int) -> None:
+    beta = live.trim_for(n)
+    assert max(1, math.floor(0.2 * n)) == math.floor(beta * n) and 2 * math.floor(beta * n) < n
 
 
 def test_a_node_is_not_told_its_verdict(site: Site) -> None:

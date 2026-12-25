@@ -2,8 +2,8 @@
 title: Limitations
 status: living
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-24
+version: 1.1.1
+last_updated: 2026-12-25
 applies_to: v1.0.0-rc.1
 ---
 
@@ -39,7 +39,7 @@ The active policy is 0.3.0.
 | Attackers that reverse their update | 0% caught by policy 0.3.0, 4% to 8% by policy 0.4.0 |
 | One attacker alone | not looked for: Stage 1 finds groups that are too similar to each other |
 | Attackers that know the rules and adapt | written as an attack (ADR-022), not measured yet |
-| A round with fewer than 4 valid updates | Stage 1 does not run. The files are checked for their format and are otherwise allowed |
+| A round with fewer than 4 valid updates | Stage 1 does not run. The files are checked for their format and are otherwise allowed. In a live run nothing is merged then |
 
 - **The proposal's aim "attack success below 1%" at 40% attackers is not measured in the way it asks**, over
   several rounds with the firewall in the loop (P2-07 is prepared and paused). After one round, attack
@@ -115,5 +115,6 @@ project has tested, audited or certified it against any of them.
 
 ## Changelog
 
+- 1.1.1 (2026-12-25): a live round that could not be compared is not merged.
 - 1.1.0 (2026-12-24): the chain: what the bridge does and does not show (P5).
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).
