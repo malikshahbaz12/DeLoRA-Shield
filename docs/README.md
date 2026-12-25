@@ -2,8 +2,8 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.22.0
-last_updated: 2026-12-24
+version: 1.23.0
+last_updated: 2026-12-25
 applies_to: v0.4.0
 ---
 
@@ -28,7 +28,7 @@ confirms it; only confirmed attackers lose their stake.
 | Operations console | twelve pages and three for administration, live events, the Studio, nodes on other computers, the rounds on the chain; see [UI README](ui/README.md) |
 | M4 Temporal memory and merge | code and tests complete; waits for its development runs (P3-05), so no policy blocks yet. The merge of allowed updates runs in every Studio session |
 | M5 Contracts | written and tested on a local chain; not on a public one, not audited |
-| M6 Bridge and console | both are built. The bridge has settled rounds on local chains only, and real rounds have nobody to slash yet (M4); its test suite has not been run. Open: the public test network (P6-01) |
+| M6 Bridge and console | both are built. The bridge has settled rounds on local chains only, and real rounds have nobody to slash yet (M4); its test suite passes. Open: the public test network (P6-01) |
 | M7 Evaluation | one-round comparisons done; several rounds (P2-07) paused; see [PROGRESS](process/PROGRESS.md) |
 | Refinement Phases 0 to 6 | built; what has been run and what has not: [RELEASE_VERIFICATION](RELEASE_VERIFICATION.md) |
 
@@ -40,7 +40,7 @@ confirms it; only confirmed attackers lose their stake.
 | Requirements | [REQUIREMENTS](requirements/REQUIREMENTS.md), [THREAT_MODEL](requirements/THREAT_MODEL.md) |
 | Architecture | [ARCHITECTURE](architecture/ARCHITECTURE.md), [INTERFACES](architecture/INTERFACES.md), [API](architecture/API.md), [API_REFERENCE](architecture/API_REFERENCE.md) (generated), [AUDIT_FINDINGS](architecture/AUDIT_FINDINGS.md), [ADRs](architecture/adr/ADR-000-template.md) |
 | Configuration | [CONFIG_REFERENCE](config/CONFIG_REFERENCE.md) (experiment configs), [CONFIGURATION](ops/CONFIGURATION.md) (environment variables of the API, worker and console) |
-| Operations | [ADMIN_GUIDE](ops/ADMIN_GUIDE.md) (first day, each week, updates), [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers), [BRIDGE_RUNBOOK](ops/BRIDGE_RUNBOOK.md) (the bridge to the contracts: rounds that are stuck, appeals, keys, the test network); Prometheus, alert and Grafana files in `deploy/observability/` |
+| Operations | [ADMIN_GUIDE](ops/ADMIN_GUIDE.md) (first day, each week, updates), [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers), [PRODUCTION_GUIDE](ops/PRODUCTION_GUIDE.md) (what is missing for a real network, and how to do it), [BRIDGE_RUNBOOK](ops/BRIDGE_RUNBOOK.md) (the bridge to the contracts: rounds that are stuck, appeals, keys, the test network); Prometheus, alert and Grafana files in `deploy/observability/` |
 | Contracts | [CONTRACTS](architecture/CONTRACTS.md) (specification, tests, gas, deployment) |
 | Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
@@ -87,6 +87,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.23.0 (2026-12-25): PRODUCTION_GUIDE added; the bridge's tests pass.
 - 1.22.0 (2026-12-24): the redesign plan (review and tasks, not started).
 - 1.21.0 (2026-12-24): the bridge: status and runbook (P5).
 - 1.20.0 (2026-12-24): INSTALL, LIMITATIONS, RELEASE_VERIFICATION, ADMIN_GUIDE, API_REFERENCE, MODEL_CARD,

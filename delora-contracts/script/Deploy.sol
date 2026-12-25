@@ -61,6 +61,18 @@ abstract contract Deploy is Script {
         // The coordinator stays with the deployer, who operates the rounds.
     }
 
+    /// @dev The newest block as the chain's node counts it: the bridge reads events from there on.
+    ///      On Arbitrum `block.number` is the number of the parent chain's block, far smaller, and
+    ///      the bridge would first search some hundred million blocks for events.
+    function _chainBlock() internal returns (uint256) {
+        bytes memory answer = vm.rpc("eth_blockNumber", "[]");
+        uint256 number = 0;
+        for (uint256 i = 0; i < answer.length; ++i) {
+            number = (number << 8) | uint8(answer[i]);
+        }
+        return number;
+    }
+
     function _write(Config memory c, Deployed memory d) internal {
         string memory k = "contracts";
         vm.serializeAddress(k, "DeLoRAToken", address(d.token));
@@ -91,7 +103,7 @@ abstract contract Deploy is Script {
 
         k = "deployment";
         vm.serializeUint(k, "chainId", block.chainid);
-        vm.serializeUint(k, "blockNumber", vm.getBlockNumber());
+        vm.serializeUint(k, "blockNumber", _chainBlock());
         vm.serializeString(k, "contracts", contracts_);
         vm.serializeString(k, "roles", roles);
         string memory doc = vm.serializeString(k, "parameters", parameters);

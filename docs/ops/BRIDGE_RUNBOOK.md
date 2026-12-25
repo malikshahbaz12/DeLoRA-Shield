@@ -2,8 +2,8 @@
 title: Runbook of the bridge
 status: living
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-24
+version: 1.0.1
+last_updated: 2026-12-25
 applies_to: v1.0.0-rc.1
 ---
 
@@ -409,9 +409,14 @@ local chain with the number 421614, a new block every second and the settings of
 | one database, two networks | both | each kept its runs; wrong file or wrong number: exit code 2 |
 
 Not tried: the real test network, a real provider's address, Pinata, days of running, and people instead of
-one bridge behind the clients' wallets. The automatic tests of the bridge are written but had not been run
-when this was written.
+one bridge behind the clients' wallets.
+
+On 2026-12-25 the deploy script was simulated against the live test network, without sending anything
+(8.9 million gas). It had written the parent chain's block number as the start block; now it asks the node. The
+automatic tests of the bridge pass, with the changed script too. The way to a slash on that network:
+[PRODUCTION_GUIDE](PRODUCTION_GUIDE.md).
 
 ## Changelog
 
+- 1.0.1 (2026-12-25): the deploy script simulated against the live test network; it writes Arbitrum's own block number.
 - 1.0.0 (2026-12-24): first version (P5-15).

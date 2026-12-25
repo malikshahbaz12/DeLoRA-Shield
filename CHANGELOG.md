@@ -9,6 +9,12 @@ All notable changes to this project are documented here. Format:
 The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been run against its tests, and which has not yet:
 [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
+### Fixed
+- Deployment on Arbitrum: the address file names Arbitrum's own block, not the parent chain's. The bridge would have searched more than 300 million blocks for its first event.
+
+### Added
+- [PRODUCTION_GUIDE](docs/ops/PRODUCTION_GUIDE.md): what is missing for a real network, how to do it, and the way to a slash of a real client.
+
 ### Changed
 - `make up WITH=chain`: the bridge runs beside the chain, and the chain keeps its contracts, rounds and stakes in a volume. It was empty after each start before.
 - Chain and ledger: with a bridge the page shows the rounds it settles. Without one it shows what it did before. The contracts' own numbers are still read in the browser, from the address that the status names.
