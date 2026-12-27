@@ -2,8 +2,8 @@
 title: Limitations
 status: living
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-27
+version: 1.4.0
+last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
@@ -118,8 +118,11 @@ Texts stay on the node; only the update leaves it. **That does not make the upda
 
 ## Running it
 
-- One API process with one database. With 50 people watching one run, 95% of the answers came within
-  360 ms on the development laptop; the aim was 300 ms ([PERFORMANCE](ui/PERFORMANCE.md)).
+- One API process on one processor core, with one database. On the development laptop 95% of the answers came within
+  56, 110 and 341 ms for 10, 50 and 100 readers; the aim was 300 ms with 50
+  ([PERFORMANCE](ops/PERFORMANCE.md)). When all 50 pages follow the same run, it is 342 ms
+  ([ui/PERFORMANCE](ui/PERFORMANCE.md)). No other computer was measured. Hundreds of readers need several processes, which
+  are not built ([ADR-029](architecture/adr/ADR-029-many-open-pages.md)).
 - Without accounts (local mode) it answers only to the computer it runs on. With accounts, a second
   factor (codes of an authenticator app) is asked of Admins on new servers; it does not stop a fake sign-in page that
   passes the code on at once ([ADR-027](architecture/adr/ADR-027-second-factor.md)).
@@ -142,6 +145,7 @@ project has tested, audited or certified it against any of them.
 
 ## Changelog
 
+- 1.4.0 (2026-12-28): speed measured on a server in containers.
 - 1.3.0 (2026-12-27): privacy of updates and adaptive attackers with sources; attackers of one round are not
   independent observations; Multi-Krum is better at alpha 0.1 (P7-01); what the seal of a round proves.
 - 1.2.0 (2026-12-27): own wallets, validators, second factor, speed measured again.

@@ -2,8 +2,8 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.29.0
-last_updated: 2026-12-27
+version: 1.30.0
+last_updated: 2026-12-28
 applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
 
@@ -98,7 +98,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P5-10 | 2 | Shahbaz | 6 | done | 2026-12-24 | 7176060. Slashed stake added; the open page changed from 0 to 400 DLORA without a reload. Tests pass (2026-12-27). |
 | P5-11 | 2 | Shahbaz | 4 | done | 2026-12-22 | Started before the P3 gate. The 3D PCA, 2D view and scree existed (I-19); added the verdict log. |
 | P5-12 | 2 | Shahbaz | 2 | done | 2026-12-22 | Started before the P2 and P3 gates (console only, no GPU). Attribution columns in Clients, detail in the drawer shared with Spectral; `ClientRow.attribution`. Shown only for policies with attribution rules, so not for the default policy 0.3.0. |
-| P5-13 | 2 | Waqar | 4 | partial | 2026-12-24 | 04b5e56, 3480a52. `test_bridge_anvil.py` and its step in the CI job `contracts` are written; the tests pass on the laptop (2026-12-27); the green run on GitHub has to be looked at there. |
+| P5-13 | 2 | Waqar | 4 | partial | 2026-12-24 | 04b5e56, 3480a52. `test_bridge_anvil.py` and its step in the CI job `contracts` are written; the tests pass on the laptop (2026-12-28); the green run on GitHub has to be looked at there. |
 | P5-14 | 2 | Shahbaz | 3 | done | 2026-12-27 | 7176060. Recorded answers, unit, page and browser tests; all pass (2026-12-27). Documents done. |
 | P5-15 | 2 | Waqar | 1.5 | done | 2026-12-24 | BRIDGE_RUNBOOK.md: each procedure run once on a local chain, with its result. |
 | P5-16 | 2 | Waqar | 2 | partial | 2026-12-24 | 04b5e56. Written, off by default. Not tried: it needs the team's free Pinata account. |
@@ -116,12 +116,12 @@ which needs the Stage 2 policy (P3-05). The slash that was seen starts from gene
 | P6-02 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. Images for API and worker, console, chain; Caddy instead of nginx; the bridge runs in the image of the API and the worker (3480a52; ADR-024, with sizes). Built from a fresh clone; the CI job `containers` builds them, its first run on GitHub has not been looked at. |
 | P6-03 | 2 | Shahbaz | 3 | done | 2026-12-27 | a8ffa5d. `make up`, `up-server`, `down`, `logs`; profiles `local`, `server`, `chain`, `observability`; healthy on the laptop. 3480a52: the bridge with `WITH=chain`, a rehearsal settled in the containers. The drill of P6-08 starts the server profile with the chain and the bridge. |
 | P6-04 | 2 | Shahbaz | 4 | partial | 2026-12-24 | a8ffa5d. CI jobs `containers` and `supply-chain`; accepted findings in THREAT_MODEL_CONSOLE. 3480a52: the job settles a round on the chain. Open: a green run on GitHub. |
-| P6-05 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `.github/workflows/release.yml`; never run yet. |
+| P6-05 | 2 | Shahbaz | 1.5 | waiting-user | 2026-12-28 | a8ffa5d, 6d70af8. `.github/workflows/release.yml` with signed statements for each image; every step that needs no GitHub was rehearsed on the laptop ([RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md#rehearsal-of-the-release)). Open: the team starts it once by hand on GitHub, without publishing. |
 | P6-06 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. INSTALL.md with upgrade and way back; drill in docs/ops/BACKUP.md. |
 | P6-07 | 2 | Shahbaz | 1.5 | done | 2026-12-24 | Started by hand with PostgreSQL 16, Prometheus and Grafana; results in docs/RELEASE_VERIFICATION.md. |
-| P6-08 | 2 | Shahbaz | 3 | todo |  |  |
+| P6-08 | 2 | Shahbaz | 3 | done | 2026-12-28 | `make drill` (scripts/server_drill.py, deploy/k6/load.js), record docs/ops/server_drill.json, page docs/ops/PERFORMANCE.md written from it (test_drill_page.py). 95% of the answers to 50 readers within 110 ms (aim 300 ms, met); 8 of 8 failures on purpose as expected; ADR-029 came out of it. |
 | P6-09 | 2 | both | 1 | waiting-user | 2026-12-27 | Needs a person from outside the team and a clean computer: handover/P6-09.md. |
-| P6-10 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `promtool check rules` passes (10 rules, three of the bridge since 3480a52); retention in CONFIGURATION. `alerts_test.yml` fires each alert once (2026-12-27). |
+| P6-10 | 2 | Shahbaz | 1.5 | done | 2026-12-28 | a8ffa5d. `promtool check rules` passes (10 rules, three of the bridge since 3480a52); `alerts_test.yml` fires each alert once, and `make drill ONLY=alerts` did so on a running server; the measurement behind each limit, log rotation and retention in RUNBOOK. |
 | P6-11 | 2 | both | 2 | waiting-user | 2026-12-24 | a8ffa5d. THIRD_PARTY_NOTICES.md, `make notices-check`, MODEL_CARD.md. The team has to choose the licence; the facts for it: handover/P6-11.md. |
 
 ## P7. Matrix, applicability, defence
@@ -135,11 +135,12 @@ which needs the Stage 2 policy (P3-05). The slash that was seen starts from gene
 | P7-05 | 2 | Waqar | 2 | done | 2026-12-27 | docs/security/STANDARDS_MAPPING.md: OWASP LLM03 and LLM04 (2025), NIST AI RMF 1.0, EU AI Act Article 15, each row with its evidence and what is not covered. The Official Journal's own page of the amended dates did not open; said so there. |
 | P7-06 | 2 | both | 4 | waiting-user | 2026-12-27 | docs/process/CLAIMS_LEDGER.md, docs/process/VIVA_PACK.md with 25 questions and the demo of 8 minutes; technical rehearsal from a clean start without internet, which found three wrong steps and led to `delora_lab.replay` (test_replay_p7_06.py). Open: two rehearsals by the team, and the report and slides against the ledger. |
 | P7-07 | 2 | both | 3 | done | 2026-12-27 | `make thesis`: docs/results/THESIS_TABLES.md, MANIFEST_INDEX.md; test_thesis_p7_07.py (11); `make docs-check` fails without a manifest. All figures drawn again byte for byte the same. |
-| P7-08 | 2 | both | 2 | todo |  |  |
+| P7-08 | 2 | both | 2 | waiting-user | 2026-12-28 | The whole list ran on the laptop at `ce2017b`: [RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md), with every failure and what was not checked. Open: the CI run on GitHub, the outside installer, the demo twice by the team, and the team's word for the tag. |
 | P7-09 | 2 | both | 2 | waiting-user | 2026-12-27 | docs/ops/USER_GUIDE.md: roles, pages, eight tasks, each done once as written; linked from README, INSTALL and Settings. Open: a teammate goes through it alone. |
 
 ## Changelog
 
+- 1.30.0 (2026-12-28): P6-08 and P6-10 done; P6-05 and P7-08 wait for the team; many open pages (ADR-029).
 - 1.29.0 (2026-12-27): P7-01, P7-03 to P7-07 and P7-09; hand-over pages for P6-01, P6-09, P6-11 and P7-01; the way to
   Stage 2 rehearsed (P3-05); the seal of every round (ADR-028), asked for by the team outside the plan.
 - 1.28.0 (2026-12-27): the tests of P5 have run and pass; P6-10; own wallets, validators and the second factor (ADR-025 to ADR-027), asked for by the team outside the plan.

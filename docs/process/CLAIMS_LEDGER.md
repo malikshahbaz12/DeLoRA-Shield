@@ -2,8 +2,8 @@
 title: Claims ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.0.0
-last_updated: 2026-12-27
+version: 1.1.0
+last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
@@ -77,7 +77,7 @@ this file has to be corrected.
 | 29 | One command starts the whole service | shown | `scripts/check_containers.sh`, CI job `containers`; nobody outside the team has installed it yet |
 | 30 | Accounts with four roles, a second factor, an activity log | measured | `test_auth_i33.py`, `test_second_factor.py`, `auth.spec.ts` |
 | 31 | It recovers from a killed worker, bridge or API, a stopped database and a full disk | shown | [PERFORMANCE](../ops/PERFORMANCE.md#failures-on-purpose) |
-| 32 | Speed with many people | measured | [PERFORMANCE](../ops/PERFORMANCE.md) and [the console's own figures](../ui/PERFORMANCE.md) |
+| 32 | On one laptop 95% of the answers to 50 readers come within 110 ms (aim: 300 ms), to 100 readers within 341 ms; when 50 pages follow the same run, 342 ms | measured | [PERFORMANCE](../ops/PERFORMANCE.md) and [the console's own figures](../ui/PERFORMANCE.md) |
 
 ## The chain
 
@@ -128,4 +128,5 @@ sentence by sentence with this table: **not done yet**.
 
 ## Changelog
 
+- 1.1.0 (2026-12-28): claim 32 with its figures.
 - 1.0.0 (2026-12-27): first version (P7-06).

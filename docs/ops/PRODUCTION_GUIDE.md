@@ -2,8 +2,8 @@
 title: From the laboratory to a real network
 status: living
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-27
+version: 1.3.0
+last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
@@ -229,12 +229,13 @@ connection and a restart.
 | 7 | Server with a public name, and an installer from outside ([hand-over](../process/handover/P6-09.md)) | you | server, domain | outsider installs it alone |
 | 8 | Lone attackers, noise, reversed updates | research | new rule, own pre-registration | recall measured on held-out data |
 | 9 | Privacy of updates | research | see below | leakage measured |
-| 10 | Speed: 50 viewers wait 360 ms (p95), the aim is 300 ms | code | load test on the server | aim met on the server |
+| 10 | Speed on the server that will be used: on the laptop 95% of the answers to 50 readers come within 110 ms, the aim is 300 ms ([PERFORMANCE](PERFORMANCE.md)) | you | 7, then `make drill` there | aim met on the server |
 | 11 | Licence ([facts for the decision](../process/handover/P6-11.md)) | you | a decision | file `LICENSE` in the repository |
 | 12 | Review of the contracts by others | you | supervisor, then a professional | findings closed |
 
 Done since the first version of this list: the node's own wallet, several validators, the seal of every round on the
-chain, the second factor at sign-in, a test that fires each alert, and a rehearsed restore on SQLite and PostgreSQL.
+chain, the second factor at sign-in, a test that fires each alert, a rehearsed restore on SQLite and PostgreSQL, and a
+server that was put under load and broken on purpose ([PERFORMANCE](PERFORMANCE.md)).
 
 **About 8.** A lone attacker can be compared only with itself over time, or by testing its update on a small public
 test set. [Templar](https://tokenintel.org/learn/protocols/decentralized-training-landscape.html) scores each
@@ -271,6 +272,7 @@ transactions, separate keys and a penalty that nobody can undo.
 
 ## Changelog
 
+- 1.3.0 (2026-12-28): speed measured on a server in containers; what is left of row 10 is the real server.
 - 1.2.0 (2026-12-27): the seal of every round; hand-over pages for what only the team can do; what recent papers say
   about lone or adaptive attackers and about privacy.
 - 1.1.0 (2026-12-27): own wallets, validators and the second factor are built; the list is shorter.

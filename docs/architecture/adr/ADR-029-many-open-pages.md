@@ -72,6 +72,7 @@ With 100 readers the last step brought 95% of the answers from 3155 to 550 ms, a
 |---|---|---|---|
 | before ([record](../../ops/drills/2026-12-27-before-adr-029.json)) | 356 ms | 792 ms | 2474 ms |
 | with decisions 1 to 4 ([record](../../ops/drills/2026-12-28-decisions-1-to-4.json)) | 83 ms | 301 ms | 2209 ms |
+| with all six ([record](../../ops/drills/2026-12-28-all-six.json)) | 56 ms | 110 ms | 341 ms |
 
 All readers began in the same moment in the first one, which makes it look somewhat worse than it was. In the second,
 the gain with 100 readers had not carried over: the comparison above has no bridge. In the drill every quick run is

@@ -2,8 +2,8 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.6.0
-last_updated: 2026-12-27
+version: 1.7.0
+last_updated: 2026-12-28
 applies_to: v0.5.0
 ---
 
@@ -64,19 +64,23 @@ commit with the console's previous rule (a new event interrupted the request und
 | Verdicts on a page after the round was written, median | 3.8 s | 0.66 s | never | 1.7 s |
 | Rounds a page never showed | 30 of 100 | 0 of 100 | 500 of 500 | 0 of 500 |
 
-Measured again on 2026-12-27 with 50 pages, 10 rounds, one every 2 s. Before is the code of the morning, now is
-the code with shared answers (`delora_api/hot.py`):
+Measured again with 50 pages, 10 rounds, one every 2 s: on 2026-12-27 without and with shared answers
+(`delora_api/hot.py`), and on 2026-12-28 after [ADR-029](../architecture/adr/ADR-029-many-open-pages.md), the middle one of
+three runs:
 
-| 50 pages | Before | Now |
-|---|---|---|
-| An answer, median | 671 ms | 87 ms |
-| An answer, 95% within | 980 ms | 360 ms |
-| An answer, slowest | 1571 ms | 657 ms |
-| Verdicts on a page after the round was written, median | 1.8 s | 0.8 s |
-| Errors, and rounds a page never showed | 0 | 0 |
+| 50 pages | Before | Shared answers | ADR-029 as well |
+|---|---|---|---|
+| An answer, median | 671 ms | 87 ms | 78 ms |
+| An answer, 95% within | 980 ms | 360 ms | 342 ms |
+| An answer, slowest | 1571 ms | 657 ms | 634 ms |
+| Verdicts on a page after the round was written, median | 1.8 s | 0.8 s | 0.7 s |
+| Errors, and rounds a page never showed | 0 | 0 | 0 |
 
-Single runs of the same code gave 343 to 447 ms for the 95% mark. **The release budget (95% within 300 ms for 50
-viewers) is still missed.** In a run of 8 rounds that was split by question, the slowest answers belonged to the
+The three runs gave 336, 342 and 396 ms for the 95% mark. **This case still misses the aim of 300 ms.** All 50 pages
+follow the same run, so a new round makes them ask about 250 questions in the same moment, and the last ones wait for
+the others. If each page waited a random moment first, the figure would be smaller and the verdicts would come later, so
+that was left out. People who read different pages get 95% of the answers within 110 ms
+([a server under load](../ops/PERFORMANCE.md)). In a run of 8 rounds that was split by question, the slowest answers belonged to the
 moment in which all 50 pages open at once. A round every 2 seconds is far faster than real training, where a round
 takes minutes, and pages and API share one laptop here. Measure again on the server that will be used.
 
@@ -167,6 +171,7 @@ other, and two to three minutes to judge the first round, because the firewall f
 
 ## Changelog
 
+- 1.7.0 (2026-12-28): 50 pages on one run after ADR-029.
 - 1.6.0 (2026-12-27): the 3D view, the audit log and the attack monitor are shared too; cost of one request.
 - 1.5.0 (2026-12-27): 50 viewers measured again, with shared answers.
 - 1.4.0 (2026-12-24): a round of 20 nodes, an audit log of 10,000 records (refinement T4.5).

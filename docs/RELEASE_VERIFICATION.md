@@ -2,15 +2,15 @@
 title: Release verification
 status: living
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-27
+version: 1.3.0
+last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
 # Release verification
 
 Every feature, how it is checked, and what came out. It says what was **not** checked as plainly as what was.
-All suites ran on 2026-12-27, on the development laptop.
+All suites ran on 2026-12-28, on the development laptop, on commit `ce2017b`. After it only documents changed.
 
 | Word | Meaning |
 |---|---|
@@ -26,35 +26,44 @@ All suites ran on 2026-12-27, on the development laptop.
 | 0 Inventory and baselines | yes | passed, 2026-12-22 |
 | 1 Design system | yes | passed, 2026-12-23; design approved by the team |
 | 2 Frame of the console | yes | passed, 2026-12-23 |
-| 3 Pages | yes | passed, 2026-12-27 |
-| 4 Studio, progress, live nodes | yes | passed, 2026-12-27; a round between **two computers** is **waiting** |
-| 5 Containers, scans, alerts | yes | passed, 2026-12-27: both set-ups from nothing, the scans, each alert; CI has the same steps |
+| 3 Pages | yes | passed, 2026-12-28 |
+| 4 Studio, progress, live nodes | yes | passed, 2026-12-28; a round between **two computers** is **waiting** |
+| 5 Containers, scans, alerts | yes | passed, 2026-12-28: both set-ups from nothing, the scans, load, and 8 kinds of failure on purpose ([PERFORMANCE](ops/PERFORMANCE.md)). CI has the same steps; its result has to be looked at on GitHub |
 | 6 Documents | yes | links and versions checked; the walk-through by a teammate is **not done** |
-| P5 Bridge to the contracts | yes | passed on local chains, 2026-12-27; also run by hand ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); the public test network **waiting** |
-| Own wallets, validators, second factor (ADR-025 to ADR-027) | yes | passed, 2026-12-27, on local chains and on one computer |
+| P5 Bridge to the contracts | yes | passed on local chains, 2026-12-28; also run by hand ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); the public test network **waiting** |
+| Own wallets, validators, second factor, seals, many open pages (ADR-025 to ADR-029) | yes | passed, 2026-12-28, on local chains and on one computer |
 | P7 Matrix, `screen()`, thesis tables, user guide, claims ledger, viva pack | yes | see [below](#the-last-phase-p7) |
 
 ## Automatic tests
 
-| Suite | Command | Result on 2026-12-27 |
+| Suite | Command | Result on 2026-12-28 |
 |---|---|---|
-| Console, unit | `make dashboard-test` | 1379 passed |
-| API | `make test` | 538 passed |
+| Console, unit | `make dashboard-test` | 1425 passed |
+| API | `make test` | 582 passed |
 | Engine and common | `make test` | 261 passed |
-| Lab, client, repository rules | `make test` | 217 passed |
-| Worker | `make test` | 25 passed |
-| Bridge | `make test` | 109 passed; with Foundry 17 more on chains of their own (Anvil), all passed |
-| Slow tests | `make test-slow` | 6 passed; the longest compares two sessions with real DistilBERT training (22 minutes) |
-| Contracts | `make contracts-test` | 66 passed; every line and branch of `src/` covered; Slither without a high or medium finding |
-| Browser | `make dashboard-e2e` | 143 passed, the pictures included; `chain.spec.ts` and `auth.spec.ts` passed against the containers |
-| PostgreSQL 16 | CI job `postgres` | 672 passed (API, worker, bridge); all migrations back to 0005 and forward |
-| Alert rules | CI step "Each alert fires" | all ten fire, and none on a healthy system |
-| Scans | `make scan-libraries scan-secrets notices-check` | no known vulnerability except one accepted; no secret in 167 commits; no refused licence |
+| Lab, client, repository rules | `make test` | 276 passed |
+| Worker | `make test` | 26 passed |
+| Bridge | `make test` | 133 passed, those on chains of their own (Anvil, needs Foundry) included |
+| Slow tests | `make test-slow` | 6 passed; the longest compares two sessions with real DistilBERT training (9 minutes, charger connected) |
+| Contracts | `make contracts-test` | 76 passed; every line and branch of `src/` covered; Slither without a high or medium finding |
+| Browser | `make dashboard-e2e` | 152 passed, the pictures included; `chain.spec.ts` and `auth.spec.ts` passed against the containers |
+| PostgreSQL 16 | CI job `postgres` | 741 passed (API, worker, bridge); all migrations back to 0005 and forward |
+| Alert rules | CI step "Each alert fires" | all ten fire, and none on a healthy system; the same on a running server in the drill |
+| Scans | `make scan-libraries scan-secrets notices-check` | no known vulnerability except one accepted; no secret in 174 commits; no refused licence |
 | Compiler and linters | `make lint typecheck dashboard-lint` | clean |
 
-What went wrong on that day and was repaired: a new server asks its first Admin for a second factor, and the check of
-the containers in CI did not know that, so the job `containers` failed from commit `45a496e` on. The console also
-opened its live connection before the second factor was set up, which the server refused (`SessionEvents.test.tsx`).
+What went wrong in the last two days and was repaired:
+
+- A new server asks its first Admin for a second factor, and the check of the containers in CI did not know that, so the
+  job `containers` failed from commit `45a496e` to `3d00e8c`. The console also opened its live connection before the
+  second factor was set up, which the server refused (`SessionEvents.test.tsx`).
+- The alert about failed jobs stayed silent until the fourth failure.
+- Some routes of the API waited for the database in the thread that hands out all answers (`test_event_loop_free.py`).
+- The attack monitor, the details of a round and the polls of live nodes became slower with every round that was
+  settled on the chain (`test_long_histories.py`).
+- The way to the thresholds of Stage 2 would have stopped after hours of training: files were left behind, a command was
+  missing in the hand-over, and the queue did not start again after a power cut (`test_lab_pc_scripts.py`).
+- A button had one name on the screen and another for voice control and screen readers.
 
 Tests that load a tokenizer stand still while Hugging Face does not answer. Set `HF_HUB_OFFLINE=1` when the
 models are in the cache ([ENVIRONMENT](process/ENVIRONMENT.md)).
@@ -83,7 +92,7 @@ make dashboard-e2e          # look at each changed picture before accepting it w
 | FR-8 | trimmed mean of the allowed updates | `test_aggregation_audit_detection.py`, `test_federated.py` | passed |
 | FR-9, FR-10 | stake, commit and reveal, slashing | `make contracts-test` (unit, fuzz, invariants) | passed on a local chain; not on a public one |
 | FR-11 | bridge from verdicts to contracts | `delora-bridge/tests/`, `test_chain_p5_07.py`, `chain.spec.ts` | passed on local chains. A slash of a real round is **waiting** for Stage 2 (FR-7) |
-| FR-12 | live console | the console suites | as above |
+| FR-12 | live console | the console suites; [the load test](ops/PERFORMANCE.md) | as above; an event reaches 50 open pages within 0.2 s (95%) |
 | FR-13 | stress tests and benchmarks | RESULTS with manifests | done for one round; several rounds (P2-07) **waiting** |
 | FR-14 | suspected attack | `test_attribution_eval.py`; RESULTS P2-05 | passed; never names a reversed update |
 | FR-15 | one command starts the service; an outsider installs it | `scripts/check_containers.sh`, CI job `containers` | passed; the outsider is **waiting** |
@@ -103,6 +112,8 @@ make dashboard-e2e          # look at each changed picture before accepting it w
 | The demo of the [viva pack](process/VIVA_PACK.md) | every step was clicked once by a program from a clean start, without internet; three wrong sentences were corrected. The two rehearsals of the team are **not done** |
 | `python -m delora_lab.replay` | `test_replay_p7_06.py`; on a recorded round: 8 of 8 attackers in quarantine, 0 of 12 honest ones |
 | Interviews | **not done**; the [guide](process/INTERVIEW_GUIDE.md) is ready |
+| The way to Stage 2 (P3-05) | twelve tiny runs through the real queue, with a stop, a power cut and a cut-off zip; then import, fit and an API with the new policy. The **real runs are not done**: 10 to 15 h ([hand-over](process/handover/P3-05.md)) |
+| The release workflow (P6-05) | see [below](#rehearsal-of-the-release) |
 
 ## What was run by hand on 2026-12-24
 
@@ -146,12 +157,31 @@ model and the data set. The worker needed 1.7 GB of memory.
 | Stage 1, 20 clients | under 2 s | at most 0.80 s | RESULTS |
 | First load of the Overview | under 1 s | 278 ms on the laptop itself | [PERFORMANCE](ui/PERFORMANCE.md) |
 | Program code of the first page | under 300 kB | 217 kB (gzip) | PERFORMANCE |
-| 95% of the answers with 50 people on one run | under 300 ms | 360 ms: **missed** (980 ms before the change of 2026-12-27) | PERFORMANCE |
+| 95% of the answers, 50 people reading different pages of a server in containers | under 300 ms | 110 ms: met (792 ms before ADR-029). With 10 people 56 ms, with 100 people 341 ms | [ops/PERFORMANCE](ops/PERFORMANCE.md) |
+| The same, 50 pages on one run that gets a round every 2 s | under 300 ms | 342 ms: **missed** (the middle one of three runs) | PERFORMANCE |
 | Simulated round of 20 nodes | under 3 s | 0.07 s | PERFORMANCE |
 | 60 clients in 3D | smooth | 16.6 ms a frame | PERFORMANCE |
 | Audit log with 10,000 records | smooth | 13 ms a page, 16.7 ms a frame | PERFORMANCE |
-| Load test with k6 (P6-08) | | **not done** | |
+| Failures on purpose (P6-08) | what was written down before | 8 of 8 as expected | [ops/PERFORMANCE](ops/PERFORMANCE.md#failures-on-purpose) |
+| The bridge | | 6.8 rounds of 20 clients a minute on the local chain | ops/PERFORMANCE |
 | First installation on a fresh Ubuntu | under 10 minutes | **not measured**; the CI job `containers` prints the time | |
+
+## Rehearsal of the release
+
+`.github/workflows/release.yml` builds the three images, scans them, lists what is inside, publishes them and has two
+statements signed for each. It starts by hand or with a tag and **has never run on GitHub**: only the team can start it.
+On 2026-12-28 the parts that do not need GitHub were run on the laptop, at commit `ce2017b`:
+
+| Step of the workflow | What came out |
+|---|---|
+| `make images` | three images |
+| `scripts/scan_images.sh` | no high or critical vulnerability that has a fix, except the ones `.trivyignore.yaml` explains |
+| the list of parts (CycloneDX) | three lists, with 219 (API), 167 (console) and 143 (chain) parts |
+| `scripts/release_notes.py` | the text of the next release, taken from CHANGELOG |
+| the workflow file itself | no fault found by `actionlint` |
+| signing in, publishing, signed statements | **not tried** |
+
+To try it without publishing anything: GitHub, Actions, Release, *Run workflow*, and leave "Push the images" off.
 
 ## Before the tag
 
@@ -162,12 +192,15 @@ The tag `v1.0.0-rc.1` is made by the team, when:
 - [ ] a round between two computers has worked ([LIVE_NODES](ops/LIVE_NODES.md));
 - [ ] somebody from outside has installed it from [INSTALL](../INSTALL.md) alone;
 - [ ] a teammate has done the [demo](process/DEMO_RUNBOOK.md) alone from a fresh clone;
-- [x] each alert has fired once on purpose (in Prometheus' rule test, `alerts_test.yml`, 2026-12-27);
+- [x] each alert has fired once on purpose, in Prometheus' rule test (`alerts_test.yml`) and on a running server
+  (`make drill ONLY=alerts`, 2026-12-28);
 - [ ] the authors have chosen a licence and added the file `LICENSE`;
 - [ ] `CHANGELOG.md` has a section with the version, and [LIMITATIONS](LIMITATIONS.md) is still true.
 
 ## Changelog
 
+- 1.3.0 (2026-12-28): all suites again; load and failures on purpose; the seals (ADR-028), many open pages (ADR-029); the
+  release rehearsed.
 - 1.2.0 (2026-12-27): all suites have run; own wallets, validators and the second factor; speed and alerts.
 - 1.1.0 (2026-12-24): the bridge (P5): what was run by hand and what was not.
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).
