@@ -2,8 +2,8 @@
 title: Live nodes
 status: living
 owner: Shahbaz
-version: 1.1.1
-last_updated: 2026-12-25
+version: 1.2.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -177,6 +177,60 @@ again.
 | `--ca-file FILE` | certificate of the server's own certificate authority |
 | `--dataset NAME --share 2/5` | instead of `--data`: the second of five equal parts of a public data set |
 
+## Nodes with their own wallets
+
+In such a run each owner holds the key of a wallet and puts up the stake. When the firewall Blocks the node, the
+owner loses it. Why it is built this way: [ADR-025](../architecture/adr/ADR-025-node-owned-wallets.md).
+
+> Tried on local chains with generated updates, not on a public network and not with several people. With the
+> policies in use today nobody can be Blocked, so nobody can lose a stake yet
+> ([PRODUCTION_GUIDE](PRODUCTION_GUIDE.md#3-a-real-block-fit-stage-2)).
+
+**The Operator**
+
+1. Start the bridge ([BRIDGE_RUNBOOK](BRIDGE_RUNBOOK.md#2-start-stop-and-restart)). Set `DELORA_BRIDGE_COMMIT_SECONDS`
+   longer than the slowest node needs for its training.
+2. Create the live run with **own wallets** and add the nodes.
+3. Give each owner the node's key, the address of the chain, and the address of the **RoundCoordinator** (page
+   **Chain and ledger**). Send that address by another way than the server's own pages: it is the one thing the
+   owner has to trust.
+4. Once the nodes have named their wallets, send them test ETH and test DLORA. Stop the bridge first, or add
+   `--beside-bridge`:
+
+   ```bash
+   delora-bridge fund --run live--RUN
+   ```
+
+**The owner of a node**
+
+1. Make the key file. The passphrase is asked for, or read from the file that `DELORA_WALLET_PASSPHRASE_FILE` names.
+   Keep a copy of both: without them the stake is lost.
+
+   ```bash
+   .venv/bin/python -m delora_client.wallet new --file ~/delora-wallet.json
+   ```
+
+2. Start the node with the wallet. It proves the address, waits for the funds, deposits the stake, and from then on
+   commits before it uploads and reveals afterwards:
+
+   ```bash
+   .venv/bin/python -m delora_client.node --server https://firewall.example.org --data my_texts.csv \
+       --wallet ~/delora-wallet.json --rpc https://CHAIN --coordinator 0x...
+   ```
+
+3. Keep the node running until the round is judged. A node that commits and does not reveal is left out of the
+   round, and its stake is held for a day. The secret number of a commitment is in the node's `--work-dir`: do not
+   delete that folder during a round.
+
+| Command (`python -m delora_client.wallet ...`) | What it does |
+|---|---|
+| `show` | address, stake and balance |
+| `stake` | deposits the minimum stake by hand |
+| `appeal` | objects to a report against this wallet, while the dispute window is open |
+| `withdraw` | takes the stake back, once no round holds it |
+
+All four take `--file`, `--rpc` and `--coordinator`.
+
 ## Keys
 
 - A key belongs to one node of one run. Whoever has it can send updates in that node's name.
@@ -212,6 +266,7 @@ It judges a live update exactly like a simulated one. Two limits to know:
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): nodes with their own wallets (ADR-025).
 - 1.1.1 (2026-12-25): what is merged in a small round; two holes closed: one huge update of four, and one broken file of four.
 - 1.1.0 (2026-12-24): the first complete round, with its result.
 - 1.0.1 (2026-12-24): where the certificate for `--ca-file` comes from.

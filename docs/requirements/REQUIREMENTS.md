@@ -2,8 +2,8 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.8.0
-last_updated: 2026-12-24
+version: 1.9.0
+last_updated: 2026-12-27
 applies_to: v0.4.0
 ---
 
@@ -85,6 +85,7 @@ names.
 | FR-12 | `@tanstack/react-query`, `@tanstack/react-table`, `@tanstack/react-virtual`, `react-router`, `openapi-fetch` | Parts for React: loading data, long tables, pages, typed API calls. |
 | FR-12 | `radix-ui`, `react-hook-form`, `@hookform/resolvers`, `zod` | Parts for React: dialogs and menus that work from the keyboard, forms with checked input. |
 | FR-12 | `lucide-react`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono` | Icons and typefaces, stored with the console so that it works offline. |
+| FR-9, FR-11 | `eth-account` | Part of Web3.py: a node and a validator sign with their own key, and the API recovers the address from a signature. |
 | FR-11 | `requests` | Comes with Web3.py; the bridge also uses it to upload files to Pinata. |
 | FR-12 | `viem` | Reads the contracts from the browser without the bridge: current phase, rules, roles, and the hash of the evidence worked out a second time. The rounds themselves come from the bridge through the API. |
 
@@ -125,10 +126,13 @@ evidence, is in [REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md).
 |---|---|---|---|
 | FR-9 | P4-02 | `StakingVault.sol`, `RoundCoordinator.sol` | `RoundCoordinator.t.sol`, `StakingVault.t.sol` |
 | FR-10 | P4-03, P4-04 | `SlashingEngine.sol`, `StakingVault.settleSlash` | `SlashingEngine.t.sol`, `Invariants.t.sol` |
+| FR-9 | ADR-025 | `delora_common/node_wallet.py`, `delora_client/wallet.py`, `delora_bridge/state_machine.py` | `test_own_wallets_anvil.py` |
+| FR-10, FR-11 | ADR-026 | `ReportCouncil.sol`, `delora_worker/validator.py`, `delora_api/validation.py` | `ReportCouncil.t.sol`, `test_validators_anvil.py`, `test_validation.py` |
 | NFR-4 | P4-01, P4-03 | [CONTRACTS](../architecture/CONTRACTS.md): hashes in storage, URIs in events | `test_CommitmentIsTheSpecifiedHash`, `test_MetricsHashIsUsedOnce` |
 
 ## Changelog
 
+- 1.9.0 (2026-12-27): own wallets and validators in the traceability; `eth-account` listed (ADR-025, ADR-026).
 - 1.8.0 (2026-12-24): Web3.py is in use and Pinata IPFS is written (P5-01, P5-16); `requests` listed.
 - 1.7.0 (2026-12-24): technologies of FR-15: Docker, Caddy, Prometheus, Grafana (ADR-024).
 - 1.6.0 (2026-12-22): technologies: what the proposal names, what is missing (Web3.py, Pinata IPFS) and what a requirement adds.

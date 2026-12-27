@@ -13,9 +13,14 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - Deployment on Arbitrum: the address file names Arbitrum's own block, not the parent chain's. The bridge would have searched more than 300 million blocks for its first event.
 
 ### Added
+- Nodes with their own wallets (ADR-025): the owner stakes, commits before the upload and reveals before the round is judged; a Blocked owner loses the own stake. `python -m delora_client.wallet`, `delora-bridge fund`.
+- Validators (ADR-026): the contract `ReportCouncil` takes a report only with the signatures of more than half of them, and `python -m delora_worker.validator` judges the round again before it signs.
+- Second factor at sign-in (ADR-027): codes of an authenticator app that work once, recovery codes, and `DELORA_REQUIRE_SECOND_FACTOR`. New servers ask it of Admins.
+- `deploy/observability/alerts_test.yml` fires each alert once; CI runs it.
 - [PRODUCTION_GUIDE](docs/ops/PRODUCTION_GUIDE.md): what is missing for a real network, how to do it, and the way to a slash of a real client.
 
 ### Changed
+- Open pages that ask the same thing get one answer until the runs change: with 50 pages, 95% of the answers come within 360 ms instead of 980 ms. The aim of 300 ms is still missed.
 - `make up WITH=chain`: the bridge runs beside the chain, and the chain keeps its contracts, rounds and stakes in a volume. It was empty after each start before.
 - Chain and ledger: with a bridge the page shows the rounds it settles. Without one it shows what it did before. The contracts' own numbers are still read in the browser, from the address that the status names.
 - The phases Commit, Reveal and Settle on Overview say how far the round is on the chain, instead of "not deployed".

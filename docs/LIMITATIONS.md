@@ -2,8 +2,8 @@
 title: Limitations
 status: living
 owner: Shahbaz
-version: 1.1.1
-last_updated: 2026-12-25
+version: 1.2.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -80,23 +80,30 @@ about the person who sent the update.
 - **No real client has lost stake.** Nobody is Blocked today (see above), so every real round closes without a
   report. The slash that can be shown comes from a rehearsal: generated updates, judged by the real firewall
   under a policy that no real run uses, marked Simulated.
-- In the lab the bridge holds the wallets of all clients and acts for them after the round was judged. So our
+- In the lab the bridge holds the wallets of all clients and acts for them after the round was judged. So those
   rounds show how stake is taken and shared, but not that independent people stake, and not that a commitment
   keeps a client from copying another one's update.
+- Live runs with **own wallets** ([ADR-025](architecture/adr/ADR-025-node-owned-wallets.md)) do that: the owner holds
+  the key and stakes before training. This was tried only on a local chain, by one person, with generated updates.
+  The test token is free, so a slashed owner can come back with a new address.
 - Whoever controls the bridge's computer while it runs can act as operator, reporter and every client.
 - Only hashes go on the chain. Uploading the files to IPFS (Pinata) is written and was never tried with an
   account.
 - The contracts cannot see whether an update was poisoned. They trust one **reporter**, who signs what the
   firewall said. A reporter can accuse wrongly; an **arbiter** can cancel that. Reporter and arbiter together
   can take an honest node's stake.
+- Contracts deployed with **validators** ([ADR-026](architecture/adr/ADR-026-validators.md)) need more than half of them
+  instead of one reporter. Validators judge the round again, but they use the server's class references, sign the
+  merged model's address without checking it, and are chosen by the operator.
 - The token is a test token without value.
 
 ## Running it
 
 - One API process with one database. With 50 people watching one run, 95% of the answers came within
-  825 ms on the development laptop; the aim was 300 ms ([PERFORMANCE](ui/PERFORMANCE.md)).
-- Without accounts (local mode) it answers only to the computer it runs on. With accounts there is no second
-  factor for signing in.
+  360 ms on the development laptop; the aim was 300 ms ([PERFORMANCE](ui/PERFORMANCE.md)).
+- Without accounts (local mode) it answers only to the computer it runs on. With accounts, a second
+  factor (codes of an authenticator app) is asked of Admins on new servers; it does not stop a fake sign-in page that
+  passes the code on at once ([ADR-027](architecture/adr/ADR-027-second-factor.md)).
 - The log of verdicts is only ever appended to by the program, but it is a normal file: someone with access
   to the computer can change it. It is not a chain of hashes.
 - The container images contain the CPU version of PyTorch. Training TinyLlama happens outside them
@@ -115,6 +122,7 @@ project has tested, audited or certified it against any of them.
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): own wallets, validators, second factor, speed measured again.
 - 1.1.1 (2026-12-25): a live round that could not be compared is not merged.
 - 1.1.0 (2026-12-24): the chain: what the bridge does and does not show (P5).
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).

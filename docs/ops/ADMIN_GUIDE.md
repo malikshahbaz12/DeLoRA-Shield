@@ -2,8 +2,8 @@
 title: Admin guide
 status: living
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-24
+version: 1.1.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -22,9 +22,11 @@ C="docker compose -f deploy/compose.yml --profile server"
 ## The first day
 
 1. Install the server and create your own Admin account ([INSTALL](../../INSTALL.md#a-server-for-a-team)).
-2. Open **System**. Every check says OK, one worker is online, and the revision of the database is the one
+2. Set up the second factor when the console asks for it: scan or type the key into an authenticator app, enter the
+   code, and keep the recovery codes on paper. Each works once.
+3. Open **System**. Every check says OK, one worker is online, and the revision of the database is the one
    the code expects.
-3. Open **Users** and add the others. Give each person the lowest role that is enough:
+4. Open **Users** and add the others. Give each person the lowest role that is enough:
 
    | Role | For |
    |---|---|
@@ -34,14 +36,15 @@ C="docker compose -f deploy/compose.yml --profile server"
    | Admin | you and one deputy, so that nobody is locked out when you are away |
 
    Tell them their first password in person. They change it under **Account**.
-4. Set up the nightly backup and restore one as a trial ([BACKUP](BACKUP.md)).
-5. If you use monitoring, decide who reads the [alerts](RUNBOOK.md#alerts).
+5. Set up the nightly backup and restore one as a trial ([BACKUP](BACKUP.md)).
+6. If you use monitoring, decide who reads the [alerts](RUNBOOK.md#alerts).
 
 ## People
 
 | Task | How |
 |---|---|
 | Somebody forgot the password | **Users**, select the account, **Reset password**; it signs the person out everywhere |
+| Somebody lost the phone | a recovery code signs them in; otherwise **Users**, select the account, and reset the second factor. For yourself, on the server: `$C exec api delora-admin reset-second-factor --username NAME` |
 | An account is locked after ten wrong passwords | wait 15 minutes, or **Users**, select the account, **Lift lockout** |
 | Somebody leaves | **Users**, select the account, **Disable account**. Do not reuse the account for another person: the activity log names it |
 | Who did what | **User activity**: sign-ins, changes, runs and exports, with time and address |
@@ -122,4 +125,5 @@ It is checked before anything is stored. Imported runs carry the tag **Replay**
 
 ## Changelog
 
+- 1.1.0 (2026-12-27): the second factor.
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).

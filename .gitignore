@@ -54,4 +54,6 @@ legacy/
 *.swp
 .DS_Store
 backups/
+# downloads of a validator (delora_worker.validator)
+validator-work/
 .requirements-audit.txt

@@ -2,8 +2,8 @@
 title: Smart contracts
 status: living
 owner: Waqar
-version: 1.1.0
-last_updated: 2026-12-24
+version: 1.2.0
+last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
 
@@ -15,6 +15,8 @@ token is a testnet token without value. Do not deploy them where real value is a
 
 Four contracts: `DeLoRAToken` (ERC-20 stake token), `StakingVault` (holds and slashes stake),
 `RoundCoordinator` (rounds and commit-reveal), `SlashingEngine` (reports, appeals, execution).
+A fifth, `ReportCouncil`, is optional: it stands in the reporter's place and needs the signatures of several
+validators ([ADR-026](adr/ADR-026-validators.md)).
 OpenZeppelin Contracts 5.0.2 and forge-std 1.9.7 are vendored in `delora-contracts/lib/`; no
 `forge install` is needed.
 
@@ -34,7 +36,8 @@ verdict table, so the judgement can be checked later against the audit log (`del
 
 In the lab the first two rows are true of the wallets, not of ten people: one bridge holds all wallets and
 commits after the firewall has judged the round. So the lab shows how the contracts work, not that
-commit-reveal keeps clients from copying each other.
+commit-reveal keeps clients from copying each other. In live runs with own wallets the owners commit before they
+upload ([ADR-025](adr/ADR-025-node-owned-wallets.md)).
 
 ## Roles
 
@@ -100,6 +103,20 @@ stateDiagram-v2
   other half is credited in equal parts to the honest set: clients that revealed in the round, were not
   flagged, and are not already slashed. The rounding remainder is burned. With an empty honest set the
   whole pool is burned. Credits are balances inside the vault, withdrawn later (pull payment).
+
+## Report council
+
+`ReportCouncil` is deployed when the script gets `DELORA_VALIDATORS`. The engine's `authorizedReporter` is then this
+contract, and the other four are unchanged.
+
+| Rule | How |
+|---|---|
+| Validators are fixed, at most 32 | set in the constructor; others need a new council, installed by the engine's owner |
+| More than half must sign | the threshold is checked in the constructor |
+| Nobody counts twice | signatures come in ascending order of the signers' addresses |
+| A signature is for one report on one chain and contract | EIP-712: `Report(uint256 roundId, bytes32 metricsHash, address[] maliciousNodes, string aggregatedModelCID)`, domain `DeLoRA-Shield`, version `1` |
+| Anyone may send it | the signatures decide, not the sender |
+| The engine is linked once | `setEngine`, by the deployer |
 
 ## Stake locks
 
@@ -226,6 +243,7 @@ CI fails on any new medium or high finding. Slither is a development tool here, 
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): `ReportCouncil` (ADR-026); wallets of the nodes' owners (ADR-025).
 - 1.1.0 (2026-12-24): the bridge uses the contracts: where it reads the addresses, `make chain`, `make abi`, and what the lab
   does not show about commit-reveal (P5).
 - 1.0.0 (2026-12-22): deployment, tests, gas, static analysis and the cached fuzz failure (P4-02 to P4-07).

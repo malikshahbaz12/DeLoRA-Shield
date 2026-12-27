@@ -2,8 +2,8 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.4.0
-last_updated: 2026-12-24
+version: 1.5.0
+last_updated: 2026-12-27
 applies_to: v0.5.0
 ---
 
@@ -64,9 +64,21 @@ commit with the console's previous rule (a new event interrupted the request und
 | Verdicts on a page after the round was written, median | 3.8 s | 0.66 s | never | 1.7 s |
 | Rounds a page never showed | 30 of 100 | 0 of 100 | 500 of 500 | 0 of 500 |
 
-A round every 2 seconds is far faster than real training, where a round takes minutes. The release
-budget (95% of answers within 300 ms for 50 viewers) is not met under this load by one API process
-on this laptop. Its formal check belongs to refinement Phase 6.
+Measured again on 2026-12-27 with 50 pages, 10 rounds, one every 2 s. Before is the code of the morning, now is
+the code with shared answers (`delora_api/hot.py`):
+
+| 50 pages | Before | Now |
+|---|---|---|
+| An answer, median | 671 ms | 87 ms |
+| An answer, 95% within | 980 ms | 360 ms |
+| An answer, slowest | 1571 ms | 657 ms |
+| Verdicts on a page after the round was written, median | 1.8 s | 0.8 s |
+| Errors, and rounds a page never showed | 0 | 0 |
+
+Single runs of the same code gave 343 to 447 ms for the 95% mark. **The release budget (95% within 300 ms for 50
+viewers) is still missed.** In a run of 8 rounds that was split by question, the slowest answers belonged to the
+moment in which all 50 pages open at once. A round every 2 seconds is far faster than real training, where a round
+takes minutes, and pages and API share one laptop here. Measure again on the server that will be used.
 
 What made the difference:
 
@@ -74,7 +86,9 @@ What made the difference:
 - The API works out the run list, the results, the run mode and a round's ground truth once per scan
   of the runs folder, for all pages that ask (`RunIndex.shared`).
 - Policy and gate files are read once per change of the file.
-- Events are sent uncompressed: they are a few hundred bytes each.
+- Events are sent uncompressed: they are a few hundred bytes each. An event is written out once for all pages.
+- Pages that ask the same thing get the same bytes until the runs folder changes. Every request is still
+  checked for its session, counted and logged.
 
 One request on the project's own runs (207 to 239 runs, about 600 rounds), median of 9:
 
@@ -136,6 +150,7 @@ other, and two to three minutes to judge the first round, because the firewall f
 
 ## Changelog
 
+- 1.5.0 (2026-12-27): 50 viewers measured again, with shared answers.
 - 1.4.0 (2026-12-24): a round of 20 nodes, an audit log of 10,000 records (refinement T4.5).
 - 1.3.0 (2026-12-23): measured again after the refinement's Phase 2.
 - 1.2.0 (2026-12-23): many people watching one run, before and after; cost of one request; the run

@@ -2,8 +2,8 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.5.0
-last_updated: 2026-12-24
+version: 1.6.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -49,6 +49,9 @@ keep the logs longer, send them to your own log server with Docker's logging dri
 The rules are in `deploy/observability/alerts.yml`; Prometheus shows them under **Alerts**
 (`make up-server WITH=observability`). They are not sent anywhere until you add an Alertmanager or a contact
 point in Grafana.
+
+`alerts_test.yml` beside the rules feeds Prometheus' own test tool with a healthy and a broken system: the healthy one
+fires nothing, the broken one all ten. CI runs it. It tests the rules, not the way a message takes to a person.
 
 | Alert | Fires when | Look at |
 |---|---|---|
@@ -228,6 +231,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.6.0 (2026-12-27): a test fires each alert (P6-10).
 - 1.5.0 (2026-12-24): the bridge: where to look, start, stop, upgrade and its three alerts (P5-15).
 - 1.4.0 (2026-12-24): containers, log retention and the alert rules (P6-10).
 - 1.3.0 (2026-12-24): live runs (ADR-023).

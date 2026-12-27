@@ -1,0 +1,80 @@
+# Fires every alert of alerts.yml once, and shows that a healthy system fires none (P6-10):
+#   docker run --rm -v "$PWD/deploy/observability:/w:ro" --entrypoint promtool prom/prometheus test rules /w/alerts_test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+
+tests:
+  - name: healthy, with a bridge at work
+    interval: 15s
+    input_series:
+      - {series: 'up{job="delora-api"}', values: "1x200"}
+      - {series: delora_database_up, values: "1x200"}
+      - {series: delora_workers_online, values: "1x200"}
+      - {series: 'delora_job_queue_depth{kind="lab"}', values: "10x200"}
+      - {series: 'delora_job_duration_seconds_count{kind="lab",status="failed"}', values: "2x200"}
+      - {series: delora_runs_disk_free_bytes, values: "11x200"}
+      - {series: delora_runs_disk_size_bytes, values: "100x200"}
+      - {series: 'delora_http_requests_total{status="200"}', values: "0+100x200"}
+      - {series: 'delora_http_requests_total{status="500"}', values: "0+5x200"}
+      - {series: delora_bridge_up, values: "1x200"}
+      - {series: delora_bridge_chain_up, values: "1x200"}
+      - {series: 'delora_chain_rounds{status="open"}', values: "3x200"}
+      - {series: 'delora_bridge_stuck{what="steps"}', values: "0x200"}
+    alert_rule_test:
+      - {eval_time: 45m, alertname: DeloraApiDown}
+      - {eval_time: 45m, alertname: DeloraDatabaseDown}
+      - {eval_time: 45m, alertname: DeloraNoWorker}
+      - {eval_time: 45m, alertname: DeloraQueueBacklog}
+      - {eval_time: 45m, alertname: DeloraJobsFail}
+      - {eval_time: 45m, alertname: DeloraDiskNearlyFull}
+      - {eval_time: 45m, alertname: DeloraErrorRate}
+      - {eval_time: 45m, alertname: DeloraBridgeDown}
+      - {eval_time: 45m, alertname: DeloraChainDown}
+      - {eval_time: 45m, alertname: DeloraBridgeStuck}
+
+  - name: no bridge was ever used
+    interval: 15s
+    input_series:
+      - {series: 'up{job="delora-api"}', values: "1x200"}
+    promql_expr_test:
+      - {expr: 'ALERTS{alertname=~"DeloraBridge.*|DeloraChainDown"}', eval_time: 45m}
+
+  - name: everything is wrong
+    interval: 15s
+    input_series:
+      - {series: 'up{job="delora-api"}', values: "0x200"}
+      - {series: delora_database_up, values: "0x200"}
+      - {series: delora_workers_online, values: "0x200"}
+      - {series: 'delora_job_queue_depth{kind="lab"}', values: "6x200"}
+      - {series: 'delora_job_queue_depth{kind="live"}', values: "5x200"}
+      - {series: 'delora_job_duration_seconds_count{kind="lab",status="failed"}', values: "0x20 4x180"}
+      - {series: delora_runs_disk_free_bytes, values: "9x200"}
+      - {series: delora_runs_disk_size_bytes, values: "100x200"}
+      - {series: 'delora_http_requests_total{status="200"}', values: "0+90x200"}
+      - {series: 'delora_http_requests_total{status="500"}', values: "0+10x200"}
+      - {series: delora_bridge_up, values: "0x200"}
+      - {series: delora_bridge_chain_up, values: "0x200"}
+      - {series: 'delora_chain_rounds{status="queued"}', values: "1x200"}
+      - {series: 'delora_bridge_stuck{what="steps"}', values: "1x200"}
+    # shortly before its time an alert is pending, afterwards it fires
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertstate="firing"})'
+        eval_time: 30s
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 1m30s
+        exp_samples:
+          - {labels: '{alertname="DeloraDatabaseDown"}', value: 1}
+          - {labels: '{alertname="DeloraBridgeStuck"}', value: 1}
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 40m
+        exp_samples:
+          - {labels: '{alertname="DeloraApiDown"}', value: 1}
+          - {labels: '{alertname="DeloraDatabaseDown"}', value: 1}
+          - {labels: '{alertname="DeloraNoWorker"}', value: 1}
+          - {labels: '{alertname="DeloraQueueBacklog"}', value: 1}
+          - {labels: '{alertname="DeloraJobsFail"}', value: 1}
+          - {labels: '{alertname="DeloraDiskNearlyFull"}', value: 1}
+          - {labels: '{alertname="DeloraErrorRate"}', value: 1}
+          - {labels: '{alertname="DeloraBridgeDown"}', value: 1}
+          - {labels: '{alertname="DeloraChainDown"}', value: 1}
+          - {labels: '{alertname="DeloraBridgeStuck"}', value: 1}

@@ -2,8 +2,8 @@
 title: Backups and restore
 status: living
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-24
+version: 1.3.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -129,9 +129,11 @@ server, and write the result down:
 | Date | Archive | Restore | Upgrade and back | By | Remarks |
 |---|---|---|---|---|---|
 | 2026-12-24 | 1.7 s (13 tables, 5 rows) | 2.1 s, into an empty PostgreSQL | back to 0003 in 3.8 s, forward with `make up-server` in 11.6 s | the developer, on the development laptop | the database was deleted first; the Admin could sign in afterwards. Nearly empty: repeat it with real data and on another computer |
+| 2026-12-27 | from SQLite, 6 tables with rows: accounts with a second factor, validators, a case, chain rounds | into an empty SQLite and an empty PostgreSQL 16; the same number of rows in every table | on both, back to 0005 and forward to 0008; the account was still there | the developer, on the development laptop | generated data. After the restore, sign-in with a recovery code and a validator's key worked |
 
 ## Changelog
 
+- 1.3.0 (2026-12-27): rehearsed again with the new tables, on both databases.
 - 1.2.0 (2026-12-24): the bridge: its tables, key files and the local chain.
 - 1.1.0 (2026-12-24): backup and restore in containers; the drill, done once.
 - 1.0.0 (2026-12-13): first version (I-34).

@@ -122,7 +122,7 @@ model and the data set. The worker needed 1.7 GB of memory.
 | Stage 1, 20 clients | under 2 s | at most 0.80 s | RESULTS |
 | First load of the Overview | under 1 s | 278 ms on the laptop itself | [PERFORMANCE](ui/PERFORMANCE.md) |
 | Program code of the first page | under 300 kB | 217 kB (gzip) | PERFORMANCE |
-| 95% of the answers with 50 people on one run | under 300 ms | 825 ms: **missed** | PERFORMANCE |
+| 95% of the answers with 50 people on one run | under 300 ms | 360 ms: **missed** (980 ms before the change of 2026-12-27) | PERFORMANCE |
 | Simulated round of 20 nodes | under 3 s | 0.07 s | PERFORMANCE |
 | 60 clients in 3D | smooth | 16.6 ms a frame | PERFORMANCE |
 | Audit log with 10,000 records | smooth | 13 ms a page, 16.7 ms a frame | PERFORMANCE |
@@ -138,7 +138,7 @@ The tag `v1.0.0-rc.1` is made by the team, when:
 - [ ] a round between two computers has worked ([LIVE_NODES](ops/LIVE_NODES.md));
 - [ ] somebody from outside has installed it from [INSTALL](../INSTALL.md) alone;
 - [ ] a teammate has done the [demo](process/DEMO_RUNBOOK.md) alone from a fresh clone;
-- [ ] each alert has fired once on purpose;
+- [x] each alert has fired once on purpose (in Prometheus' rule test, `alerts_test.yml`, 2026-12-27);
 - [ ] the authors have chosen a licence and added the file `LICENSE`;
 - [ ] `CHANGELOG.md` has a section with the version, and [LIMITATIONS](LIMITATIONS.md) is still true.
 

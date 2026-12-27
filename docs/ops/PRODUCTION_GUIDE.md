@@ -2,8 +2,8 @@
 title: From the laboratory to a real network
 status: living
 owner: Shahbaz
-version: 1.0.0
-last_updated: 2026-12-25
+version: 1.1.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -20,19 +20,19 @@ change: look again before you rely on them.
 | Firewall Stage 0 and Stage 1 | works; held-out recall 66.7 / 87.5 / 94.4% at 20 / 40 / 60% attackers, no false alarm in 300 honest updates |
 | Stage 2, the only stage that can **Block** | code and tests complete; its values are not fitted, so **no real client can be Blocked or slashed today** |
 | Nodes on other computers | built; one trial round on one computer; never tried with two |
-| Contracts | 57 tests pass; not audited; on no public network |
+| Contracts | 65 tests pass; not audited; on no public network |
 | Bridge | tested on local chains, up to the slash |
 | Server set-up | containers, HTTPS, accounts, backups, monitoring; never installed by an outsider |
 | TinyLlama | code ready, never trained; needs an NVIDIA GPU |
 
 ### What "slash a real client" needs
 
-Four things have to be true. The first two are missing.
+Four things have to be true. The first is missing, and the third waits for test ETH.
 
 | | Needed | Today | Section |
 |---|---|---|---|
 | 1 | a policy that can Block | Stage 2 not fitted | [3](#3-a-real-block-fit-stage-2) |
-| 2 | the stake belongs to the node's owner | the bridge owns every client's wallet, so a slash costs the owner nothing | [4](#4-the-nodes-own-wallet) |
+| 2 | the stake belongs to the node's owner | **built**, tried on a local chain | [4](#4-the-nodes-own-wallet) |
 | 3 | contracts on a public network | script ready and simulated against the live network | [2](#2-the-first-slash-on-the-public-test-network) |
 | 4 | several rounds with the same attackers | live runs can do it | [3](#3-a-real-block-fit-stage-2) |
 
@@ -40,7 +40,7 @@ This gives three steps, each one a result that can be shown:
 
 - **Step A**: a slash on the public network with generated updates (label: Simulated). Possible now.
 - **Step B**: a slash decided by trained updates of corrupted nodes. Needs Stage 2.
-- **Step C**: a slash that takes the stake of a node owner's own wallet. Needs new code in the node program.
+- **Step C**: the same with the stake of a node owner's own wallet. The code is there; with real updates it needs Stage 2.
 
 ## 2. The first slash on the public test network
 
@@ -142,62 +142,48 @@ A lone attacker is not found at all, and Stage 1 misses noise and reversed updat
 
 ## 4. The node's own wallet
 
-Today the bridge makes the wallets of all clients from one seed. For a real penalty each owner must hold the
-key and put up the stake. **The contracts already allow this**: they act on `msg.sender` and need no change. The
-node program, the server and the bridge do. This is a change of ADR-020 and ADR-023 and needs an ADR of its own.
-
-### Order of a round
+Built on 2026-12-27 ([ADR-025](../architecture/adr/ADR-025-node-owned-wallets.md)). In a live run with **own
+wallets** each owner holds the key and puts up the stake; the bridge sends nothing in their name. How to do it:
+[LIVE_NODES](LIVE_NODES.md#nodes-with-their-own-wallets).
 
 | | Who | What |
 |---|---|---|
-| 1 | owner | makes an encrypted key file; receives test ETH and DLORA; deposits at least 100 DLORA |
-| 2 | node | proves the address is its own by signing a message (EIP-712) with run, node, chain and a number used once |
-| 3 | bridge | opens the round on the chain when the live round opens; the commit window covers the training time |
+| 1 | owner | makes an encrypted key file, receives test ETH and DLORA, deposits at least 100 DLORA |
+| 2 | node | proves once, with a signature, that the address is its own |
+| 3 | bridge | opens the round on the chain |
 | 4 | node | trains, sends the **commitment** to the chain, then uploads the file |
 | 5 | node | **reveals** hash and salt after the commit window |
 | 6 | server | judges only updates that were revealed and whose file has the revealed hash |
-| 7 | bridge | reports Blocked addresses; anyone can carry out the slash after the window |
+| 7 | bridge | reports Blocked addresses; anyone can carry out the slash after the dispute window |
 
-**Reveal has to come before judging.** The contract accepts a report only against clients that revealed. If the
-server judged first, an attacker could simply not reveal and keep the stake. In this order, a node that stays
-silent is not merged and gains nothing. The reveal shows only a hash and a salt, not the update.
+**Reveal comes before judging.** The contract accepts a report only against clients that revealed. If the server
+judged first, an attacker could simply not reveal and keep the stake. In this order a node that stays silent is not
+merged and gains nothing.
 
-### What has to be built
+**It was shown** on a local chain with generated updates and the rehearsal policy: the owner's own stake was taken.
+With trained updates it needs [Stage 2](#3-a-real-block-fit-stage-2), as every Block does.
 
-| Part | Change |
-|---|---|
-| `delora-client` | key file, stake, commit, reveal, appeal, withdraw; keeps the salt on disk so that a restart does not lose it |
-| `delora-api` | stores the signed address of a node; waits for the reveal before judging. It still makes no call to the chain: it reads the bridge's confirmed events |
-| `delora-bridge` | opens rounds early; for such nodes it sends nothing and only watches |
-| Live nodes page | address, stake and commit state of each node |
-| Tests | a node that does not reveal, reveals late, copies another commitment, changes the file, uses another node's address, runs out of ETH, restarts in the middle |
-
-No new library is needed: Web3.py is already in the proposal.
-
-**A stake must cost something.** On the test network the token is free, so a slashed attacker can return with a
-new address. Until that is solved, an Operator has to admit every node by hand, and a slashed owner stays out.
+**A stake must cost something.** On the test network the token is free, so a slashed owner can return with a new
+address. An Operator has to admit every node by hand.
 
 ## 5. No single judge
 
-One server decides and one reporter key accuses. Published systems let several parties check:
-[PoCQ](https://arxiv.org/abs/2606.05642) publishes the values behind each vote so that anyone can recompute it, and
-keeps permanent removal for provable misconduct, because honest nodes with unusual data also look odd. EigenLayer
-[separates](https://docs.eigenlayer.xyz/html/EIGEN_Token_Whitepaper-converted-xodo.html) faults that can be proven from
-faults that people must agree on. A verdict of this firewall is of the second kind.
+Built on 2026-12-27 ([ADR-026](../architecture/adr/ADR-026-validators.md)). Contracts that are deployed with
+validators take a report only with the signatures of more than half of them. Each validator downloads the round,
+runs the firewall on its own computer with a policy its owner chose, and signs only when it comes to the same
+verdicts. How to do it: [BRIDGE_RUNBOOK, section 10](BRIDGE_RUNBOOK.md#10-validators).
 
-The firewall gives the same verdicts for the same files, policy and seed. This makes it possible to add:
+**It was shown** on a local chain: with two of three validators the slash goes through, and a dishonest operator
+could not have an honest node slashed.
 
-1. **A check program** for other people: download the round's files, run the firewall, compare the hash of the
-   verdict table. `delora-bridge verify` does this comparison already, but from the operator's own files.
-2. **Several validators** that sign the hash. A report goes out only with, for example, three of five
-   signatures.
-3. **A shared account as reporter and arbiter.** The engine takes any address, so a multi-signature contract
-   fits without a change. Safe is the usual one, but its hosted service was not found in the lists for Arbitrum
-   Sepolia; without it, signatures have to be collected by the project's own program.
-4. **The hash chain of the audit log on the chain**, so that the operator cannot rewrite old rounds.
+**It is worth something only when the validators are different people** with different computers. Three programs of
+one person are one judge. Still open, as the decision record says: validators trust the server's class
+references, and they are chosen by the operator.
 
-Different processors can round differently in the last digits. Before validators may vote, test that the verdicts
-are equal on at least two kinds of computer.
+Processors can round differently in the last digits, which is why validators compare verdicts exactly and scores
+within 0.001. This was not tried yet on two kinds of computer: do it before validators decide anything.
+
+Not built: the hash chain of the audit log on the chain.
 
 ## 6. Put it on a server
 
@@ -214,10 +200,10 @@ are equal on at least two kinds of computer.
    make up-server WITH=observability
    ```
 
-   Then create the first Admin and set `DELORA_LIVE_ENABLED=1` in `deploy/.env`.
+   Then create the first Admin, who has to set up a second factor at the first sign-in, and set `DELORA_LIVE_ENABLED=1` in `deploy/.env`.
 4. **Bridge.** The containers' bridge knows only the local chain. For the test network start it by hand, best on
    another computer than the web server, under a program that restarts it.
-5. **Before others use it:** restore a backup once ([BACKUP](BACKUP.md)), make each alert fire once, and let
+5. **Before others use it:** restore a backup once on that server ([BACKUP](BACKUP.md)), and let
    somebody outside the team install the project from INSTALL alone.
 6. **Two computers.** One server and one other computer with a node, each with its own data. This is the first
    proof that the nodes are really separate, and it costs nothing.
@@ -234,25 +220,25 @@ connection and a restart.
 | 1 | Stage 2 development runs and fit | computer | about 7 h of the laptop | `policies/stage2.yaml` 0.9.0 exists |
 | 2 | Slash on Arbitrum Sepolia (step A) | you | test ETH, 3 days of waiting | `SlashingFinalized` on the explorer |
 | 3 | Two computers | you | a second computer | three rounds finished |
-| 4 | Slash from trained updates (step B) | both | 1, 2 | a corrupted node is Blocked and slashed |
+| 4 | Slash from trained updates (steps B and C) | both | 1, 2 | a corrupted node is Blocked and its owner slashed |
 | 5 | P2-07 and the held-out score | computer | about 23 h or more | results of P2-07 and P3-05 in RESULTS |
-| 6 | The node's own wallet (step C) | code | ADR | an owner's own stake is taken |
-| 7 | TinyLlama | you | PC with NVIDIA GPU, `scripts/lab_pc/setup.sh` | P1-01, P1-08 and P1-11 done |
-| 8 | Server with a public name | you | server, domain | outsider installs it alone |
-| 9 | Several validators | code | 6 | one dishonest reporter cannot slash |
-| 10 | Lone attackers, noise, reversed updates | research | new rule, own pre-registration | recall measured on held-out data |
-| 11 | Privacy of updates | research | see below | leakage measured |
-| 12 | Speed: 50 viewers wait 825 ms (p95), the aim is 300 ms | code | load test on the server | aim met on the server |
-| 13 | Second factor at sign-in | code | none | Admin accounts need it |
-| 14 | Licence | you | a decision | file `LICENSE` in the repository |
-| 15 | Review of the contracts by others | you | supervisor, then a professional | findings closed |
+| 6 | TinyLlama | you | PC with NVIDIA GPU, `scripts/lab_pc/setup.sh` | P1-01, P1-08 and P1-11 done |
+| 7 | Server with a public name | you | server, domain | outsider installs it alone |
+| 8 | Lone attackers, noise, reversed updates | research | new rule, own pre-registration | recall measured on held-out data |
+| 9 | Privacy of updates | research | see below | leakage measured |
+| 10 | Speed: 50 viewers wait 360 ms (p95), the aim is 300 ms | code | load test on the server | aim met on the server |
+| 11 | Licence | you | a decision | file `LICENSE` in the repository |
+| 12 | Review of the contracts by others | you | supervisor, then a professional | findings closed |
 
-**About 10.** A lone attacker can be compared only with itself over time, or by testing its update on a small public
+Done since the first version of this list: the node's own wallet, several validators, the second factor at
+sign-in, a test that fires each alert, and a rehearsed restore on SQLite and PostgreSQL.
+
+**About 8.** A lone attacker can be compared only with itself over time, or by testing its update on a small public
 test set. [Templar](https://tokenintel.org/learn/protocols/decentralized-training-landscape.html) scores each
 update by how much it lowers the loss. That costs one evaluation per update and does not find a hidden trigger, so
 it adds to the firewall and does not replace it.
 
-**About 11.** Texts stay on the node, but an update can reveal something about them. Noise on the updates
+**About 9.** Texts stay on the node, but an update can reveal something about them. Noise on the updates
 (differential privacy) lowers accuracy and hides attackers too. Secure aggregation hides single updates, which
 the firewall must see. The honest position for now: say it in the node owner's terms, and accept no
 confidential data.
@@ -275,4 +261,5 @@ transactions, separate keys and a penalty that nobody can undo.
 
 ## Changelog
 
+- 1.1.0 (2026-12-27): own wallets, validators and the second factor are built; the list is shorter.
 - 1.0.0 (2026-12-25): first version.

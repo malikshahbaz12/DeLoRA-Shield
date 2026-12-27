@@ -2,8 +2,8 @@
 title: Runbook of the bridge
 status: living
 owner: Waqar
-version: 1.0.1
-last_updated: 2026-12-25
+version: 1.1.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -24,7 +24,8 @@ contracts: [CONTRACTS](../architecture/CONTRACTS.md). Every setting:
 >   round closes on the chain without a report and nobody loses stake. The slash can be seen with
 >   `make rehearse`: its updates are generated, but the firewall, the bridge and the contracts are the real ones.
 > - The bridge holds the wallets of all clients, because the lab is one computer. On the chain they look
->   like ten people; they are not.
+>   like ten people; they are not. Live runs with own wallets are the exception: there it opens and closes the
+>   rounds, and the owners do the rest ([LIVE_NODES](LIVE_NODES.md#nodes-with-their-own-wallets)).
 > - It has never run on the real test network. Everything below was tried on local chains, see
 >   [What was tried](#what-was-tried).
 
@@ -56,6 +57,7 @@ What the words mean:
 | `slashed` | the reported clients lost their stake: half was burned, half went to the other clients that had shown their update |
 | `cancelled` | the arbiter upheld an appeal, or did not decide in time |
 | `expired` | the time to report was over before the bridge came to it, so the round closed without a report |
+| `refused` | so many validators refused to sign that the threshold could not be reached; nobody lost stake |
 
 A client that sent another file than it had declared (verdict Reject) is shown as "not shown". It keeps its
 stake, but cannot withdraw it for a day. Quarantine never costs stake.
@@ -376,6 +378,50 @@ which client. The rounds' files in `RUNS_DIR` are needed too.
 
 *Then check:* `status` lists the rounds as `settled` with the same numbers as before.
 
+## 10. Validators
+
+Without validators the reporter's key alone decides whom the bridge accuses. With validators the contract
+`ReportCouncil` is the reporter, and it passes a report on only with enough signatures
+([ADR-026](../architecture/adr/ADR-026-validators.md)).
+
+1. **Each validator** makes a key file on the own computer and sends the operator the address it prints. The
+   wallet needs no ETH:
+
+   ```bash
+   .venv/bin/python -m delora_client.wallet new --file ~/validator.json
+   ```
+
+2. **The operator** deploys the contracts with these addresses. The threshold is more than half when it is not set:
+
+   ```bash
+   export DELORA_VALIDATORS=0x...,0x...,0x... DELORA_THRESHOLD=2     # then deploy as in section 8
+   ```
+
+3. **The operator** makes one key per validator. It is shown once; send it by a private way:
+
+   ```bash
+   delora-admin add-validator --name ada --address 0x...       # also: list-validators, remove-validator
+   ```
+
+4. **Each validator** keeps this program running, with a policy file they have read and accept:
+
+   ```bash
+   export DELORA_VALIDATOR_KEY_FILE=~/validator.key
+   .venv/bin/python -m delora_worker.validator --server https://firewall.example.org \
+       --wallet ~/validator.json --rpc https://CHAIN --coordinator 0x... --policy policies/norm_alignment.yaml
+   ```
+
+   The policy must be the one the round was judged with, or the validator refuses. With a Stage 2 policy it
+   judges all earlier rounds of the run again, so the first case takes longer.
+
+The page **Chain and ledger** shows under **Validators** who signed and who refused. A round without anyone to
+Block needs no signature.
+
+**Other validators** need a new `ReportCouncil`: deploy it, let it become the engine's reporter like a new
+reporter key ([section 7](#7-change-a-key)), and restart the bridge, which reads the council when it connects.
+
+*Then check:* `delora-bridge status` runs, and a rehearsal's third round shows the signatures.
+
 ## What was tried
 
 By hand on 2026-12-24, on one laptop, with generated runs of 10 clients and 4 attackers. "Test network" is a
@@ -408,8 +454,12 @@ local chain with the number 421614, a new block every second and the settings of
 | a new passphrase for a key file | none | the same address with the new passphrase |
 | one database, two networks | both | each kept its runs; wrong file or wrong number: exit code 2 |
 
-Not tried: the real test network, a real provider's address, Pinata, days of running, and people instead of
-one bridge behind the clients' wallets.
+On 2026-12-27, by automatic tests on local chains with generated updates: nodes with their own wallets up to the
+slash of an owner's stake, and three validators of whom two bring the slash about; a report against an honest node
+found no signatures.
+
+Not tried: the real test network, a real provider's address, Pinata, days of running, validators on different
+kinds of computer, and different people behind the wallets.
 
 On 2026-12-25 the deploy script was simulated against the live test network, without sending anything
 (8.9 million gas). It had written the parent chain's block number as the start block; now it asks the node. The
@@ -418,5 +468,6 @@ automatic tests of the bridge pass, with the changed script too. The way to a sl
 
 ## Changelog
 
+- 1.1.0 (2026-12-27): validators, runs with own wallets, `fund`, the end `refused`.
 - 1.0.1 (2026-12-25): the deploy script simulated against the live test network; it writes Arbitrum's own block number.
 - 1.0.0 (2026-12-24): first version (P5-15).

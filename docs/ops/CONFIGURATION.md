@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.13.0
-last_updated: 2026-12-24
+version: 1.14.0
+last_updated: 2026-12-27
 applies_to: v0.5.0
 ---
 
@@ -50,6 +50,7 @@ Server mode only; local mode has no sign-in and refuses to listen on anything bu
 | `DELORA_SECRET_KEY`, `DELORA_API_SECRET_KEY` | unset | signs session cookies (the database keeps only an HMAC of each cookie). Server mode refuses to start when it is unset, shorter than 32 characters, or a placeholder (`CHANGE_ME`, `changeme`, `secret`, `example`, ...). Make one with `python -c 'import secrets; print(secrets.token_urlsafe(48))'`. Changing it signs everyone out |
 | `DELORA_SESSION_IDLE_S`, `DELORA_API_SESSION_IDLE_S` | `43200` (12 h) | a session unused this long is signed out (60 s to 7 days) |
 | `DELORA_COOKIE_SECURE`, `DELORA_API_COOKIE_SECURE` | `true` | the session cookie is `Secure` and named `__Host-delora_session`. Set `0` only for a plain-HTTP test on loopback (the cookie is then `delora_session`) |
+| `DELORA_REQUIRE_SECOND_FACTOR`, `DELORA_API_REQUIRE_SECOND_FACTOR` | `none` | who must use a second factor at sign-in: `none`, `admin` or `all`. Whoever must and has none can only set it up. `make server-env` writes `admin` for new servers |
 
 Server mode also refuses a `DATABASE_URL` that still holds the `CHANGE_ME` password of
 `.env.example`. The first Admin is created on the server:
@@ -57,6 +58,8 @@ Server mode also refuses a `DATABASE_URL` that still holds the `CHANGE_ME` passw
 ```bash
 delora-admin create-user --username alice --role admin       # prompts for the password twice
 delora-admin reset-password --username alice                 # also: unlock, list-users
+delora-admin reset-second-factor --username alice            # the phone and the recovery codes are lost
+delora-admin add-validator --name ada --address 0x...        # also: list-validators, remove-validator
 ```
 
 Fixed limits (not configurable): sign-in 10 attempts per minute per client address; 30
@@ -117,6 +120,9 @@ Nodes on other computers that train on their own data and send their updates her
 | `DELORA_API_LIVE_CONFIG_DIR` | `experiments/live` | training settings of live runs, one file per model (`distilbert.yaml`, `tinyllama.yaml`) |
 | `DELORA_API_LIVE_MAX_UPDATE_BYTES` | `67108864` (64 MiB) | largest update a node may send. A reverse proxy in front needs at least the same limit |
 | `DELORA_NODE_KEY` | unset | read by the node program (`python -m delora_client.node`) on the node's own computer; the key is shown once in the console. Never put it on a command line |
+| `DELORA_NODE_RPC_URL` | unset | address of the chain for a node, wallet or validator (instead of `--rpc`) |
+| `DELORA_WALLET_PASSPHRASE_FILE`, `DELORA_WALLET_PASSPHRASE` | unset | passphrase of the key file of a node or validator; asked for when unset |
+| `DELORA_VALIDATOR_KEY_FILE`, `DELORA_VALIDATOR_KEY` | unset | the key of a validator (`python -m delora_worker.validator`), made with `delora-admin add-validator` |
 
 ## Run import (P1-09)
 
@@ -166,6 +172,9 @@ It works on the same data as the API, so give it the same `DATABASE_URL` and `DE
 | `DELORA_BRIDGE_STORE` | `local` | `pinata` puts revealed updates and merged adapters on public IPFS; `local` publishes only their hash |
 | `DELORA_BRIDGE_PINATA_JWT_FILE`, `DELORA_BRIDGE_PINATA_JWT` | unset | the key of the Pinata account, with `pinata` |
 | `DELORA_BRIDGE_PINATA_GATEWAY` | `https://gateway.pinata.cloud` | gateway that a stored file is read back from |
+
+The deploy scripts also read `DELORA_VALIDATORS` (addresses, with commas between them) and `DELORA_THRESHOLD` (more than
+half when unset); without them one reporter key decides ([BRIDGE_RUNBOOK](BRIDGE_RUNBOOK.md#10-validators)).
 
 The local chain of `make chain` and of the containers reads `DELORA_CHAIN_DIR` (folder that keeps it),
 `DELORA_CHAIN_HOST`, `DELORA_CHAIN_PORT` (`8545`) and `DELORA_CHAIN_ADDRESSES` (a second place for the
@@ -276,6 +285,7 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 
 ## Changelog
 
+- 1.14.0 (2026-12-27): own wallets, validators and the second factor (ADR-025 to ADR-027).
 - 1.13.0 (2026-12-24): the bridge (FR-11): every `DELORA_BRIDGE_` variable, the local chain, and what the API learns from the
   bridge; more names of credentials are kept out of the logs.
 - 1.12.0 (2026-12-24): containers (ADR-024): the variables of `deploy/compose.yml`.

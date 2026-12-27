@@ -121,7 +121,7 @@ which needs the Stage 2 policy (P3-05). The slash that was seen starts from gene
 | P6-07 | 2 | Shahbaz | 1.5 | done | 2026-12-24 | Started by hand with PostgreSQL 16, Prometheus and Grafana; results in docs/RELEASE_VERIFICATION.md. |
 | P6-08 | 2 | Shahbaz | 3 | todo |  |  |
 | P6-09 | 2 | both | 1 | waiting-user | 2026-12-24 | Needs a person from outside the team and a clean computer. |
-| P6-10 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `promtool check rules` passes (10 rules, three of the bridge since 3480a52); retention in CONFIGURATION. Open: fire each alert once. |
+| P6-10 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `promtool check rules` passes (10 rules, three of the bridge since 3480a52); retention in CONFIGURATION. `alerts_test.yml` fires each alert once (2026-12-27). |
 | P6-11 | 2 | both | 2 | waiting-user | 2026-12-24 | a8ffa5d. THIRD_PARTY_NOTICES.md, `make notices-check`, MODEL_CARD.md. The team has to choose the licence. |
 
 ## P7. Matrix, applicability, defence

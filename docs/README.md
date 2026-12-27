@@ -2,8 +2,8 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.23.0
-last_updated: 2026-12-25
+version: 1.24.0
+last_updated: 2026-12-27
 applies_to: v0.4.0
 ---
 
@@ -73,7 +73,10 @@ ADRs: [001](architecture/adr/ADR-001-package-names.md) ·
 [021](architecture/adr/ADR-021-norm-bound-and-alignment.md) ·
 [022](architecture/adr/ADR-022-adaptive-attacker.md) ·
 [023](architecture/adr/ADR-023-live-nodes.md) ·
-[024](architecture/adr/ADR-024-packaging.md)
+[024](architecture/adr/ADR-024-packaging.md) ·
+[025](architecture/adr/ADR-025-node-owned-wallets.md) ·
+[026](architecture/adr/ADR-026-validators.md) ·
+[027](architecture/adr/ADR-027-second-factor.md)
 
 ## Quick start
 
@@ -87,6 +90,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.24.0 (2026-12-27): ADR-025 to ADR-027.
 - 1.23.0 (2026-12-25): PRODUCTION_GUIDE added; the bridge's tests pass.
 - 1.22.0 (2026-12-24): the redesign plan (review and tasks, not started).
 - 1.21.0 (2026-12-24): the bridge: status and runbook (P5).

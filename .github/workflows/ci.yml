@@ -290,3 +290,8 @@ jobs:
           docker run --rm -v "$PWD/deploy/observability:/w:ro" --entrypoint promtool
           prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
           check rules /w/alerts.yml
+      - name: Each alert fires, and only when it should
+        run: >-
+          docker run --rm -v "$PWD/deploy/observability:/w:ro" --entrypoint promtool
+          prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+          test rules /w/alerts_test.yml
