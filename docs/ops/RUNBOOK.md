@@ -2,8 +2,8 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.7.0
-last_updated: 2026-12-27
+version: 1.8.0
+last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
@@ -51,7 +51,9 @@ The rules are in `deploy/observability/alerts.yml`; Prometheus shows them under 
 point in Grafana.
 
 `alerts_test.yml` beside the rules feeds Prometheus' own test tool with a healthy and a broken system: the healthy one
-fires nothing, the broken one all ten. CI runs it. It tests the rules, not the way a message takes to a person.
+fires nothing, the broken one all ten. CI runs it. `make drill ONLY=alerts` does it on a running server of its own: it
+causes each fault, sees the alert come, repairs it and sees it go ([PERFORMANCE](PERFORMANCE.md#failures-on-purpose)).
+Neither tests the way a message takes to a person.
 
 | Alert | Fires when | Look at |
 |---|---|---|
@@ -65,6 +67,21 @@ fires nothing, the broken one all ten. CI runs it. It tests the rules, not the w
 | `DeloraBridgeDown` | rounds wait for the chain and no bridge has run for 5 minutes | [bridge, section 2](BRIDGE_RUNBOOK.md#2-start-stop-and-restart) |
 | `DeloraChainDown` | the bridge has had no answer from the chain for 5 minutes | [bridge, section 5](BRIDGE_RUNBOOK.md#5-the-chain-does-not-answer) |
 | `DeloraBridgeStuck` | the bridge gave up a step, a round or a run and waits for a person | [bridge, section 3](BRIDGE_RUNBOOK.md#3-a-round-is-stuck) |
+
+**Why these limits.** An alert that comes when nobody has to do anything is soon ignored. So each waits longer than the
+system needs to help itself, as the drill measured it:
+
+| Alert | What was measured | So |
+|---|---|---|
+| `DeloraApiDown`, 2 minutes | a killed API answers again after about 4 s; an upgrade gives running rounds up to 60 s to finish | a crash or an upgrade never raises it |
+| `DeloraDatabaseDown`, 1 minute | the API answers again in under a second after the database has started, by itself | whoever is needed is needed soon: without it nobody can sign in |
+| `DeloraNoWorker`, 5 minutes | Docker starts a killed worker at once; without a sign of life for 30 s it counts as gone | an upgrade never raises it; no work is lost while jobs wait |
+| `DeloraQueueBacklog`, 10 jobs for 15 minutes | ten quick runs take under half a minute, also under load; a round with real training of 20 clients takes about 14 minutes | quick runs never raise it. Ten sessions with real training on one worker do, although nothing is wrong: then raise the number in the rule |
+| `DeloraJobsFail`, 3 in an hour | on a full disk every run fails, one after the other, within seconds | one failure can be the fault of one run; three are the fault of the server |
+| `DeloraDiskNearlyFull`, under 10% for 10 minutes | a round with 20 real updates takes 13 MB, a quick run 0.6 MB | on a disk of 20 GB that leaves room for 150 rounds, more than a day of training |
+| `DeloraErrorRate`, 5% for 5 minutes | no wrong answer among more than 12,000 under load | every value above zero deserves a look; at 5% people notice |
+| `DeloraBridgeDown` and `DeloraChainDown`, 5 minutes | a round leaves 2 minutes to commit and 2 to reveal, on the test network 5 each | no alert comes in time to save the round that is open; the bridge says that it is lost. Reports and appeals have three days there, so 5 minutes are soon enough |
+| `DeloraBridgeStuck`, 1 minute | - | the bridge has tried already and waits for a person: waiting longer helps nobody |
 
 ## Start
 
@@ -237,6 +254,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.8.0 (2026-12-28): why the alerts have these limits; each of them on a running server (P6-10).
 - 1.7.0 (2026-12-27): what a bundle may hold; what the API answers while the database is away (P6-08).
 - 1.6.0 (2026-12-27): a test fires each alert (P6-10).
 - 1.5.0 (2026-12-24): the bridge: where to look, start, stop, upgrade and its three alerts (P5-15).

@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+STAT = Path("/proc/thread-self/stat")
 _allowed: set[int] = set()  #: the cores the process may use; empty while its threads are free
 
 
@@ -25,9 +26,9 @@ def share_one_core() -> int | None:
     try:
         allowed = os.sched_getaffinity(0)
         # field 39 of proc(5) stat; the name in brackets may hold spaces, so count from behind it
-        core = int(Path("/proc/thread-self/stat").read_text().rpartition(")")[2].split()[36])
+        core = int(STAT.read_text().rpartition(")")[2].split()[36])
         os.sched_setaffinity(0, {core})
-    except (AttributeError, OSError):  # not Linux, or not allowed here
+    except (AttributeError, OSError, ValueError, IndexError):  # not Linux, or not allowed here
         return None
     _allowed.update(allowed)
     return core

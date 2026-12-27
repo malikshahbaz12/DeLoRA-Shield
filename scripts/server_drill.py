@@ -797,6 +797,12 @@ def catch_up(s: Server, timeout: float = 900) -> dict[str, Any]:
     }
 
 
+def on_battery() -> bool:
+    """A laptop without its charger slows its processor down, and the times say nothing any more."""
+    states = Path("/sys/class/power_supply").glob("BAT*/status")
+    return any(p.read_text().strip() == "Discharging" for p in states)
+
+
 def computer() -> dict[str, Any]:
     cpu = next(
         (
@@ -823,6 +829,7 @@ def computer() -> dict[str, Any]:
         "processor": cpu,
         "cores_seen": os.cpu_count(),
         "memory_gb": round(memory, 1),
+        "on_battery": on_battery(),
         "system": platform.platform(),
         "docker": docker,
         "commit": git("rev-parse", "HEAD"),
@@ -854,6 +861,8 @@ def main() -> int:
         "made_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "computer": computer(),
     }
+    if record["computer"]["on_battery"]:
+        say("this computer runs on its battery, so the times will be too long: plug it in")
     with tempfile.TemporaryDirectory(prefix="delora-drill-") as folder:
         server = Server(Path(folder))
         try:

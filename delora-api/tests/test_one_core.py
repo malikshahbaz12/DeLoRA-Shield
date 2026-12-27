@@ -68,11 +68,17 @@ def test_this_process_was_left_alone() -> None:
 
 
 def test_elsewhere_and_where_it_is_forbidden_nothing_happens(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     def refuse(*_: Any) -> None:
         raise PermissionError
 
+    for text in (None, "", "12 (python) S 1", "12 (a) b) S " + "x " * 40):
+        if text is not None:
+            (tmp_path / "stat").write_text(text)
+        with monkeypatch.context() as m:
+            m.setattr(cores, "STAT", tmp_path / "stat")
+            assert cores.share_one_core() is None, "a /proc that says something else"
     monkeypatch.setattr(os, "sched_setaffinity", refuse, raising=False)
     assert cores.share_one_core() is None
     monkeypatch.delattr(os, "sched_setaffinity")

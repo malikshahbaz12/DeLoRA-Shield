@@ -2,8 +2,8 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-27
+version: 1.3.0
+last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
@@ -397,6 +397,7 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.3.0 (2026-12-28): the hash under which a round was sealed (ADR-028).
 - 1.2.0 (2026-12-27): nodes' wallets, validators and the second factor (ADR-025 to ADR-027).
 - 1.1.0 (2026-12-24): the rounds on the chain (IF-API-25).
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).

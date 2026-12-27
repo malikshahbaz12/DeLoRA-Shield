@@ -2,8 +2,8 @@
 title: Runbook of the bridge
 status: living
 owner: Waqar
-version: 1.2.0
-last_updated: 2026-12-27
+version: 1.3.0
+last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
@@ -61,6 +61,11 @@ What the words mean:
 
 A client that sent another file than it had declared (verdict Reject) is shown as "not shown". It keeps its
 stake, but cannot withdraw it for a day. Quarantine never costs stake.
+
+**How fast it is.** On the local chain the bridge settles about seven rounds of 20 clients a minute, one after the
+other: every client needs two transactions of its own ([measured](PERFORMANCE.md)). Quick runs can be made faster than
+that. Then rounds wait as `queued`, the oldest goes first, and none is lost. If quick runs should not go on the chain at
+all, set `DELORA_BRIDGE_AUTO_ATTACH=live`. A round with real training takes about 14 minutes, so nothing waits there.
 
 ## 2. Start, stop and restart
 
@@ -471,6 +476,7 @@ automatic tests of the bridge pass, with the changed script too. The way to a sl
 
 ## Changelog
 
+- 1.3.0 (2026-12-28): how fast the bridge settles, and what to do when it falls behind (P6-08).
 - 1.2.0 (2026-12-27): the seal of every round (ADR-028); an imported run counts as old; how many rounds the bridge
   settles in a minute (P6-08).
 - 1.1.0 (2026-12-27): validators, runs with own wallets, `fund`, the end `refused`.
