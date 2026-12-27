@@ -14,11 +14,11 @@ Only BLOCK is reported. Quarantine and Reject keep an update out of the model an
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import IntEnum
 from functools import partial
-from typing import Any
+from typing import Any, Protocol
 
 from eth_abi.abi import encode
 from eth_account.signers.local import LocalAccount
@@ -135,6 +135,30 @@ def commitment(number: int, address: str, chain_id: int, payload: bytes, salt: b
     return bytes(keccak(packed))
 
 
+class HasAddress(Protocol):
+    @property
+    def address(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class Wallet:
+    """A wallet whose key the bridge does not have: it can look at it and report it (ADR-025)."""
+
+    address: str
+
+
+def addresses(
+    records: Records, keys: Keyring, run_id: str, clients: Iterable[str]
+) -> Mapping[str, HasAddress]:
+    """The wallets of a run, whoever holds the keys. For a run whose nodes hold them these are the
+    proven ones, also of nodes that sent nothing."""
+    own = records.own_wallets(run_id)
+    if own is None:
+        return wallets(records, keys, run_id, clients)
+    records.add_wallets(run_id, own)
+    return {c: Wallet(a) for c, a in own.items()}
+
+
 def wallets(
     records: Records, keys: Keyring, run_id: str, clients: Iterable[str]
 ) -> dict[str, LocalAccount]:
@@ -144,6 +168,14 @@ def wallets(
     if others:
         raise OtherSeedError(others)
     return accounts
+
+
+def _held(accounts: Mapping[str, HasAddress]) -> dict[str, LocalAccount]:
+    """The wallets with their keys. A round of nodes that sign themselves is opened before it is
+    judged; one that was not cannot be settled any more."""
+    if any(isinstance(a, Wallet) for a in accounts.values()):
+        raise _ParkedError("the round was judged, but it was never opened on this chain")
+    return {c: a for c, a in accounts.items() if isinstance(a, LocalAccount)}
 
 
 class Settler:
@@ -189,10 +221,11 @@ class Settler:
 
     def _settle(self, facts: RoundFacts, row: ChainRound) -> Standing:
         clients = {c.client_id: c for c in facts.clients if c.takes_part}
-        accounts = wallets(self.records, self.keys, facts.run_id, clients)
+        accounts = addresses(self.records, self.keys, facts.run_id, clients)
         number = self._number(row, facts)
         if number is None:
             self._check_size(clients)
+            accounts = _held(accounts)
             if not self.enrol(facts.run_id, facts.round_id, accounts):
                 return WAITING
             number = self._start(row, facts)
@@ -210,6 +243,37 @@ class Settler:
             if standing is not None:
                 return standing
         return WAITING
+
+    # ------------------------------------------------------------- for ``own_wallets`` (ADR-025)
+    def round_on_chain(self, number: int) -> _Round:
+        return self._round(number)
+
+    def number_of(self, name: str) -> int | None:
+        return self._by_name(name)
+
+    def participant(self, number: int, wallet: HasAddress) -> Participant:
+        return self._status(number, wallet)
+
+    def may_take_part(self, wallet: HasAddress) -> bool:
+        """It has the stake and was never slashed."""
+        staked = int(self.client.call(self.client.vault.stakedBalances(wallet.address)))
+        return staked >= self.deployment.minimum_stake and not self._slashed(wallet)
+
+    def finalize_empty(self, row: ChainRound) -> bool:
+        """Finish a round that nobody will judge."""
+        number = row.chain_round_id
+        assert number is not None
+        want = Want(
+            StepKey(row.run_id, row.round_id, "finalize"),
+            self.keys.operator,
+            done=lambda: self._round(number).phase is Phase.FINALIZED,
+            function=self.client.coordinator.finalizeRound(number, ""),
+        )
+        batch = self.sender.run([want])
+        return batch.settled and not batch.parked
+
+    def close(self, row: ChainRound, number: int) -> Standing:
+        return self._close(row, number)
 
     def _check_size(self, clients: dict[str, ClientFacts]) -> None:
         most = int(self.deployment.parameters["max_participants"])
@@ -375,16 +439,21 @@ class Settler:
         row: ChainRound,
         chain: _Round,
         clients: dict[str, ClientFacts],
-        accounts: dict[str, LocalAccount],
+        accounts: Mapping[str, HasAddress],
     ) -> Standing | None:
         now = self.client.now()
+        mine = {} if self._nodes_sign(accounts) else _held(accounts)
         if now <= chain.commit_deadline:
-            batch = self.sender.run(self._commits(facts, chain, clients, accounts))
+            batch = self.sender.run(self._commits(facts, chain, clients, mine))
             return self._pass(chain.commit_deadline) if batch.settled else WAITING
         if now <= chain.reveal_deadline:
-            batch = self.sender.run(self._reveals(facts, chain, clients, accounts))
+            batch = self.sender.run(self._reveals(facts, chain, clients, mine))
             return self._pass(chain.reveal_deadline) if batch.settled else WAITING
         return self._decide(facts, row, chain, clients, accounts, now)
+
+    @staticmethod
+    def _nodes_sign(accounts: Mapping[str, HasAddress]) -> bool:
+        return any(isinstance(a, Wallet) for a in accounts.values())
 
     def _commits(
         self,
@@ -458,7 +527,7 @@ class Settler:
         row: ChainRound,
         chain: _Round,
         clients: dict[str, ClientFacts],
-        accounts: dict[str, LocalAccount],
+        accounts: Mapping[str, HasAddress],
         now: int,
     ) -> Standing | None:
         status = {c: self._status(chain.number, a) for c, a in accounts.items()}
@@ -528,7 +597,7 @@ class Settler:
         row: ChainRound,
         chain: _Round,
         clients: dict[str, ClientFacts],
-        accounts: dict[str, LocalAccount],
+        accounts: Mapping[str, HasAddress],
     ) -> Standing | None:
         report = self._report_of(chain.number)
         now = self.client.now()
@@ -601,14 +670,12 @@ class Settler:
         r: Any = self.client.call(self.client.engine.getReport(number))
         return _Report(ReportStatus(r[2]), int(r[3]), int(r[4]))
 
-    def _status(self, number: int, account: LocalAccount) -> Participant:
+    def _status(self, number: int, account: HasAddress) -> Participant:
         ask = self.client.coordinator.getParticipantStatus(number, account.address)
         return Participant(self.client.call(ask))
 
-    def _is_past(
-        self, number: int, account: LocalAccount, status: Participant
-    ) -> Callable[[], bool]:
+    def _is_past(self, number: int, account: HasAddress, status: Participant) -> Callable[[], bool]:
         return lambda: self._status(number, account) > status
 
-    def _slashed(self, account: LocalAccount) -> bool:
+    def _slashed(self, account: HasAddress) -> bool:
         return bool(self.client.call(self.client.vault.isSlashedAndBlacklisted(account.address)))

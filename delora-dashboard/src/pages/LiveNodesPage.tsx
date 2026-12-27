@@ -34,6 +34,7 @@ import {
   nodeState,
   shownRound,
   standing,
+  WALLET_STATE,
 } from "../components/live/liveText";
 import { Banner } from "../components/shared/Banner";
 import { CopyableHash } from "../components/shared/CopyableHash";
@@ -202,8 +203,30 @@ function openRoundColumns(now: number) {
   ];
 }
 
+function walletColumn() {
+  return nc.accessor((n) => (n.wallet === null ? "" : WALLET_STATE[n.wallet.state]), {
+    id: "wallet",
+    header: "On the chain",
+    cell: (c) => {
+      const w = c.row.original.wallet;
+      if (w === null) return null;
+      return (
+        <span className="flex flex-col">
+          <span className={w.state === "slashed" ? "text-block" : undefined}>
+            {w.stake === null ? c.getValue() : `${c.getValue()}, ${w.stake} DLORA`}
+          </span>
+          {w.address !== null && (
+            <CopyableHash value={w.address} label={`wallet of ${c.row.original.node_id}`} />
+          )}
+        </span>
+      );
+    },
+  });
+}
+
 function nodeColumns(
   open: boolean,
+  onChain: boolean,
   now: number,
   judged: Judged | null,
   withdraw: ((id: string) => void) | null,
@@ -211,6 +234,7 @@ function nodeColumns(
   return [
     nc.accessor("node_id", { header: "Node", meta: { mono: true } }),
     ...(open ? openRoundColumns(now) : []),
+    ...(onChain ? [walletColumn()] : []),
     ...(judged === null ? [] : [verdictColumn(judged)]),
     nc.accessor("rounds_sent", { header: "Rounds sent", meta: { numeric: true } }),
     nc.accessor("last_seen_utc", {
@@ -380,8 +404,8 @@ function RunView({ run }: { run: LiveRunDetail }) {
   );
   const allowed = [...(judged?.verdicts.values() ?? [])].filter((v) => v === "ALLOW").length;
   const columns = useMemo(
-    () => nodeColumns(running, now, judged, mayWithdraw ? withdraw : null),
-    [running, now, judged, mayWithdraw, withdraw],
+    () => nodeColumns(running, run.own_wallets, now, judged, mayWithdraw ? withdraw : null),
+    [running, run.own_wallets, now, judged, mayWithdraw, withdraw],
   );
   const round = shownRound(run);
   const search = new URLSearchParams({
@@ -389,7 +413,9 @@ function RunView({ run }: { run: LiveRunDetail }) {
     ...(round === null ? {} : { round }),
   }).toString();
   const stuck = run.error !== null && (run.status === "preparing" || run.status === "judging");
-  const enough = run.status === "open" && run.sent >= run.min_nodes;
+  // the windows on the chain close a round of nodes with wallets; a person only repeats a failure
+  const byChain = run.own_wallets && run.error === null;
+  const enough = run.status === "open" && run.sent >= run.min_nodes && !byChain;
   const source = { endpoint: `GET ${LIVE_API}/${run.id}` };
   return (
     <>
@@ -434,7 +460,9 @@ function RunView({ run }: { run: LiveRunDetail }) {
                     title={
                       enough || stuck
                         ? undefined
-                        : `Possible from ${plural(run.min_nodes, "update")} on, while a round is open`
+                        : byChain
+                          ? "The windows on the chain close this round"
+                          : `Possible from ${plural(run.min_nodes, "update")} on, while a round is open`
                     }
                     onClick={() => {
                       close.mutate(undefined);
@@ -537,7 +565,12 @@ function RunView({ run }: { run: LiveRunDetail }) {
           )}
         </div>
       </Panel>
-      <AddLiveNode runId={run.id} open={adding} onOpenChange={setAdding} />
+      <AddLiveNode
+        runId={run.id}
+        coordinator={run.chain?.coordinator ?? null}
+        open={adding}
+        onOpenChange={setAdding}
+      />
       <StopLiveRun run={run} open={stopping} onOpenChange={setStopping} />
     </>
   );

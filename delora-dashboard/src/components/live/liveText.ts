@@ -31,6 +31,23 @@ export function shownRound(run: LiveRun): string | null {
 const ofRounds = (run: LiveRun) =>
   `Round ${formatCount(run.current_round + 1)} of ${formatCount(run.rounds)}`;
 
+/** What a round of nodes with their own wallets waits for (ADR-025). */
+export function onChain(chain: NonNullable<LiveRun["chain"]>, needed: number): string {
+  if (chain.number === null)
+    return `It opens on the chain once ${plural(needed, "node")} ${needed === 1 ? "has" : "have"} paid in the stake of ${chain.minimum_stake} DLORA; ${formatCount(chain.ready)} ${chain.ready === 1 ? "has" : "have"}.`;
+  return `${plural(chain.committed, "node")} ${chain.committed === 1 ? "has" : "have"} committed on the chain and ${formatCount(chain.revealed)} revealed. Only revealed updates are judged, once the time to commit is over.`;
+}
+
+export const WALLET_STATE: Record<NonNullable<LiveNode["wallet"]>["state"], string> = {
+  none: "No wallet yet",
+  unstaked: "Stake missing",
+  ready: "Stake paid",
+  committed: "Committed",
+  revealed: "Revealed",
+  missing: "Did not reveal",
+  slashed: "Slashed",
+};
+
 /** One sentence on where the run stands and one on what it waits for. */
 export function standing(run: LiveRun): string {
   switch (run.status) {
@@ -52,6 +69,7 @@ export function standing(run: LiveRun): string {
   const lead = `${ofRounds(run)} is open. `;
   if (run.nodes < run.min_nodes)
     return `${lead}The firewall compares the nodes with each other and needs ${formatCount(run.min_nodes)} updates; the run has ${plural(run.nodes, "node")}. Add ${formatCount(run.min_nodes - run.nodes)} more.`;
+  if (run.chain !== null) return `${lead}${onChain(run.chain, run.min_nodes)}`;
   const arrived = `${formatCount(run.sent)} of ${plural(run.nodes, "update")} ${run.sent === 1 ? "has" : "have"} arrived. `;
   return run.close_when_all_sent
     ? `${lead}${arrived}It is judged as soon as all are in.`
@@ -105,9 +123,29 @@ export const NODE_STATE: Record<NodeState, string> = {
 /** What the owner of a node types on their own computer, in the project folder. The key goes in by
  * itself, so that it does not stay in the list of running programs. The project's own Python, because
  * `uv run` would replace PyTorch for the GPU by the CPU version. */
-export function commands(os: "unix" | "windows", server: string, key: string): [string, string] {
-  const start = `-m delora_client.node --server ${server} --data my_texts.csv`;
+export function commands(
+  os: "unix" | "windows",
+  server: string,
+  key: string,
+  coordinator: string | null = null,
+): [string, string] {
+  const wallet =
+    coordinator === null
+      ? ""
+      : ` --wallet ${WALLET_FILE} --rpc CHAIN_ADDRESS --coordinator ${coordinator}`;
+  const start = `-m delora_client.node --server ${server} --data my_texts.csv${wallet}`;
   return os === "unix"
     ? [`export DELORA_NODE_KEY=${key}`, `.venv/bin/python ${start}`]
     : [`$env:DELORA_NODE_KEY="${key}"`, `.venv\\Scripts\\python ${start}`];
+}
+
+const WALLET_FILE = "~/.delora-wallet/node.json";
+
+/** Making the wallet: first the file with its passphrase, which the owner writes, then the key. */
+export function walletCommands(os: "unix" | "windows"): [string, string] {
+  const file = "~/.delora-wallet/passphrase";
+  const make = `-m delora_client.wallet new --file ${WALLET_FILE}`;
+  return os === "unix"
+    ? [`export DELORA_WALLET_PASSPHRASE_FILE=${file}`, `.venv/bin/python ${make}`]
+    : [`$env:DELORA_WALLET_PASSPHRASE_FILE="${file}"`, `.venv\\Scripts\\python ${make}`];
 }

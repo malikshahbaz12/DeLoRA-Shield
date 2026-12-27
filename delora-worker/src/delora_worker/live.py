@@ -27,6 +27,7 @@ from sqlalchemy import case, func, select, update
 from delora_api.db import queue as q
 from delora_api.db.engine import utcnow
 from delora_api.db.models import LiveNode, LiveRun, LiveUpdate
+from delora_api.live import wallets
 from delora_api.live.service import (
     HEAD,
     LIVE_DIR,
@@ -276,6 +277,14 @@ def _judge(ctx: JobContext, run: _Run) -> None:
             select(LiveUpdate).where(LiveUpdate.run_id == run.id, LiveUpdate.round_index == r)
         )
         arrived = {u.node_id: (u.sha256, u.seconds) for u in rows}
+        row = s.get(LiveRun, run.id)
+        assert row is not None
+        # ADR-025: with wallets of their own, only what was revealed on the chain is judged
+        left_out = wallets.left_out(s, row, experiment_id(run.id), rdir.name)
+        own_wallets = row.own_wallets
+    arrived = {n: v for n, v in arrived.items() if n not in left_out}
+    if not arrived:
+        raise ValueError("no update was revealed on the chain, so there is nothing to judge")
     _start_over(run, rdir, set(arrived))
     policy = load_policy(policy_path(ctx.settings, run.policy_file))
     c = _Coordinator(ctx.settings, run.model)
@@ -293,6 +302,7 @@ def _judge(ctx: JobContext, run: _Run) -> None:
                 "mode": "real",
                 "simulated": False,
                 "federated": True,
+                **({"own_wallets": True, "left_out": left_out} if own_wallets else {}),
                 "client_ids": sorted(arrived),
                 "declared_sha256": {n: sha for n, (sha, _) in sorted(arrived.items())},
                 "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

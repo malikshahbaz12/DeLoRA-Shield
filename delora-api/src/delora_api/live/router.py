@@ -157,6 +157,21 @@ def get_head(request: Request) -> FileResponse:
 
 
 @router.put(
+    "/node/wallet",
+    response_model=lm.NodeTask,
+    responses={
+        **KEY,
+        **_p(403, "The signature is not of this address, or the address was slashed."),
+        **_p(409, "This run uses no wallets, or the node or the address is taken."),
+    },
+    operation_id="putNodeWallet",
+)
+def put_wallet(request: Request, body: lm.NodeWalletIn) -> lm.NodeTask:
+    """Prove once which wallet is this node's (ADR-025). It cannot be changed afterwards."""
+    return _svc(request).set_wallet(_me(request), body)
+
+
+@router.put(
     "/node/rounds/{round_id}/update",
     response_model=lm.NodeReceipt,
     status_code=201,

@@ -23,15 +23,20 @@ from delora_api.db.models import (
     ChainRound,
     ChainStep,
     ChainWallet,
+    LiveNode,
+    LiveRun,
 )
+from delora_api.live.service import LIVE_DIR
 from delora_bridge.chain_client import Deployment
-from delora_bridge.verdicts import RoundFacts
+from delora_bridge.verdicts import RoundFacts, table_hash
 
 ROUND_UPDATED = "chain.round.updated"
 SLASH_EXECUTED = "chain.slash.executed"
 STATUS_CHANGED = "chain.status.changed"
 #: A run that was detached by hand stays on the list, or it would be attached again by itself.
 DETACHED = "off"
+#: The table of a round that was opened on the chain before it is judged (ADR-025).
+NOT_JUDGED = '{"clients":[],"note":"not judged yet"}'
 
 
 @dataclass(frozen=True)
@@ -142,6 +147,10 @@ class Records:
                 )
             )
 
+    def detached(self) -> set[str]:
+        with self.db.session() as s:
+            return set(s.scalars(settlement.detached_runs(self.id)))
+
     def set_problem(self, run_id: str, problem: str | None) -> None:
         with self.db.session() as s:
             row = self._attachment(s, run_id)
@@ -180,13 +189,19 @@ class Records:
                     )
         return sorted(c for c, address in addresses.items() if known.get(c, address) != address)
 
-    def wallet_of(self, address: str) -> ChainWallet | None:
+    def own_wallets(self, run_id: str) -> dict[str, str] | None:
+        """Client -> address when the nodes of this live run hold their wallets (ADR-025), else
+        None. A node whose key was withdrawn is still in it: it may have committed."""
         with self.db.session() as s:
-            return s.scalars(
-                select(ChainWallet).where(
-                    ChainWallet.deployment_id == self.id, ChainWallet.address == address
+            run = s.get(LiveRun, run_id.removeprefix(f"{LIVE_DIR}--"))
+            if run is None or not run.own_wallets or not run_id.startswith(f"{LIVE_DIR}--"):
+                return None
+            rows = s.execute(
+                select(LiveNode.node_id, LiveNode.address).where(
+                    LiveNode.run_id == run.id, LiveNode.address.is_not(None)
                 )
-            ).one_or_none()
+            )
+            return {n: str(a) for n, a in rows}
 
     # ------------------------------------------------------------- rounds
     def round(self, run_id: str, round_id: str) -> ChainRound | None:
@@ -243,6 +258,10 @@ class Records:
         """Put a finished round on the list, with the evidence as it is now."""
         with self.db.session() as s:
             row = self._round(s, facts.run_id, facts.round_id)
+            if row is not None and row.verdict_table == NOT_JUDGED:
+                row.verdict_table, row.table_hash = facts.table, facts.table_hash
+                s.flush()
+                announce_round(s, row)
             if row is None:
                 row = ChainRound(
                     deployment_id=self.id,
@@ -252,6 +271,25 @@ class Records:
                     status="queued",
                     verdict_table=facts.table,
                     table_hash=facts.table_hash,
+                )
+                s.add(row)
+                s.flush()
+                announce_round(s, row)
+            return row
+
+    def announce_open(self, run_id: str, round_id: str, name: str) -> ChainRound:
+        """Put a round on the list that is not judged yet (ADR-025)."""
+        with self.db.session() as s:
+            row = self._round(s, run_id, round_id)
+            if row is None:
+                row = ChainRound(
+                    deployment_id=self.id,
+                    run_id=run_id,
+                    round_id=round_id,
+                    model_version=name,
+                    status="queued",
+                    verdict_table=NOT_JUDGED,
+                    table_hash=table_hash(NOT_JUDGED),
                 )
                 s.add(row)
                 s.flush()

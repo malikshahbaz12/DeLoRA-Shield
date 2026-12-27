@@ -17,15 +17,19 @@ from typing import Any
 
 import numpy as np
 import pytest
+from eth_account import Account
+from eth_account.messages import encode_typed_data
 from fastapi.testclient import TestClient
 
 from delora_api.app import create_app
 from delora_api.auth.ratelimit import WRONG_KEYS_PER_MINUTE
-from delora_api.db import LiveNode, LiveUpdate, UserAction
+from delora_api.db import LiveNode, LiveUpdate, UserAction, utcnow
 from delora_api.db import queue as q
+from delora_api.db.models import ChainDeployment, ChainEvent, LiveRun
 from delora_api.live.service import MODEL_DIR, TASK, write_json
 from delora_common.artifacts import TensorDict, build_metadata, load_artifact, save_artifact
 from delora_common.config import load_config
+from delora_common.node_wallet import wallet_message
 from delora_common.registry import get_spec
 from delora_worker import live
 from delora_worker.worker import JobContext
@@ -338,3 +342,103 @@ def test_a_node_is_not_told_its_verdict(site: Site) -> None:
     assert set(receipt) == {"run_id", "round_id", "node_id", "sha256", "received_utc"}
     assert task["sent"] is True
     assert "bilal" not in json.dumps(task) and "verdict" not in json.dumps(task)
+
+
+# ---------------------------------------------------------------- nodes with their own wallets
+
+
+def test_own_wallets_need_a_running_bridge(site: Site) -> None:
+    r = site.http.post(RUNS, json={"name": "own wallets", "own_wallets": True})
+    assert (r.status_code, slug(r)) == (409, "no-bridge")
+
+
+def test_a_run_without_wallets_takes_none(site: Site) -> None:
+    run_id = site.run()
+    key = site.add(run_id, "anna")
+    body = {"address": "0x" + "11" * 20, "signature": "0x" + "22" * 65}
+    r = site.http.put(f"{NODE}/wallet", json=body, headers=key)
+    assert (r.status_code, slug(r)) == (409, "no-wallets")
+    assert site.http.put(f"{NODE}/wallet", json=body).status_code == 401
+    shown = site.http.get(f"{RUNS}/{run_id}").json()
+    assert (shown["own_wallets"], shown["chain"]) == (False, None)
+    assert shown["items"][0]["wallet"] is None
+
+
+def _with_wallets(site: Site) -> tuple[str, Any]:
+    """An open run on contracts that a bridge has seen, before its round is open on the chain."""
+    run_id = site.run()
+    with site.db.session() as s:
+        d = ChainDeployment(
+            id="d1",
+            chain_id=31337,
+            genesis_hash="0x" + "00" * 32,
+            contracts={"RoundCoordinator": COORDINATOR},
+            roles={"operator": Account.from_key(b"\x09" * 32).address},
+            parameters={"minimum_stake_wei": 100 * 10**18},
+        )
+        s.add(d)
+        run = s.get(LiveRun, run_id)
+        assert run is not None
+        run.own_wallets, run.deployment_id = True, d.id
+    return run_id, Account.from_key(b"\x07" * 32)
+
+
+COORDINATOR = "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+
+
+def _proof(account: Any, run_id: str, node: str, address: str | None = None) -> dict[str, str]:
+    address = address or account.address
+    message = encode_typed_data(
+        full_message=wallet_message(31337, COORDINATOR, run_id, node, address)
+    )
+    signature = bytes(account.sign_message(message).signature).hex()
+    return {"address": address, "signature": f"0x{signature}"}
+
+
+def test_a_wallet_is_proven_once_and_by_its_owner_only(site: Site) -> None:
+    run_id, mine = _with_wallets(site)
+    anna, bilal = site.add(run_id, "anna"), site.add(run_id, "bilal")
+    other, operator = Account.from_key(b"\x08" * 32), Account.from_key(b"\x09" * 32)
+
+    def put(key: dict[str, str], body: dict[str, str]) -> tuple[int, str]:
+        r = site.http.put(f"{NODE}/wallet", json=body, headers=key)
+        return r.status_code, "" if r.status_code == 200 else slug(r)
+
+    assert put(anna, _proof(other, run_id, "anna", mine.address)) == (403, "wrong-signature")
+    assert put(anna, _proof(mine, run_id, "bilal")) == (403, "wrong-signature")
+    assert put(anna, _proof(mine, "another run", "anna")) == (403, "wrong-signature")
+    assert put(anna, _proof(operator, run_id, "anna")) == (403, "address-of-the-operator")
+    r = site.send(anna, update_bytes(site.tmp, "anna"))
+    assert (r.status_code, slug(r)) == (409, "round-not-on-chain")
+    assert put(anna, _proof(mine, run_id, "anna")) == (200, "")
+    assert put(anna, _proof(mine, run_id, "anna")) == (200, "")  # a restarted node asks again
+    assert put(anna, _proof(other, run_id, "anna")) == (409, "wallet-is-set")
+    assert put(bilal, _proof(mine, run_id, "bilal")) == (409, "address-taken")
+    wallets = {n["node_id"]: n["wallet"] for n in site.http.get(f"{RUNS}/{run_id}").json()["items"]}
+    assert wallets["anna"] == {"address": mine.address, "stake": "0", "state": "unstaked"}
+    assert wallets["bilal"]["state"] == "none"
+
+
+def test_a_slashed_address_stays_out_and_a_person_cannot_close_the_round(site: Site) -> None:
+    run_id, mine = _with_wallets(site)
+    anna = site.add(run_id, "anna")
+    with site.db.session() as s:
+        s.add(
+            ChainEvent(
+                deployment_id="d1",
+                chain_id=31337,
+                block_number=1,
+                block_hash="0x01",
+                block_time_utc=utcnow(),
+                tx_hash="0x02",
+                log_index=0,
+                contract="StakingVault",
+                name="StakeSlashed",
+                args={"roundId": "1", "attacker": mine.address, "confiscated": "1"},
+                chain_round_id=1,
+            )
+        )
+    r = site.http.put(f"{NODE}/wallet", json=_proof(mine, run_id, "anna"), headers=anna)
+    assert (r.status_code, slug(r)) == (403, "address-slashed")
+    r = site.http.post(f"{RUNS}/{run_id}/close")
+    assert (r.status_code, slug(r)) == (409, "chain-closes-round")

@@ -25,6 +25,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -215,6 +216,12 @@ class LiveRun(Base):
     #: a round is not judged with fewer updates; never below the policy's stage1.min_clients
     min_nodes: Mapped[int] = mapped_column(Integer)
     close_when_all_sent: Mapped[bool] = mapped_column(Boolean, default=True)
+    #: ADR-025: the nodes hold their wallets, commit and reveal themselves
+    own_wallets: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    #: the contracts of such a run, and the two windows of its rounds
+    deployment_id: Mapped[str | None] = mapped_column(String(64))
+    commit_seconds: Mapped[int | None] = mapped_column(Integer)
+    reveal_seconds: Mapped[int | None] = mapped_column(Integer)
     job_id: Mapped[str | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
     error: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -234,8 +241,14 @@ class LiveNode(Base):
     created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
     last_seen_utc: Mapped[dt.datetime | None]
     revoked_utc: Mapped[dt.datetime | None]
+    #: the owner's wallet, proven by a signature and never changed (ADR-025)
+    address: Mapped[str | None] = mapped_column(String(42))
+    address_utc: Mapped[dt.datetime | None]
 
-    __table_args__ = (UniqueConstraint("run_id", "node_id", name="uq_live_nodes_run_node"),)
+    __table_args__ = (
+        UniqueConstraint("run_id", "node_id", name="uq_live_nodes_run_node"),
+        UniqueConstraint("run_id", "address", name="uq_live_nodes_run_address"),
+    )
 
 
 class LiveUpdate(Base):
@@ -329,7 +342,8 @@ class ChainAttachment(Base):
 
 
 class ChainWallet(Base):
-    """The address of a client of a run. Its key is derived when it is needed, never stored."""
+    """The address of a client of a run. Its key is derived when it is needed, never stored; in a
+    run with ``own_wallets`` the owner of the node has it."""
 
     __tablename__ = "chain_wallets"
 
@@ -344,7 +358,7 @@ class ChainWallet(Base):
 
     __table_args__ = (
         UniqueConstraint("deployment_id", "run_id", "client_id", name="uq_chain_wallets_client"),
-        UniqueConstraint("deployment_id", "address", name="uq_chain_wallets_address"),
+        UniqueConstraint("deployment_id", "run_id", "address", name="uq_chain_wallets_address"),
     )
 
 

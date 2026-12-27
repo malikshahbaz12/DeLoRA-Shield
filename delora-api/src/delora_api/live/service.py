@@ -31,12 +31,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from delora_api import service as runs_service
+from delora_api import settlement
 from delora_api.db import Database
 from delora_api.db import queue as q
 from delora_api.db.coltypes import iso
 from delora_api.db.engine import utcnow
 from delora_api.db.models import Job, LiveNode, LiveRun, LiveUpdate
 from delora_api.live import models as lm
+from delora_api.live import wallets
 from delora_api.problems import ProblemError
 from delora_api.schemas import ModelSource
 from delora_api.settings import Settings
@@ -152,7 +154,42 @@ class LiveService:
             return None
         return job.error or "the worker stopped during this step; start it again"
 
+    def _chain(self, s: Session, run: LiveRun) -> wallets.ChainView | None:
+        return wallets.view(s, run, experiment_id(run.id), round_name(run.current_round))
+
+    @staticmethod
+    def _wallet(v: wallets.ChainView, address: str | None) -> lm.NodeWallet:
+        state: lm.WalletState
+        stake = v.stakes.get(address or "", 0)
+        if address is None:
+            state = "none"
+        elif address in v.slashed:
+            state = "slashed"
+        elif address in v.states:
+            state = v.states[address]  # type: ignore[assignment]
+        else:
+            state = "ready" if stake >= v.minimum else "unstaked"
+        return lm.NodeWallet(
+            address=address, stake=None if address is None else settlement.dlora(stake), state=state
+        )
+
+    @staticmethod
+    def _live_chain(v: wallets.ChainView) -> lm.LiveChain:
+        r, states = v.round, list(v.states.values())
+        return lm.LiveChain(
+            chain_id=v.deployment.chain_id,
+            coordinator=v.deployment.contracts[wallets.COORDINATOR],
+            minimum_stake=settlement.dlora(v.minimum),
+            number=r.chain_round_id if r else None,
+            commit_deadline_utc=iso(r.commit_deadline_utc) if r else None,
+            reveal_deadline_utc=iso(r.reveal_deadline_utc) if r else None,
+            ready=sum(n >= v.minimum and a not in v.slashed for a, n in v.stakes.items()),
+            committed=len(states),
+            revealed=states.count("revealed"),
+        )
+
     def _summary(self, s: Session, run: LiveRun) -> dict[str, Any]:
+        view = self._chain(s, run)
         nodes = s.scalar(
             select(func.count())
             .select_from(LiveNode)
@@ -177,6 +214,8 @@ class LiveService:
             "sent": len(self._sent(s, run)),
             "policy_version": version,
             "detects": detects,
+            "own_wallets": run.own_wallets,
+            "chain": self._live_chain(view) if view is not None else None,
             "error": run.error or self._lost_job(s, run),
             "created_utc": iso(run.created_utc) or "",
             "updated_utc": iso(run.updated_utc) or "",
@@ -209,6 +248,7 @@ class LiveService:
                 select(LiveNode).where(LiveNode.run_id == run.id).order_by(LiveNode.node_id)
             )
             items = []
+            view = self._chain(s, run)
             for n in nodes:
                 u = sent.get(n.node_id)
                 items.append(
@@ -223,6 +263,7 @@ class LiveService:
                         train_seconds=u.seconds if u else None,
                         update_sha256=u.sha256 if u else None,
                         rounds_sent=counts.get(n.node_id, 0),
+                        wallet=self._wallet(view, n.address) if view is not None else None,
                     )
                 )
             return lm.LiveRunDetail.model_validate({**self._summary(s, run), "items": items})
@@ -243,6 +284,7 @@ class LiveService:
                 f"policy {policy.version} compares nodes from {least} updates on; with fewer, an "
                 "update would only be checked for its format and then merged",
             )
+        deployment = self._contracts() if body.own_wallets else None
         run_id = uuid.uuid4().hex[:16]
         with self.db.session() as s:
             s.add(
@@ -256,11 +298,27 @@ class LiveService:
                     current_round=0,
                     min_nodes=wanted,
                     close_when_all_sent=body.close_when_all_sent,
+                    own_wallets=body.own_wallets,
+                    deployment_id=deployment,
+                    commit_seconds=body.commit_minutes * 60 if body.own_wallets else None,
+                    reveal_seconds=body.reveal_minutes * 60 if body.own_wallets else None,
                     created_by=user_id,
                 )
             )
         self._queue(run_id, "prepare", "preparing")
         return self.get_run(run_id)
+
+    def _contracts(self) -> str:
+        """The contracts of a run whose nodes hold wallets: those of the bridge that runs now."""
+        deployment, bridge = settlement.latest(self.db), settlement.bridge(self.db)
+        if deployment is None or bridge is None or bridge.state != "running":
+            raise ProblemError(
+                409,
+                "no-bridge",
+                "nodes with their own wallets need a running bridge that has reached the contracts; "
+                "start it with `python -m delora_bridge run`",
+            )
+        return deployment.id
 
     def add_node(self, run_id: str, body: lm.LiveNodeIn) -> lm.LiveNodeKey:
         self._on()
@@ -320,11 +378,18 @@ class LiveService:
             run = self._run(s, run_id)
             lost, status = self._lost_job(s, run) is not None, run.status
             sent, least = len(self._sent(s, run)), run.min_nodes
+            on_chain = run.own_wallets and run.error is None
         if lost:
             self._queue(run_id, "prepare" if status == "preparing" else "judge", status)
             return self.get_run(run_id)
         if status != "open":
             raise ProblemError(409, "round-not-open", f"no round is open: the run is {status}")
+        if on_chain:
+            raise ProblemError(
+                409,
+                "chain-closes-round",
+                "this round is closed by its windows on the chain: nodes first commit and reveal",
+            )
         if sent < least:
             raise ProblemError(
                 409,
@@ -408,7 +473,7 @@ class LiveService:
     def _close_if_complete(self, run_id: str) -> None:
         with self.db.session() as s:
             run = self._run(s, run_id)
-            if run.status != "open" or not run.close_when_all_sent:
+            if run.status != "open" or not run.close_when_all_sent or run.own_wallets:
                 return
             active = set(
                 s.scalars(
@@ -422,7 +487,82 @@ class LiveService:
         if complete:
             self._queue(run_id, "judge", "open")
 
+    # ------------------------------------------------------------------ what the bridge does (ADR-025)
+
+    def judge_revealed(self, run_id: str, round_index: int) -> bool:
+        """All who committed have revealed, or the time to reveal is over: judge the round.
+        Called by the bridge, which shares the database. False when that was done already."""
+        with self.db.session() as s:
+            run = self._run(s, run_id)
+            if run.status != "open" or run.current_round != round_index or run.error is not None:
+                return False
+        return self._queue(run_id, "judge", "open")
+
+    def nobody_revealed(self, run_id: str, round_index: int) -> bool:
+        """There is nothing to judge: the run ends, and says why."""
+        return self._move(
+            run_id,
+            "open",
+            status="failed",
+            error=f"{round_name(round_index)}: no node revealed an update on the chain in time",
+        )
+
     # ------------------------------------------------------------------ what a node does
+
+    def set_wallet(self, me: NodeIdentity, body: lm.NodeWalletIn) -> lm.NodeTask:
+        with self.db.session() as s:
+            view = self._chain(s, self._run(s, me.run_id))
+        if view is None:
+            raise ProblemError(409, "no-wallets", "the nodes of this run have no wallets")
+        d = view.deployment
+        signed_by = wallets.signer(
+            d.chain_id,
+            d.contracts[wallets.COORDINATOR],
+            me.run_id,
+            me.node_id,
+            body.address,
+            body.signature,
+        )
+        if signed_by is None or signed_by.lower() != body.address.lower():
+            raise ProblemError(403, "wrong-signature", "this address did not sign for this node")
+        if signed_by in d.roles.values():
+            raise ProblemError(
+                403, "address-of-the-operator", "the bridge's own accounts cannot take part"
+            )
+        try:
+            with self.db.session() as s:
+                if wallets.was_slashed(s, d.id, signed_by):
+                    raise ProblemError(
+                        403, "address-slashed", "the stake of this address was taken"
+                    )
+                res = s.execute(
+                    update(LiveNode)
+                    .where(
+                        LiveNode.run_id == me.run_id,
+                        LiveNode.node_id == me.node_id,
+                        LiveNode.address.is_(None),
+                    )
+                    .values(address=signed_by, address_utc=utcnow())
+                    .execution_options(synchronize_session=False)
+                )
+                if res.rowcount != 1:  # type: ignore[attr-defined]
+                    known = s.scalar(
+                        select(LiveNode.address).where(
+                            LiveNode.run_id == me.run_id, LiveNode.node_id == me.node_id
+                        )
+                    )
+                    if known != signed_by:
+                        raise ProblemError(
+                            409,
+                            "wallet-is-set",
+                            f"this node has the wallet {known}; an operator has to add a new node "
+                            "for another one",
+                        )
+        except IntegrityError:
+            raise ProblemError(
+                409, "address-taken", "another node of this run has this wallet"
+            ) from None
+        return self.task(me)
 
     def node_for_key(self, key: str) -> NodeIdentity | None:
         self._on()
@@ -444,6 +584,12 @@ class LiveService:
             status, r = run.status, run.current_round
             name, model = run.name, run.model
             sent = me.node_id in self._sent(s, run)
+            view = self._chain(s, run)
+            address = s.scalar(
+                select(LiveNode.address).where(
+                    LiveNode.run_id == me.run_id, LiveNode.node_id == me.node_id
+                )
+            )
         prepared: dict[str, Any] = {}
         try:
             prepared = json.loads((self.folder(me.run_id) / MODEL_DIR / TASK).read_text())
@@ -470,6 +616,15 @@ class LiveService:
             adapter=self._file(self._adapter_path(me.run_id, r)) if is_open else None,
             head=self._file(self.folder(me.run_id) / MODEL_DIR / HEAD) if is_open else None,
             max_update_bytes=self.settings.LIVE_MAX_UPDATE_BYTES,
+            chain=None
+            if view is None
+            else lm.NodeChain(
+                chain_id=view.deployment.chain_id,
+                coordinator=view.deployment.contracts[wallets.COORDINATOR],
+                wallet=address,
+                chain_run_id=experiment_id(me.run_id),
+                round_number=view.round.chain_round_id if view.round is not None else None,
+            ),
         )
 
     def _adapter_path(self, run_id: str, r: int) -> Path:
@@ -512,6 +667,17 @@ class LiveService:
         with self.db.session() as s:
             run = self._run(s, me.run_id)
             self._check_open(run.status, run.current_round, round_id)
+            view = self._chain(s, run)
+            if view is not None and (view.round is None or view.round.chain_round_id is None):
+                raise ProblemError(
+                    409, "round-not-on-chain", f"{round_id} is not open on the chain yet"
+                )
+            if view is not None and not s.scalar(
+                select(LiveNode.address).where(
+                    LiveNode.run_id == me.run_id, LiveNode.node_id == me.node_id
+                )
+            ):
+                raise ProblemError(409, "no-wallet", "this node has not proven a wallet yet")
             if me.node_id in self._sent(s, run):
                 raise _already(round_id)
 

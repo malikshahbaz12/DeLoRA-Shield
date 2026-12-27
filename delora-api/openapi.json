@@ -4216,6 +4216,85 @@
     "title": "LineageStep",
     "type": "object"
    },
+   "LiveChain": {
+    "additionalProperties": false,
+    "description": "The present round of a run with own_wallets, on the chain.",
+    "properties": {
+     "chain_id": {
+      "title": "Chain Id",
+      "type": "integer"
+     },
+     "commit_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit Deadline Utc"
+     },
+     "committed": {
+      "title": "Committed",
+      "type": "integer"
+     },
+     "coordinator": {
+      "title": "Coordinator",
+      "type": "string"
+     },
+     "minimum_stake": {
+      "description": "DLORA",
+      "title": "Minimum Stake",
+      "type": "string"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The round's number there; null before it is opened.",
+      "title": "Number"
+     },
+     "ready": {
+      "description": "Nodes with a wallet and enough stake.",
+      "title": "Ready",
+      "type": "integer"
+     },
+     "reveal_deadline_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reveal Deadline Utc"
+     },
+     "revealed": {
+      "title": "Revealed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "chain_id",
+     "coordinator",
+     "minimum_stake",
+     "number",
+     "commit_deadline_utc",
+     "reveal_deadline_utc",
+     "ready",
+     "committed",
+     "revealed"
+    ],
+    "title": "LiveChain",
+    "type": "object"
+   },
    "LiveNodeIn": {
     "additionalProperties": false,
     "properties": {
@@ -4342,6 +4421,17 @@
        }
       ],
       "title": "Update Sha256"
+     },
+     "wallet": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NodeWallet"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when the run uses no wallets of its nodes."
      }
     },
     "required": [
@@ -4354,7 +4444,8 @@
      "n_samples",
      "train_seconds",
      "update_sha256",
-     "rounds_sent"
+     "rounds_sent",
+     "wallet"
     ],
     "title": "LiveNodeOut",
     "type": "object"
@@ -4362,6 +4453,17 @@
    "LiveRunDetail": {
     "additionalProperties": false,
     "properties": {
+     "chain": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LiveChain"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null unless own_wallets."
+     },
      "close_when_all_sent": {
       "title": "Close When All Sent",
       "type": "boolean"
@@ -4429,6 +4531,10 @@
       "title": "Nodes",
       "type": "integer"
      },
+     "own_wallets": {
+      "title": "Own Wallets",
+      "type": "boolean"
+     },
      "policy_version": {
       "title": "Policy Version",
       "type": "string"
@@ -4473,6 +4579,8 @@
      "sent",
      "policy_version",
      "detects",
+     "own_wallets",
+     "chain",
      "error",
      "created_utc",
      "updated_utc",
@@ -4489,6 +4597,14 @@
       "description": "Judge a round as soon as every node has sent its update.",
       "title": "Close When All Sent",
       "type": "boolean"
+     },
+     "commit_minutes": {
+      "default": 60,
+      "description": "With own_wallets: time to train and commit. The slowest node must fit in.",
+      "maximum": 43200.0,
+      "minimum": 1.0,
+      "title": "Commit Minutes",
+      "type": "integer"
      },
      "min_nodes": {
       "anyOf": [
@@ -4518,6 +4634,20 @@
       "minLength": 1,
       "title": "Name",
       "type": "string"
+     },
+     "own_wallets": {
+      "default": false,
+      "description": "Every node holds its own wallet and stake, commits and reveals itself (ADR-025). Needs a running bridge. The windows on the chain then close a round.",
+      "title": "Own Wallets",
+      "type": "boolean"
+     },
+     "reveal_minutes": {
+      "default": 15,
+      "description": "With own_wallets: time to reveal after that.",
+      "maximum": 43200.0,
+      "minimum": 1.0,
+      "title": "Reveal Minutes",
+      "type": "integer"
      },
      "rounds": {
       "default": 5,
@@ -4553,6 +4683,17 @@
    "LiveRunSummary": {
     "additionalProperties": false,
     "properties": {
+     "chain": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LiveChain"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null unless own_wallets."
+     },
      "close_when_all_sent": {
       "title": "Close When All Sent",
       "type": "boolean"
@@ -4612,6 +4753,10 @@
       "title": "Nodes",
       "type": "integer"
      },
+     "own_wallets": {
+      "title": "Own Wallets",
+      "type": "boolean"
+     },
      "policy_version": {
       "title": "Policy Version",
       "type": "string"
@@ -4656,6 +4801,8 @@
      "sent",
      "policy_version",
      "detects",
+     "own_wallets",
+     "chain",
      "error",
      "created_utc",
      "updated_utc"
@@ -4967,6 +5114,57 @@
     "title": "NodeBulk",
     "type": "object"
    },
+   "NodeChain": {
+    "additionalProperties": false,
+    "description": "What a node with its own wallet compares with the chain. It trusts none of it: the\ncoordinator's address must be the one its owner gave it, and the rest is read there.",
+    "properties": {
+     "chain_id": {
+      "title": "Chain Id",
+      "type": "integer"
+     },
+     "chain_run_id": {
+      "description": "How the run is called on the chain.",
+      "title": "Chain Run Id",
+      "type": "string"
+     },
+     "coordinator": {
+      "title": "Coordinator",
+      "type": "string"
+     },
+     "round_number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Round Number"
+     },
+     "wallet": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The address this node has proven, or null.",
+      "title": "Wallet"
+     }
+    },
+    "required": [
+     "chain_id",
+     "coordinator",
+     "wallet",
+     "chain_run_id",
+     "round_number"
+    ],
+    "title": "NodeChain",
+    "type": "object"
+   },
    "NodeChange": {
     "additionalProperties": false,
     "properties": {
@@ -5195,6 +5393,17 @@
       ],
       "description": "The model to start from."
      },
+     "chain": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NodeChain"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when the run uses no wallets of its nodes."
+     },
      "head": {
       "anyOf": [
        {
@@ -5286,9 +5495,83 @@
      "train",
      "adapter",
      "head",
-     "max_update_bytes"
+     "max_update_bytes",
+     "chain"
     ],
     "title": "NodeTask",
+    "type": "object"
+   },
+   "NodeWallet": {
+    "additionalProperties": false,
+    "description": "A node's own wallet, by the events the bridge has confirmed.",
+    "properties": {
+     "address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null until the node has proven one.",
+      "title": "Address"
+     },
+     "stake": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DLORA in the vault.",
+      "title": "Stake"
+     },
+     "state": {
+      "description": "none: no wallet yet; unstaked: less than the minimum; ready; then what it did in the open round: committed, revealed or missing; slashed: out for good.",
+      "enum": [
+       "none",
+       "unstaked",
+       "ready",
+       "committed",
+       "revealed",
+       "missing",
+       "slashed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "address",
+     "stake",
+     "state"
+    ],
+    "title": "NodeWallet",
+    "type": "object"
+   },
+   "NodeWalletIn": {
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "pattern": "^0x[0-9a-fA-F]{40}$",
+      "title": "Address",
+      "type": "string"
+     },
+     "signature": {
+      "description": "EIP-712 signature over run, node and address (ADR-025).",
+      "pattern": "^0x[0-9a-fA-F]{130}$",
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "address",
+     "signature"
+    ],
+    "title": "NodeWalletIn",
     "type": "object"
    },
    "PasswordChangeIn": {
@@ -11707,6 +11990,78 @@
      }
     },
     "summary": "Put Update",
+    "tags": [
+     "live"
+    ]
+   }
+  },
+  "/api/v1/live/node/wallet": {
+   "put": {
+    "description": "Prove once which wallet is this node's (ADR-025). It cannot be changed afterwards.",
+    "operationId": "putNodeWallet",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NodeWalletIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NodeTask"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The signature is not of this address, or the address was slashed."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "This run uses no wallets, or the node or the address is taken."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Wallet",
     "tags": [
      "live"
     ]

@@ -18,6 +18,8 @@ dependencies = [
     "alembic>=1.13",
     "psycopg[binary]>=3.2",
     "argon2-cffi>=23.1",
+    # recovers the address behind a node's signature (ADR-025); the API holds no key itself
+    "eth-account>=0.13",
     "prometheus-client>=0.21",
 ]
 

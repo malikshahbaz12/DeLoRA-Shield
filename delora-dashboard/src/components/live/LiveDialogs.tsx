@@ -16,7 +16,7 @@ import { Select } from "../../design/primitives/Select";
 import { Switch } from "../../design/primitives/Switch";
 import { LabeledInput } from "../account/LabeledInput";
 import { CopyCommand } from "../shared/CopyCommand";
-import { commands, MODEL_NAME } from "./liveText";
+import { commands, MODEL_NAME, walletCommands } from "./liveText";
 
 const MODELS = (["distilbert", "tinyllama"] as const).map((m) => ({
   value: m,
@@ -26,6 +26,10 @@ const NODE_NAME = "[A-Za-z0-9][A-Za-z0-9_\\-]*";
 const MAX_ROUNDS = 100;
 const MAX_NODES = 200;
 const DEFAULT_ROUNDS = 5;
+const COMMIT_MINUTES = 60;
+const REVEAL_MINUTES = 15;
+/** The contracts take 30 days at most. */
+const MAX_WINDOW_MIN = 43_200;
 
 function Problem({ error }: { error: ApiError | null }) {
   if (error === null) return null;
@@ -51,6 +55,9 @@ export function NewLiveRun({
   const [rounds, setRounds] = useState(String(DEFAULT_ROUNDS));
   const [minNodes, setMinNodes] = useState("");
   const [auto, setAuto] = useState(true);
+  const [own, setOwn] = useState(false);
+  const [commit, setCommit] = useState(String(COMMIT_MINUTES));
+  const [reveal, setReveal] = useState(String(REVEAL_MINUTES));
   const close = (o: boolean) => {
     if (!o) create.reset();
     onOpenChange(o);
@@ -64,6 +71,9 @@ export function NewLiveRun({
         rounds: Number(rounds),
         min_nodes: minNodes === "" ? null : Number(minNodes),
         close_when_all_sent: auto,
+        own_wallets: own,
+        commit_minutes: Number(commit),
+        reveal_minutes: Number(reveal),
       },
       {
         onSuccess: (run) => {
@@ -127,10 +137,50 @@ export function NewLiveRun({
           />
         </div>
         <Switch
-          label="Judge a round as soon as every node has sent its update"
-          checked={auto}
-          onCheckedChange={setAuto}
+          label="Every node holds its own wallet and stake"
+          checked={own}
+          onCheckedChange={setOwn}
         />
+        {own ? (
+          <>
+            <p className="text-sm text-ink-muted">
+              Each owner pays in the stake and signs for their own node, so a Blocked node loses its
+              own tokens. This needs a running bridge. Test networks only.
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              <LabeledInput
+                label="Minutes to train and commit"
+                type="number"
+                required
+                min={1}
+                max={MAX_WINDOW_MIN}
+                hint="A round lasts at least this long. The slowest node has to finish in it."
+                value={commit}
+                onChange={(e) => {
+                  setCommit(e.target.value);
+                }}
+              />
+              <LabeledInput
+                label="Minutes to reveal"
+                type="number"
+                required
+                min={1}
+                max={MAX_WINDOW_MIN}
+                hint="A node that does not reveal in time is left out."
+                value={reveal}
+                onChange={(e) => {
+                  setReveal(e.target.value);
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <Switch
+            label="Judge a round as soon as every node has sent its update"
+            checked={auto}
+            onCheckedChange={setAuto}
+          />
+        )}
         <Problem error={create.error} />
         <div className="flex justify-end gap-2">
           <Button
@@ -144,7 +194,12 @@ export function NewLiveRun({
           <Button
             type="submit"
             variant="primary"
-            disabled={create.isPending || name.trim() === "" || rounds === ""}
+            disabled={
+              create.isPending ||
+              name.trim() === "" ||
+              rounds === "" ||
+              (own && (commit === "" || reveal === ""))
+            }
           >
             Create run
           </Button>
@@ -157,10 +212,13 @@ export function NewLiveRun({
 /** Adds nodes one after the other; each one's key is on screen until the next one or until closed. */
 export function AddLiveNode({
   runId,
+  coordinator,
   open,
   onOpenChange,
 }: {
   runId: string;
+  /** The contract of a run whose nodes hold their own wallets; else null. */
+  coordinator: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -222,6 +280,7 @@ export function AddLiveNode({
       ) : (
         <NodeStart
           added={added}
+          coordinator={coordinator}
           onNext={() => {
             setAdded(null);
           }}
@@ -236,16 +295,19 @@ export function AddLiveNode({
 
 function NodeStart({
   added,
+  coordinator,
   onNext,
   onDone,
 }: {
   added: LiveNodeKey;
+  coordinator: string | null;
   onNext: () => void;
   onDone: () => void;
 }) {
   const [os, setOs] = useState<"unix" | "windows">("unix");
   const server = apiBaseUrl() === "" ? window.location.origin : apiBaseUrl();
-  const [setKey, start] = commands(os, server, added.key);
+  const [setKey, start] = commands(os, server, added.key, coordinator);
+  const [passphrase, makeWallet] = walletCommands(os);
   return (
     <div className="space-y-4 text-sm">
       <p>
@@ -262,6 +324,16 @@ function NodeStart({
         ]}
       />
       <ol className="list-decimal space-y-3 pl-5">
+        {coordinator !== null && (
+          <li className="space-y-1">
+            <span className="block">
+              Write a passphrase into a file and make the wallet. The key stays on that computer;
+              nobody can restore it.
+            </span>
+            <CopyCommand command={passphrase} />
+            <CopyCommand command={makeWallet} />
+          </li>
+        )}
         <li>
           <span className="mb-1 block">Set the key in a terminal on the node's computer.</span>
           <CopyCommand command={setKey} />
@@ -270,6 +342,8 @@ function NodeStart({
           <span className="mb-1 block">
             Start the node in the project folder, with its own file. The file needs the columns text
             and label.
+            {coordinator !== null &&
+              " Replace CHAIN_ADDRESS by the address of a provider for the chain. The node then waits for test tokens and pays in its stake."}
           </span>
           <CopyCommand command={start} />
         </li>

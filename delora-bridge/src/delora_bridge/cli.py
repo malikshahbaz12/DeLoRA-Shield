@@ -51,11 +51,13 @@ from delora_bridge.records import Records
 from delora_bridge.sender import Sender
 from delora_bridge.settings import BridgeSettings, ConfigError, read_secret
 from delora_bridge.state_machine import (
+    GAS_BUDGET,
     OtherSeedError,
     Participant,
     Phase,
     ReportStatus,
     Settler,
+    addresses,
     wallets,
 )
 from delora_bridge.store import Library, make_store
@@ -131,8 +133,14 @@ class Desk:
     def send(self, account: Any, function: Any) -> str:
         """Send one call and wait for it. For commands that no step of the bridge covers."""
         self.client.simulate(function, account.address)
+        return self._out(account, function=function)
+
+    def pay(self, account: Any, to: str, value: int) -> str:
+        return self._out(account, to=to, value=value)
+
+    def _out(self, account: Any, **what: Any) -> str:
         nonce = self.client.next_nonce(account.address)
-        signed = self.client.sign(account, nonce, self.client.fee(), function=function)
+        signed = self.client.sign(account, nonce, self.client.fee(), **what)
         self.client.broadcast(signed)
         deadline = time.monotonic() + WAIT_S
         while time.monotonic() < deadline:
@@ -387,7 +395,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     client = desk.client
     if number is not None:
         taking_part = [c.client_id for c in facts.clients if c.takes_part]
-        accounts = wallets(records, desk.keys, args.run, taking_part)
+        accounts = addresses(records, desk.keys, args.run, taking_part)
         chain: Any = client.call(client.coordinator.rounds(number))
         checks.append(("the round on the chain has this name", chain[4] == facts.model_version))
         report: Any = client.call(client.engine.getReport(number))
@@ -455,6 +463,41 @@ def cmd_enrol(args: argparse.Namespace) -> int:
     for name, account in accounts.items():
         staked = int(client.call(client.vault.stakedBalances(account.address)))
         say(f"{name:<16} {account.address}  {staked / 10**18:g} DLORA staked")
+    return 0
+
+
+def cmd_fund(args: argparse.Namespace) -> int:
+    """Give the nodes of a run test ETH and the test token. Their owners deposit it themselves."""
+    desk = Desk()
+    records = desk.records()
+    own = records.own_wallets(args.run)
+    if own is None:
+        raise CommandError(f"{args.run} is no live run whose nodes hold their own wallets")
+    if not own:
+        raise CommandError("no node of this run has proven a wallet yet")
+    if (other := running_bridge(desk.db)) is not None and not args.beside_bridge:
+        raise CommandError(
+            f"a bridge is running (process {other.pid} on {other.hostname}) and pays with the same"
+            " key. Stop it first, or say --beside-bridge while no round is being settled"
+        )
+    check_roles(desk.deployment, desk.keys)
+    client, operator = desk.client, desk.keys.operator
+    need, budget = desk.deployment.minimum_stake, GAS_BUDGET * client.fee().max_wei
+    for name, address in sorted(own.items()):
+        if client.call(client.vault.isSlashedAndBlacklisted(address)):
+            say(f"{name:<16} {address}  slashed: gets nothing")
+            continue
+        staked = int(client.call(client.vault.stakedBalances(address)))
+        lacks = need - staked - int(client.call(client.token.balanceOf(address)))
+        if lacks > 0:
+            desk.send(operator, client.token.transfer(address, lacks))
+        gas = budget - client.balance(address)
+        if gas > 0:
+            desk.pay(operator, address, gas)
+        say(
+            f"{name:<16} {address}  sent {max(lacks, 0) / 10**18:g} DLORA"
+            f" and {max(gas, 0) / 10**18:.4g} ETH"
+        )
     return 0
 
 
@@ -615,6 +658,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--run", required=True)
     p = add("enrol", cmd_enrol, "deposit the stake of a run's clients before its first round")
     p.add_argument("--run", required=True)
+    p = add("fund", cmd_fund, "send test ETH and test tokens to nodes with their own wallets")
+    p.add_argument("--run", required=True, help="live--…, as in the console")
+    p.add_argument("--beside-bridge", action="store_true", help="although a bridge is running")
     p = add("dry-run", cmd_dry_run, "show what would be sent for a run; sends nothing")
     run_and_round(p, round_needed=False)
     p = add("verify", cmd_verify, "build a round's evidence again and compare it with the chain")

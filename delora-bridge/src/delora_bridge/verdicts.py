@@ -26,6 +26,7 @@ from delora_api.problems import ProblemError
 from delora_api.readers import UnreadableError, file_sha256, read_json
 from delora_api.settings import Settings
 from delora_common.hashing import canonical_json
+from delora_common.node_wallet import round_name_on_chain
 from delora_common.schemas import RoundResult
 from delora_engine.firewall.round_result import FILE_NAME
 
@@ -77,7 +78,7 @@ class RoundFacts:
     def model_version(self) -> str:
         """The name of the round on the chain. It is unique, so an opened round is found again
         there even when the database is lost."""
-        return f"{self.run_id}/{self.round_id}#{self.policy_hash[:12]}"
+        return round_name_on_chain(self.run_id, self.round_id, self.policy_hash)
 
     @property
     def blocked(self) -> list[str]:

@@ -338,7 +338,7 @@ def round_detail(db: Database, run_id: str, round_id: str) -> ChainRoundDetail:
                 at_utc=_utc(e.block_time_utc),
                 block_number=e.block_number,
                 tx_hash=e.tx_hash,
-                client_id=wallets.get(_about(e)),
+                client_id=wallets.get(about(e)),
                 args=e.args,
             )
             for e in events
@@ -360,7 +360,7 @@ def round_detail(db: Database, run_id: str, round_id: str) -> ChainRoundDetail:
     )
 
 
-def _about(e: ChainEvent) -> str:
+def about(e: ChainEvent) -> str:
     return next((str(e.args[k]) for k in _ABOUT if k in e.args), "")
 
 
@@ -378,10 +378,10 @@ def _stakes(
     for e in s.scalars(query.order_by(ChainEvent.block_number, ChainEvent.log_index)):
         if closed is not None and (e.block_number, e.log_index) > closed:
             break
-        address = _about(e)
+        address = about(e)
         if e.chain_round_id == row.chain_round_id and e.name in ("StakeSlashed", "RewardCredited"):
             before.setdefault(address, after[address])
-        after[address] = _stake_after(e, after[address])
+        after[address] = stake_after(e, after[address])
     return {**after, **before}, dict(after)
 
 
@@ -402,7 +402,7 @@ def _clients(
     seen: dict[str, dict[str, ChainEvent]] = defaultdict(dict)
     reported = {a for e in events if e.name == _REPORT for a in e.args["maliciousNodes"]}
     for e in events:
-        if (client := wallets.get(_about(e))) is not None:
+        if (client := wallets.get(about(e))) is not None:
             seen[client][e.name] = e
     out = []
     for c in _table_clients(row):
@@ -473,7 +473,7 @@ def slashes(db: Database, run_id: str | None) -> ChainSlashes:
                 )
             }
             names = {
-                w.address: w.client_id
+                (w.run_id, w.address): w.client_id
                 for w in s.scalars(select(ChainWallet).where(ChainWallet.deployment_id == d.id))
             }
         staked: dict[str, int] = defaultdict(int)
@@ -500,11 +500,12 @@ def slashes(db: Database, run_id: str | None) -> ChainSlashes:
                         wei[k] += int(e.args[k])
                 lost, gained = [], []
                 continue
-            address = _about(e)
+            address = about(e)
             before = staked[address]
-            staked[address] = after = _stake_after(e, before)
+            staked[address] = after = stake_after(e, before)
             change = StakeChange(
-                client_id=names.get(address),
+                # one wallet may take part in several runs, there under another name (ADR-025)
+                client_id=names.get((rounds_.get(e.chain_round_id, ("", ""))[0], address)),
                 address=address,
                 before=dlora(before),
                 after=dlora(after),
@@ -516,7 +517,7 @@ def slashes(db: Database, run_id: str | None) -> ChainSlashes:
     return ChainSlashes(items=items[::-1], **{k: dlora(v) for k, v in wei.items()})
 
 
-def _stake_after(e: ChainEvent, before: int) -> int:
+def stake_after(e: ChainEvent, before: int) -> int:
     if e.name == "StakeDeposited":
         return int(e.args["newBalance"])
     if e.name == "StakeWithdrawn":

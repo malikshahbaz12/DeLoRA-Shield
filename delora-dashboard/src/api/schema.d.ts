@@ -616,6 +616,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live/node/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Wallet
+         * @description Prove once which wallet is this node's (ADR-025). It cannot be changed afterwards.
+         */
+        put: operations["putNodeWallet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live/runs": {
         parameters: {
             query?: never;
@@ -3044,6 +3064,39 @@ export interface components {
             /** @description null: no readable file. */
             started_from: components["schemas"]["AdapterVersion"] | null;
         };
+        /**
+         * LiveChain
+         * @description The present round of a run with own_wallets, on the chain.
+         */
+        LiveChain: {
+            /** Chain Id */
+            chain_id: number;
+            /** Commit Deadline Utc */
+            commit_deadline_utc: string | null;
+            /** Committed */
+            committed: number;
+            /** Coordinator */
+            coordinator: string;
+            /**
+             * Minimum Stake
+             * @description DLORA
+             */
+            minimum_stake: string;
+            /**
+             * Number
+             * @description The round's number there; null before it is opened.
+             */
+            number: number | null;
+            /**
+             * Ready
+             * @description Nodes with a wallet and enough stake.
+             */
+            ready: number;
+            /** Reveal Deadline Utc */
+            reveal_deadline_utc: string | null;
+            /** Revealed */
+            revealed: number;
+        };
         /** LiveNodeIn */
         LiveNodeIn: {
             /**
@@ -3110,9 +3163,13 @@ export interface components {
             train_seconds: number | null;
             /** Update Sha256 */
             update_sha256: string | null;
+            /** @description Null when the run uses no wallets of its nodes. */
+            wallet: components["schemas"]["NodeWallet"] | null;
         };
         /** LiveRunDetail */
         LiveRunDetail: {
+            /** @description Null unless own_wallets. */
+            chain: components["schemas"]["LiveChain"] | null;
             /** Close When All Sent */
             close_when_all_sent: boolean;
             /** Created Utc */
@@ -3155,6 +3212,8 @@ export interface components {
              * @description Nodes whose key is valid.
              */
             nodes: number;
+            /** Own Wallets */
+            own_wallets: boolean;
             /** Policy Version */
             policy_version: string;
             /** Rounds */
@@ -3181,6 +3240,12 @@ export interface components {
              */
             close_when_all_sent: boolean;
             /**
+             * Commit Minutes
+             * @description With own_wallets: time to train and commit. The slowest node must fit in.
+             * @default 60
+             */
+            commit_minutes: number;
+            /**
              * Min Nodes
              * @description A round is not judged with fewer updates. Default and least: what Stage 1 of the policy needs, because fewer updates would only be checked for their format.
              */
@@ -3194,6 +3259,18 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Own Wallets
+             * @description Every node holds its own wallet and stake, commits and reveals itself (ADR-025). Needs a running bridge. The windows on the chain then close a round.
+             * @default false
+             */
+            own_wallets: boolean;
+            /**
+             * Reveal Minutes
+             * @description With own_wallets: time to reveal after that.
+             * @default 15
+             */
+            reveal_minutes: number;
+            /**
              * Rounds
              * @default 5
              */
@@ -3206,6 +3283,8 @@ export interface components {
         };
         /** LiveRunSummary */
         LiveRunSummary: {
+            /** @description Null unless own_wallets. */
+            chain: components["schemas"]["LiveChain"] | null;
             /** Close When All Sent */
             close_when_all_sent: boolean;
             /** Created Utc */
@@ -3243,6 +3322,8 @@ export interface components {
              * @description Nodes whose key is valid.
              */
             nodes: number;
+            /** Own Wallets */
+            own_wallets: boolean;
             /** Policy Version */
             policy_version: string;
             /** Rounds */
@@ -3402,6 +3483,29 @@ export interface components {
             leave_round?: number | null;
             profile?: components["schemas"]["NodeProfile"];
         };
+        /**
+         * NodeChain
+         * @description What a node with its own wallet compares with the chain. It trusts none of it: the
+         *     coordinator's address must be the one its owner gave it, and the rest is read there.
+         */
+        NodeChain: {
+            /** Chain Id */
+            chain_id: number;
+            /**
+             * Chain Run Id
+             * @description How the run is called on the chain.
+             */
+            chain_run_id: string;
+            /** Coordinator */
+            coordinator: string;
+            /** Round Number */
+            round_number: number | null;
+            /**
+             * Wallet
+             * @description The address this node has proven, or null.
+             */
+            wallet: string | null;
+        };
         /** NodeChange */
         NodeChange: {
             /**
@@ -3499,6 +3603,8 @@ export interface components {
         NodeTask: {
             /** @description The model to start from. */
             adapter: components["schemas"]["NodeFile"] | null;
+            /** @description Null when the run uses no wallets of its nodes. */
+            chain: components["schemas"]["NodeChain"] | null;
             /** @description Frozen classifier head; null for TinyLlama. */
             head: components["schemas"]["NodeFile"] | null;
             /**
@@ -3538,6 +3644,38 @@ export interface components {
             train: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * NodeWallet
+         * @description A node's own wallet, by the events the bridge has confirmed.
+         */
+        NodeWallet: {
+            /**
+             * Address
+             * @description Null until the node has proven one.
+             */
+            address: string | null;
+            /**
+             * Stake
+             * @description DLORA in the vault.
+             */
+            stake: string | null;
+            /**
+             * State
+             * @description none: no wallet yet; unstaked: less than the minimum; ready; then what it did in the open round: committed, revealed or missing; slashed: out for good.
+             * @enum {string}
+             */
+            state: "none" | "unstaked" | "ready" | "committed" | "revealed" | "missing" | "slashed";
+        };
+        /** NodeWalletIn */
+        NodeWalletIn: {
+            /** Address */
+            address: string;
+            /**
+             * Signature
+             * @description EIP-712 signature over run, node and address (ADR-025).
+             */
+            signature: string;
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
@@ -6632,6 +6770,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    putNodeWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeWalletIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeTask"];
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The signature is not of this address, or the address was slashed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This run uses no wallets, or the node or the address is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

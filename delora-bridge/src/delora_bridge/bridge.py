@@ -35,10 +35,11 @@ from delora_bridge.chain_client import (
 )
 from delora_bridge.indexer import Indexer
 from delora_bridge.keys import Keyring, service_keys
+from delora_bridge.own_wallets import OwnWallets
 from delora_bridge.records import STATUS_CHANGED, Records, announce
 from delora_bridge.sender import Sender
 from delora_bridge.settings import BridgeSettings, ConfigError
-from delora_bridge.state_machine import OtherSeedError, Settler, wallets
+from delora_bridge.state_machine import OtherSeedError, Settler, addresses
 from delora_bridge.store import Library, make_store
 from delora_bridge.verdicts import NotReadableError, Rounds
 from delora_common.logging_utils import get_logger, log_context
@@ -290,6 +291,15 @@ class Bridge:
             self.library,
             self.stop,
         )
+        self.own_wallets = OwnWallets(
+            self.api,
+            self.settings,
+            self.records,
+            self.settler,
+            self.sender,
+            self.keys,
+            self._look_at_chain,
+        )
         self._until.clear()
         self._offset = None
         self._look_at_chain()
@@ -302,6 +312,7 @@ class Bridge:
         self.client.check_same_chain()
         self.records.seen()
         self._look_at_chain()
+        self.own_wallets.cycle()
         self._attach_new_runs()
         self._settle_runs()
 
@@ -348,7 +359,10 @@ class Bridge:
                 return
 
     def _settle_run(self, a: ChainAttachment) -> None:
-        """The run's finished rounds in order, up to the first that has to wait."""
+        """The run's finished rounds in order, up to the first that has to wait. Rounds whose nodes
+        sign themselves do not wait for each other (ADR-025): a dispute takes days, and the time to
+        report the next round would run out meanwhile."""
+        independent = self.records.own_wallets(a.run_id) is not None
         if not self.rounds.exists(a.run_id):
             self.records.set_problem(a.run_id, "the run's files are not in RUNS_DIR")
             return
@@ -357,15 +371,19 @@ class Bridge:
             state = states.get(round_id)
             if state == "settled" or (a.first_round and round_id < a.first_round):
                 continue
+            if state == "failed" and independent:
+                continue
             if state == "failed":
                 return  # a person looks at it; the rounds after it wait
             until = self._until.get((a.run_id, round_id))
             if until is not None and self.client.now() < until:
+                if independent:
+                    continue
                 return
             try:
                 facts = self.rounds.facts(a.run_id, round_id)
                 taking_part = [c.client_id for c in facts.clients if c.takes_part]
-                wallets(self.records, self.keys, a.run_id, taking_part)
+                addresses(self.records, self.keys, a.run_id, taking_part)
             except (NotReadableError, OtherSeedError) as exc:
                 self.records.set_problem(a.run_id, f"{round_id}: {exc}")
                 return
@@ -375,6 +393,8 @@ class Bridge:
             if standing.state != "settled":
                 if standing.until is not None:
                     self._until[(a.run_id, round_id)] = standing.until
+                if independent:
+                    continue
                 return
             if self.stop.is_set():
                 return

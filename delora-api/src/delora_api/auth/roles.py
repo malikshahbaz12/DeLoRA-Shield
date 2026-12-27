@@ -138,6 +138,7 @@ ROUTES: Final[dict[str, Access]] = {
     "getNodeAdapter": NODE,
     "getNodeHead": NODE,
     "putNodeUpdate": NODE,
+    "putNodeWallet": NODE,
     # accounts
     "login": PUBLIC,
     "getMe": PUBLIC,

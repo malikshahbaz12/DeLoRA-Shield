@@ -14,6 +14,10 @@ LiveModel = Literal["distilbert", "tinyllama"]
 NODE_NAME = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$"
 MAX_NODES = 200
 MAX_ROUNDS = 100
+#: the contracts take 30 days at most
+MAX_WINDOW_MIN = 30 * 24 * 60
+ADDRESS = r"^0x[0-9a-fA-F]{40}$"
+WalletState = Literal["none", "unstaked", "ready", "committed", "revealed", "missing", "slashed"]
 
 
 class _M(BaseModel):
@@ -34,10 +38,52 @@ class LiveRunIn(_M):
     close_when_all_sent: bool = Field(
         default=True, description="Judge a round as soon as every node has sent its update."
     )
+    own_wallets: bool = Field(
+        default=False,
+        description="Every node holds its own wallet and stake, commits and reveals itself "
+        "(ADR-025). Needs a running bridge. The windows on the chain then close a round.",
+    )
+    commit_minutes: int = Field(
+        default=60,
+        ge=1,
+        le=MAX_WINDOW_MIN,
+        description="With own_wallets: time to train and commit. The slowest node must fit in.",
+    )
+    reveal_minutes: int = Field(
+        default=15,
+        ge=1,
+        le=MAX_WINDOW_MIN,
+        description="With own_wallets: time to reveal after that.",
+    )
 
 
 class LiveNodeIn(_M):
     node_id: str = Field(pattern=NODE_NAME, description="The name the console shows for the node.")
+
+
+class NodeWallet(_M):
+    """A node's own wallet, by the events the bridge has confirmed."""
+
+    address: str | None = Field(description="Null until the node has proven one.")
+    stake: str | None = Field(description="DLORA in the vault.")
+    state: WalletState = Field(
+        description="none: no wallet yet; unstaked: less than the minimum; ready; then what it did "
+        "in the open round: committed, revealed or missing; slashed: out for good."
+    )
+
+
+class LiveChain(_M):
+    """The present round of a run with own_wallets, on the chain."""
+
+    chain_id: int
+    coordinator: str
+    minimum_stake: str = Field(description="DLORA")
+    number: int | None = Field(description="The round's number there; null before it is opened.")
+    commit_deadline_utc: str | None
+    reveal_deadline_utc: str | None
+    ready: int = Field(description="Nodes with a wallet and enough stake.")
+    committed: int
+    revealed: int
 
 
 class LiveNodeOut(_M):
@@ -53,6 +99,7 @@ class LiveNodeOut(_M):
     train_seconds: float | None = Field(description="Training time, as the node says.")
     update_sha256: str | None
     rounds_sent: int = Field(description="Rounds of this run the node has sent an update for.")
+    wallet: NodeWallet | None = Field(description="Null when the run uses no wallets of its nodes.")
 
 
 class LiveRunSummary(_M):
@@ -72,6 +119,8 @@ class LiveRunSummary(_M):
         description="False for a measurement policy: it computes every score but its thresholds "
         "can never be passed, so every valid update is merged."
     )
+    own_wallets: bool
+    chain: LiveChain | None = Field(description="Null unless own_wallets.")
     error: str | None
     created_utc: str
     updated_utc: str
@@ -101,6 +150,25 @@ class NodeFile(_M):
     size_bytes: int
 
 
+class NodeChain(_M):
+    """What a node with its own wallet compares with the chain. It trusts none of it: the
+    coordinator's address must be the one its owner gave it, and the rest is read there."""
+
+    chain_id: int
+    coordinator: str
+    wallet: str | None = Field(description="The address this node has proven, or null.")
+    chain_run_id: str = Field(description="How the run is called on the chain.")
+    round_number: int | None
+
+
+class NodeWalletIn(_M):
+    address: str = Field(pattern=ADDRESS)
+    signature: str = Field(
+        pattern=r"^0x[0-9a-fA-F]{130}$",
+        description="EIP-712 signature over run, node and address (ADR-025).",
+    )
+
+
 class NodeTask(_M):
     """What a node's program needs to know. It holds no verdict and nothing about other nodes."""
 
@@ -117,6 +185,7 @@ class NodeTask(_M):
     adapter: NodeFile | None = Field(description="The model to start from.")
     head: NodeFile | None = Field(description="Frozen classifier head; null for TinyLlama.")
     max_update_bytes: int
+    chain: NodeChain | None = Field(description="Null when the run uses no wallets of its nodes.")
 
 
 class NodeReceipt(_M):

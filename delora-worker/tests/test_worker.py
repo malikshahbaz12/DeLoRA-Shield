@@ -124,7 +124,7 @@ def test_migrations_go_up_and_down(tmp_path: Path) -> None:
         migrate.downgrade(url, "base") if migrate.current_revision(url) else None
         assert migrate.current_revision(url) is None
         migrate.upgrade(url)
-        assert migrate.current_revision(url) == migrate.head_revision() == "0005"
+        assert migrate.current_revision(url) == migrate.head_revision() == "0006"
         engine = Database(url).engine
         names = set(inspect(engine).get_table_names())
         assert names >= TABLES and "alembic_version" in names

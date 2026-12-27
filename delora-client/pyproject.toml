@@ -7,6 +7,8 @@ dependencies = [
     "delora-common[ml]",
     "numpy",
     "matplotlib",
+    # a node's own wallet (ADR-025); loaded only when the node program is started with one
+    "web3>=8.0,<9",
 ]
 
 [project.optional-dependencies]

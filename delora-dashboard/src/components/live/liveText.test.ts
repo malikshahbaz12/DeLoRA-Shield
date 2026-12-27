@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LiveNode, LiveRun } from "../../api/live";
-import { judgedRound, nodeState, shownRound, standing } from "./liveText";
+import { commands, judgedRound, nodeState, shownRound, standing } from "./liveText";
 
 const run = (over: Partial<LiveRun>): LiveRun => ({
   id: "a1",
@@ -17,6 +17,8 @@ const run = (over: Partial<LiveRun>): LiveRun => ({
   sent: 2,
   policy_version: "0.3.0",
   detects: true,
+  own_wallets: false,
+  chain: null,
   error: null,
   created_utc: "2026-12-24T08:00:00Z",
   updated_utc: "2026-12-24T08:00:00Z",
@@ -34,6 +36,7 @@ const node = (over: Partial<LiveNode>): LiveNode => ({
   train_seconds: null,
   update_sha256: null,
   rounds_sent: 0,
+  wallet: null,
   ...over,
 });
 
@@ -48,6 +51,30 @@ describe("a live run in words", () => {
   it("counts one round in the singular", () => {
     expect(standing(run({ status: "finished", rounds: 1 }))).toBe("The round is judged.");
     expect(standing(run({ status: "finished" }))).toBe("All 3 rounds are judged.");
+  });
+
+  it("says what a round of nodes with their own wallets waits for", () => {
+    const chain = {
+      chain_id: 31337,
+      coordinator: "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      minimum_stake: "100",
+      number: null,
+      commit_deadline_utc: null,
+      reveal_deadline_utc: null,
+      ready: 1,
+      committed: 0,
+      revealed: 0,
+    };
+    const own = run({ own_wallets: true, chain });
+    expect(standing(own)).toContain("4 nodes have paid in the stake of 100 DLORA; 1 has.");
+    const open = run({
+      own_wallets: true,
+      chain: { ...chain, number: 7, committed: 4, revealed: 3 },
+    });
+    expect(standing(open)).toContain("4 nodes have committed on the chain and 3 revealed.");
+    const start = commands("unix", "https://s", "k", chain.coordinator)[1];
+    expect(start).toContain(`--coordinator ${chain.coordinator}`);
+    expect(commands("unix", "https://s", "k")[1]).not.toContain("wallet");
   });
 
   it("calls a node silent only after 15 minutes", () => {
