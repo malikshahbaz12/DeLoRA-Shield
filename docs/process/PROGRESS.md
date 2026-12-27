@@ -2,8 +2,8 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.27.0
-last_updated: 2026-12-24
+version: 1.28.0
+last_updated: 2026-12-27
 applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
 
@@ -86,26 +86,26 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
-| P5-01 | 2 | Waqar | 1 | done | 2026-12-24 | 04b5e56, 3480a52. Package `delora-bridge`, web3 8 pinned, `make chain`, `bridge`, `rehearse`, `abi`. Started before gate P3 (no real policy can Block yet); say so in the report. Tests written, not run. |
-| P5-02 | 2 | Waqar | 2 | done | 2026-12-24 | e389a0c. Migration 0005 (0004 was taken by ADR-023), nine tables. Up and down tests written, not run; on SQLite it ran by hand. |
-| P5-03 | 2 | Waqar | 2 | done | 2026-12-24 | 04b5e56. Encrypted key files, one seed for the clients' wallets; `enrol` and `keys` tried by hand. Tests written, not run. |
-| P5-04 | 2 | Waqar | 6 | done | 2026-12-24 | 04b5e56. Tried on Anvil: three rounds to the slash, SIGKILL in the commitments and during a report, a second pass, an empty database, stuck transactions (BRIDGE_RUNBOOK, What was tried). Tests written, not run. |
-| P5-05 | 2 | Waqar | 3 | done | 2026-12-24 | 04b5e56. Confirmed events only, block hashes checked again. Tests written, not run. |
-| P5-06 | 2 | Waqar | 1.5 | done | 2026-12-24 | 04b5e56. Every command run once by hand; the arbiter's needs no database. Tests written, not run. |
-| P5-07 | 2 | Shahbaz | 4 | done | 2026-12-24 | e389a0c. IF-API-25 (20 is the behaviour probe). `openapi.json` and `schema.d.ts` made again. Tests written, not run. |
-| P5-08 | 2 | Shahbaz | 3 | done | 2026-12-24 | e389a0c. Slashed stake per client in `GET /runs/{run_id}/attacks`. Tests written, not run. |
-| P5-09 | 2 | Shahbaz | 4 | done | 2026-12-24 | 7176060. On 2026-12-24 the open page followed a rehearsal from the verdicts to the slash in 16 s without a reload. Tests written, not run. |
-| P5-10 | 2 | Shahbaz | 6 | done | 2026-12-24 | 7176060. Slashed stake added; the open page changed from 0 to 400 DLORA without a reload. Tests written, not run. |
+| P5-01 | 2 | Waqar | 1 | done | 2026-12-24 | 04b5e56, 3480a52. Package `delora-bridge`, web3 8 pinned, `make chain`, `bridge`, `rehearse`, `abi`. Started before gate P3 (no real policy can Block yet); say so in the report. Tests pass (2026-12-27). |
+| P5-02 | 2 | Waqar | 2 | done | 2026-12-24 | e389a0c. Migration 0005 (0004 was taken by ADR-023), nine tables. Up and down tests pass on SQLite and PostgreSQL (2026-12-27). |
+| P5-03 | 2 | Waqar | 2 | done | 2026-12-24 | 04b5e56. Encrypted key files, one seed for the clients' wallets; `enrol` and `keys` tried by hand. Tests pass (2026-12-27). |
+| P5-04 | 2 | Waqar | 6 | done | 2026-12-24 | 04b5e56. Tried on Anvil: three rounds to the slash, SIGKILL in the commitments and during a report, a second pass, an empty database, stuck transactions (BRIDGE_RUNBOOK, What was tried). Tests pass (2026-12-27). |
+| P5-05 | 2 | Waqar | 3 | done | 2026-12-24 | 04b5e56. Confirmed events only, block hashes checked again. Tests pass (2026-12-27). |
+| P5-06 | 2 | Waqar | 1.5 | done | 2026-12-24 | 04b5e56. Every command run once by hand; the arbiter's needs no database. Tests pass (2026-12-27). |
+| P5-07 | 2 | Shahbaz | 4 | done | 2026-12-24 | e389a0c. IF-API-25 (20 is the behaviour probe). `openapi.json` and `schema.d.ts` made again. Tests pass (2026-12-27). |
+| P5-08 | 2 | Shahbaz | 3 | done | 2026-12-24 | e389a0c. Slashed stake per client in `GET /runs/{run_id}/attacks`. Tests pass (2026-12-27). |
+| P5-09 | 2 | Shahbaz | 4 | done | 2026-12-24 | 7176060. On 2026-12-24 the open page followed a rehearsal from the verdicts to the slash in 16 s without a reload. Tests pass (2026-12-27). |
+| P5-10 | 2 | Shahbaz | 6 | done | 2026-12-24 | 7176060. Slashed stake added; the open page changed from 0 to 400 DLORA without a reload. Tests pass (2026-12-27). |
 | P5-11 | 2 | Shahbaz | 4 | done | 2026-12-22 | Started before the P3 gate. The 3D PCA, 2D view and scree existed (I-19); added the verdict log. |
 | P5-12 | 2 | Shahbaz | 2 | done | 2026-12-22 | Started before the P2 and P3 gates (console only, no GPU). Attribution columns in Clients, detail in the drawer shared with Spectral; `ClientRow.attribution`. Shown only for policies with attribution rules, so not for the default policy 0.3.0. |
-| P5-13 | 2 | Waqar | 4 | partial | 2026-12-24 | 04b5e56, 3480a52. `test_bridge_anvil.py` and its step in the CI job `contracts` are written; neither has run. |
-| P5-14 | 2 | Shahbaz | 3 | partial | 2026-12-24 | 7176060. Recorded answers, unit, page and browser tests written, not run; no visual baselines made. Documents done. |
+| P5-13 | 2 | Waqar | 4 | partial | 2026-12-24 | 04b5e56, 3480a52. `test_bridge_anvil.py` and its step in the CI job `contracts` are written; the tests pass on the laptop (2026-12-27); the green run on GitHub has to be looked at there. |
+| P5-14 | 2 | Shahbaz | 3 | done | 2026-12-27 | 7176060. Recorded answers, unit, page and browser tests; all pass (2026-12-27). Documents done. |
 | P5-15 | 2 | Waqar | 1.5 | done | 2026-12-24 | BRIDGE_RUNBOOK.md: each procedure run once on a local chain, with its result. |
 | P5-16 | 2 | Waqar | 2 | partial | 2026-12-24 | 04b5e56. Written, off by default. Not tried: it needs the team's free Pinata account. |
 
 Gate P5 is not declared. Seen by hand: ten clients with four attackers from the verdicts to the slash, a second
 pass without a transaction, a killed bridge that went on, an appeal decided by command, both pages following
-without a reload. Missing: a run of the test suites, a green CI, and a slash that starts from trained updates,
+without a reload. The test suites pass since 2026-12-27. Missing: a green CI, and a slash that starts from trained updates,
 which needs the Stage 2 policy (P3-05). The slash that was seen starts from generated updates.
 
 ## P6. Sepolia and deployable
@@ -132,7 +132,7 @@ which needs the Stage 2 policy (P3-05). The slash that was seen starts from gene
 | P7-02 | 3 | Waqar | 4 | todo |  |  |
 | P7-03 | 3 | Shahbaz | 5 | todo |  |  |
 | P7-04 | 2 | both | 3 | todo |  |  |
-| P7-05 | 2 | Waqar | 2 | todo |  |  |
+| P7-05 | 2 | Waqar | 2 | done | 2026-12-27 | docs/security/STANDARDS_MAPPING.md: OWASP LLM03 and LLM04 (2025), NIST AI RMF 1.0, EU AI Act Article 15, each row with its evidence and what is not covered. The Official Journal's own page of the amended dates did not open; said so there. |
 | P7-06 | 2 | both | 4 | todo |  |  |
 | P7-07 | 2 | both | 3 | todo |  |  |
 | P7-08 | 2 | both | 2 | todo |  |  |
@@ -140,6 +140,7 @@ which needs the Stage 2 policy (P3-05). The slash that was seen starts from gene
 
 ## Changelog
 
+- 1.28.0 (2026-12-27): the tests of P5 have run and pass; P6-10; own wallets, validators and the second factor (ADR-025 to ADR-027), asked for by the team outside the plan.
 - 1.27.0 (2026-12-24): P5-01 to P5-16: the bridge; gate P5 open until the tests have run.
 - 1.26.0 (2026-12-24): P6-02 to P6-11 after refinement Phase 5.
 - 1.25.0 (2026-12-23): P5-16 (Web3.py and Pinata) added.

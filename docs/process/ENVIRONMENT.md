@@ -2,8 +2,8 @@
 title: Environment setup
 status: accepted
 owner: Waqar
-version: 1.1.0
-last_updated: 2026-12-11
+version: 1.2.0
+last_updated: 2026-12-27
 applies_to: v0.4.0
 ---
 
@@ -82,8 +82,10 @@ automatically; every variable is listed in [CONFIGURATION](../ops/CONFIGURATION.
 | training much slower than the CHANGELOG numbers | thermal throttling or other load | close browsers; set `train.num_threads` (4 on an i5-8250U) |
 | `OSError: ... fancyzhx/ag_news` | offline / HF hub blocked | first run needs internet; later runs use the cache |
 | slow PyPI downloads | network | uv resumes; re-run `make setup` |
+| a test or a run stands still when it loads a tokenizer | transformers asks Hugging Face for a list of files and waits a long time when it does not answer | with the models in the cache: `HF_HUB_OFFLINE=1 make test` |
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): what to do when Hugging Face does not answer.
 - 1.1.0 (2026-12-11): `.env` is loaded by hand; link to CONFIGURATION (I-27).
 - 1.0.0 (2026-12-10): initial setup guide for uv + Python 3.11 + CPU torch.

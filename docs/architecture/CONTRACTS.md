@@ -239,6 +239,7 @@ time is lost, but the cause fits one wei left out of both sums, not a fault in t
 | `timestamp` | low | 11 | accepted: windows last from minutes to days, a block producer can shift them by seconds |
 | `assembly` | info | 1 | accepted: one `mstore` shortens a new memory array |
 
+`ReportCouncil` adds no finding (2026-12-27).
 CI fails on any new medium or high finding. Slither is a development tool here, not an audit (OOS-1).
 
 ## Changelog

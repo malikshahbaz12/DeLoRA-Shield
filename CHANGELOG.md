@@ -10,6 +10,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
 ### Fixed
+- The console opened its live connection while an Admin still had to set up the second factor, and the server refused it. The check of the containers in CI did not know that new servers ask for that factor, so it failed.
 - Deployment on Arbitrum: the address file names Arbitrum's own block, not the parent chain's. The bridge would have searched more than 300 million blocks for its first event.
 
 ### Added
@@ -17,6 +18,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - Validators (ADR-026): the contract `ReportCouncil` takes a report only with the signatures of more than half of them, and `python -m delora_worker.validator` judges the round again before it signs.
 - Second factor at sign-in (ADR-027): codes of an authenticator app that work once, recovery codes, and `DELORA_REQUIRE_SECOND_FACTOR`. New servers ask it of Admins.
 - `deploy/observability/alerts_test.yml` fires each alert once; CI runs it.
+- [STANDARDS_MAPPING](docs/security/STANDARDS_MAPPING.md): what supports OWASP LLM03 and LLM04, the NIST AI RMF and Article 15 of the EU AI Act, with the evidence and the gaps.
 - [PRODUCTION_GUIDE](docs/ops/PRODUCTION_GUIDE.md): what is missing for a real network, how to do it, and the way to a slash of a real client.
 
 ### Changed

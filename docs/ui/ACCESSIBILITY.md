@@ -2,8 +2,8 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.5.1
-last_updated: 2026-12-24
+version: 1.5.2
+last_updated: 2026-12-27
 applies_to: v0.5.0
 ---
 
@@ -114,9 +114,9 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 - A role is a ring (solid or dashed) with its word, an interval is written out beside its line, and the
   firewall's arm in a comparison is named in bold as well as drawn dark: none of them rests on colour.
 - Choosing a round in the Studio's timeline works from the keyboard like the slider beside it.
-- **Not checked yet:** `/model` and `/live` are in the axe and reflow tests, but nobody has run these
-  tests since the two pages exist. The same holds for the changes to the Studio, System, Users, User
-  activity and Settings after commit `f0d9788`.
+- `/model`, `/live` and all changes to the Studio, System, Users, User activity and Settings passed the axe,
+  keyboard and reflow tests on 2026-12-27. The sign-in page, and the page and dialog that set up the second
+  factor, are checked with axe in `auth.spec.ts`, which needs a server.
 
 ## Known limits
 
@@ -128,6 +128,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.5.2 (2026-12-27): the tests of the pages Model and Live nodes have run.
 - 1.5.1 (2026-12-24): `ink-subtle` measured with the new colours.
 - 1.5.0 (2026-12-24): pages Model and Live nodes; what has not been checked yet (refinement Phases 3 and 4).
 - 1.4.0 (2026-12-23): reflow from 320 px, run picker, keys in open lists, new browser tests (refinement Phase 2).

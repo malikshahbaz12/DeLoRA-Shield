@@ -150,6 +150,14 @@ contract ReportCouncilTest is Base {
         vm.prank(node(0));
         vm.expectRevert(ReportCouncil.Unauthorized.selector);
         fresh.setEngine(address(engine));
+        vm.expectRevert(ReportCouncil.InvalidParameter.selector);
+        fresh.setEngine(address(0));
+    }
+
+    function test_withoutAnEngineNothingIsPassedOn() public {
+        ReportCouncil fresh = new ReportCouncil(_addresses(1), 1);
+        vm.expectRevert(ReportCouncil.InvalidParameter.selector);
+        fresh.propose(1, EVIDENCE, one(node(0)), "cid", new bytes[](1));
     }
 
     function test_aCouncilNeedsAMajorityOfDifferentValidators() public {

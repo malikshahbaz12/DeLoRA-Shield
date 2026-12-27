@@ -244,6 +244,7 @@ jobs:
           E2E_BASE_URL: https://localhost
           DELORA_PROXY_API: https://localhost
           E2E_ADMIN_USER: ci-admin
+          E2E_SECOND_FACTOR: "1" # make server-env asks Admins for one
         run: |
           export E2E_ADMIN_PASSWORD="$CHECK_PASSWORD"
           npx playwright test auth.spec.ts

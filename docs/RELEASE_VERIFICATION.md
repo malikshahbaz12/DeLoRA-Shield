@@ -2,15 +2,15 @@
 title: Release verification
 status: living
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-24
+version: 1.2.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
 # Release verification
 
 Every feature, how it is checked, and what came out. It says what was **not** checked as plainly as what was.
-On 2026-12-23 the team decided to run the tests itself; everything written since then is marked.
+All suites ran on 2026-12-27, on the development laptop.
 
 | Word | Meaning |
 |---|---|
@@ -26,28 +26,39 @@ On 2026-12-23 the team decided to run the tests itself; everything written since
 | 0 Inventory and baselines | yes | passed, 2026-12-22 |
 | 1 Design system | yes | passed, 2026-12-23; design approved by the team |
 | 2 Frame of the console | yes | passed, 2026-12-23 |
-| 3 Pages | yes | Overview to Chain passed, 2026-12-23; all pages show the same counts, passed 2026-12-24; System, Users, Settings, Model **not run** |
-| 4 Studio, progress, live nodes | yes | **not run**, except: updates after a cut connection, a restart and missed events passed, 2026-12-24; live nodes run by hand |
-| 5 Containers, scans, alerts | yes | run by hand, 2026-12-24; CI has the same steps |
+| 3 Pages | yes | passed, 2026-12-27 |
+| 4 Studio, progress, live nodes | yes | passed, 2026-12-27; a round between **two computers** is **waiting** |
+| 5 Containers, scans, alerts | yes | passed, 2026-12-27: both set-ups from nothing, the scans, each alert; CI has the same steps |
 | 6 Documents | yes | links and versions checked; the walk-through by a teammate is **not done** |
-| P5 Bridge to the contracts | yes | run by hand on local chains, 2026-12-24 ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); its tests **not run**; the public test network **waiting** |
+| P5 Bridge to the contracts | yes | passed on local chains, 2026-12-27; also run by hand ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); the public test network **waiting** |
+| Own wallets, validators, second factor (ADR-025 to ADR-027) | yes | passed, 2026-12-27, on local chains and on one computer |
 
 ## Automatic tests
 
-| Suite | Command | Last full run | Since then |
-|---|---|---|---|
-| Console, unit | `make dashboard-test` | 1176 passed, commit `f0d9788`, 2026-12-23 | 39 of the System page passed; the rest **not run** |
-| API | `make test` | 390 passed, same commit | 72 of the administration passed; the rest **not run**, also the new ones of the chain (`test_chain_p5_07.py`) |
-| Engine and common | `make test` | 259 passed | changed in Phase 6 (one new function), **not run** |
-| Lab, client, simulator | `make test` | 164 passed | node program new, **not run** |
-| Worker | `make test` | 24 passed | live rounds and `--check` new, **not run** |
-| Bridge | `make test`; `test_bridge_anvil.py` needs Foundry and starts its own chain | never | new, **not run** |
-| Contracts | `make contracts-test` | passed, 2026-12-22 | unchanged |
-| Browser | `make dashboard-e2e` | passed at the end of Phase 2 | `consistency.spec.ts` and `live.spec.ts` passed on 2026-12-24 (8 tests); the rest **not run**, also the new `chain.spec.ts`. Pictures changed on purpose, so `visual.spec.ts` needs new baselines |
-| PostgreSQL | CI job `postgres` | passed before Phase 3 | **not run** with the migrations 0004 and 0005; 0004 itself ran by hand on PostgreSQL 16 |
-| Compiler and linters | `make lint typecheck dashboard-lint` | clean, 2026-12-24 | |
+| Suite | Command | Result on 2026-12-27 |
+|---|---|---|
+| Console, unit | `make dashboard-test` | 1379 passed |
+| API | `make test` | 538 passed |
+| Engine and common | `make test` | 261 passed |
+| Lab, client, repository rules | `make test` | 217 passed |
+| Worker | `make test` | 25 passed |
+| Bridge | `make test` | 109 passed; with Foundry 17 more on chains of their own (Anvil), all passed |
+| Slow tests | `make test-slow` | 6 passed; the longest compares two sessions with real DistilBERT training (22 minutes) |
+| Contracts | `make contracts-test` | 66 passed; every line and branch of `src/` covered; Slither without a high or medium finding |
+| Browser | `make dashboard-e2e` | 143 passed, the pictures included; `chain.spec.ts` and `auth.spec.ts` passed against the containers |
+| PostgreSQL 16 | CI job `postgres` | 672 passed (API, worker, bridge); all migrations back to 0005 and forward |
+| Alert rules | CI step "Each alert fires" | all ten fire, and none on a healthy system |
+| Scans | `make scan-libraries scan-secrets notices-check` | no known vulnerability except one accepted; no secret in 167 commits; no refused licence |
+| Compiler and linters | `make lint typecheck dashboard-lint` | clean |
 
-**To finish the verification**, in this order:
+What went wrong on that day and was repaired: a new server asks its first Admin for a second factor, and the check of
+the containers in CI did not know that, so the job `containers` failed from commit `45a496e` on. The console also
+opened its live connection before the second factor was set up, which the server refused (`SessionEvents.test.tsx`).
+
+Tests that load a tokenizer stand still while Hugging Face does not answer. Set `HF_HUB_OFFLINE=1` when the
+models are in the cache ([ENVIRONMENT](process/ENVIRONMENT.md)).
+
+**To run everything again**, in this order:
 
 ```bash
 make lint typecheck docs-check api-types-check notices-check
@@ -70,13 +81,13 @@ make dashboard-e2e          # look at each changed picture before accepting it w
 | FR-7 | memory over rounds; BLOCK only when both agree | `test_stage2_p3_01.py` | code passed; **waiting** for its thresholds (P3-05), so no policy blocks |
 | FR-8 | trimmed mean of the allowed updates | `test_aggregation_audit_detection.py`, `test_federated.py` | passed |
 | FR-9, FR-10 | stake, commit and reveal, slashing | `make contracts-test` (unit, fuzz, invariants) | passed on a local chain; not on a public one |
-| FR-11 | bridge from verdicts to contracts | `delora-bridge/tests/`, `test_chain_p5_07.py`, `chain.spec.ts` | run by hand on local chains; the tests **not run**. A slash of a real round is **waiting** for Stage 2 (FR-7) |
+| FR-11 | bridge from verdicts to contracts | `delora-bridge/tests/`, `test_chain_p5_07.py`, `chain.spec.ts` | passed on local chains. A slash of a real round is **waiting** for Stage 2 (FR-7) |
 | FR-12 | live console | the console suites | as above |
 | FR-13 | stress tests and benchmarks | RESULTS with manifests | done for one round; several rounds (P2-07) **waiting** |
 | FR-14 | suspected attack | `test_attribution_eval.py`; RESULTS P2-05 | passed; never names a reversed update |
-| FR-15 | one command starts the service; an outsider installs it | `scripts/check_containers.sh`, CI job `containers` | run by hand; the outsider is **waiting** |
+| FR-15 | one command starts the service; an outsider installs it | `scripts/check_containers.sh`, CI job `containers` | passed; the outsider is **waiting** |
 | NFR-1 | under 2 s for 20 clients | RESULTS; `test_stage1_under_two_seconds_at_distilbert_scale` | passed: at most 0.80 s |
-| NFR-2 | raw data stays with the client | `tests/test_repo_rules.py`; a node sends tensors only | passed; for live nodes `test_live.py`, **not run** |
+| NFR-2 | raw data stays with the client | `tests/test_repo_rules.py`; a node sends tensors only | passed; for live nodes `test_live.py`, passed |
 | NFR-3 | no cost | nothing paid is used | met |
 | NFR-4 | only hashes on chain | contract tests | passed |
 
@@ -144,5 +155,6 @@ The tag `v1.0.0-rc.1` is made by the team, when:
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): all suites have run; own wallets, validators and the second factor; speed and alerts.
 - 1.1.0 (2026-12-24): the bridge (P5): what was run by hand and what was not.
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).

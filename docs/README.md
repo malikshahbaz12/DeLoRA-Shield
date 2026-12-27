@@ -2,7 +2,7 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.24.0
+version: 1.25.0
 last_updated: 2026-12-27
 applies_to: v0.4.0
 ---
@@ -42,7 +42,7 @@ confirms it; only confirmed attackers lose their stake.
 | Configuration | [CONFIG_REFERENCE](config/CONFIG_REFERENCE.md) (experiment configs), [CONFIGURATION](ops/CONFIGURATION.md) (environment variables of the API, worker and console) |
 | Operations | [ADMIN_GUIDE](ops/ADMIN_GUIDE.md) (first day, each week, updates), [RUNBOOK](ops/RUNBOOK.md) (start, stop, upgrade, incidents), [BACKUP](ops/BACKUP.md) (backups and restore), [LIVE_NODES](ops/LIVE_NODES.md) (nodes on other computers), [PRODUCTION_GUIDE](ops/PRODUCTION_GUIDE.md) (what is missing for a real network, and how to do it), [BRIDGE_RUNBOOK](ops/BRIDGE_RUNBOOK.md) (the bridge to the contracts: rounds that are stuck, appeals, keys, the test network); Prometheus, alert and Grafana files in `deploy/observability/` |
 | Contracts | [CONTRACTS](architecture/CONTRACTS.md) (specification, tests, gas, deployment) |
-| Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [SECURITY](../SECURITY.md) (reporting) |
+| Security | [THREAT_MODEL](requirements/THREAT_MODEL.md) (firewall, chain and bridge), [THREAT_MODEL_CONSOLE](security/THREAT_MODEL_CONSOLE.md) (console STRIDE, OWASP ASVS L1), [STANDARDS_MAPPING](security/STANDARDS_MAPPING.md) (OWASP LLM Top 10, NIST AI RMF, EU AI Act Article 15), [SECURITY](../SECURITY.md) (reporting) |
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) |
 | Dashboard | [UI README](ui/README.md), [UI_GUIDE](ui/UI_GUIDE.md), [DESIGN_TOKENS](ui/DESIGN_TOKENS.md), [ACCESSIBILITY](ui/ACCESSIBILITY.md), [CHAIN_VIEW](ui/CHAIN_VIEW.md), [PERFORMANCE](ui/PERFORMANCE.md) |
 | Refinement | [REDESIGN_PLAN](refinement/REDESIGN_PLAN.md) (review of the redesign prompt and the plan for it, not started), [DEVELOPMENT_PLAN](refinement/DEVELOPMENT_PLAN.md) (what each feature gains, in which order, and how it is proven), [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) |
@@ -90,6 +90,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.25.0 (2026-12-27): standards mapping (P7-05).
 - 1.24.0 (2026-12-27): ADR-025 to ADR-027.
 - 1.23.0 (2026-12-25): PRODUCTION_GUIDE added; the bridge's tests pass.
 - 1.22.0 (2026-12-24): the redesign plan (review and tasks, not started).

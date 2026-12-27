@@ -29,8 +29,8 @@ Why it is built this way: [ADR-023](../architecture/adr/ADR-023-live-nodes.md). 
 > the containers of [INSTALL](../../INSTALL.md): all four allowed, 86.9% to 88.3%, under eight minutes
 > from an empty server with the download of the model.
 >
-> **Not tried yet:** two computers, and TinyLlama on a GPU. The automatic tests of this feature are
-> written but have not been run.
+> **Not tried yet:** two computers, and TinyLlama on a GPU. The automatic tests of this feature
+> pass (2026-12-27); they use a tiny model and one computer.
 
 ## What happens in a round
 

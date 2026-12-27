@@ -2,8 +2,8 @@
 title: Threat model
 status: accepted
 owner: Shahbaz
-version: 1.5.0
-last_updated: 2026-12-24
+version: 1.6.0
+last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
 
@@ -135,7 +135,7 @@ stages (ADR-006; enforced by `tests/test_repo_rules.py`).
 
 Contracts: [CONTRACTS](../architecture/CONTRACTS.md). Bridge: ADR-020 Part A and its
 [runbook](../ops/BRIDGE_RUNBOOK.md). The bridge's own tests (`delora-bridge/tests/`, marked with a star below)
-were written on 2026-12-24 and have not been run as a suite yet. What was seen by running the bridge itself
+pass on a laptop with local chains (2026-12-27). What was seen by running the bridge itself
 is listed in the runbook under "What was tried".
 
 **Assets.** C1 staked tokens; C2 the integrity of settlement (only BLOCK clients are slashed, once);
@@ -150,9 +150,9 @@ contract to contract (fixed links).
 
 | # | Threat | Asset | Control | Test, or residual risk |
 |---|---|---|---|---|
-| CS1 | The reporter key is stolen: false reports | C1, C2 | dispute window; appeal to a separate arbiter; only clients that revealed can be flagged; the reporter cannot choose who is rewarded; replaceable through the timelock | `test_UpheldAppealCancelsAndNobodyIsSlashed`, `test_ProposeChecks`, `test_ParametersChangeOnlyThroughTheTimelock`. Residual: a false report nobody appeals is executed |
+| CS1 | The reporter key is stolen: false reports | C1, C2 | dispute window; appeal to a separate arbiter; only clients that revealed can be flagged; the reporter cannot choose who is rewarded; replaceable through the timelock | `test_UpheldAppealCancelsAndNobodyIsSlashed`, `test_ProposeChecks`, `test_ParametersChangeOnlyThroughTheTimelock`. `test_oneDishonestReporterCannotSlash`, `test_a_dishonest_operator_cannot_have_an_honest_node_slashed`*. With validators (ADR-026) more than half of their keys are needed instead of this one. Residual: without validators a false report nobody appeals is executed; validators use the server's class references |
 | CS2 | The arbiter key is stolen | C2 | the arbiter can only decide open appeals; it cannot propose or slash; the roles must differ | `test_OnlyTheArbiterResolves`, `test_SettersAreOwnerOnlyAndKeepTheRolesApart`. Residual: with the reporter it can slash an honest client; alone it can let attackers escape by upholding appeals |
-| CS3 | A commitment is copied, or front-run from the mempool | C2 | the sender is inside the hash; one commitment per client | `test_CopiedCommitmentCannotBeRevealed`, `test_CommitChecks`. Residual in the lab: the bridge commits for the clients after the round was judged, so this protection is in the contract but not shown by our rounds |
+| CS3 | A commitment is copied, or front-run from the mempool | C2 | the sender is inside the hash; one commitment per client | `test_CopiedCommitmentCannotBeRevealed`, `test_CommitChecks`. Residual in the lab: the bridge commits for the clients after the round was judged, so this protection is in the contract but not shown by our rounds; with own wallets (ADR-025) the owner commits before the upload: `test_attackers_lose_their_own_stake`* |
 | CS4 | A commitment or signature is replayed on another chain or round | C2 | chain id and round id are inside the hash | `test_CommitmentFromAnotherChainIsRejected`, `testFuzz_WrongPreimageIsRejected` |
 | CS5 | The bridge's keys are read from a disk, a log or the repository | C1, C3 | encrypted key files that only their owner can read, never inside a repository; secrets are cut out of every log line; the arbiter's key is not on the bridge's computer; public accounts work on a local chain only | `test_a_key_file_does_not_go_into_a_repository`*, `test_a_file_that_others_can_read_is_told`*, `test_a_wrong_setting_is_named_without_what_it_held`*, `test_public_chains_get_no_public_keys`*. Residual: whoever controls the bridge's computer while it runs can act as operator, reporter and every client, because in the lab one seed holds all wallets |
 | CT1 | The firewall blocks an honest client by mistake | C1 | only BLOCK is reported, never QUARANTINE; BLOCK needs persistence (ADR-019); appeal; an unresolved appeal cancels | `test_UnresolvedAppealCancelsAfterItsDeadline`, `test_only_blocked_clients_are_reported`*. Residual: the verdict is statistical and the chain cannot check it |
@@ -177,6 +177,7 @@ An emergency pause was evaluated and not adopted: ADR-020 B13.
 
 ## Changelog
 
+- 1.6.0 (2026-12-27): validators (CS1) and own wallets (CS3); the tests of the bridge pass.
 - 1.5.0 (2026-12-24): the bridge is built: its tests named, threats CS5, CT7 and CI2 added (P5-14).
 - 1.4.0 (2026-12-22): chain and bridge threats (P4-08).
 - 1.3.0 (2026-12-22): T2 adaptive ring implemented (P3-04, ADR-022).

@@ -20,7 +20,7 @@ change: look again before you rely on them.
 | Firewall Stage 0 and Stage 1 | works; held-out recall 66.7 / 87.5 / 94.4% at 20 / 40 / 60% attackers, no false alarm in 300 honest updates |
 | Stage 2, the only stage that can **Block** | code and tests complete; its values are not fitted, so **no real client can be Blocked or slashed today** |
 | Nodes on other computers | built; one trial round on one computer; never tried with two |
-| Contracts | 65 tests pass; not audited; on no public network |
+| Contracts | 66 tests pass; not audited; on no public network |
 | Bridge | tested on local chains, up to the slash |
 | Server set-up | containers, HTTPS, accounts, backups, monitoring; never installed by an outsider |
 | TinyLlama | code ready, never trained; needs an NVIDIA GPU |

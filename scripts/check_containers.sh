@@ -4,7 +4,7 @@
 # that "server" creates and signs in the first Admin when you name one.
 #
 #   scripts/check_containers.sh local            after: make up          (WITH_CHAIN=1 with the chain)
-#   scripts/check_containers.sh server           after: make up-server   (WITH_OBSERVABILITY=1)
+#   scripts/check_containers.sh server           after: make up-server   (WITH_OBSERVABILITY=1, WITH_CHAIN=1)
 #
 # To create an Admin as well: CHECK_ADMIN=name CHECK_PASSWORD=... (12 characters or more).
 set -euo pipefail
@@ -94,7 +94,12 @@ case $profile in
       printf '{"username": "%s", "password": "%s"}' "$CHECK_ADMIN" "$CHECK_PASSWORD" > "$tmp/login"
       expect 200 "the first Admin can sign in" "$base/api/v1/auth/login" "${ca[@]}" \
         -H 'content-type: application/json' --data "@$tmp/login" -c "$tmp/cookies"
-      expect 200 "and sees the runs" "$base/api/v1/experiments" "${ca[@]}" -b "$tmp/cookies"
+      asked=$(compose exec -T api printenv DELORA_REQUIRE_SECOND_FACTOR || true)
+      if [ "${asked:-none}" = none ]; then
+        expect 200 "and sees the runs" "$base/api/v1/experiments" "${ca[@]}" -b "$tmp/cookies"
+      else # make server-env writes "admin"; e2e/auth.spec.ts goes through the set-up
+        expect 403 "and sees nothing before the second factor is set up" "$base/api/v1/experiments" "${ca[@]}" -b "$tmp/cookies"
+      fi
     fi
     if [ "${WITH_OBSERVABILITY:-}" = 1 ]; then
       for _ in $(seq 40); do
@@ -106,6 +111,11 @@ case $profile in
       compose exec -T prometheus wget -q -O - http://127.0.0.1:9090/api/v1/rules | grep -q DeloraNoWorker ||
         fail "the alert rules are not loaded"
       ok "the alert rules are loaded"
+    fi
+    if [ "${WITH_CHAIN:-}" = 1 ]; then # nothing of it is visible without signing in, so the bridge is asked itself
+      compose exec -T bridge python -m delora_bridge check > "$tmp/bridge" 2>&1 || fail "the bridge does not run: $(cat "$tmp/bridge")"
+      ok "the bridge runs and has read the contracts"
+      not_root bridge
     fi
     not_root api worker web
     ;;

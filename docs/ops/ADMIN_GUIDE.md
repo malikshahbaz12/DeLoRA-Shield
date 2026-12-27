@@ -22,8 +22,8 @@ C="docker compose -f deploy/compose.yml --profile server"
 ## The first day
 
 1. Install the server and create your own Admin account ([INSTALL](../../INSTALL.md#a-server-for-a-team)).
-2. Set up the second factor when the console asks for it: scan or type the key into an authenticator app, enter the
-   code, and keep the recovery codes on paper. Each works once.
+2. Set up the second factor when the console asks for it: type the key into an authenticator app (or open the link on the phone),
+   enter the code, and keep the recovery codes on paper. Each works once.
 3. Open **System**. Every check says OK, one worker is online, and the revision of the database is the one
    the code expects.
 4. Open **Users** and add the others. Give each person the lowest role that is enough:
@@ -119,7 +119,8 @@ It is checked before anything is stored. Imported runs carry the tag **Replay**
 2. Copy the logs and the database backup away: `$C logs > logs.txt`, `$C exec api delora-admin backup`.
 3. Make new secrets: move `deploy/.env` away, run `make server-env SITE=...` and put the old
    `POSTGRES_PASSWORD` into the new file (the database keeps the one it was made with). A new
-   `DELORA_SECRET_KEY` ends every session.
+   `DELORA_SECRET_KEY` ends every session and makes every second factor useless: reset those
+   afterwards with `delora-admin reset-second-factor`.
 4. Set new passwords for all accounts, withdraw the keys of all nodes, and compare the runs with the backup.
 5. Report a fault in the software as [SECURITY](../../SECURITY.md) says.
 

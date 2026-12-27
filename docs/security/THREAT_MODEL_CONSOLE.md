@@ -2,8 +2,8 @@
 title: Operations console threat model
 status: accepted
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-24
+version: 1.4.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -67,7 +67,7 @@ they count as server operators.
 
 | # | Threat | Asset | Mitigation | Test |
 |---|---|---|---|---|
-| S1 | Password guessing or credential stuffing | A4 | 10 sign-ins per minute per address; lockout after 10 failures for 15 min; breached-password list; 12-character minimum | `test_lockout_after_ten_failures`, `test_login_is_limited_per_address`, `test_password_policy` |
+| S1 | Password guessing or credential stuffing | A4 | 10 sign-ins per minute per address; lockout after 10 failures for 15 min; breached-password list; 12-character minimum; a second factor whose codes work once, asked of Admins on new servers (ADR-027) | `test_lockout_after_ten_failures`, `test_login_is_limited_per_address`, `test_password_policy`, `test_sign_in_needs_the_code_and_takes_it_once`, `test_guessing_codes_locks_the_account` |
 | S2 | Stolen or forged session cookie | A4 | random 32-byte cookie, `HttpOnly`, `Secure`, `__Host-`; DB stores only its HMAC; 12 h idle expiry; sign-out, role change, disable and password reset delete sessions | `test_login_sets_a_hardened_cookie_and_me_reports_the_user`, `test_logout_and_idle_expiry_end_the_session`, `test_role_change_password_reset_and_disable_end_sessions` |
 | S3 | Default or weak deployment secret | A6 | server mode refuses an unset, short or placeholder `SECRET_KEY` and the `CHANGE_ME` database password; no default account | `test_server_mode_refuses_default_secrets` |
 | T1 | Cross-site request from a malicious page (CSRF) | A3, A7 | per-session `X-CSRF-Token` on every unsafe method; `Origin` check on requests and the WebSocket; `SameSite=Lax` | `test_csrf_token_is_required_to_change_anything`, `test_cross_origin_changes_are_refused_in_both_modes`, `test_websocket_needs_a_session` |
@@ -142,7 +142,7 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 | Console CSP allows `style-src 'unsafe-inline'` (ZAP 10055 is a WARN) | the component library sets inline styles; scripts remain `'self'`, so an injected style cannot run code |
 | Rate limits per API process, in memory | the supported deployment runs one API process; lockout itself is in the database |
 | 423 after lockout reveals that a username exists | only after ten failures, which are audited; the lockout protects the account |
-| No multi-factor authentication | not required at ASVS L1; the deployment is an internal research console |
+| The second factor does not stop a false sign-in page that passes the code on at once | security keys (WebAuthn) would; they need a library that the proposal does not name. An older installation asks nobody for a second factor until `DELORA_REQUIRE_SECOND_FACTOR` is set |
 | Admin actions without re-authentication | sessions are short-lived (12 h idle), audited and protected by CSRF |
 | Pillow 13.0.0, CVE-2026-137940 (medium): a crash in `ImageMath` with a hostile TIFF | it comes with matplotlib, which only writes our own figures; no program here opens an image file or calls `ImageMath`. The scan ignores this number only |
 | Eight known faults in the libraries inside Caddy 2.11.9 | none is in a part that is used here; each has its reason and a last day (2027-03-31) in `.trivyignore.yaml`. They go with the next Caddy release |
@@ -163,11 +163,12 @@ Only the chapters that apply to the console. "n/a" means the feature does not ex
 
 State on 2026-12-24, run by hand: images without an unhandled high or critical fault that has a fix; npm audit 0;
 pip-audit 1, accepted above; gitleaks 24 findings in 144 commits, all looked at: Anvil's published keys, public
-addresses and one file name, no secret (`.gitleaksignore`). The browser and API tests of this document were not run
-again that day.
+addresses and one file name, no secret (`.gitleaksignore`). On 2026-12-27 the browser and API tests of this document
+passed, and the scans found nothing new (167 commits).
 
 ## Changelog
 
+- 1.4.0 (2026-12-27): second factor at sign-in (ADR-027) and the keys of validators (ADR-026).
 - 1.3.0 (2026-12-24): containers: S5, T7, I9, E4, accepted findings of the scans, two CI jobs (P6-04).
 - 1.2.0 (2026-12-23): nodes on other computers (ADR-023): A8, S4, T5, T6, I8, D3.
 - 1.1.1 (2026-12-22): link to the chain threats (P4-08).

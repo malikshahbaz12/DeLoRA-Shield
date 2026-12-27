@@ -35,6 +35,7 @@ included: after a restore everyone signs in again.
 
 The archive holds password hashes (argon2id) and Studio data: store it like a secret (encrypted
 storage, limited access). It does not hold `DELORA_SECRET_KEY`; keep that in your secrets store.
+A server restored with another key asks for second factors that no app can answer any more.
 
 The format is logical, so a SQLite backup restores into PostgreSQL and the other way round.
 

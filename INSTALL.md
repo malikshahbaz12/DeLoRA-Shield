@@ -81,7 +81,10 @@ Write one in front of the command (`DELORA_PORT=8090 make up`) or put it into th
    docker compose -f deploy/compose.yml --profile server exec api delora-admin create-user --username alice --role admin
    ```
 
-   Sign in at `https://shield.example.org` and add the others under **Users**.
+   Sign in at `https://shield.example.org`. The console first asks an Admin to set up a **second factor**: type
+   the key it shows into an authenticator app on your phone, enter the six digits, and keep the ten recovery
+   codes on paper. Then add the others under **Users**. Who has to have a second factor is
+   `DELORA_REQUIRE_SECOND_FACTOR` in `deploy/.env` (`none`, `admin` or `all`).
 5. **Trust the certificate** (only without a public one). Browsers warn until they know the authority of
    your server. Copy its certificate and give it to every person and every node:
 
@@ -146,6 +149,10 @@ make up-server                                                                  
 rounds get 60 seconds to finish and can be resumed in the console. Afterwards the console's **System** page
 shows the new version, and the revision of the database equals the one of the code. On one computer the same
 steps work with `make up` and the service `local-api`.
+
+A `deploy/.env` made before 2026-12-27 asks nobody for a second factor. To ask Admins for one, add the line
+`DELORA_REQUIRE_SECOND_FACTOR=admin` to it and run `make up-server` again; each Admin then sets it up at the next
+page they open.
 
 ## Go back to the old version
 
