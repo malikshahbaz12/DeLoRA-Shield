@@ -57,3 +57,6 @@ backups/
 # downloads of a validator (delora_worker.validator)
 validator-work/
 .requirements-audit.txt
+
+# logs of scripts/server_drill.py when a check was not as expected
+server_drill.log

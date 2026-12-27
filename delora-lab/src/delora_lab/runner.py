@@ -246,7 +246,9 @@ COMPARISON_ARMS = (
 )
 
 
-def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[str, Any]]:
+def run_comparison(
+    cfg: ExperimentConfig, policy: FirewallPolicy, *, out_dir: Path | None = None
+) -> list[dict[str, Any]]:
     """P2-08: every arm aggregates the SAME simulated round (identical partitions, seeds and
     updates); CTA and ASR of each merged adapter, and recall and false-positive rate for the arms
     that exclude whole clients (weight 0, or not ALLOWed by the firewall).
@@ -257,7 +259,8 @@ def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[s
     pipeline runs once per variant and its verdicts are shared). ``product_mean_svd`` is P2-09's
     rank-r SVD of the mean product. FLTrust's server update is the mean of
     the coordinator's class references for the round (adaptation, see
-    ``delora_engine.aggregation.baselines``). Ground truth is read here only to score.
+    ``delora_engine.aggregation.baselines``). Ground truth is read here only to score. The audit log
+    goes to ``out_dir`` (default ``runs/<name>``).
     """
     import numpy as np
 
@@ -276,7 +279,7 @@ def run_comparison(cfg: ExperimentConfig, policy: FirewallPolicy) -> list[dict[s
     if unknown:
         raise ValueError(f"unknown comparison arms {unknown}; known: {list(COMPARISON_ARMS)}")
     sim_name = cfg.sweep.rounds_from or cfg.name
-    out_dir = Path(cfg.runs_dir) / cfg.name
+    out_dir = out_dir or Path(cfg.runs_dir) / cfg.name
     audit = out_dir / "audit.jsonl"
     beta = cfg.simulation.trimmed_beta
     rows: list[dict[str, Any]] = []

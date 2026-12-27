@@ -1,0 +1,26 @@
+# CHECK OF THE MACHINERY, NOT A RESULT: a random toy model, trained for a few seconds a round. Run it on
+# a new computer before the full profile; it goes through training, the class references, all nine
+# methods, the attribution and the table.
+#   make matrix PROFILE=tiny
+profile: tiny
+base:
+  runs_dir: runs/_tiny                   # hidden from the console, which skips folders with _
+  model: llama-tiny
+  policy: experiments/lab/llama_tiny_policy.yaml
+  train: {epochs: 1, batch_size: 4, lr: 0.001, max_length: 96, max_samples: 16, device: cpu}
+  global_model: {seed: 1}
+  data: {n_clients: 5, max_samples_per_client: 16, pool_size: 200, min_samples: 4, test_samples: 20}
+  reference: {samples_per_class: 8, seeds: 1}
+  simulation: {trimmed_beta: 0.2, eval_trigger_samples: 10}
+arms: [fedavg, median, trimmed_mean, krum, foolsgold, fltrust, product_mean_svd,
+  firewall_trimmed_mean, firewall_product_mean_svd]
+attribution_policy: experiments/lab/llama_tiny_attribution.yaml
+attacks:
+  none: {}
+  backdoor: &ring {target_label: 0}
+  noise: {}
+  sign_flip: {}
+  adaptive_sybil: {<<: *ring, adaptive_budget: 1.0, adaptive_target_cos: 0.1, adaptive_norm_match: true}
+grid:
+  - {attacks: [backdoor, noise, sign_flip, adaptive_sybil], ratios: [0.4], alphas: [1.0], seeds: [3]}
+  - {attacks: [none], alphas: [1.0], seeds: [3]}

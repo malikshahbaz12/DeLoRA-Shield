@@ -1,0 +1,31 @@
+# PRE-REGISTERED (prereg p7-01-matrix). The part of the matrix that needs no training on the laptop:
+# every held-out DistilBERT round that is already there, under nine aggregation methods.
+#   make matrix DRY_RUN=1     what is there, what is missing, how long
+#   make matrix
+profile: reduced
+prereg: p7-01-matrix
+base:
+  model: distilbert
+  policy: policies/default.yaml          # 0.3.0, the active policy: the firewall of the two last methods
+  lora: {r: 8, alpha: 16, dropout: 0.05}
+  train: {epochs: 1, batch_size: 16, lr: 0.001, max_length: 64, max_samples: 200, device: auto}
+  global_model: {head_train_samples: 2000, head_epochs: 10, head_lr: 0.001, seed: 1234}
+  data: {n_clients: 20, max_samples_per_client: 200, pool_size: 8000, min_samples: 20, test_samples: 1000}
+  simulation: {trimmed_beta: 0.2, eval_trigger_samples: 500}
+arms: [fedavg, median, trimmed_mean, krum, foolsgold, fltrust, product_mean_svd,
+  firewall_trimmed_mean, firewall_product_mean_svd]
+attribution_policy: policies/attribution.yaml   # 0.5.0, which also names the attack
+attacks:
+  none: {}
+  backdoor: &ring {poison_fraction: 0.25, poison_source: non_target, local_epochs: 2, local_batch_size: 8,
+    target_label: 0, sybil_mode: shared_trigger_own_data}
+  noise: {noise_sigma: 0.01}
+  sign_flip: {flip_scale: 1.0}
+grid:
+  - {attacks: [backdoor, noise, sign_flip], ratios: [0.2, 0.4, 0.6], alphas: [0.5], seeds: [3, 4, 5]}
+  - {attacks: [backdoor], ratios: [0.4], alphas: [0.1], seeds: [3, 4, 5]}
+  - {attacks: [none], alphas: [0.1, 0.5, 1.0], seeds: [3, 4, 5]}
+# Rounds and figures that earlier, pre-registered experiments left on this computer. Each is used only
+# when every setting is the same (delora_lab.matrix checks that); otherwise the round is trained.
+rounds_from: [e2_holdout, e3_holdout, p2_03_heldout, e1_null, e1_null_holdout]
+rows_from: [p2_08_compare_backdoor, p2_08_compare_untargeted, p2_09_product_backdoor, p2_09_product_untargeted]

@@ -1,4 +1,4 @@
-"""Marks the written expectations of a pre-registration as held or not held (P2-08, P2-10).
+"""Marks the written expectations of a pre-registration as held or not held (P2-08, P2-10, P7-01).
 
 The pre-registrations ``p2-08-baselines`` and ``p2-10-ablation`` state expectations in words and
 promise a mark for each. The rules below turn those words into checks. They were written on
@@ -262,6 +262,68 @@ def judge_ablation(res: Mapping[str, Mapping[str, Any]]) -> list[Mark]:
         )
     )
     return marks
+
+
+def judge_matrix(cells: Iterable[Mapping[str, Any]]) -> list[Mark]:
+    """Expectations 1 to 5 of ``p7-01-matrix``. These rules are part of what was committed with the
+    pre-registration, before the new rounds were measured."""
+    cs = list(cells)
+
+    def rows(attack: str, arm: str, **at: float) -> list[Mapping[str, Any]]:
+        return [
+            r
+            for c in cs
+            if c["attack"] == attack and all(float(c[k]) == v for k, v in at.items())
+            for r in c["arms"]
+            if r["arm"] == arm
+        ]
+
+    def asr(arm: str, alpha: float) -> float | None:
+        found = [float(r["asr"]) for r in rows("backdoor", arm, ratio=0.4, alpha=alpha)]
+        return sum(found) / len(found) if found else None
+
+    def lower(alpha: float, other: float | None) -> tuple[bool | None, str]:
+        """Is the firewall's attack success at most ``other``?"""
+        with_it = asr("firewall_trimmed_mean", alpha)
+        if with_it is None or other is None:
+            return None, "no rounds"
+        return with_it <= other, f"attack success {_pct(with_it)} and {_pct(other)}"
+
+    guarded, plain = rows("none", "firewall_trimmed_mean"), rows("none", "trimmed_mean")
+    out = sum(int(r["excluded_honest"]) for r in guarded)
+    apart = [abs(float(a["cta"]) - float(b["cta"])) for a, b in zip(guarded, plain, strict=False)]
+    krum = [int(r["excluded_honest"]) for r in rows("none", "krum")]
+    _, trust = _rates(rows("none", "fltrust"))
+    less, passed = lower(0.1, asr("firewall_trimmed_mean", 0.5))
+    not_worse, alone = lower(0.1, asr("trimmed_mean", 0.1))
+    return [
+        Mark(
+            "1. Without an attack the firewall leaves nobody out, so its accuracy is that of trimmed mean alone",
+            out == 0 and max(apart) == 0 if apart else None,
+            f"{out} honest clients left out in {len(guarded)} rounds; largest difference in accuracy "
+            f"{_pct(max(apart, default=0.0))}",
+        ),
+        Mark(
+            f"2. Without an attack Multi-Krum leaves out {KRUM_DROPPED} honest clients in every round",
+            all(n == KRUM_DROPPED for n in krum) if krum else None,
+            f"left out per round: {', '.join(map(str, krum)) or 'no rounds'}",
+        ),
+        Mark(
+            "3. Without an attack FLTrust leaves out at least a quarter of the honest clients",
+            trust.estimate >= 0.25 if trust.n else None,
+            f"{_pct(trust.estimate)} of {trust.n}" if trust.n else "no rounds",
+        ),
+        Mark(
+            "4. With 40% attackers more of the backdoor passes the firewall at alpha 0.1 than at alpha 0.5",
+            None if less is None else not less,
+            passed,
+        ),
+        Mark(
+            "5. At alpha 0.1 the firewall with trimmed mean is still not worse than trimmed mean alone",
+            not_worse,
+            alone,
+        ),
+    ]
 
 
 def table(marks: Iterable[Mark]) -> list[str]:

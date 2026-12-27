@@ -7,12 +7,14 @@ Every error the API returns has this shape; no stack traces or file system paths
 from __future__ import annotations
 
 import logging
+import sqlite3
 from http import HTTPStatus
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy import exc as db_errors
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from delora_api.readers import UnreadableError
@@ -73,6 +75,19 @@ def removed() -> ProblemError:
     return ProblemError(404, "removed", "the files of this run were removed while they were read")
 
 
+#: SQLite uses one error for states that pass and for wrong statements; these words mark the first
+_SQLITE_PASSES = ("locked", "unable to open", "disk")
+RETRY_AFTER_S = 5
+
+
+def _passes(error: Exception) -> bool:
+    """The database is away, starting, or has no connection free. A wrong statement never passes."""
+    cause = getattr(error, "orig", None)
+    if isinstance(cause, sqlite3.Error):
+        return any(word in str(cause) for word in _SQLITE_PASSES)
+    return True
+
+
 def install(app: FastAPI, runs_root: Path) -> None:
     """``runs_root``: a file that is missing in there was removed with its run since the list of
     runs was read (a cancelled job, a clean-up). Any other missing file is a fault of the server."""
@@ -106,7 +121,22 @@ def install(app: FastAPI, runs_root: Path) -> None:
     async def on_unreadable(request: Request, exc: Exception) -> JSONResponse:
         return problem_response(request, 500, "unreadable-artifact", str(exc))
 
+    async def on_database(request: Request, exc: Exception) -> JSONResponse:
+        if not _passes(exc):
+            raise exc
+        cause = getattr(exc, "orig", None) or exc
+        log.warning(  # only the kind: the text can hold the address of the database
+            "the database does not answer",
+            extra={"request_id": request_id(request), "error": type(cause).__name__},
+        )
+        detail = "the database does not answer; try again in a few seconds"
+        again = {"Retry-After": str(RETRY_AFTER_S)}
+        return problem_response(request, 503, "database-unreachable", detail, again)
+
     app.add_exception_handler(ProblemError, on_problem)
+    app.add_exception_handler(db_errors.OperationalError, on_database)
+    app.add_exception_handler(db_errors.InterfaceError, on_database)
+    app.add_exception_handler(db_errors.TimeoutError, on_database)
     app.add_exception_handler(UnreadableError, on_unreadable)
     app.add_exception_handler(StarletteHTTPException, on_http)
     app.add_exception_handler(RequestValidationError, on_validation)
