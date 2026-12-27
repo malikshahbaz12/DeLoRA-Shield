@@ -391,6 +391,20 @@ function EditUser({
               Lift lockout
             </Button>
           )}
+          {user.second_factor && (
+            <Button
+              variant="secondary"
+              disabled={patch.isPending}
+              onClick={() => {
+                run(
+                  { id: user.id, reset_second_factor: true },
+                  "Second factor removed; the user was signed out.",
+                );
+              }}
+            >
+              Remove second factor
+            </Button>
+          )}
           <Button
             variant={user.disabled ? "secondary" : "danger"}
             disabled={patch.isPending || (self && !user.disabled)}

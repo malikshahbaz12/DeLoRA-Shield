@@ -872,6 +872,8 @@
         "sent_utc": "2026-12-24T00:22:49Z",
         "gas_used": 125665
       }
-    ]
+    ],
+    "votes": null,
+    "own_wallets": false
   }
 }

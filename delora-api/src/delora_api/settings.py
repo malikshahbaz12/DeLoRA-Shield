@@ -130,6 +130,14 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("DELORA_SESSION_IDLE_S", "DELORA_API_SESSION_IDLE_S"),
         description="Server mode: a session unused for this many seconds is signed out.",
     )
+    REQUIRE_SECOND_FACTOR: Literal["none", "admin", "all"] = Field(
+        default="none",
+        validation_alias=AliasChoices(
+            "DELORA_REQUIRE_SECOND_FACTOR", "DELORA_API_REQUIRE_SECOND_FACTOR"
+        ),
+        description="Server mode: who must set up a second factor before the console opens"
+        " (ADR-027). Everybody may.",
+    )
     COOKIE_SECURE: bool = Field(
         default=True,
         validation_alias=AliasChoices("DELORA_COOKIE_SECURE", "DELORA_API_COOKIE_SECURE"),

@@ -112,6 +112,8 @@ def database_ready(api: Settings, db: Database) -> None:
 def check_roles(deployment: Deployment, keys: Keyring) -> None:
     """The contracts must have been deployed with these keys' addresses."""
     for role, account in (("operator", keys.operator), ("reporter", keys.reporter)):
+        if role == "reporter" and deployment.council is not None:
+            continue  # the validators sign the reports; this key only pays for sending them
         if deployment.roles[role] != account.address:
             raise ConfigError(
                 f"the contracts' {role} is {deployment.roles[role]}, but the key belongs to"

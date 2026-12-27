@@ -2,8 +2,8 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-24
+version: 1.2.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -176,6 +176,9 @@ the program. What the answers mean, how errors look and how live events work is 
 | `POST /auth/logout` | `logout` | Signed-in |  |  |  |
 | `GET /auth/me` | `getMe` | Public |  | [Me](#type-me) |  |
 | `POST /auth/password` | `changePassword` | Signed-in | [PasswordChangeIn](#type-passwordchangein) |  | 403 409 422 |
+| `POST /auth/second-factor/confirm` | `confirmSecondFactor` | Signed-in | [SecondFactorConfirmIn](#type-secondfactorconfirmin) | [RecoveryCodes](#type-recoverycodes) | 403 409 422 429 |
+| `POST /auth/second-factor/remove` | `removeSecondFactor` | Signed-in | [SecondFactorRemoveIn](#type-secondfactorremovein) |  | 403 409 422 429 |
+| `POST /auth/second-factor/start` | `startSecondFactor` | Signed-in | [SecondFactorStartIn](#type-secondfactorstartin) | [SecondFactorSecret](#type-secondfactorsecret) | 403 409 422 429 |
 | `GET /me/preferences` | `getPreferences` | Viewer |  | [Preferences](#type-preferences) |  |
 | `PUT /me/preferences` | `putPreferences` | Analyst | [Preferences](#type-preferences) | [Preferences](#type-preferences) | 409 413 422 |
 
@@ -201,6 +204,14 @@ the program. What the answers mean, how errors look and how live events work is 
 |---|---|---|---|---|---|
 | `GET /health` | `getHealth` | Public |  | [Health](#type-health) |  |
 
+### Validation
+
+| Request | Operation | Role | Takes | Answers with | Errors |
+|---|---|---|---|---|---|
+| `GET /validation/cases` | `listValidationCases` | Validator |  | [ValidationCases](#type-validationcases) | 401 |
+| `GET /validation/cases/{case_id}/files/{path}` | `getValidationFile` | Validator |  | `application/octet-stream` | 401 404 422 |
+| `PUT /validation/cases/{case_id}/vote` | `putValidationVote` | Validator | [VoteIn](#type-votein) | [VoteOut](#type-voteout) | 401 403 409 422 |
+
 ## Types
 
 - <a id="type-adapterversion"></a>**AdapterVersion**: `artifact` string; `content_sha256` string; `intact` boolean
@@ -217,14 +228,16 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-auditrecord"></a>**AuditRecord**: `client_id` string; `current` boolean or null; `evidence_hash` string; `extra` object; `line` integer; `policy_hash` string; `policy_version` string; `reasons` list of string; `round_id` string; `run_tag` string or null; `scores` map to number; `stage` `stage0` or `stage1` or `stage2`; `timestamp` string or null; `verdict` [Verdict](#type-verdict)
 - <a id="type-authcapability"></a>**AuthCapability**: `idle_timeout_s` integer or null; `mode` `none` or `password`; `roles` list of string
 - <a id="type-capabilities"></a>**Capabilities**: `aggregators` list of [AggregatorCapability](#type-aggregatorcapability); `api_version` string; `attacks` list of [AttackCapability](#type-attackcapability); `auth` [AuthCapability](#type-authcapability); `chain` [ChainCapability](#type-chaincapability); `deployment_mode` `local` or `server`; `lab` [LabCapability](#type-labcapability); `models` list of [ModelCapability](#type-modelcapability); `run_modes` list of `synthetic` or `real`; `stages` list of [StageCapability](#type-stagecapability); `studio` [StudioCapability](#type-studiocapability)
+- <a id="type-casefile"></a>**CaseFile**: `path` string; `sha256` string; `size_bytes` integer
+- <a id="type-caseround"></a>**CaseRound**: `case` integer; `declared` map to string; `files` list of [CaseFile](#type-casefile); `number` integer; `round_id` string
 - <a id="type-chainbridgestate"></a>**ChainBridgeState**: `auto_attach` `off` or `live` or `new`; `block_number` integer or null; `clock_offset_s` number or null; `confirmations` integer; `fast_forward` boolean; `heartbeat_utc` string; `message` string or null; `state` `starting` or `running` or `chain_down` or `stopped`; `store` `local` or `pinata`
 - <a id="type-chaincapability"></a>**ChainCapability**: `available` boolean; `mode` string; `network` string or null
 - <a id="type-chainclientrow"></a>**ChainClientRow**: `address` string or null; `appealed` boolean; `artifact_uri` string or null; `client_id` string; `commit_tx` string or null; `gained` string or null; `judged_sha256` string or null; `lost` string or null; `reported` boolean; `reveal_tx` string or null; `revealed_sha256` string or null; `stake_after` string or null; `stake_before` string or null; `state` `waiting` or `committed` or `revealed` or `missing` or `slashed` or `absent`; `verdict` [Verdict](#type-verdict)
 - <a id="type-chaineventrow"></a>**ChainEventRow**: `args` object; `at_utc` string; `block_number` integer; `client_id` string or null; `contract` string; `name` string; `tx_hash` string
 - <a id="type-chainevidence"></a>**ChainEvidence**: `reported_hash` string or null; `table` string; `table_hash` string
-- <a id="type-chainrounddetail"></a>**ChainRoundDetail**: `appeal_deadline_utc` string or null; `burned` string or null; `client_rows` list of [ChainClientRow](#type-chainclientrow); `clients` integer; `commit_deadline_utc` string or null; `committed` integer; `created_utc` string; `dispute_deadline_utc` string or null; `error` string or null; `events` list of [ChainEventRow](#type-chaineventrow); `evidence` [ChainEvidence](#type-chainevidence); `merged_uri` string or null; `missing` integer; `number` integer or null; `outcome` `clean` or `slashed` or `cancelled` or `expired` or null; `phase` `commit` or `reveal` or `verifying` or `finalized` or null; `redistributed` string or null; `report_deadline_utc` string or null; `report_status` `proposed` or `appealed` or `executed` or `cancelled` or null; `reported` integer; `reveal_deadline_utc` string or null; `revealed` integer; `round_id` string; `run_id` string; `settled_utc` string or null; `slashed` integer; `status` `queued` or `open` or `settled` or `failed`; `steps` list of [ChainStepRow](#type-chainsteprow); `updated_utc` string
+- <a id="type-chainrounddetail"></a>**ChainRoundDetail**: `appeal_deadline_utc` string or null; `burned` string or null; `client_rows` list of [ChainClientRow](#type-chainclientrow); `clients` integer; `commit_deadline_utc` string or null; `committed` integer; `created_utc` string; `dispute_deadline_utc` string or null; `error` string or null; `events` list of [ChainEventRow](#type-chaineventrow); `evidence` [ChainEvidence](#type-chainevidence); `merged_uri` string or null; `missing` integer; `number` integer or null; `outcome` `clean` or `slashed` or `cancelled` or `expired` or `refused` or null; `own_wallets` boolean; `phase` `commit` or `reveal` or `verifying` or `finalized` or null; `redistributed` string or null; `report_deadline_utc` string or null; `report_status` `proposed` or `appealed` or `executed` or `cancelled` or null; `reported` integer; `reveal_deadline_utc` string or null; `revealed` integer; `round_id` string; `run_id` string; `settled_utc` string or null; `slashed` integer; `status` `queued` or `open` or `settled` or `failed`; `steps` list of [ChainStepRow](#type-chainsteprow); `updated_utc` string; `votes` [ChainVotes](#type-chainvotes) or null
 - <a id="type-chainroundpage"></a>**ChainRoundPage**: `cursor` integer; `items` list of [ChainRoundRow](#type-chainroundrow); `limit` integer; `next_cursor` integer or null; `runs` list of [ChainRun](#type-chainrun); `settled` integer; `total` integer
-- <a id="type-chainroundrow"></a>**ChainRoundRow**: `appeal_deadline_utc` string or null; `burned` string or null; `clients` integer; `commit_deadline_utc` string or null; `committed` integer; `created_utc` string; `dispute_deadline_utc` string or null; `error` string or null; `missing` integer; `number` integer or null; `outcome` `clean` or `slashed` or `cancelled` or `expired` or null; `phase` `commit` or `reveal` or `verifying` or `finalized` or null; `redistributed` string or null; `report_deadline_utc` string or null; `report_status` `proposed` or `appealed` or `executed` or `cancelled` or null; `reported` integer; `reveal_deadline_utc` string or null; `revealed` integer; `round_id` string; `run_id` string; `settled_utc` string or null; `slashed` integer; `status` `queued` or `open` or `settled` or `failed`; `updated_utc` string
+- <a id="type-chainroundrow"></a>**ChainRoundRow**: `appeal_deadline_utc` string or null; `burned` string or null; `clients` integer; `commit_deadline_utc` string or null; `committed` integer; `created_utc` string; `dispute_deadline_utc` string or null; `error` string or null; `missing` integer; `number` integer or null; `outcome` `clean` or `slashed` or `cancelled` or `expired` or `refused` or null; `phase` `commit` or `reveal` or `verifying` or `finalized` or null; `redistributed` string or null; `report_deadline_utc` string or null; `report_status` `proposed` or `appealed` or `executed` or `cancelled` or null; `reported` integer; `reveal_deadline_utc` string or null; `revealed` integer; `round_id` string; `run_id` string; `settled_utc` string or null; `slashed` integer; `status` `queued` or `open` or `settled` or `failed`; `updated_utc` string
 - <a id="type-chainrules"></a>**ChainRules**: `appeal_window_s` integer; `arbiter` string; `dispute_window_s` integer; `max_participants` integer; `minimum_stake` string; `operator` string; `report_window_s` integer; `reporter` string
 - <a id="type-chainrun"></a>**ChainRun**: `attached_by` `cli` or `auto`; `first_round` string or null; `problem` string or null; `run_id` string
 - <a id="type-chainslash"></a>**ChainSlash**: `at_utc` string; `attackers` list of [StakeChange](#type-stakechange); `block_number` integer; `burned` string; `confiscated` string; `honest` list of [StakeChange](#type-stakechange); `number` integer; `redistributed` string; `round_id` string or null; `run_id` string or null; `tx_hash` string
@@ -232,6 +245,8 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-chainstamp"></a>**ChainStamp**: `milestone` string; `status` `not_deployed` or `anvil` or `sepolia` or `simulated`
 - <a id="type-chainstatus"></a>**ChainStatus**: `bridge`? [ChainBridgeState](#type-chainbridgestate) or null; `chain_id` integer or null; `contracts` map to string; `explorer_url` string or null; `milestone` string; `mode` `not_deployed` or `anvil` or `sepolia` or `simulated`; `network` string or null; `reporter` string or null; `rules`? [ChainRules](#type-chainrules) or null; `simulated` boolean
 - <a id="type-chainsteprow"></a>**ChainStepRow**: `attempts` integer; `client_id` string or null; `error` string or null; `gas_used` integer or null; `id` integer; `sent_utc` string or null; `status` `pending` or `sent` or `confirmed` or `failed`; `step` string; `tx_hash` string or null
+- <a id="type-chainvote"></a>**ChainVote**: `address` string; `agrees` boolean; `note` string; `validator` string; `voted_utc` string
+- <a id="type-chainvotes"></a>**ChainVotes**: `items` list of [ChainVote](#type-chainvote); `needed` integer; `open` boolean
 - <a id="type-check"></a>**Check**: `detail`? string or null; `status` `ok` or `fail` or `not_required`
 - <a id="type-clientattribution"></a>**ClientAttribution**: `confidence` number; `coordination` `ring` or `lone`; `first_flagged_round` string; `layers` list of [AttributionLayer](#type-attributionlayer); `payload` `backdoor_like` or `noise_like` or `sign_flip_like` or `unknown`; `ring_id` string or null; `ring_size` integer
 - <a id="type-clienthistory"></a>**ClientHistory**: `client_id` string; `experiment_id` string; `items` list of [HistoryPoint](#type-historypoint)
@@ -274,8 +289,8 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-liverunlist"></a>**LiveRunList**: `items` list of [LiveRunSummary](#type-liverunsummary)
 - <a id="type-liverunsummary"></a>**LiveRunSummary**: `chain` [LiveChain](#type-livechain) or null; `close_when_all_sent` boolean; `created_utc` string; `current_round` integer; `detects` boolean; `error` string or null; `experiment_id` string; `id` string; `min_nodes` integer; `model` `distilbert` or `tinyllama`; `name` string; `nodes` integer; `own_wallets` boolean; `policy_version` string; `rounds` integer; `sent` integer; `status` `preparing` or `open` or `judging` or `finished` or `stopped` or `failed`; `updated_utc` string
 - <a id="type-liveness"></a>**Liveness**: `status` `ok`
-- <a id="type-loginin"></a>**LoginIn**: `password` string; `username` string
-- <a id="type-me"></a>**Me**: `auth` `none` or `session`; `csrf_token` string or null; `idle_timeout_s` integer or null; `mode` `local` or `server`; `password_policy` [PasswordPolicy](#type-passwordpolicy); `permissions` list of string; `user` [MeUser](#type-meuser) or null
+- <a id="type-loginin"></a>**LoginIn**: `code`? string or null; `password` string; `username` string
+- <a id="type-me"></a>**Me**: `auth` `none` or `session`; `csrf_token` string or null; `idle_timeout_s` integer or null; `mode` `local` or `server`; `password_policy` [PasswordPolicy](#type-passwordpolicy); `permissions` list of string; `second_factor` boolean; `second_factor_required` boolean; `user` [MeUser](#type-meuser) or null
 - <a id="type-meuser"></a>**MeUser**: `id` string or null; `role` `viewer` or `analyst` or `operator` or `admin`; `username` string
 - <a id="type-modelcapability"></a>**ModelCapability**: `gpu_required` boolean; `hf_id` string; `id` string; `imported_only` boolean; `live` boolean; `task` `seq-cls` or `causal-lm`
 - <a id="type-modelsource"></a>**ModelSource**: `hf_id` string or null; `name` string; `revision` string or null; `weights_sha256` string or null
@@ -312,6 +327,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-ratecount"></a>**RateCount**: `high` number; `k` integer; `low` number; `n` integer
 - <a id="type-readiness"></a>**Readiness**: `checks` map to [Check](#type-check); `status` `ready` or `not_ready`
 - <a id="type-recenterror"></a>**RecentError**: `error_type` string or null; `job_id` string or null; `logger` string; `message` string; `request_id` string or null; `ts` string
+- <a id="type-recoverycodes"></a>**RecoveryCodes**: `recovery_codes` list of string
 - <a id="type-resultsource"></a>**ResultSource**: `experiment` string; `manifest_sha256` string or null; `results_file` string; `run`? string or null
 - <a id="type-results"></a>**Results**: `comparisons`? list of [ComparisonCell](#type-comparisoncell); `gates` list of [Gate](#type-gate); `policy_version` string; `series` list of [Series](#type-series)
 - <a id="type-rosternode"></a>**RosterNode**: `designated_role` `honest` or `malicious`; `join_round`? integer; `leave_round`? integer or null; `node_id` string; `profile`? [NodeProfile](#type-nodeprofile)
@@ -336,6 +352,10 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-scenariopatch"></a>**ScenarioPatch**: `description`? string or null; `mode`? `synthetic` or `real` or null; `name`? string or null; `rounds`? integer or null; `seed`? integer or null
 - <a id="type-scenariosummary"></a>**ScenarioSummary**: `created_utc` string; `description` string; `id` string; `mode` `synthetic` or `real`; `n_malicious` integer; `n_nodes` integer; `name` string; `rings` map to integer; `rounds` integer; `seed` integer; `updated_utc` string
 - <a id="type-scoreboard"></a>**Scoreboard**: `definition` string; `honest_fpr` number or null; `honest_fpr_count`? [RateCount](#type-ratecount) or null; `matrix` [Confusion](#type-confusion); `max_wall_ms` number or null; `mean_wall_ms` number or null; `precision` number or null; `precision_count`? [RateCount](#type-ratecount) or null; `recall` number or null; `recall_count`? [RateCount](#type-ratecount) or null; `rounds` list of [RoundScore](#type-roundscore); `rounds_completed` integer; `session_id` string
+- <a id="type-secondfactorconfirmin"></a>**SecondFactorConfirmIn**: `code` string
+- <a id="type-secondfactorremovein"></a>**SecondFactorRemoveIn**: `code` string; `current_password` string
+- <a id="type-secondfactorsecret"></a>**SecondFactorSecret**: `secret` string; `uri` string
+- <a id="type-secondfactorstartin"></a>**SecondFactorStartIn**: `current_password` string
 - <a id="type-series"></a>**Series**: `group`? string or null; `id` string; `label` string; `points` list of [SeriesPoint](#type-seriespoint); `source` [ResultSource](#type-resultsource); `x_label` string; `x_unit` string; `y_label` string; `y_unit` string
 - <a id="type-seriespoint"></a>**SeriesPoint**: `count` [RateCount](#type-ratecount) or null; `x` number; `y` number or null
 - <a id="type-session"></a>**Session**: `comparison`? [ComparisonRef](#type-comparisonref) or null; `created_utc` string; `current_round` integer; `error` string or null; `experiment_id` string or null; `id` string; `job_id` string or null; `mode` `synthetic` or `real`; `name` string; `nodes` list of [RosterNode](#type-rosternode); `rounds` integer; `scenario_id` string or null; `seed` integer; `status` `ready` or `queued` or `running` or `pausing` or `paused` or `stopping` or `stopped` or `finished` or `failed`; `target_round` integer or null; `updated_utc` string
@@ -360,11 +380,15 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-useractionpage"></a>**UserActionPage**: `actions` list of [UserAction](#type-useraction); `counts` map to integer; `limit` integer; `offset` integer; `total` integer
 - <a id="type-userin"></a>**UserIn**: `password` string; `role` `viewer` or `analyst` or `operator` or `admin`; `username` string
 - <a id="type-userlist"></a>**UserList**: `users` list of [UserOut](#type-userout)
-- <a id="type-userout"></a>**UserOut**: `created_utc` string or null; `disabled` boolean; `id` string; `last_login_utc` string or null; `locked_until` string or null; `role` `viewer` or `analyst` or `operator` or `admin`; `username` string
-- <a id="type-userpatch"></a>**UserPatch**: `disabled`? boolean or null; `password`? string or null; `role`? `viewer` or `analyst` or `operator` or `admin` or null; `unlock`? boolean
+- <a id="type-userout"></a>**UserOut**: `created_utc` string or null; `disabled` boolean; `id` string; `last_login_utc` string or null; `locked_until` string or null; `role` `viewer` or `analyst` or `operator` or `admin`; `second_factor` boolean; `username` string
+- <a id="type-userpatch"></a>**UserPatch**: `disabled`? boolean or null; `password`? string or null; `reset_second_factor`? boolean; `role`? `viewer` or `analyst` or `operator` or `admin` or null; `unlock`? boolean
+- <a id="type-validationcase"></a>**ValidationCase**: `chain_id` integer; `council` string; `id` integer; `metrics_hash` string; `nodes` list of string; `number` integer; `round_id` string; `rounds` list of [CaseRound](#type-caseround); `run_id` string; `table` string; `uri` string
+- <a id="type-validationcases"></a>**ValidationCases**: `items` list of [ValidationCase](#type-validationcase)
 - <a id="type-validationerror"></a>**ValidationError**: `ctx`? object; `input`? any; `loc` list of string or integer; `msg` string; `type` string
 - <a id="type-verdict"></a>**Verdict**: `ALLOW` or `QUARANTINE` or `BLOCK` or `REJECT`
 - <a id="type-versions"></a>**Versions**: `api` string; `database` string; `engine` string; `python` string; `schema_head` string or null; `schema_revision` string or null
+- <a id="type-votein"></a>**VoteIn**: `agrees` boolean; `note`? string; `signature`? string or null
+- <a id="type-voteout"></a>**VoteOut**: `agrees` boolean; `case_id` integer
 - <a id="type-workerrow"></a>**WorkerRow**: `concurrency` integer; `heartbeat_age_s` number; `heartbeat_utc` string or null; `hostname` string; `id` string; `online` boolean; `pid` integer; `started_utc` string or null
 - <a id="type-delora_api__capabilities__arminfo"></a>**delora_api__capabilities__ArmInfo**: `aggregator` string; `firewall` boolean; `id` string; `label` string; `trimmed_beta` number or null
 - <a id="type-delora_api__studio__models__arminfo"></a>**delora_api__studio__models__ArmInfo**: `aggregator` string; `firewall` boolean; `id` string; `label` string
@@ -373,5 +397,6 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): nodes' wallets, validators and the second factor (ADR-025 to ADR-027).
 - 1.1.0 (2026-12-24): the rounds on the chain (IF-API-25).
 - 1.0.0 (2026-12-24): first version (refinement Phase 6).

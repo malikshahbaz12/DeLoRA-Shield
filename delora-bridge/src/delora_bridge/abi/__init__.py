@@ -1,7 +1,7 @@
 """The contracts' interfaces (written by ``make abi``) and the names of their errors.
 
 The coordinator passes on the errors of the vault it calls, so an answer is looked up in the
-errors of all four contracts.
+errors of all contracts.
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ from eth_utils.crypto import keccak
 TOKEN, COORDINATOR = "DeLoRAToken", "RoundCoordinator"
 ENGINE, VAULT = "SlashingEngine", "StakingVault"
 CONTRACTS = (TOKEN, COORDINATOR, ENGINE, VAULT)
+#: the reporter of a deployment with validators (ADR-026); others have none
+COUNCIL = "ReportCouncil"
 
 
 @cache
@@ -44,7 +46,7 @@ class ContractError:
 def _errors() -> dict[str, tuple[str, list[str]]]:
     """Selector -> (name, argument types)."""
     table: dict[str, tuple[str, list[str]]] = {}
-    for contract in CONTRACTS:
+    for contract in (*CONTRACTS, COUNCIL):
         for item in interface(contract):
             if item["type"] == "error":
                 types = [str(i["type"]) for i in item["inputs"]]

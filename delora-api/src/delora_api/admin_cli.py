@@ -3,10 +3,14 @@
     delora-admin create-user --username NAME --role admin [--password-stdin]
     delora-admin reset-password --username NAME [--password-stdin]
     delora-admin unlock --username NAME
+    delora-admin reset-second-factor --username NAME
     delora-admin list-users
     delora-admin backup [--out DIR]
     delora-admin restore ARCHIVE (--dry-run | --yes) [--force]
     delora-admin import-run BUNDLE.zip
+    delora-admin add-validator --name NAME --address 0x…      (ADR-026; prints its key once)
+    delora-admin remove-validator --name NAME
+    delora-admin list-validators
 
 It uses the same settings as the API (``DATABASE_URL``, ``DELORA_MODE``). Passwords are read
 with a hidden prompt (twice), or one line from standard input with ``--password-stdin``; they
@@ -25,11 +29,12 @@ from pathlib import Path
 from delora_api.auth.roles import ROLE_NAMES, Role
 from delora_api.auth.service import AuthService, Principal
 from delora_api.db import Database, migrate
-from delora_api.index import run_id
+from delora_api.index import RunIndex, run_id
 from delora_api.ops import backup as bk
 from delora_api.ops import import_run as ir
 from delora_api.problems import ProblemError
 from delora_api.settings import Settings
+from delora_api.validation import ValidationService
 
 CLI_ACTOR = Principal(mode="server", role=Role.admin, username="delora-admin")
 
@@ -61,6 +66,31 @@ def _user_id(svc: AuthService, username: str) -> str:
     raise SystemExit(f"no user {username!r}")
 
 
+def _validator_command(settings: Settings, args: argparse.Namespace) -> int:
+    svc = ValidationService(
+        _service(settings).db, RunIndex(settings.runs_root(), settings.INDEX_TTL_S)
+    )
+    if args.command == "add-validator":
+        try:
+            key = svc.add(args.name, args.address)
+        except ValueError as exc:
+            sys.stderr.write(f"delora-admin: {exc}\n")
+            return 1
+        sys.stdout.write(f"{key}\n")
+        sys.stderr.write("This key is shown once. Hand it to the validator over a safe channel.\n")
+    elif args.command == "remove-validator":
+        if not svc.remove(args.name):
+            sys.stderr.write(f"delora-admin: no active validator {args.name!r}\n")
+            return 1
+        sys.stdout.write(f"the key of {args.name} is withdrawn\n")
+    else:
+        for v in svc.everybody():
+            seen = v.last_seen_utc.isoformat(timespec="seconds") if v.last_seen_utc else "never"
+            state = "withdrawn" if v.revoked_utc else "active"
+            sys.stdout.write(f"{v.name}\t{v.address}\t{state}\tlast seen {seen}\n")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="delora-admin", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -73,6 +103,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     reset.add_argument("--password-stdin", action="store_true")
     unlock = sub.add_parser("unlock", help="lift a lockout after failed sign-ins")
     unlock.add_argument("--username", required=True)
+    factor = sub.add_parser("reset-second-factor", help="for a user who lost the app and codes")
+    factor.add_argument("--username", required=True)
     sub.add_parser("list-users", help="usernames, roles and status")
     bkp = sub.add_parser("backup", help="archive the database and an index of runs/ manifests")
     bkp.add_argument("--out", type=Path, default=Path("backups"), help="folder (default backups)")
@@ -82,6 +114,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     how.add_argument("--dry-run", action="store_true", help="check and report; change nothing")
     how.add_argument("--yes", action="store_true", help="really replace every row")
     rst.add_argument("--force", action="store_true", help="even while a worker is running")
+    val = sub.add_parser("add-validator", help="let somebody judge rounds again (ADR-026)")
+    val.add_argument("--name", required=True)
+    val.add_argument("--address", required=True, help="the address the council knows")
+    gone = sub.add_parser("remove-validator", help="withdraw a validator's key")
+    gone.add_argument("--name", required=True)
+    sub.add_parser("list-validators", help="names, addresses and when they were last here")
     imp = sub.add_parser(
         "import-run", help="add a run made on a GPU machine (shown as a replay, ADR-018)"
     )
@@ -111,6 +149,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         except bk.BackupError as exc:
             sys.stderr.write(f"delora-admin: {exc}\n")
             return 1
+    if args.command.endswith(("-validator", "-validators")):
+        return _validator_command(settings, args)
     if settings.MODE == "local":
         sys.stderr.write(
             "note: DELORA_MODE=local has no sign-in; accounts are used once DELORA_MODE=server\n"
@@ -129,6 +169,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "unlock":
             svc.update_user(_user_id(svc, args.username), actor=CLI_ACTOR, unlock=True)
             sys.stdout.write(f"{args.username} unlocked\n")
+        elif args.command == "reset-second-factor":
+            uid = _user_id(svc, args.username)
+            svc.update_user(uid, actor=CLI_ACTOR, reset_second_factor=True)
+            sys.stdout.write(f"{args.username} has no second factor now; its sessions ended\n")
         else:
             for u in svc.list_users():
                 state = (

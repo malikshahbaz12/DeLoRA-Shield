@@ -9,6 +9,7 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Any
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,10 +24,11 @@ from delora_api.auth.ratelimit import (
     RateLimiter,
 )
 from delora_api.auth.router import router as auth_router
-from delora_api.auth.service import AuthService
+from delora_api.auth.service import AuthService, local_principal
 from delora_api.db import Database, utcnow
 from delora_api.events import tailer
 from delora_api.events.broadcaster import Broadcaster
+from delora_api.hot import HotAnswers
 from delora_api.index import RunIndex
 from delora_api.lab.manager import LabManager
 from delora_api.live.router import router as live_router
@@ -37,6 +39,8 @@ from delora_api.ops.system import DiskMeter, error_buffer
 from delora_api.settings import Settings
 from delora_api.studio.router import router as studio_router
 from delora_api.studio.service import StudioService
+from delora_api.validation import ValidationService
+from delora_api.validation import router as validation_router
 from delora_common.logging_utils import get_logger, log_context, set_level
 
 _INCOMING_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -122,17 +126,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.job_limiter = RateLimiter(JOBS_PER_MINUTE)
     app.state.key_limiter = RateLimiter(WRONG_KEYS_PER_MINUTE)
     app.state.live = LiveService(settings, db, ready=lab.ensure_ready)
+    app.state.validation = ValidationService(db, index, ready=lab.ensure_ready)
     app.state.studio = StudioService(
         settings, db, events, ready=lab.ensure_ready, stage2=lambda: _stage2_available(settings)
     )
     access = get_logger("api.access")
 
+    def new_request_id(incoming: str) -> str:
+        return incoming if _INCOMING_ID.match(incoming) else uuid.uuid4().hex
+
+    def note(
+        method: str, path: str, rid: str, route: str, status: int, start: float, who: Any
+    ) -> None:
+        elapsed = time.perf_counter() - start
+        metrics.observe_request(method, route, status, elapsed)
+        access.log(
+            # 503 is a state (not ready, schema outdated), not a fault of this request
+            logging.INFO if status < 500 else logging.WARNING if status == 503 else logging.ERROR,
+            "request",
+            extra={
+                "request_id": rid,
+                "method": method,
+                "path": path,
+                "status": status,
+                "duration_ms": round(elapsed * 1000.0, 2),
+                "user_id": (who.user_id or who.username) if who else None,
+            },
+        )
+
     @app.middleware("http")
     async def request_id_and_log(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        incoming = request.headers.get("x-request-id", "")
-        rid = incoming if _INCOMING_ID.match(incoming) else uuid.uuid4().hex
+        rid = new_request_id(request.headers.get("x-request-id", ""))
         request.state.request_id = rid
         start = time.perf_counter()
         status = 500
@@ -151,27 +177,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await audit.record_after(request, status)
             return response
         finally:
-            elapsed = time.perf_counter() - start
             route = getattr(request.scope.get("route"), "path", None) or "unmatched"
-            metrics.observe_request(request.method, route, status, elapsed)
             principal = getattr(request.state, "principal", None)
-            access.log(
-                # 503 is a state (not ready, schema outdated), not a fault of this request
-                logging.INFO
-                if status < 500
-                else logging.WARNING
-                if status == 503
-                else logging.ERROR,
-                "request",
-                extra={
-                    "request_id": rid,
-                    "method": request.method,
-                    "path": request.url.path,
-                    "status": status,
-                    "duration_ms": round(elapsed * 1000.0, 2),
-                    "user_id": (principal.user_id or principal.username) if principal else None,
-                },
-            )
+            note(request.method, request.url.path, rid, route, status, start, principal)
 
     app.add_middleware(
         CORSMiddleware,
@@ -181,11 +189,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         expose_headers=["X-Request-ID"],
     )
+    app.add_middleware(  # the last one added stands in front of the others
+        HotAnswers,
+        state=app.state,
+        request_id=new_request_id,
+        done=lambda scope, rid, route, start, who: note(
+            "GET", scope["path"], rid, route, 200, start, who or local_principal()
+        ),
+    )
     problems.install(app, settings.runs_root())
     for router in routers.ALL:
         app.include_router(router)
     app.include_router(studio_router)
     app.include_router(live_router)
+    app.include_router(validation_router)
     app.include_router(auth_router)
     app.include_router(ops_router)
     return app

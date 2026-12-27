@@ -160,6 +160,7 @@ _NOT_READY = {
     "/api/v1/live/node": 401,
     "/api/v1/live/node/adapter": 401,
     "/api/v1/live/node/head": 401,
+    "/api/v1/validation/cases": 401,  # the same for validators (ADR-026)
 }
 
 

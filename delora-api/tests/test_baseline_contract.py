@@ -79,7 +79,18 @@ ELSEWHERE = {
             "getNodeAdapter",
             "getNodeHead",
             "putNodeUpdate",
+            "putNodeWallet",
         )
+    },
+    # ADR-026
+    **{
+        op: "delora-api/tests/test_validation.py"
+        for op in ("listValidationCases", "getValidationFile", "putValidationVote")
+    },
+    # ADR-027
+    **{
+        op: "delora-api/tests/test_second_factor.py"
+        for op in ("startSecondFactor", "confirmSecondFactor", "removeSecondFactor")
     },
 }
 

@@ -21,6 +21,7 @@ from test_bridge_anvil import (  # noqa: F401 - fixtures
     _running,
     _until,
     chain,
+    deploy_env,
     foundry,
     local,
 )

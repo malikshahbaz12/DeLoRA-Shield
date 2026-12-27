@@ -37,6 +37,7 @@ export function standing(r: LedgerRound): { state: PhaseState; word: string } {
         return { state: "done", word: `${plural(r.slashed, "client")} slashed` };
       if (r.outcome === "cancelled") return { state: "done", word: "Report cancelled" };
       if (r.outcome === "expired") return { state: "done", word: "No report in time" };
+      if (r.outcome === "refused") return { state: "done", word: "Validators refused" };
       return { state: "done", word: "Nobody slashed" };
     case "open": {
       if (r.report_status === "appealed") return { state: "active", word: "Appealed" };
@@ -121,6 +122,8 @@ export function ledgerNow(r: LedgerRound, now: number): Now {
           return said("The report was cancelled after an appeal. Nobody lost any stake.");
         case "expired":
           return said("No report came in time, so nobody could lose any stake.");
+        case "refused":
+          return said("The validators did not agree to the report, so nobody lost any stake.");
         default:
           return said("Nobody was reported, so nobody lost any stake.");
       }

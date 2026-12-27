@@ -17,9 +17,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select, update
 
-from delora_api.auth import passwords
+from delora_api.auth import passwords, totp
 from delora_api.auth.roles import ROLE_NAMES, Role
 from delora_api.csv_text import to_csv
 from delora_api.db import AuthSession, Database, User, UserAction, utcnow
@@ -44,6 +44,7 @@ class Principal:
     user_id: str | None = None
     session_key: str | None = None
     csrf_token: str | None = None
+    second_factor: bool = False
 
 
 def local_principal() -> Principal:
@@ -93,6 +94,7 @@ class AuthService:
         ip: str | None,
         user_agent: str | None,
         request_id: str | None,
+        code: str | None = None,
     ) -> LoginResult:
         now = utcnow()
         with self.db.session() as s:
@@ -111,6 +113,14 @@ class AuthService:
                     f"{locked_until.strftime('%H:%M UTC')}",
                 )
             ok = passwords.verify_password(user.password_hash if user else None, password)
+            second = "credentials"
+            if user is not None and ok and not user.disabled and user.totp_secret is not None:
+                if not code:
+                    raise ProblemError(
+                        401, "second-factor-needed", "enter the code of your authenticator app"
+                    )
+                ok = self._take_code(s, user, code, ip, request_id)
+                second = "credentials" if ok else "second-factor"
             if user is None or not ok or user.disabled:
                 if user is not None and not ok:
                     user.failed_logins = (user.failed_logins or 0) + 1
@@ -131,11 +141,13 @@ class AuthService:
                     "auth.login_failed",
                     user.id if user else None,
                     username,
-                    {"reason": "disabled" if user and ok else "credentials"},
+                    {"reason": "disabled" if user and ok else second},
                     ip,
                     request_id,
                 )
                 s.commit()
+                if second == "second-factor":
+                    raise ProblemError(401, "wrong-code", "this code is wrong or was used already")
                 raise ProblemError(401, "invalid-credentials", "wrong username or password")
             user.failed_logins = 0
             user.locked_until = None
@@ -162,6 +174,7 @@ class AuthService:
                 user_id=user.id,
                 session_key=row.id,
                 csrf_token=row.csrf_token,
+                second_factor=user.totp_secret is not None,
             )
         return LoginResult(principal, cookie_value)
 
@@ -192,6 +205,7 @@ class AuthService:
                 user_id=user.id,
                 session_key=row.id,
                 csrf_token=row.csrf_token,
+                second_factor=user.totp_secret is not None,
             )
 
     def logout(self, principal: Principal, *, ip: str | None, request_id: str | None) -> None:
@@ -223,6 +237,7 @@ class AuthService:
             "locked_until": locked if locked and locked > utcnow() else None,
             "created_utc": _aware(u.created_utc),
             "last_login_utc": _aware(u.last_login_utc),
+            "second_factor": u.totp_secret is not None,
         }
 
     def list_users(self) -> list[dict[str, Any]]:
@@ -288,6 +303,7 @@ class AuthService:
         disabled: bool | None = None,
         password: str | None = None,
         unlock: bool = False,
+        reset_second_factor: bool = False,
         ip: str | None = None,
         request_id: str | None = None,
     ) -> dict[str, Any]:
@@ -319,11 +335,14 @@ class AuthService:
                 user.locked_until = None
                 user.failed_logins = 0
                 changes["unlocked"] = True
+            if reset_second_factor and (user.totp_secret or user.totp_pending):
+                self._forget_factor(user)
+                changes["second_factor"] = "removed"
             if "role" in changes:
                 user.role = role  # type: ignore[assignment]
             if "disabled" in changes:
                 user.disabled = bool(disabled)
-            if {"role", "disabled", "password"} & changes.keys():
+            if {"role", "disabled", "password", "second_factor"} & changes.keys():
                 # the user signs in again with the new rights (or not at all)
                 s.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
             if changes:
@@ -374,6 +393,123 @@ class AuthService:
                 )
             )
             self._record(s, "user.password_changed", user.id, user.username, {}, ip, request_id)
+            s.commit()
+
+    # ------------------------------------------------------------------ second factor (ADR-027)
+
+    def must_set_up(self, p: Principal) -> bool:
+        """This server asks the role for a second factor, and the user has none yet."""
+        who = self.settings.REQUIRE_SECOND_FACTOR
+        asked = who == "all" or (who == "admin" and p.role is Role.admin)
+        return p.mode == "server" and asked and not p.second_factor
+
+    def _take_code(
+        self, s: Any, user: User, code: str, ip: str | None, request_id: str | None
+    ) -> bool:
+        """Whether a code, or a recovery code, is right. It is used up when it is."""
+        assert user.totp_secret is not None
+        typed = totp.tidy(code)
+        secret = totp.unseal(user.totp_secret, self._key, user.id)
+        step = totp.accepted_step(secret, typed, user.totp_last_step)
+        if step is not None:
+            # two requests with one code at the same moment: only one changes the line
+            taken = s.execute(
+                update(User)
+                .where(
+                    User.id == user.id,
+                    or_(User.totp_last_step.is_(None), User.totp_last_step < step),
+                )
+                .values(totp_last_step=step)
+                .execution_options(synchronize_session=False)
+            )
+            s.refresh(user, ["totp_last_step"])
+            return bool(taken.rowcount == 1)
+        left = list(user.recovery_codes or [])
+        given = totp.recovery_hash(typed, self._key, user.id)
+        if given not in left:
+            return False
+        left.remove(given)
+        user.recovery_codes = left
+        self._record(
+            s,
+            "auth.recovery_code_used",
+            user.id,
+            user.username,
+            {"left": len(left)},
+            ip,
+            request_id,
+        )
+        return True
+
+    @staticmethod
+    def _forget_factor(user: User) -> None:
+        user.totp_secret = user.totp_pending = user.totp_last_step = user.recovery_codes = None
+
+    def _own_account(
+        self, s: Any, p: Principal, password: str, ip: str | None, request_id: str | None
+    ) -> User:
+        user: User | None = s.get(User, p.user_id)
+        if user is None or not passwords.verify_password(user.password_hash, password):
+            self._record(s, "user.second_factor_failed", p.user_id, p.username, {}, ip, request_id)
+            s.commit()
+            raise ProblemError(403, "invalid-credentials", "the current password is wrong")
+        return user
+
+    def start_factor(
+        self, p: Principal, password: str, *, ip: str | None, request_id: str | None
+    ) -> dict[str, str]:
+        """A new secret for the user's app. It counts once a code of it was entered."""
+        with self.db.session() as s:
+            user = self._own_account(s, p, password, ip, request_id)
+            if user.totp_secret is not None:
+                raise ProblemError(409, "second-factor-on", "remove the present one first")
+            secret = totp.new_secret()
+            user.totp_pending = totp.seal(secret, self._key, user.id)
+            s.commit()
+            return {"secret": totp.shown(secret), "uri": totp.uri(secret, user.username)}
+
+    def confirm_factor(
+        self, p: Principal, code: str, *, ip: str | None, request_id: str | None
+    ) -> list[str]:
+        """Turn it on. Returns the recovery codes, which are shown this once."""
+        with self.db.session() as s:
+            user = s.get(User, p.user_id)
+            if user is None or user.totp_pending is None:
+                raise ProblemError(409, "second-factor-not-started", "ask for a secret first")
+            secret = totp.unseal(user.totp_pending, self._key, user.id)
+            step = totp.accepted_step(secret, totp.tidy(code), None)
+            if step is None:
+                raise ProblemError(
+                    403, "wrong-code", "this is not the present code; is the phone's clock right?"
+                )
+            codes = totp.new_recovery_codes()
+            user.totp_secret, user.totp_pending, user.totp_last_step = user.totp_pending, None, step
+            user.recovery_codes = [totp.recovery_hash(c, self._key, user.id) for c in codes]
+            # sessions that were opened with the password alone end; this one stays
+            s.execute(
+                delete(AuthSession).where(
+                    AuthSession.user_id == user.id, AuthSession.id != p.session_key
+                )
+            )
+            self._record(s, "user.second_factor_on", user.id, user.username, {}, ip, request_id)
+            s.commit()
+            return codes
+
+    def remove_factor(
+        self, p: Principal, password: str, code: str, *, ip: str | None, request_id: str | None
+    ) -> None:
+        with self.db.session() as s:
+            user = self._own_account(s, p, password, ip, request_id)
+            if user.totp_secret is None:
+                raise ProblemError(409, "second-factor-off", "this account has none")
+            if not self._take_code(s, user, code, ip, request_id):
+                self._record(
+                    s, "user.second_factor_failed", user.id, user.username, {}, ip, request_id
+                )
+                s.commit()
+                raise ProblemError(403, "wrong-code", "this code is wrong or was used already")
+            self._forget_factor(user)
+            self._record(s, "user.second_factor_off", user.id, user.username, {}, ip, request_id)
             s.commit()
 
     # ------------------------------------------------------------------ preferences

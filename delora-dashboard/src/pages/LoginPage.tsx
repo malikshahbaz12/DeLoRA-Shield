@@ -15,20 +15,33 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
+  const [code, setCode] = useState("");
+  const [asksCode, setAsksCode] = useState(false);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    login.mutate({ username: username.trim(), password });
+    login.mutate(
+      { username: username.trim(), password, ...(asksCode ? { code } : {}) },
+      {
+        onError: (err) => {
+          setCode("");
+          if (err.type.endsWith(":second-factor-needed")) setAsksCode(true);
+        },
+      },
+    );
   };
 
   const error = login.error;
   const message =
-    error === null
+    error === null || error.type.endsWith(":second-factor-needed")
       ? undefined
-      : error.status === 401
-        ? "Wrong username or password."
-        : error.offline
-          ? error.detail
-          : `${error.title}: ${error.detail}`;
+      : error.type.endsWith(":wrong-code")
+        ? "This code is wrong or was used already. Wait for the next one."
+        : error.status === 401
+          ? "Wrong username or password."
+          : error.offline
+            ? error.detail
+            : `${error.title}: ${error.detail}`;
 
   return (
     <div className="grid min-h-screen bg-canvas lg:grid-cols-2">
@@ -69,6 +82,7 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
             value={username}
             onChange={(e) => {
               setUsername(e.target.value);
+              setAsksCode(false);
             }}
           />
           <LabeledInput
@@ -82,6 +96,20 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
               setPassword(e.target.value);
             }}
           />
+          {asksCode && (
+            <LabeledInput
+              label="Code"
+              name="code"
+              autoComplete="one-time-code"
+              required
+              maxLength={32}
+              hint="From your authenticator app, or one of your recovery codes."
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+              }}
+            />
+          )}
           {message !== undefined && (
             <p role="alert" className="text-sm text-block">
               {message}
@@ -91,7 +119,12 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
             type="submit"
             variant="primary"
             className="w-full justify-center"
-            disabled={login.isPending || username.trim() === "" || password === ""}
+            disabled={
+              login.isPending ||
+              username.trim() === "" ||
+              password === "" ||
+              (asksCode && code === "")
+            }
           >
             {login.isPending ? "Signing in…" : "Sign in"}
           </Button>

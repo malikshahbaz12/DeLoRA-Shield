@@ -77,7 +77,15 @@ def foundry() -> Foundry:
 
 
 @pytest.fixture(scope="module")
-def local(foundry: Foundry, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Local]:
+def deploy_env() -> dict[str, str]:
+    """More settings for the deploy script. Another file overrides it to add validators."""
+    return {}
+
+
+@pytest.fixture(scope="module")
+def local(
+    foundry: Foundry, tmp_path_factory: pytest.TempPathFactory, deploy_env: dict[str, str]
+) -> Iterator[Local]:
     """The contracts are deployed from a copy: the script writes their addresses into its own
     folder, where those of the developer's chain are."""
     copy = tmp_path_factory.mktemp("chain") / "contracts"
@@ -100,6 +108,7 @@ def local(foundry: Foundry, tmp_path_factory: pytest.TempPathFactory) -> Iterato
                 *("--rpc-url", url, "--broadcast", "--offline"),
             ],
             cwd=copy,
+            env={**os.environ, **deploy_env},
             check=False,
             capture_output=True,
             text=True,

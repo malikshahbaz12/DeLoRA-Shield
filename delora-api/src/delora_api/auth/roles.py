@@ -40,6 +40,8 @@ PUBLIC: Final = "public"
 SIGNED_IN: Final = "signed-in"
 #: a node of a live run with its own key; no user, not even an Admin (ADR-023)
 NODE: Final = "node"
+#: a validator with its own key; no user (ADR-026)
+VALIDATOR: Final = "validator"
 
 Access = Role | str
 
@@ -139,11 +141,18 @@ ROUTES: Final[dict[str, Access]] = {
     "getNodeHead": NODE,
     "putNodeUpdate": NODE,
     "putNodeWallet": NODE,
+    # what a validator may do, with its key (ADR-026)
+    "listValidationCases": VALIDATOR,
+    "getValidationFile": VALIDATOR,
+    "putValidationVote": VALIDATOR,
     # accounts
     "login": PUBLIC,
     "getMe": PUBLIC,
     "logout": SIGNED_IN,
     "changePassword": SIGNED_IN,
+    "startSecondFactor": SIGNED_IN,
+    "confirmSecondFactor": SIGNED_IN,
+    "removeSecondFactor": SIGNED_IN,
     "getPreferences": V,
     "putPreferences": A,
     # administration

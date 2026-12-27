@@ -559,7 +559,26 @@ class Settler:
         ]
         if guilty and now <= chain.report_deadline:
             nodes: list[str] = [accounts[c].address for c in guilty]
-            batch = self.sender.run([self._report(row, chain, nodes, uri)])
+            council = self.deployment.council
+            signatures: list[bytes] = []
+            if council is not None:
+                signed, refused = self.records.ask_validators(row, council, nodes, uri)
+                if len(council.members) - refused < council.needed:
+                    log.error(
+                        "the validators refused the report",
+                        extra={"run_id": facts.run_id, "round": facts.round_id, "no": refused},
+                    )
+                    self.records.update_round(row.id, outcome="refused")
+                    batch = self.sender.run([self._finalize(facts, chain, uri)])
+                    self._need(batch)
+                    return None if batch.settled else WAITING
+                if len(signed) < council.needed:
+                    note = f"{len(signed)} of {council.needed} validators have signed"
+                    return Standing("waiting", note=note)
+                # the contract wants them in the order of the addresses
+                first = sorted(signed, key=lambda a: int(a, 16))[: council.needed]
+                signatures = [bytes.fromhex(signed[a].removeprefix("0x")) for a in first]
+            batch = self.sender.run([self._report(row, chain, nodes, uri, signatures)])
         else:
             if guilty:
                 log.error(
@@ -571,14 +590,20 @@ class Settler:
         self._need(batch)
         return None if batch.settled else WAITING
 
-    def _report(self, row: ChainRound, chain: _Round, nodes: list[str], uri: str) -> Want:
+    def _report(
+        self, row: ChainRound, chain: _Round, nodes: list[str], uri: str, signatures: list[bytes]
+    ) -> Want:
         """The table in the database is the evidence, also after an update of the firewall."""
+        evidence = bytes.fromhex(row.table_hash.removeprefix("0x"))
+        report = (chain.number, evidence, nodes, uri)
         return Want(
             StepKey(row.run_id, row.round_id, "report"),
             self.keys.reporter,
             done=lambda: self._report_of(chain.number).status is not ReportStatus.NONE,
-            function=self.client.engine.proposeAnomalyReport(
-                chain.number, bytes.fromhex(row.table_hash.removeprefix("0x")), nodes, uri
+            function=(
+                self.client.council.propose(*report, signatures)
+                if self.deployment.council is not None
+                else self.client.engine.proposeAnomalyReport(*report)
             ),
         )
 
@@ -634,7 +659,9 @@ class Settler:
 
     def _close(self, row: ChainRound, number: int) -> Standing:
         fresh = self.records.round(row.run_id, row.round_id)
-        outcome = fresh.outcome if fresh is not None and fresh.outcome == "expired" else None
+        kept = ("expired", "refused")
+        outcome = fresh.outcome if fresh is not None and fresh.outcome in kept else None
+        self.records.close_case(row.id)
         outcome = outcome or OUTCOME.get(self._report_of(number).status, "clean")
         self.records.update_round(
             row.id, status="settled", outcome=outcome, settled_utc=utcnow(), error=None

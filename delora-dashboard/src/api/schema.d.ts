@@ -158,6 +158,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/second-factor/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn your second factor on with a first code; your other sessions are signed out */
+        post: operations["confirmSecondFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/second-factor/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn your second factor off */
+        post: operations["removeSecondFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/second-factor/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a secret for your authenticator app; it counts after confirmSecondFactor */
+        post: operations["startSecondFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capabilities": {
         parameters: {
             query?: never;
@@ -1447,6 +1498,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/validation/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cases
+         * @description The reports that wait for this validator.
+         */
+        get: operations["listValidationCases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validation/cases/{case_id}/files/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get File */
+        get: operations["getValidationFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validation/cases/{case_id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Vote
+         * @description A signature for the report, or a refusal with its reason. One vote per validator.
+         */
+        put: operations["putValidationVote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/metrics": {
         parameters: {
             query?: never;
@@ -1812,6 +1920,42 @@ export interface components {
             stages: components["schemas"]["StageCapability"][];
             studio: components["schemas"]["StudioCapability"];
         };
+        /** CaseFile */
+        CaseFile: {
+            /**
+             * Path
+             * @description round-000/updates/anna.safetensors
+             */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** CaseRound */
+        CaseRound: {
+            /**
+             * Case
+             * @description The case the files are fetched with.
+             */
+            case: number;
+            /**
+             * Declared
+             * @description Client to the sha256 it declared.
+             */
+            declared: {
+                [key: string]: string;
+            };
+            /** Files */
+            files: components["schemas"]["CaseFile"][];
+            /**
+             * Number
+             * @description The round's number on the chain.
+             */
+            number: number;
+            /** Round Id */
+            round_id: string;
+        };
         /** ChainBridgeState */
         ChainBridgeState: {
             /**
@@ -2032,9 +2176,14 @@ export interface components {
             number: number | null;
             /**
              * Outcome
-             * @description clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.
+             * @description clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report. refused: the validators did not agree (ADR-026).
              */
-            outcome: ("clean" | "slashed" | "cancelled" | "expired") | null;
+            outcome: ("clean" | "slashed" | "cancelled" | "expired" | "refused") | null;
+            /**
+             * Own Wallets
+             * @description The nodes hold their keys and sign themselves (ADR-025).
+             */
+            own_wallets: boolean;
             /**
              * Phase
              * @description From confirmed events only.
@@ -2079,6 +2228,8 @@ export interface components {
             steps: components["schemas"]["ChainStepRow"][];
             /** Updated Utc */
             updated_utc: string;
+            /** @description Null without a council of validators, or when nobody was Blocked. */
+            votes: components["schemas"]["ChainVotes"] | null;
         };
         /** ChainRoundPage */
         ChainRoundPage: {
@@ -2145,9 +2296,9 @@ export interface components {
             number: number | null;
             /**
              * Outcome
-             * @description clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.
+             * @description clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report. refused: the validators did not agree (ADR-026).
              */
-            outcome: ("clean" | "slashed" | "cancelled" | "expired") | null;
+            outcome: ("clean" | "slashed" | "cancelled" | "expired" | "refused") | null;
             /**
              * Phase
              * @description From confirmed events only.
@@ -2369,6 +2520,40 @@ export interface components {
             step: string;
             /** Tx Hash */
             tx_hash: string | null;
+        };
+        /** ChainVote */
+        ChainVote: {
+            /** Address */
+            address: string;
+            /** Agrees */
+            agrees: boolean;
+            /**
+             * Note
+             * @description Why it did not agree.
+             */
+            note: string;
+            /**
+             * Validator
+             * @description The name the operator gave.
+             */
+            validator: string;
+            /** Voted Utc */
+            voted_utc: string;
+        };
+        /**
+         * ChainVotes
+         * @description Validators who judged the round again before it may be reported (ADR-026).
+         */
+        ChainVotes: {
+            /** Items */
+            items: components["schemas"]["ChainVote"][];
+            /** Needed */
+            needed: number;
+            /**
+             * Open
+             * @description The report still waits for signatures.
+             */
+            open: boolean;
         };
         /** Check */
         Check: {
@@ -3351,6 +3536,11 @@ export interface components {
         };
         /** LoginIn */
         LoginIn: {
+            /**
+             * Code
+             * @description The authenticator app's code or a recovery code, when the account has a second factor (second-factor-needed).
+             */
+            code?: string | null;
             /** Password */
             password: string;
             /** Username */
@@ -3385,6 +3575,16 @@ export interface components {
              * @description Operation ids this user may call.
              */
             permissions: string[];
+            /**
+             * Second Factor
+             * @description A second factor is set up (ADR-027).
+             */
+            second_factor: boolean;
+            /**
+             * Second Factor Required
+             * @description Nothing but the account is open until a second factor is set up.
+             */
+            second_factor_required: boolean;
             user: components["schemas"]["MeUser"] | null;
         };
         /** MeUser */
@@ -4096,6 +4296,14 @@ export interface components {
             /** Ts */
             ts: string;
         };
+        /** RecoveryCodes */
+        RecoveryCodes: {
+            /**
+             * Recovery Codes
+             * @description Shown this once; each is good for one sign-in.
+             */
+            recovery_codes: string[];
+        };
         /** ResultSource */
         ResultSource: {
             /** Experiment */
@@ -4679,6 +4887,36 @@ export interface components {
             /** Session Id */
             session_id: string;
         };
+        /** SecondFactorConfirmIn */
+        SecondFactorConfirmIn: {
+            /** Code */
+            code: string;
+        };
+        /** SecondFactorRemoveIn */
+        SecondFactorRemoveIn: {
+            /** Code */
+            code: string;
+            /** Current Password */
+            current_password: string;
+        };
+        /** SecondFactorSecret */
+        SecondFactorSecret: {
+            /**
+             * Secret
+             * @description Base32, to type into an authenticator app.
+             */
+            secret: string;
+            /**
+             * Uri
+             * @description otpauth:// address that opens an app on a phone.
+             */
+            uri: string;
+        };
+        /** SecondFactorStartIn */
+        SecondFactorStartIn: {
+            /** Current Password */
+            current_password: string;
+        };
         /** Series */
         Series: {
             /**
@@ -5131,6 +5369,8 @@ export interface components {
              * @enum {string}
              */
             role: "viewer" | "analyst" | "operator" | "admin";
+            /** Second Factor */
+            second_factor: boolean;
             /** Username */
             username: string;
         };
@@ -5140,6 +5380,12 @@ export interface components {
             disabled?: boolean | null;
             /** Password */
             password?: string | null;
+            /**
+             * Reset Second Factor
+             * @description For a user who lost the app and the recovery codes.
+             * @default false
+             */
+            reset_second_factor: boolean;
             /** Role */
             role?: ("viewer" | "analyst" | "operator" | "admin") | null;
             /**
@@ -5147,6 +5393,51 @@ export interface components {
              * @default false
              */
             unlock: boolean;
+        };
+        /**
+         * ValidationCase
+         * @description A report the bridge wants to make, and everything needed to judge it again.
+         */
+        ValidationCase: {
+            /** Chain Id */
+            chain_id: number;
+            /** Council */
+            council: string;
+            /** Id */
+            id: number;
+            /** Metrics Hash */
+            metrics_hash: string;
+            /**
+             * Nodes
+             * @description The accused addresses, in the order that is signed.
+             */
+            nodes: string[];
+            /** Number */
+            number: number;
+            /** Round Id */
+            round_id: string;
+            /**
+             * Rounds
+             * @description All rounds of the run up to this one: Stage 2 remembers the earlier ones.
+             */
+            rounds: components["schemas"]["CaseRound"][];
+            /** Run Id */
+            run_id: string;
+            /**
+             * Table
+             * @description The canonical verdict table behind metrics_hash.
+             */
+            table: string;
+            /** Uri */
+            uri: string;
+        };
+        /** ValidationCases */
+        ValidationCases: {
+            /**
+             * Items
+             * @description Open, and not voted on by this validator.
+             */
+            items: components["schemas"]["ValidationCase"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -5188,6 +5479,26 @@ export interface components {
             schema_head: string | null;
             /** Schema Revision */
             schema_revision: string | null;
+        };
+        /** VoteIn */
+        VoteIn: {
+            /** Agrees */
+            agrees: boolean;
+            /**
+             * Note
+             * @description Why it does not agree.
+             * @default
+             */
+            note: string;
+            /** Signature */
+            signature?: string | null;
+        };
+        /** VoteOut */
+        VoteOut: {
+            /** Agrees */
+            agrees: boolean;
+            /** Case Id */
+            case_id: number;
         };
         /** WorkerRow */
         WorkerRow: {
@@ -5584,6 +5895,166 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmSecondFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeSecondFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorRemoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startSecondFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorSecret"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9360,6 +9831,147 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+        };
+    };
+    listValidationCases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationCases"];
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getValidationFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The case names no such file. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    putValidationVote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteOut"];
+                };
+            };
+            /** @description No key, or a wrong or withdrawn one. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The signature is not this validator's for this report. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The case is closed, or this validator has voted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

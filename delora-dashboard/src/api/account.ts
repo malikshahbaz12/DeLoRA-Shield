@@ -81,7 +81,7 @@ function dropAllButMe(client: QueryClient): void {
 export function useLogin() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { username: string; password: string }) =>
+    mutationFn: (body: { username: string; password: string; code?: string }) =>
       unwrap(api.POST("/api/v1/auth/login", { body })),
     onSuccess: (me) => {
       setCsrfToken(me.csrf_token);
@@ -107,6 +107,39 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: (body: { current_password: string; new_password: string }) =>
       noContent(api.POST("/api/v1/auth/password", { body })),
+  });
+}
+
+/** The second factor of one's own account (ADR-027). */
+export function useStartSecondFactor() {
+  return useMutation({
+    mutationFn: (body: Schemas["SecondFactorStartIn"]) =>
+      unwrap(api.POST("/api/v1/auth/second-factor/start", { body })),
+  });
+}
+
+/** Read `me` again only when the recovery codes were seen (`useAccountChanged`): the page that asks
+ *  for a second factor would close at once and take them with it. */
+export function useConfirmSecondFactor() {
+  return useMutation({
+    mutationFn: (body: Schemas["SecondFactorConfirmIn"]) =>
+      unwrap(api.POST("/api/v1/auth/second-factor/confirm", { body })),
+  });
+}
+
+export function useAccountChanged() {
+  const client = useQueryClient();
+  return () => {
+    void client.invalidateQueries();
+  };
+}
+
+export function useRemoveSecondFactor() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["SecondFactorRemoveIn"]) =>
+      noContent(api.POST("/api/v1/auth/second-factor/remove", { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.me() }),
   });
 }
 
@@ -159,7 +192,7 @@ export function usePatchUser() {
       unwrap(
         api.PATCH("/api/v1/admin/users/{user_id}", {
           params: { path: { user_id: id } },
-          body: { unlock: false, ...body },
+          body: { unlock: false, reset_second_factor: false, ...body },
         }),
       ),
     onSettled: () => client.invalidateQueries({ queryKey: ["admin"] }),

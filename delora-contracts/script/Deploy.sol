@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
 import {Script} from "forge-std/Script.sol";
 import {DeLoRAToken} from "../src/DeLoRAToken.sol";
+import {ReportCouncil} from "../src/ReportCouncil.sol";
 import {RoundCoordinator} from "../src/RoundCoordinator.sol";
 import {SlashingEngine} from "../src/SlashingEngine.sol";
 import {StakingVault} from "../src/StakingVault.sol";
@@ -22,6 +23,8 @@ abstract contract Deploy is Script {
         uint256 reportWindow;
         uint256 disputeWindow;
         uint256 appealWindow;
+        address[] validators; // empty: the reporter's key reports alone (ADR-026)
+        uint256 threshold;
     }
 
     struct Deployed {
@@ -30,6 +33,7 @@ abstract contract Deploy is Script {
         RoundCoordinator coordinator;
         SlashingEngine engine;
         address timelock; // zero on local chains
+        ReportCouncil council; // zero without validators
     }
 
     /// @dev Call between startBroadcast and stopBroadcast.
@@ -46,19 +50,31 @@ abstract contract Deploy is Script {
         d.token = new DeLoRAToken(c.initialSupply, paramOwner);
         d.vault = new StakingVault(address(d.token), c.minimumStake);
         d.coordinator = new RoundCoordinator(address(d.vault), c.maxParticipants, c.reportWindow);
+        address reporter = c.reporter;
+        if (c.validators.length != 0) {
+            d.council = new ReportCouncil(c.validators, c.threshold);
+            reporter = address(d.council);
+        }
         d.engine = new SlashingEngine(
             address(d.vault),
             address(d.coordinator),
-            c.reporter,
+            reporter,
             c.arbiter,
             paramOwner,
             c.disputeWindow,
             c.appealWindow
         );
+        if (reporter != c.reporter) d.council.setEngine(address(d.engine));
         d.vault.configureContracts(address(d.coordinator), address(d.engine));
         d.coordinator.setSlashingEngine(address(d.engine));
         d.vault.renounceOwnership(); // nothing is left for an owner to do
         // The coordinator stays with the deployer, who operates the rounds.
+    }
+
+    /// @dev DELORA_VALIDATORS=0x..,0x.. and DELORA_THRESHOLD; without them there is no council.
+    function _council() internal view returns (address[] memory validators, uint256 threshold) {
+        validators = vm.envOr("DELORA_VALIDATORS", ",", new address[](0));
+        threshold = vm.envOr("DELORA_THRESHOLD", validators.length / 2 + 1);
     }
 
     /// @dev The newest block as the chain's node counts it: the bridge reads events from there on.
@@ -81,6 +97,10 @@ abstract contract Deploy is Script {
         string memory contracts_ = vm.serializeAddress(k, "SlashingEngine", address(d.engine));
         if (d.timelock != address(0)) {
             contracts_ = vm.serializeAddress(k, "TimelockController", d.timelock);
+        }
+
+        if (address(d.council) != address(0)) {
+            contracts_ = vm.serializeAddress(k, "ReportCouncil", address(d.council));
         }
 
         k = "roles";

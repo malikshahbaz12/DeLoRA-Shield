@@ -121,6 +121,12 @@ class RunIndex:
                 self._at = now
             return self._index
 
+    def token(self) -> object | None:
+        """Stands for the present scan: the same object while it is in use. None when the next
+        read makes a new one."""
+        with self._lock:
+            return self._index if time.monotonic() - self._at <= self.ttl_s else None
+
     def invalidate(self) -> None:
         """Rescan on the next read, because runs/ has changed. Called before an event is sent, so
         that what a page asks for because of it is read after the change."""

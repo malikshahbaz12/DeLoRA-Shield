@@ -14,7 +14,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 BUILT = REPO / "delora-contracts" / "out"
 OUT = REPO / "delora-bridge" / "src" / "delora_bridge" / "abi"
-CONTRACTS = ("DeLoRAToken", "RoundCoordinator", "SlashingEngine", "StakingVault")
+CONTRACTS = ("DeLoRAToken", "ReportCouncil", "RoundCoordinator", "SlashingEngine", "StakingVault")
 
 
 def interface(name: str, built: Path = BUILT) -> str:

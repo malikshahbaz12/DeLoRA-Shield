@@ -381,7 +381,7 @@ class ChainRound(Base):
     status: Mapped[str] = mapped_column(String(16), index=True)
     #: commit | reveal | verifying | finalized; null before the round is on the chain
     phase: Mapped[str | None] = mapped_column(String(16))
-    #: clean | slashed | cancelled | expired
+    #: clean | slashed | cancelled | expired | refused (by the validators, ADR-026)
     outcome: Mapped[str | None] = mapped_column(String(16))
     #: the canonical verdict table and its keccak256 (ADR-020 A3)
     verdict_table: Mapped[str] = mapped_column(Text)
@@ -505,6 +505,57 @@ class BridgeEvent(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
+# ---------------------------------------------------------------- validators (ADR-026)
+
+
+class Validator(Base):
+    """Somebody who judges a round again before a report. Only the sha256 of the key is kept."""
+
+    __tablename__ = "validators"
+
+    address: Mapped[str] = mapped_column(String(42), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    key_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+    last_seen_utc: Mapped[dt.datetime | None]
+    revoked_utc: Mapped[dt.datetime | None]
+
+
+class ReportCase(Base):
+    """A report that waits for the validators' signatures. Written by the bridge."""
+
+    __tablename__ = "report_cases"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    chain_round: Mapped[int] = mapped_column(ForeignKey("chain_rounds.id", ondelete="CASCADE"))
+    chain_id: Mapped[int] = mapped_column(BigInteger)
+    council: Mapped[str] = mapped_column(String(42))
+    #: the four things that are signed
+    number: Mapped[int] = mapped_column(BigInteger)
+    metrics_hash: Mapped[str] = mapped_column(String(66))
+    nodes: Mapped[list[Any]] = mapped_column(JSON)
+    uri: Mapped[str] = mapped_column(Text)
+    needed: Mapped[int] = mapped_column(Integer)
+    open: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (UniqueConstraint("chain_round", name="uq_report_cases_round"),)
+
+
+class ReportVote(Base):
+    __tablename__ = "report_votes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("report_cases.id", ondelete="CASCADE"))
+    validator: Mapped[str] = mapped_column(ForeignKey("validators.address", ondelete="CASCADE"))
+    agrees: Mapped[bool] = mapped_column(Boolean)
+    signature: Mapped[str | None] = mapped_column(String(132))
+    note: Mapped[str] = mapped_column(Text, default="")
+    voted_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (UniqueConstraint("case_id", "validator", name="uq_report_votes_once"),)
+
+
 # ---------------------------------------------------------------- accounts
 
 
@@ -521,6 +572,11 @@ class User(Base):
     created_utc: Mapped[dt.datetime] = mapped_column(default=utcnow)
     last_login_utc: Mapped[dt.datetime | None]
     preferences: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    #: ADR-027, masked (``auth.totp.seal``); ``pending`` until the first code was entered
+    totp_secret: Mapped[str | None] = mapped_column(String(128))
+    totp_pending: Mapped[str | None] = mapped_column(String(128))
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)
+    recovery_codes: Mapped[list[Any] | None] = mapped_column(JSON)
 
 
 class UserAction(Base):

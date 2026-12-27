@@ -14,6 +14,7 @@ round. One honest client sends another file than it declared, so that a missing 
 from __future__ import annotations
 
 import json
+import shutil
 import time
 from pathlib import Path
 from typing import Any
@@ -151,6 +152,8 @@ def make_run(
         (labels / f"{round_id}.json").write_text(
             json.dumps({"round_id": round_id, "labels": truth}, indent=1), encoding="utf-8"
         )
+        # with the round, so that validators judge it with the same ones (ADR-026)
+        shutil.copytree(references, rdir / "reference", dirs_exist_ok=True)
         result = pipeline.run(
             rdir,
             policy,

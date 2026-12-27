@@ -659,7 +659,7 @@ class ChainStatus(_Out):
 
 ChainRoundStatus = Literal["queued", "open", "settled", "failed"]
 ChainPhase = Literal["commit", "reveal", "verifying", "finalized"]
-ChainOutcome = Literal["clean", "slashed", "cancelled", "expired"]
+ChainOutcome = Literal["clean", "slashed", "cancelled", "expired", "refused"]
 ChainReport = Literal["proposed", "appealed", "executed", "cancelled"]
 ChainClientState = Literal["waiting", "committed", "revealed", "missing", "slashed", "absent"]
 ChainStepStatus = Literal["pending", "sent", "confirmed", "failed"]
@@ -709,7 +709,7 @@ class ChainRoundRow(_Out):
     phase: ChainPhase | None = Field(description="From confirmed events only.")
     outcome: ChainOutcome | None = Field(
         description="clean: nobody was reported. slashed. cancelled: the report was withdrawn after"
-        " an appeal. expired: it was too late to report."
+        " an appeal. expired: it was too late to report. refused: the validators did not agree (ADR-026)."
     )
     report_status: ChainReport | None
     clients: int = Field(description="Clients with a verdict in this round.")
@@ -796,7 +796,29 @@ class ChainStepRow(_Out):
     gas_used: int | None
 
 
+class ChainVote(_Out):
+    validator: str = Field(description="The name the operator gave.")
+    address: str
+    agrees: bool
+    note: str = Field(description="Why it did not agree.")
+    voted_utc: str
+
+
+class ChainVotes(_Out):
+    """Validators who judged the round again before it may be reported (ADR-026)."""
+
+    needed: int
+    open: bool = Field(description="The report still waits for signatures.")
+    items: list[ChainVote]
+
+
 class ChainRoundDetail(ChainRoundRow):
+    own_wallets: bool = Field(
+        description="The nodes hold their keys and sign themselves (ADR-025)."
+    )
+    votes: ChainVotes | None = Field(
+        description="Null without a council of validators, or when nobody was Blocked."
+    )
     merged_uri: str | None = Field(description="Address of the merged model on the chain.")
     evidence: ChainEvidence
     client_rows: list[ChainClientRow]

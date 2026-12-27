@@ -32,7 +32,7 @@ from delora_api.auth import passwords
 from delora_api.auth.audit import AUDITED
 from delora_api.auth.deps import CSRF_HEADER
 from delora_api.auth.ratelimit import JOBS_PER_MINUTE, LOGIN_PER_MINUTE
-from delora_api.auth.roles import JOB_CREATING, NODE, PUBLIC, ROUTES, SIGNED_IN, Role
+from delora_api.auth.roles import JOB_CREATING, NODE, PUBLIC, ROUTES, SIGNED_IN, VALIDATOR, Role
 from delora_api.db import AuthSession, User, UserAction, migrate
 from delora_api.settings import Settings
 
@@ -43,7 +43,7 @@ V1 = "/api/v1"
 SECRET = "k" * 48
 PASSWORD = "tall-river-quiet-lamp-42"
 #: routes whose success changes the caller's own session; checked in their own tests
-SELF_CHANGING = {"logout", "changePassword"}
+SELF_CHANGING = {"logout", "changePassword", "startSecondFactor"}
 
 
 def server_settings(tmp_path: Path, **kw: Any) -> Settings:
@@ -119,7 +119,7 @@ def test_every_route_enforces_its_role(app: Any) -> None:
             continue
         for role, c in clients.items():
             r = c.request(method, url, **kw)
-            if need == NODE:  # only a node's key opens these; a person's session does not
+            if need in (NODE, VALIDATOR):  # only their keys open these, no person's session
                 if r.status_code != 401:
                     failures.append(f"{op}: {role.name} got {r.status_code}, expected 401")
                 continue

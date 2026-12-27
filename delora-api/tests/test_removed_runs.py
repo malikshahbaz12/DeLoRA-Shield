@@ -72,6 +72,7 @@ def test_a_round_removed_while_it_is_asked_for_is_not_found(
 ) -> None:
     assert client.get(f"{V1}/experiments/gone/rounds/round-000").status_code == 200
     _remove_before(monkeypatch, service, "file_sha256", runs / "gone", "/gone/")
+    client.app.state.index.invalidate()  # type: ignore[attr-defined]  # or the first answer is shared
     answer = client.get(f"{V1}/experiments/gone/rounds/round-000")
     assert (answer.status_code, answer.json()["type"].rsplit(":", 1)[1]) == (404, "removed")
     assert str(runs) not in answer.text  # no path of the server

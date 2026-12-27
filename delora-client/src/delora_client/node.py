@@ -107,6 +107,8 @@ def _is_this_computer(host: str) -> bool:
 class Server:
     """The few requests a node makes."""
 
+    api = API
+
     def __init__(self, url: str, key: str, ca_file: str | None = None) -> None:
         self.url = check_server(url)
         self._key = key
@@ -117,7 +119,7 @@ class Server:
 
     def _open(self, method: str, path: str, data: bytes | None = None, **headers: str) -> Any:
         req = urllib.request.Request(
-            self.url + API + path,
+            self.url + self.api + path,
             data=data,
             method=method,
             headers={"Authorization": f"Bearer {self._key}", **headers},

@@ -26,8 +26,23 @@ contract DeployTest is Test {
         maxParticipants: 64,
         reportWindow: 3 days,
         disputeWindow: 3 days,
-        appealWindow: 3 days
+        appealWindow: 3 days,
+        validators: new address[](0),
+        threshold: 0
     });
+
+    function test_WithValidatorsTheCouncilIsTheReporter() public {
+        c.validators = new address[](3);
+        for (uint256 i = 0; i < 3; ++i) {
+            c.validators[i] = address(uint160(i + 1));
+        }
+        c.threshold = 2;
+        DeployHarness h = new DeployHarness();
+        Deploy.Deployed memory d = h.deploy(c);
+        assertEq(d.engine.authorizedReporter(), address(d.council));
+        assertEq(address(d.council.engine()), address(d.engine));
+        assertEq(d.council.threshold(), 2);
+    }
 
     function test_TestnetParametersBelongToTheTimelock() public {
         c.governor = makeAddr("governor");

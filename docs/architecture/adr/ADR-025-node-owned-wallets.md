@@ -2,7 +2,7 @@
 title: "ADR-025: Wallets that belong to the nodes"
 status: accepted
 owner: Shahbaz
-version: 1.0.0
+version: 1.0.1
 last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
@@ -53,6 +53,8 @@ contracts already act on `msg.sender`, so they need no change.
   run ends with that reason.
 - On the test network the tokens are free, so a slashed owner can come back with a new address. An operator admits
   each node by hand, and that is the only protection.
+- A wallet that commits and reveals a hash without sending a file counts as honest in the contract and gets a
+  share of a slash. It has to have the stake, and it is not merged.
 - An owner who loses the key file loses the stake. An owner who loses the salt file cannot reveal.
 - `web3` becomes a dependency of `delora-client`, `eth-account` one of `delora-api`. Both are in the
   proposal (Web3.py) and were installed already.
@@ -65,4 +67,5 @@ contracts already act on `msg.sender`, so they need no change.
 
 ## Changelog
 
+- 1.0.1 (2026-12-27): the share of a wallet that sends no file is named.
 - 1.0.0 (2026-12-27): first version.

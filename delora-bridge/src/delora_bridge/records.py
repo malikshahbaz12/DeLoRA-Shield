@@ -25,9 +25,11 @@ from delora_api.db.models import (
     ChainWallet,
     LiveNode,
     LiveRun,
+    ReportCase,
+    ReportVote,
 )
 from delora_api.live.service import LIVE_DIR
-from delora_bridge.chain_client import Deployment
+from delora_bridge.chain_client import Council, Deployment
 from delora_bridge.verdicts import RoundFacts, table_hash
 
 ROUND_UPDATED = "chain.round.updated"
@@ -295,6 +297,45 @@ class Records:
                 s.flush()
                 announce_round(s, row)
             return row
+
+    # ------------------------------------------------------------- the validators (ADR-026)
+    def ask_validators(
+        self, row: ChainRound, council: Council, nodes: list[str], uri: str
+    ) -> tuple[dict[str, str], int]:
+        """Put a report before the validators. Returns who signed it, and how many refused."""
+        want = {
+            "chain_id": self.deployment.chain_id,
+            "council": council.address,
+            "number": row.chain_round_id,
+            "metrics_hash": row.table_hash,
+            "nodes": nodes,
+            "uri": uri,
+        }
+        with self.db.session() as s:
+            case = s.scalar(select(ReportCase).where(ReportCase.chain_round == row.id))
+            if case is not None and any(getattr(case, k) != v for k, v in want.items()):
+                s.delete(case)  # they signed something else than what would be sent now
+                s.flush()
+                case = None
+            if case is None:
+                s.add(ReportCase(chain_round=row.id, needed=council.needed, open=True, **want))
+                announce_round(s, row)
+                return {}, 0
+            votes = s.scalars(select(ReportVote).where(ReportVote.case_id == case.id)).all()
+            ours = [v for v in votes if v.validator in council.members]
+            signed = {v.validator: v.signature for v in ours if v.agrees and v.signature}
+            refused = sum(not v.agrees for v in ours)
+            decided = (
+                len(signed) >= council.needed or len(council.members) - refused < council.needed
+            )
+            if decided and case.open:
+                case.open = False
+                announce_round(s, row)
+            return signed, refused
+
+    def close_case(self, row_id: int) -> None:
+        with self.db.session() as s:
+            s.execute(update(ReportCase).where(ReportCase.chain_round == row_id).values(open=False))
 
     def update_round(self, row_id: int, *, tell: bool = True, **changes: Any) -> None:
         with self.db.session() as s:

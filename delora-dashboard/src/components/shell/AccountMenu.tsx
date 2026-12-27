@@ -13,6 +13,7 @@ import { Popover } from "../../design/primitives/Popover";
 import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
 import { LabeledInput } from "../account/LabeledInput";
+import { SecondFactorDialog } from "../account/SecondFactorDialog";
 import { barField } from "./barField";
 
 export function AccountMenu() {
@@ -20,6 +21,7 @@ export function AccountMenu() {
   const logout = useLogout();
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [factor, setFactor] = useState(false);
   const data = me.data;
   if (data === undefined) return null;
   if (data.auth === "none") {
@@ -73,6 +75,17 @@ export function AccountMenu() {
             variant="secondary"
             size="sm"
             className="w-full justify-center"
+            onClick={() => {
+              setOpen(false);
+              setFactor(true);
+            }}
+          >
+            {data.second_factor ? "Remove second factor" : "Set up second factor"}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="w-full justify-center"
             disabled={logout.isPending}
             onClick={() => {
               logout.mutate();
@@ -88,6 +101,7 @@ export function AccountMenu() {
         minLength={data.password_policy.min_length}
         breached={data.password_policy.breached_list_size}
       />
+      <SecondFactorDialog open={factor} on={data.second_factor} onOpenChange={setFactor} />
     </>
   );
 }

@@ -107,6 +107,36 @@ function Evidence({ round }: { round: LedgerDetail }) {
   );
 }
 
+/** Who judged the round again before it could be reported (ADR-026). */
+function Votes({ votes }: { votes: NonNullable<LedgerDetail["votes"]> }) {
+  const signed = votes.items.filter((v) => v.agrees).length;
+  return (
+    <section aria-label="Validators" className="space-y-2 border-t border-border px-6 py-4 text-sm">
+      <h3 className="text-base font-medium">Validators</h3>
+      <p className="max-w-[80ch] text-ink-muted">
+        Each judged the round again on a computer of its own. A report needs{" "}
+        <span className="tabular">{formatCount(votes.needed)}</span> signatures and has{" "}
+        <span className="tabular">{formatCount(signed)}</span>
+        {votes.open ? "; it waits for the others." : "."}
+      </p>
+      <ul className="space-y-1">
+        {votes.items.map((v) => (
+          <li key={v.address} className="flex flex-wrap items-center gap-x-2">
+            {v.agrees ? (
+              <CircleCheck aria-hidden className="size-4 shrink-0 text-allow" />
+            ) : (
+              <CircleAlert aria-hidden className="size-4 shrink-0 text-block" />
+            )}
+            <span className="font-medium">{v.validator}</span>
+            <span>{v.agrees ? "signed" : `refused: ${v.note}`}</span>
+            <CopyableHash value={v.address} label={`address of ${v.validator}`} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The steps that the bridge gave up, and the command that lets it try again. A round that is over
  *  ended without them: nothing is left to do. */
 function Stopped({ round }: { round: LedgerDetail }) {
@@ -179,8 +209,11 @@ export function RoundOnChain({
       <StrandTable round={round} now={now} explorer={explorer} clientHref={clientHref} />
       <MarksKey framed={false} />
       <p className="px-6 pb-3 text-xs text-ink-muted">
-        The bridge signs for every client, because this lab keeps all wallets in one place.
+        {round.own_wallets
+          ? "Every node signs with its own wallet. The bridge opens and closes the rounds."
+          : "The bridge signs for every client, because this lab keeps all wallets in one place."}
       </p>
+      {round.votes !== null && <Votes votes={round.votes} />}
       <Stopped round={round} />
       <div className="border-t border-border">
         <Evidence round={round} />

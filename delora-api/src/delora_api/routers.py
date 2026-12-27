@@ -489,12 +489,12 @@ async def _send_events(
     if missed is None:
         missed = [events.resync("since_seq is outside the replay buffer; refetch")]
     for ev in missed:
-        await websocket.send_text(ev.model_dump_json())
+        await websocket.send_text(ev.text)
         last = ev.seq
     while events.subscribed(queue) or not queue.empty():
         ev = await queue.get()
         if ev.seq > last:
-            await websocket.send_text(ev.model_dump_json())
+            await websocket.send_text(ev.text)
             last = ev.seq
     await websocket.close(code=1013, reason="too slow, connect again")
 

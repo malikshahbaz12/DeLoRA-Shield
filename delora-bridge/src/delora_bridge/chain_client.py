@@ -69,6 +69,15 @@ class RefusedError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class Council:
+    """Validators of whom ``needed`` must sign a report."""
+
+    address: str
+    members: frozenset[str]
+    needed: int
+
+
+@dataclass(frozen=True)
 class Deployment:
     """The contracts the bridge works with. Roles and parameters are read from the contracts."""
 
@@ -78,6 +87,7 @@ class Deployment:
     roles: dict[str, str]
     parameters: dict[str, Any]
     first_block: int
+    council: Council | None = None
 
     @property
     def id(self) -> str:
@@ -246,13 +256,15 @@ class ChainClient:
         vault, coordinator = self.contracts[abi.VAULT], self.contracts[abi.COORDINATOR]
         engine = self.contracts[abi.ENGINE]
         ask = self.call
+        reporter = to_checksum_address(str(ask(engine.functions.authorizedReporter())))
+        council = self._council(reporter)
         self.deployment = Deployment(
             chain_id=chain_id,
             genesis_hash=genesis,
             contracts=dict(addresses),
             roles={
                 "operator": str(ask(coordinator.functions.owner())),
-                "reporter": str(ask(engine.functions.authorizedReporter())),
+                "reporter": reporter,
                 "arbiter": str(ask(engine.functions.arbiter())),
                 "parameter_owner": str(ask(engine.functions.owner())),
             },
@@ -264,8 +276,29 @@ class ChainClient:
                 "appeal_window_s": int(ask(engine.functions.appealWindow())),
             },
             first_block=first_block,
+            council=council,
         )
         return self.deployment
+
+    def _council(self, reporter: str) -> Council | None:
+        """The validators behind the reporter, when it is a contract (ADR-026)."""
+        with self._talk():
+            if not self.w3.eth.get_code(to_checksum_address(reporter)):
+                return None
+        contract = self.w3.eth.contract(
+            address=to_checksum_address(reporter), abi=abi.interface(abi.COUNCIL)
+        )
+        self.contracts[abi.COUNCIL] = contract
+        try:
+            members = self.call(contract.functions.validators())
+            needed = int(self.call(contract.functions.threshold()))
+        except (NodeError, RefusedError, ValueError):
+            raise ConfigError(f"the reporter {reporter} is a contract, but no council") from None
+        return Council(reporter, frozenset(map(to_checksum_address, members)), needed)
+
+    @property
+    def council(self) -> Any:
+        return self.contracts[abi.COUNCIL].functions
 
     def check_same_chain(self) -> None:
         """A local chain that was started again answers at the same address with the same number."""

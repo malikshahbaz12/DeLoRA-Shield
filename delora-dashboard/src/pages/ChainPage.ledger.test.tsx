@@ -416,3 +416,34 @@ describe("before the first round, and without the chain", () => {
     expect(await tile("Latest block")).toHaveTextContent("343");
   });
 });
+
+describe("the validators of a round (ADR-026)", () => {
+  const vote = (validator: string, agrees: boolean, note = "") => ({
+    validator,
+    address: "0x" + validator.length.toString(16).padStart(40, "0"),
+    agrees,
+    note,
+    voted_utc: "2026-12-27T10:00:00Z",
+  });
+
+  it("names who signed and why another refused", async () => {
+    const votes = {
+      needed: 2,
+      open: true,
+      items: [vote("ada", true), vote("benno", false, "nobody revealed the file of client-03")],
+    };
+    show(
+      at(slashed),
+      answers(`/api/v1/chain/rounds/${slashed.run_id}/${slashed.round_id}`, { ...slashed, votes }),
+    );
+    const part = await screen.findByRole("region", { name: "Validators" });
+    expect(part).toHaveTextContent(/needs 2 signatures and has 1; it waits for the others/);
+    expect(part).toHaveTextContent(/refused: nobody revealed the file of client-03/);
+  });
+
+  it("says nothing about validators where there are none", async () => {
+    show(at(slashed));
+    await strands();
+    expect(screen.queryByRole("region", { name: "Validators" })).not.toBeInTheDocument();
+  });
+});

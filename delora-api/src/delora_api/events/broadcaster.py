@@ -12,6 +12,7 @@ import asyncio
 import datetime as dt
 from collections import deque
 from collections.abc import Callable
+from functools import cached_property
 from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -60,6 +61,11 @@ class Event(BaseModel):
     experiment: str | None = Field(description="Indexed run id, if the event belongs to one.")
     round: str | None
     payload: dict[str, Any]
+
+    @cached_property
+    def text(self) -> str:
+        """What goes over the socket, made once for all pages. An event never changes."""
+        return self.model_dump_json()
 
 
 def _now() -> str:

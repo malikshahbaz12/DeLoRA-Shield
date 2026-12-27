@@ -882,6 +882,74 @@
     "title": "Capabilities",
     "type": "object"
    },
+   "CaseFile": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "description": "round-000/updates/anna.safetensors",
+      "title": "Path",
+      "type": "string"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path",
+     "sha256",
+     "size_bytes"
+    ],
+    "title": "CaseFile",
+    "type": "object"
+   },
+   "CaseRound": {
+    "additionalProperties": false,
+    "properties": {
+     "case": {
+      "description": "The case the files are fetched with.",
+      "title": "Case",
+      "type": "integer"
+     },
+     "declared": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Client to the sha256 it declared.",
+      "title": "Declared",
+      "type": "object"
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/CaseFile"
+      },
+      "title": "Files",
+      "type": "array"
+     },
+     "number": {
+      "description": "The round's number on the chain.",
+      "title": "Number",
+      "type": "integer"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "round_id",
+     "number",
+     "case",
+     "declared",
+     "files"
+    ],
+    "title": "CaseRound",
+    "type": "object"
+   },
    "ChainBridgeState": {
     "additionalProperties": false,
     "properties": {
@@ -1398,7 +1466,8 @@
          "clean",
          "slashed",
          "cancelled",
-         "expired"
+         "expired",
+         "refused"
         ],
         "type": "string"
        },
@@ -1406,8 +1475,13 @@
         "type": "null"
        }
       ],
-      "description": "clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.",
+      "description": "clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report. refused: the validators did not agree (ADR-026).",
       "title": "Outcome"
+     },
+     "own_wallets": {
+      "description": "The nodes hold their keys and sign themselves (ADR-025).",
+      "title": "Own Wallets",
+      "type": "boolean"
      },
      "phase": {
       "anyOf": [
@@ -1532,6 +1606,17 @@
      "updated_utc": {
       "title": "Updated Utc",
       "type": "string"
+     },
+     "votes": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChainVotes"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null without a council of validators, or when nobody was Blocked."
      }
     },
     "required": [
@@ -1559,6 +1644,8 @@
      "created_utc",
      "updated_utc",
      "settled_utc",
+     "own_wallets",
+     "votes",
      "merged_uri",
      "evidence",
      "client_rows",
@@ -1725,7 +1812,8 @@
          "clean",
          "slashed",
          "cancelled",
-         "expired"
+         "expired",
+         "refused"
         ],
         "type": "string"
        },
@@ -1733,7 +1821,7 @@
         "type": "null"
        }
       ],
-      "description": "clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report.",
+      "description": "clean: nobody was reported. slashed. cancelled: the report was withdrawn after an appeal. expired: it was too late to report. refused: the validators did not agree (ADR-026).",
       "title": "Outcome"
      },
      "phase": {
@@ -2337,6 +2425,71 @@
      "gas_used"
     ],
     "title": "ChainStepRow",
+    "type": "object"
+   },
+   "ChainVote": {
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "title": "Address",
+      "type": "string"
+     },
+     "agrees": {
+      "title": "Agrees",
+      "type": "boolean"
+     },
+     "note": {
+      "description": "Why it did not agree.",
+      "title": "Note",
+      "type": "string"
+     },
+     "validator": {
+      "description": "The name the operator gave.",
+      "title": "Validator",
+      "type": "string"
+     },
+     "voted_utc": {
+      "title": "Voted Utc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "validator",
+     "address",
+     "agrees",
+     "note",
+     "voted_utc"
+    ],
+    "title": "ChainVote",
+    "type": "object"
+   },
+   "ChainVotes": {
+    "additionalProperties": false,
+    "description": "Validators who judged the round again before it may be reported (ADR-026).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ChainVote"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "needed": {
+      "title": "Needed",
+      "type": "integer"
+     },
+     "open": {
+      "description": "The report still waits for signatures.",
+      "title": "Open",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "needed",
+     "open",
+     "items"
+    ],
+    "title": "ChainVotes",
     "type": "object"
    },
    "Check": {
@@ -4827,6 +4980,19 @@
    "LoginIn": {
     "additionalProperties": false,
     "properties": {
+     "code": {
+      "anyOf": [
+       {
+        "maxLength": 32,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The authenticator app's code or a recovery code, when the account has a second factor (second-factor-needed).",
+      "title": "Code"
+     },
      "password": {
       "maxLength": 128,
       "minLength": 1,
@@ -4900,6 +5066,16 @@
       "title": "Permissions",
       "type": "array"
      },
+     "second_factor": {
+      "description": "A second factor is set up (ADR-027).",
+      "title": "Second Factor",
+      "type": "boolean"
+     },
+     "second_factor_required": {
+      "description": "Nothing but the account is open until a second factor is set up.",
+      "title": "Second Factor Required",
+      "type": "boolean"
+     },
      "user": {
       "anyOf": [
        {
@@ -4918,7 +5094,9 @@
      "csrf_token",
      "permissions",
      "idle_timeout_s",
-     "password_policy"
+     "password_policy",
+     "second_factor",
+     "second_factor_required"
     ],
     "title": "Me",
     "type": "object"
@@ -6570,6 +6748,23 @@
     "title": "RecentError",
     "type": "object"
    },
+   "RecoveryCodes": {
+    "properties": {
+     "recovery_codes": {
+      "description": "Shown this once; each is good for one sign-in.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Recovery Codes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "recovery_codes"
+    ],
+    "title": "RecoveryCodes",
+    "type": "object"
+   },
    "ResultSource": {
     "additionalProperties": false,
     "properties": {
@@ -8166,6 +8361,81 @@
     "title": "Scoreboard",
     "type": "object"
    },
+   "SecondFactorConfirmIn": {
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "title": "SecondFactorConfirmIn",
+    "type": "object"
+   },
+   "SecondFactorRemoveIn": {
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Code",
+      "type": "string"
+     },
+     "current_password": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Current Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "current_password",
+     "code"
+    ],
+    "title": "SecondFactorRemoveIn",
+    "type": "object"
+   },
+   "SecondFactorSecret": {
+    "properties": {
+     "secret": {
+      "description": "Base32, to type into an authenticator app.",
+      "title": "Secret",
+      "type": "string"
+     },
+     "uri": {
+      "description": "otpauth:// address that opens an app on a phone.",
+      "title": "Uri",
+      "type": "string"
+     }
+    },
+    "required": [
+     "secret",
+     "uri"
+    ],
+    "title": "SecondFactorSecret",
+    "type": "object"
+   },
+   "SecondFactorStartIn": {
+    "additionalProperties": false,
+    "properties": {
+     "current_password": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Current Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "current_password"
+    ],
+    "title": "SecondFactorStartIn",
+    "type": "object"
+   },
    "Series": {
     "additionalProperties": false,
     "properties": {
@@ -9404,6 +9674,10 @@
       "title": "Role",
       "type": "string"
      },
+     "second_factor": {
+      "title": "Second Factor",
+      "type": "boolean"
+     },
      "username": {
       "title": "Username",
       "type": "string"
@@ -9416,7 +9690,8 @@
      "disabled",
      "locked_until",
      "created_utc",
-     "last_login_utc"
+     "last_login_utc",
+     "second_factor"
     ],
     "title": "UserOut",
     "type": "object"
@@ -9448,6 +9723,12 @@
       ],
       "title": "Password"
      },
+     "reset_second_factor": {
+      "default": false,
+      "description": "For a user who lost the app and the recovery codes.",
+      "title": "Reset Second Factor",
+      "type": "boolean"
+     },
      "role": {
       "anyOf": [
        {
@@ -9472,6 +9753,98 @@
      }
     },
     "title": "UserPatch",
+    "type": "object"
+   },
+   "ValidationCase": {
+    "additionalProperties": false,
+    "description": "A report the bridge wants to make, and everything needed to judge it again.",
+    "properties": {
+     "chain_id": {
+      "title": "Chain Id",
+      "type": "integer"
+     },
+     "council": {
+      "title": "Council",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "metrics_hash": {
+      "title": "Metrics Hash",
+      "type": "string"
+     },
+     "nodes": {
+      "description": "The accused addresses, in the order that is signed.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Nodes",
+      "type": "array"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "round_id": {
+      "title": "Round Id",
+      "type": "string"
+     },
+     "rounds": {
+      "description": "All rounds of the run up to this one: Stage 2 remembers the earlier ones.",
+      "items": {
+       "$ref": "#/components/schemas/CaseRound"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "table": {
+      "description": "The canonical verdict table behind metrics_hash.",
+      "title": "Table",
+      "type": "string"
+     },
+     "uri": {
+      "title": "Uri",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "run_id",
+     "round_id",
+     "chain_id",
+     "council",
+     "number",
+     "metrics_hash",
+     "nodes",
+     "uri",
+     "table",
+     "rounds"
+    ],
+    "title": "ValidationCase",
+    "type": "object"
+   },
+   "ValidationCases": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "description": "Open, and not voted on by this validator.",
+      "items": {
+       "$ref": "#/components/schemas/ValidationCase"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ValidationCases",
     "type": "object"
    },
    "ValidationError": {
@@ -9576,6 +9949,58 @@
      "schema_head"
     ],
     "title": "Versions",
+    "type": "object"
+   },
+   "VoteIn": {
+    "additionalProperties": false,
+    "properties": {
+     "agrees": {
+      "title": "Agrees",
+      "type": "boolean"
+     },
+     "note": {
+      "default": "",
+      "description": "Why it does not agree.",
+      "maxLength": 1000,
+      "title": "Note",
+      "type": "string"
+     },
+     "signature": {
+      "anyOf": [
+       {
+        "pattern": "^0x[0-9a-fA-F]{130}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signature"
+     }
+    },
+    "required": [
+     "agrees"
+    ],
+    "title": "VoteIn",
+    "type": "object"
+   },
+   "VoteOut": {
+    "additionalProperties": false,
+    "properties": {
+     "agrees": {
+      "title": "Agrees",
+      "type": "boolean"
+     },
+     "case_id": {
+      "title": "Case Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "case_id",
+     "agrees"
+    ],
+    "title": "VoteOut",
     "type": "object"
    },
    "WorkerRow": {
@@ -10144,6 +10569,149 @@
      }
     },
     "summary": "Change your own password; your other sessions are signed out",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/auth/second-factor/confirm": {
+   "post": {
+    "operationId": "confirmSecondFactor",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SecondFactorConfirmIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecoveryCodes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     }
+    },
+    "summary": "Turn your second factor on with a first code; your other sessions are signed out",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/auth/second-factor/remove": {
+   "post": {
+    "operationId": "removeSecondFactor",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SecondFactorRemoveIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     }
+    },
+    "summary": "Turn your second factor off",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/auth/second-factor/start": {
+   "post": {
+    "operationId": "startSecondFactor",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SecondFactorStartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecondFactorSecret"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     }
+    },
+    "summary": "Get a secret for your authenticator app; it counts after confirmSecondFactor",
     "tags": [
      "accounts"
     ]
@@ -15291,6 +15859,195 @@
     "summary": "Get System",
     "tags": [
      "system"
+    ]
+   }
+  },
+  "/api/v1/validation/cases": {
+   "get": {
+    "description": "The reports that wait for this validator.",
+    "operationId": "listValidationCases",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationCases"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     }
+    },
+    "summary": "List Cases",
+    "tags": [
+     "validation"
+    ]
+   }
+  },
+  "/api/v1/validation/cases/{case_id}/files/{path}": {
+   "get": {
+    "operationId": "getValidationFile",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "minimum": 1,
+       "title": "Case Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "path",
+      "required": true,
+      "schema": {
+       "title": "Path",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/octet-stream": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The case names no such file."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get File",
+    "tags": [
+     "validation"
+    ]
+   }
+  },
+  "/api/v1/validation/cases/{case_id}/vote": {
+   "put": {
+    "description": "A signature for the report, or a refusal with its reason. One vote per validator.",
+    "operationId": "putValidationVote",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "minimum": 1,
+       "title": "Case Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoteOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No key, or a wrong or withdrawn one."
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The signature is not this validator's for this report."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The case is closed, or this validator has voted."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Vote",
+    "tags": [
+     "validation"
     ]
    }
   },

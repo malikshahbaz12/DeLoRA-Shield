@@ -23,6 +23,7 @@ contract DeployArbitrumSepolia is Deploy {
     function run() external returns (Deployed memory d) {
         if (block.chainid != ARBITRUM_SEPOLIA) revert WrongChain(block.chainid);
         if (msg.sender == DEFAULT_SENDER) revert NoSender();
+        (address[] memory validators, uint256 threshold) = _council();
         Config memory c = Config({
             deployer: msg.sender,
             reporter: vm.envAddress("DELORA_REPORTER"),
@@ -34,7 +35,9 @@ contract DeployArbitrumSepolia is Deploy {
             maxParticipants: 64,
             reportWindow: 3 days,
             disputeWindow: 3 days,
-            appealWindow: 3 days
+            appealWindow: 3 days,
+            validators: validators,
+            threshold: threshold
         });
         if (c.governor == address(0) || c.timelockDelay == 0) revert TimelockRequired();
         // The engine sees only the timelock as owner, so the key behind it is checked here.

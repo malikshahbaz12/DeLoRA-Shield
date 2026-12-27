@@ -323,6 +323,9 @@ def _judge(ctx: JobContext, run: _Run) -> None:
     start, _ = load_artifact(rdir / STARTED_FROM)
     _go_on(ctx)
     refs = c.references(start) if policy.stage1.needs_references else None
+    if refs is not None and own_wallets:
+        # validators judge the round again and need the same references (ADR-026)
+        refs = Path(shutil.copytree(refs, rdir / "reference", dirs_exist_ok=True))
     _go_on(ctx)
     result = pipeline.run(
         rdir,

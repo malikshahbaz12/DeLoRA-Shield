@@ -28,6 +28,12 @@ class _Strict(BaseModel):
 class LoginIn(_Strict):
     username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=passwords.MAX_LENGTH)
+    code: str | None = Field(
+        default=None,
+        max_length=32,
+        description="The authenticator app's code or a recovery code, when the account has a second"
+        " factor (second-factor-needed).",
+    )
 
 
 class MeUser(BaseModel):
@@ -55,6 +61,32 @@ class Me(BaseModel):
     permissions: list[str] = Field(description="Operation ids this user may call.")
     idle_timeout_s: int | None
     password_policy: PasswordPolicy
+    second_factor: bool = Field(description="A second factor is set up (ADR-027).")
+    second_factor_required: bool = Field(
+        description="Nothing but the account is open until a second factor is set up."
+    )
+
+
+class SecondFactorStartIn(_Strict):
+    current_password: str = Field(min_length=1, max_length=passwords.MAX_LENGTH)
+
+
+class SecondFactorSecret(BaseModel):
+    secret: str = Field(description="Base32, to type into an authenticator app.")
+    uri: str = Field(description="otpauth:// address that opens an app on a phone.")
+
+
+class SecondFactorConfirmIn(_Strict):
+    code: str = Field(min_length=1, max_length=32)
+
+
+class RecoveryCodes(BaseModel):
+    recovery_codes: list[str] = Field(description="Shown this once; each is good for one sign-in.")
+
+
+class SecondFactorRemoveIn(_Strict):
+    current_password: str = Field(min_length=1, max_length=passwords.MAX_LENGTH)
+    code: str = Field(min_length=1, max_length=32)
 
 
 class PasswordChangeIn(_Strict):
@@ -79,6 +111,7 @@ class UserOut(BaseModel):
     locked_until: dt.datetime | None
     created_utc: dt.datetime | None
     last_login_utc: dt.datetime | None
+    second_factor: bool
 
 
 class UserList(BaseModel):
@@ -96,6 +129,9 @@ class UserPatch(_Strict):
     disabled: bool | None = None
     password: str | None = Field(default=None, min_length=1, max_length=passwords.MAX_LENGTH)
     unlock: bool = False
+    reset_second_factor: bool = Field(
+        default=False, description="For a user who lost the app and the recovery codes."
+    )
 
 
 class UserAction(BaseModel):
@@ -147,6 +183,8 @@ def _me(request: Request, principal: Principal | None) -> Me:
             permissions=[],
             idle_timeout_s=settings.SESSION_IDLE_S,
             password_policy=policy,
+            second_factor=False,
+            second_factor_required=False,
         )
     return Me(
         mode=principal.mode,
@@ -156,7 +194,24 @@ def _me(request: Request, principal: Principal | None) -> Me:
         permissions=permissions(principal.role),
         idle_timeout_s=settings.SESSION_IDLE_S if principal.mode == "server" else None,
         password_policy=policy,
+        second_factor=principal.second_factor,
+        second_factor_required=_auth(request).must_set_up(principal),
     )
+
+
+def _not_too_often(request: Request) -> str | None:
+    """Slow down guessing. Returns the caller's address."""
+    limiter: RateLimiter = request.app.state.login_limiter
+    ip = client_ip(request)
+    wait = limiter.hit(ip or "unknown")
+    if wait:
+        raise ProblemError(
+            429,
+            "rate-limited",
+            f"at most {limiter.limit} sign-in attempts per minute; try again in {int(wait)} s",
+            headers={"Retry-After": str(int(wait))},
+        )
+    return ip
 
 
 @router.post(
@@ -170,16 +225,7 @@ async def login(body: LoginIn, request: Request, response: Response) -> Me:
     settings = request.app.state.settings
     if settings.MODE == "local":
         raise ProblemError(409, "local-mode", "local mode has no sign-in")
-    limiter: RateLimiter = request.app.state.login_limiter
-    ip = client_ip(request)
-    wait = limiter.hit(ip or "unknown")
-    if wait:
-        raise ProblemError(
-            429,
-            "rate-limited",
-            f"at most {limiter.limit} sign-in attempts per minute; try again in {int(wait)} s",
-            headers={"Retry-After": str(int(wait))},
-        )
+    ip = _not_too_often(request)
     auth = _auth(request)
     await asyncio.to_thread(request.app.state.lab.ensure_ready)
     result = await asyncio.to_thread(
@@ -189,6 +235,7 @@ async def login(body: LoginIn, request: Request, response: Response) -> Me:
         ip=ip,
         user_agent=request.headers.get("user-agent"),
         request_id=request_id(request),
+        code=body.code,
     )
     response.set_cookie(
         auth.cookie_name,
@@ -244,6 +291,72 @@ async def change_password(body: PasswordChangeIn, request: Request) -> Response:
         body.current_password,
         body.new_password,
         ip=client_ip(request),
+        request_id=request_id(request),
+    )
+    return Response(status_code=204)
+
+
+def _account(request: Request) -> tuple[Principal, str | None]:
+    """The caller, for a change that asks for a password or a code."""
+    principal = _principal(request)
+    if principal.mode == "local":
+        raise ProblemError(409, "local-mode", "local mode has no accounts")
+    return principal, _not_too_often(request)
+
+
+@router.post(
+    "/auth/second-factor/start",
+    operation_id="startSecondFactor",
+    response_model=SecondFactorSecret,
+    summary="Get a secret for your authenticator app; it counts after confirmSecondFactor",
+    responses={403: {}, 409: {}, 429: {}},
+)
+async def start_second_factor(body: SecondFactorStartIn, request: Request) -> SecondFactorSecret:
+    principal, ip = _account(request)
+    made = await asyncio.to_thread(
+        _auth(request).start_factor,
+        principal,
+        body.current_password,
+        ip=ip,
+        request_id=request_id(request),
+    )
+    return SecondFactorSecret(**made)
+
+
+@router.post(
+    "/auth/second-factor/confirm",
+    operation_id="confirmSecondFactor",
+    response_model=RecoveryCodes,
+    summary="Turn your second factor on with a first code; your other sessions are signed out",
+    responses={403: {}, 409: {}, 429: {}},
+)
+async def confirm_second_factor(body: SecondFactorConfirmIn, request: Request) -> RecoveryCodes:
+    principal, ip = _account(request)
+    codes = await asyncio.to_thread(
+        _auth(request).confirm_factor,
+        principal,
+        body.code,
+        ip=ip,
+        request_id=request_id(request),
+    )
+    return RecoveryCodes(recovery_codes=codes)
+
+
+@router.post(
+    "/auth/second-factor/remove",
+    operation_id="removeSecondFactor",
+    status_code=204,
+    summary="Turn your second factor off",
+    responses={403: {}, 409: {}, 429: {}},
+)
+async def remove_second_factor(body: SecondFactorRemoveIn, request: Request) -> Response:
+    principal, ip = _account(request)
+    await asyncio.to_thread(
+        _auth(request).remove_factor,
+        principal,
+        body.current_password,
+        body.code,
+        ip=ip,
         request_id=request_id(request),
     )
     return Response(status_code=204)
@@ -322,6 +435,7 @@ async def patch_user(user_id: str, body: UserPatch, request: Request) -> UserOut
             disabled=body.disabled,
             password=body.password,
             unlock=body.unlock,
+            reset_second_factor=body.reset_second_factor,
             ip=client_ip(request),
             request_id=request_id(request),
         )

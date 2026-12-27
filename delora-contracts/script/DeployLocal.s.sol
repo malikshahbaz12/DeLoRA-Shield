@@ -16,6 +16,7 @@ contract DeployLocal is Deploy {
     function run() external returns (Deployed memory d) {
         if (block.chainid != ANVIL_CHAIN_ID) revert LocalChainOnly(block.chainid);
         uint256 key = vm.deriveKey(ANVIL_MNEMONIC, 0);
+        (address[] memory validators, uint256 threshold) = _council();
         Config memory c = Config({
             deployer: vm.addr(key),
             reporter: vm.addr(vm.deriveKey(ANVIL_MNEMONIC, 1)),
@@ -27,7 +28,9 @@ contract DeployLocal is Deploy {
             maxParticipants: 64,
             reportWindow: 1 hours,
             disputeWindow: 1 hours,
-            appealWindow: 1 hours
+            appealWindow: 1 hours,
+            validators: validators,
+            threshold: threshold
         });
         vm.startBroadcast(key);
         d = _deployAll(c);

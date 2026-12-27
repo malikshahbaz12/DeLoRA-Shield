@@ -1,7 +1,8 @@
 #!/bin/sh
 # Writes deploy/.env with new random secrets for the server profile (make server-env). It prints none
 # of them and never replaces a file that exists: a new database password would lock out the
-# database that already uses the old one, and a new key signs everybody out.
+# database that already uses the old one, and a new key signs everybody out
+# and makes every second factor useless (delora-admin reset-second-factor).
 #
 #   deploy/new-env.sh [SITE] [TLS]     SITE: name or address people type (default localhost)
 #                                      TLS: internal (default) or an e-mail address (Let's Encrypt)
@@ -22,6 +23,9 @@ DELORA_TLS=${2:-internal}
 
 # 1 lets nodes on other computers join a run (docs/ops/LIVE_NODES.md)
 DELORA_LIVE_ENABLED=0
+
+# who must set up an authenticator app: none, admin or all
+DELORA_REQUIRE_SECOND_FACTOR=admin
 
 POSTGRES_PASSWORD=$(random)
 DELORA_SECRET_KEY=$(random)

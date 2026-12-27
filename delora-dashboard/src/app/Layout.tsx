@@ -5,6 +5,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { ROLE_LABEL, useMe } from "../api/account";
 import { ShellNotice } from "../components/shell/ShellNotice";
 import LoginPage from "../pages/LoginPage";
+import SecondFactorPage from "../pages/SecondFactorPage";
 import { useRouteAccess } from "./access";
 import { ROUTES } from "./routes";
 
@@ -40,6 +41,7 @@ export function Layout() {
   const signedOut = me.data?.auth === "session" && me.data.user === null;
   if (signedOut) return <LoginPage expired={wasSignedIn} />;
   if (me.isPending) return <div className="min-h-screen bg-canvas" aria-busy="true" />;
+  if (me.data?.second_factor_required === true) return <SecondFactorPage />;
   if (restore !== null) return <Navigate replace to={restore} />;
   const route = ROUTES.find((r) => r.path === pathname);
   const permitted = route === undefined || allowed(route);

@@ -31,6 +31,10 @@ from delora_api.db.models import (
     ChainRound,
     ChainStep,
     ChainWallet,
+    LiveRun,
+    ReportCase,
+    ReportVote,
+    Validator,
 )
 from delora_api.events.broadcaster import PUBLIC_TYPES, Broadcaster
 from delora_api.problems import ProblemError
@@ -48,6 +52,8 @@ from delora_api.schemas import (
     ChainSlash,
     ChainSlashes,
     ChainStepRow,
+    ChainVote,
+    ChainVotes,
     RunStake,
     StakeChange,
 )
@@ -324,8 +330,12 @@ def round_detail(db: Database, run_id: str, round_id: str) -> ChainRoundDetail:
             else _counts(s, d.id, [row.chain_round_id]).get(row.chain_round_id, {})
         )
         stakes = _stakes(s, row, events)
+        votes = _votes(s, row)
+        own = settles_itself(s, run_id)
     return ChainRoundDetail(
         **_row(row, counts),
+        own_wallets=own,
+        votes=votes,
         merged_uri=row.merged_uri,
         evidence=ChainEvidence(
             table=row.verdict_table, table_hash=row.table_hash, reported_hash=row.report_hash
@@ -356,6 +366,39 @@ def round_detail(db: Database, run_id: str, round_id: str) -> ChainRoundDetail:
                 gas_used=t.gas_used,
             )
             for t in steps
+        ],
+    )
+
+
+def settles_itself(s: Session, run_id: str) -> bool:
+    """A live run whose nodes hold their own wallets."""
+    prefix = "live--"
+    run = s.get(LiveRun, run_id.removeprefix(prefix)) if run_id.startswith(prefix) else None
+    return run is not None and run.own_wallets
+
+
+def _votes(s: Session, row: ChainRound) -> ChainVotes | None:
+    case = s.scalar(select(ReportCase).where(ReportCase.chain_round == row.id))
+    if case is None:
+        return None
+    rows = s.execute(
+        select(ReportVote, Validator.name)
+        .join(Validator, Validator.address == ReportVote.validator)
+        .where(ReportVote.case_id == case.id)
+        .order_by(ReportVote.id)
+    )
+    return ChainVotes(
+        needed=case.needed,
+        open=case.open,
+        items=[
+            ChainVote(
+                validator=name,
+                address=v.validator,
+                agrees=v.agrees,
+                note=v.note,
+                voted_utc=_utc(v.voted_utc),
+            )
+            for v, name in rows
         ],
     )
 
