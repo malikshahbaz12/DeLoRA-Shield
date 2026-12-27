@@ -11,7 +11,8 @@ Watched, for every indexed run except Detection Lab runs (the lab worker reports
 
 Every pass rescans RUNS_DIR, so a new run is noticed within one interval; requests between two
 passes reuse that scan. State present when the API starts is recorded silently: only changes
-become events.
+become events. A pass costs more with every round there is; when it has computed for more than a
+quarter of the interval, the next one waits longer (``REST``).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,9 @@ from delora_api.readers import read_json
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 MERGED = "global_out.safetensors"
+#: The rest after a pass, as a multiple of the time it has computed: all passes together never take
+#: more than a fifth of the one core that also answers the requests (ADR-029).
+REST = 4
 Pending = list[tuple[EventType, str | None, str | None, dict[str, Any]]]
 
 
@@ -187,16 +192,23 @@ class Tailer:
         return out
 
 
+def _pass(tailer: Tailer) -> tuple[Pending, float]:
+    """One pass and the seconds it has computed."""
+    began = time.thread_time()
+    try:
+        pending = tailer.scan()
+    except Exception:  # a half-written file must never stop the stream
+        pending = []
+    return pending, time.thread_time() - began
+
+
 async def run(tailer: Tailer, events: Broadcaster, interval_s: float) -> None:
     while True:
-        try:
-            pending = await asyncio.to_thread(tailer.scan)
-        except Exception:  # a half-written file must never stop the stream
-            pending = []
+        pending, computed_s = await asyncio.to_thread(_pass, tailer)
         if pending:
             # A file may have been written after this pass listed the folder: what a page asks for
             # because of an event has to be read after the event.
             tailer.index.invalidate()
         for type_, exp, rid, payload in pending:
             events.publish(type_, experiment=exp, round_id=rid, payload=payload)
-        await asyncio.sleep(interval_s)
+        await asyncio.sleep(max(interval_s, REST * computed_s))

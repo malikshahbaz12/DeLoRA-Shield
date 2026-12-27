@@ -2,14 +2,15 @@
 title: "ADR-029: Many open pages, one process"
 status: accepted
 owner: Shahbaz
-version: 1.0.0
+version: 1.1.0
 last_updated: 2026-12-28
 applies_to: v1.0.0-rc.1
 ---
 
 # ADR-029: Many open pages, one process
 
-**Status:** Accepted (2026-12-28; P6-08). Adds to ADR-013 and ADR-016. No route, answer or permission changes.
+**Status:** Accepted (2026-12-28; P6-08; decisions 5 and 6 added the same day). Adds to ADR-013 and ADR-016. No route,
+answer or permission changes.
 
 ## Context
 
@@ -22,6 +23,9 @@ profile and a series of comparisons showed why:
   one core, the same program needed half the processor time and answered more questions.
 - The routes of the quick runs and prompts read the database and log files in the event loop, the one thread that hands
   out all answers and events. Meanwhile the whole server stood still.
+
+- Some questions went through the whole history of the network. The attack monitor of one run read every event of the
+  contracts since their deployment, so it became slower with every round that was settled.
 
 The first is a known trait of Python: [David Beazley](https://speakerdeck.com/dabeaz/understanding-the-python-gil)
 measured 15.4 s for a program with threads on four cores and 7.8 s on one, and
@@ -40,12 +44,19 @@ lock and threads that wait for a network.
    when one does.
 4. **A question that changes nothing is asked without a transaction** (`Database.reading`): one message to the database
    in place of three.
+5. **A question about one run reads that run's history, not the network's.** The attack monitor, the details of a round
+   and the polls of live nodes with own wallets let the database pick the rows (`settlement.py`, `live/wallets.py`).
+   A finished quick run stays in the list as it was put together once (`lab/manager.py`).
+   `test_long_histories.py` counts what is gone through.
+6. **The look for new files takes at most a fifth of the core** (`events/tailer.py`). It comes every second and costs
+   more with every round there is, 29 ms for 741 rounds. After one that took longer than a quarter of a second it rests
+   four times as long as it took.
 
 ## What was measured
 
-The same computer, load and minute for each comparison: 50 readers and 50 live pages for 30 s, a quick run every 5 s,
-PostgreSQL. The laptop ran on its battery, at a third of its speed, so the times are only good for comparing. The
-figures on mains power are in [PERFORMANCE](../../ops/PERFORMANCE.md).
+**Decisions 1 to 4.** The same computer, load and minute for each comparison: 50 readers and 50 live pages for 30 s, a
+quick run every 5 s, PostgreSQL. The laptop ran on its battery, at a third of its speed, so the times are only good for
+comparing.
 
 | Tried | half of the answers within | 95% within | processor time |
 |---|---|---|---|
@@ -54,6 +65,29 @@ figures on mains power are in [PERFORMANCE](../../ops/PERFORMANCE.md).
 | **the same, and one core** | **44 to 50 ms** | **346 to 368 ms** | **54%** |
 
 With 100 readers the last step brought 95% of the answers from 3155 to 550 ms, and 4979 answers in place of 3029.
+
+**The complete drill**, on mains power: HTTPS, containers, the chain and the bridge. 95% of the answers came within
+
+| | 10 readers | 50 | 100 |
+|---|---|---|---|
+| before ([record](../../ops/drills/2026-12-27-before-adr-029.json)) | 356 ms | 792 ms | 2474 ms |
+| with decisions 1 to 4 ([record](../../ops/drills/2026-12-28-decisions-1-to-4.json)) | 83 ms | 301 ms | 2209 ms |
+
+All readers began in the same moment in the first one, which makes it look somewhat worse than it was. In the second,
+the gain with 100 readers had not carried over: the comparison above has no bridge. In the drill every quick run is
+settled on the chain, and a quarter of the API's time went into the attack monitor's walk through all events.
+
+**Decision 5.** Processor time of one answer, on a copy of the database of that drill (27 runs, 54 settled rounds):
+
+| Question | before | after |
+|---|---|---|
+| attack monitor of a run | 27.5 ms | 5.7 ms |
+| slashes of all runs | 22.1 ms | 13.1 ms |
+| list of the quick runs | 7.0 ms | 5.6 ms |
+| 13 questions of the console, one of each | 91.4 ms | 55.1 ms |
+
+All 111 answers that were compared, among them the attack monitor and the slashes of every run and the details of every
+round, are the same byte for byte.
 
 Without effect, and therefore not built: fewer worker threads (4 or 8 in place of 40), another time slice between
 threads (0.5 or 20 ms), and events read less often (every 0.25 or 0.5 s).
@@ -64,6 +98,9 @@ threads (0.5 or 20 ms), and events read less often (every 0.25 or 0.5 s).
   have to share the events, the limits on sign-ins and the shared answers.
 - **A program that is itself tied to the same core** gets in its way. The system moves all others to a free core.
 - **On a processor with fast and slow cores** the API stays on the one it was on when it started.
+- **The look for new files goes through every round there has ever been.** From about 6000 rounds on, live events come
+  later than after a second. A run whose folder is moved into one that begins with `_` is not looked at any more, and
+  not shown.
 
 ## Alternatives
 
@@ -77,4 +114,5 @@ threads (0.5 or 20 ms), and events read less often (every 0.25 or 0.5 s).
 
 ## Changelog
 
+- 1.1.0 (2026-12-28): decisions 5 and 6, after the complete drill; the figures on mains power.
 - 1.0.0 (2026-12-28): first version.

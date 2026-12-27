@@ -21,8 +21,9 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import Row, select
 
 from delora_api.db import Database, migrate
 from delora_api.db import queue as q
@@ -40,7 +41,25 @@ from delora_common.logging_utils import get_logger
 KIND = "lab"
 LOG_TAIL = 200
 CANCEL_WAIT_S = 15.0
+#: what ``_to_model`` shows of a job
+_SHOWN = (
+    Job.id,
+    Job.request,
+    Job.status,
+    Job.progress,
+    Job.step,
+    Job.experiment_id,
+    Job.created_utc,
+    Job.finished_utc,
+    Job.error,
+    Job.summary,
+    Job.attempt,
+)
 log = get_logger("api.lab")
+
+
+def _tail(folder: Path) -> list[str]:
+    return log_tail(folder / "log.txt", LOG_TAIL)
 
 
 def _busy(job_id: str) -> ProblemError:
@@ -61,6 +80,8 @@ class LabManager:
         self.db = db or Database(settings.DATABASE_URL)
         self._ready = False
         self._ready_lock = threading.Lock()
+        #: job -> its row and its model, as they were in the last list
+        self._listed: dict[str, tuple[Row[Any], LabJob]] = {}
 
     # ------------------------------------------------------------- database
     @property
@@ -86,7 +107,7 @@ class LabManager:
             self._ready = True
 
     # ------------------------------------------------------------- reads
-    def _to_model(self, job: Job, logs: Path | None = None) -> LabJob:
+    def _to_model(self, job: Job | Row[Any], logs: Path | None = None) -> LabJob:
         folder = paths.job_dir(self.settings, job.id) if logs is None else logs / job.id
         return LabJob(
             id=job.id,
@@ -94,7 +115,7 @@ class LabManager:
             status=job.status,  # type: ignore[arg-type]
             progress=job.progress,
             step=job.step,
-            log_tail=log_tail(folder / "log.txt", LOG_TAIL),
+            log_tail=_tail(folder),
             experiment_id=job.experiment_id,
             created_utc=iso(job.created_utc) or "",
             finished_utc=iso(job.finished_utc),
@@ -113,16 +134,26 @@ class LabManager:
             return self._to_model(job)
 
     def list_jobs(self) -> LabJobList:
+        """All of them, the newest first. A job whose row and log are the same as in the last list
+        is not put together again: nearly all of them ended long ago."""
         self.ensure_ready()
         q.mark_stale(self.db, self.settings.JOB_STALE_S)
         with self.db.session() as s:
             jobs = s.execute(
-                select(Job).where(Job.kind == KIND).order_by(Job.created_utc.desc(), Job.id.desc())
-            ).scalars()
-            logs = paths.job_dir(self.settings, "")
-            items = [self._to_model(j, logs) for j in jobs]
+                select(*_SHOWN)
+                .where(Job.kind == KIND)
+                .order_by(Job.created_utc.desc(), Job.id.desc())
+            ).all()
             running = q.slot_holder(s, KIND)
-        return LabJobList(items=items, running=running)
+        logs = paths.job_dir(self.settings, "")
+        last, listed = self._listed, {}
+        for row in jobs:
+            kept = last.get(row.id)
+            if kept is None or kept[0] != row or kept[1].log_tail != _tail(logs / row.id):
+                kept = (row, self._to_model(row, logs))
+            listed[row.id] = kept
+        self._listed = listed
+        return LabJobList(items=[model for _, model in listed.values()], running=running)
 
     def worker_online(self) -> bool:
         self.ensure_ready()

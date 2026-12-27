@@ -1,0 +1,297 @@
+{
+  "made_utc": "2026-12-27T17:15:18Z",
+  "computer": {
+    "processor": "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz",
+    "cores_seen": 8,
+    "memory_gb": 14.9,
+    "system": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "docker": "29.10.2",
+    "commit": "6d70af8af49f42a8f9d59e68bfc0688ba3fde53f",
+    "uncommitted_changes": false
+  },
+  "load": [
+    {
+      "readers": 10,
+      "listeners": 50,
+      "seconds": 60,
+      "times_ms": {
+        "read": {
+          "count": 1040,
+          "median": 20,
+          "p95": 356,
+          "p99": 561,
+          "max": 574
+        },
+        "signin": {
+          "count": 7,
+          "median": 86,
+          "p95": 437,
+          "p99": 551,
+          "max": 579
+        },
+        "queue": {
+          "count": 13,
+          "median": 21,
+          "p95": 252,
+          "p99": 490,
+          "max": 549
+        },
+        "run": {
+          "count": 13,
+          "median": 1324,
+          "p95": 1721,
+          "p99": 2083,
+          "max": 2173
+        },
+        "event": {
+          "count": 110300,
+          "median": 94,
+          "p95": 222,
+          "p99": 250,
+          "max": 290
+        }
+      },
+      "aims": {
+        "ms_read p(95)<300": false,
+        "wrong_answers rate<0.01": true,
+        "connections_lost count<1": true,
+        "ms_event p(95)<1000": true
+      },
+      "wrong_answers": {
+        "share": 0,
+        "of": 1060
+      },
+      "connections_lost": 0,
+      "runs_refused_busy": 0,
+      "requests_per_second": 16,
+      "containers_in_the_middle": {
+        "web": {
+          "cpu": "23.44%",
+          "memory": "75.28MiB"
+        },
+        "api": {
+          "cpu": "45.62%",
+          "memory": "220.5MiB"
+        },
+        "worker": {
+          "cpu": "80.32%",
+          "memory": "143.3MiB"
+        },
+        "db": {
+          "cpu": "11.72%",
+          "memory": "92.04MiB"
+        }
+      }
+    },
+    {
+      "readers": 50,
+      "listeners": 50,
+      "seconds": 60,
+      "times_ms": {
+        "read": {
+          "count": 4810,
+          "median": 38,
+          "p95": 792,
+          "p99": 1262,
+          "max": 1325
+        },
+        "signin": {
+          "count": 6,
+          "median": 130,
+          "p95": 597,
+          "p99": 707,
+          "max": 734
+        },
+        "queue": {
+          "count": 13,
+          "median": 47,
+          "p95": 562,
+          "p99": 1032,
+          "max": 1150
+        },
+        "run": {
+          "count": 13,
+          "median": 1495,
+          "p95": 1758,
+          "p99": 1770,
+          "max": 1773
+        },
+        "event": {
+          "count": 109855,
+          "median": 119,
+          "p95": 244,
+          "p99": 272,
+          "max": 289
+        }
+      },
+      "aims": {
+        "ms_event p(95)<1000": true,
+        "wrong_answers rate<0.01": true,
+        "connections_lost count<1": true,
+        "ms_read p(95)<300": false
+      },
+      "wrong_answers": {
+        "share": 0,
+        "of": 4829
+      },
+      "connections_lost": 0,
+      "runs_refused_busy": 0,
+      "requests_per_second": 72,
+      "containers_in_the_middle": {
+        "web": {
+          "cpu": "26.41%",
+          "memory": "91.59MiB"
+        },
+        "api": {
+          "cpu": "98.44%",
+          "memory": "238.2MiB"
+        },
+        "worker": {
+          "cpu": "163.08%",
+          "memory": "139.5MiB"
+        },
+        "db": {
+          "cpu": "24.70%",
+          "memory": "97.83MiB"
+        }
+      }
+    },
+    {
+      "readers": 100,
+      "listeners": 50,
+      "seconds": 60,
+      "times_ms": {
+        "read": {
+          "count": 6331,
+          "median": 1280,
+          "p95": 2474,
+          "p99": 2785,
+          "max": 3237
+        },
+        "signin": {
+          "count": 7,
+          "median": 108,
+          "p95": 1182,
+          "p99": 1184,
+          "max": 1184
+        },
+        "queue": {
+          "count": 13,
+          "median": 43,
+          "p95": 1648,
+          "p99": 1980,
+          "max": 2064
+        },
+        "run": {
+          "count": 13,
+          "median": 2229,
+          "p95": 3113,
+          "p99": 3133,
+          "max": 3138
+        },
+        "event": {
+          "count": 109294,
+          "median": 225,
+          "p95": 445,
+          "p99": 481,
+          "max": 500
+        }
+      },
+      "aims": {
+        "ms_read p(95)<300": false,
+        "wrong_answers rate<0.01": true,
+        "connections_lost count<1": true,
+        "ms_event p(95)<1000": true
+      },
+      "wrong_answers": {
+        "share": 0,
+        "of": 6351
+      },
+      "connections_lost": 0,
+      "runs_refused_busy": 0,
+      "requests_per_second": 90,
+      "containers_in_the_middle": {
+        "web": {
+          "cpu": "10.00%",
+          "memory": "123MiB"
+        },
+        "api": {
+          "cpu": "151.89%",
+          "memory": "261.9MiB"
+        },
+        "worker": {
+          "cpu": "245.40%",
+          "memory": "169.5MiB"
+        },
+        "db": {
+          "cpu": "51.74%",
+          "memory": "99.8MiB"
+        }
+      }
+    }
+  ],
+  "bridge_after_the_load": {
+    "settled_during_the_load": 28,
+    "settled_afterwards": 56,
+    "seconds_until_none_waited": 466,
+    "rounds_a_minute": 7.2
+  },
+  "checks": [
+    {
+      "name": "worker",
+      "done": "The worker's program is killed in the middle of a Studio session of 20 rounds.",
+      "expected": "Docker starts it again. The session stops at its last finished round within about 30 s, keeps no half round, and Resume runs only what is missing.",
+      "seen": "paused after 30 s with 5 of 20 rounds; a worker was there again 0 s later; after Resume each of the 20 rounds is there once",
+      "as_expected": true
+    },
+    {
+      "name": "database",
+      "done": "The database is stopped for 8 s while somebody reads twenty times a second, then started again.",
+      "expected": "While it is away the API answers with an error at once and does not end. When it is back, answers come again without a restart, and nothing is lost.",
+      "seen": "answers while it was away: 96 times 503, the slowest after 2.1 s; `/readyz` 503, `database unreachable`; answers again 0.6 s after the start; the API was not restarted, all runs are there, a quick run works",
+      "as_expected": true
+    },
+    {
+      "name": "bridge",
+      "done": "The bridge is killed after the first commitments of a round, and started 5 s later; three generated rounds with four attackers.",
+      "expected": "It goes on where the chain is. Every step is on the chain once, all three rounds are settled, and the third ends in a slash of the four attackers.",
+      "seen": "DrillError: the first commitments: not within 90 s",
+      "as_expected": false
+    },
+    {
+      "name": "alerts",
+      "done": "Prometheus watches the server with the project's rules; only the minutes that a fault has to last are cut to 4 s. Then the faults: the worker stops while eleven sessions wait; three runs fail on a full disk; the database stops; the API stops; the chain stops; the bridge is killed with a round open; the hash of a sealed verdict table is changed in the database.",
+      "expected": "The healthy server raises no alert. Each fault raises its own alerts and no other, and they go out when it is repaired; only the one about failed jobs stays for its hour.",
+      "seen": "none on the healthy server; then NoWorker after 6 s, QueueBacklog after 6 s, JobsFail after 1 s, DiskNearlyFull after 5 s, DatabaseDown after 5 s, ErrorRate after 5 s, ApiDown after 5 s, ChainDown after 9 s, BridgeDown after 33 s, BridgeStuck after 9 s; each went out after the repair. The bridge stopped the changed round with “the verdicts of this round were changed after they were sealed”, and settled it once the right hash was back",
+      "as_expected": true
+    },
+    {
+      "name": "disk",
+      "done": "The disk with the runs (160 MB here) is filled to 93% and then to the last byte; then the space is freed.",
+      "expected": "From 90% on, the figure behind the alert DeloraDiskNearlyFull is below its limit of 10%. On a full disk a new run fails and says why, and reading goes on. With space again, a new run works without a restart.",
+      "seen": "7.0% free in the figure; on the full disk the run failed with “worker error: [Errno 28] No space left on device”; reading answered 200; after freeing the space a run succeeded",
+      "as_expected": true
+    },
+    {
+      "name": "frames",
+      "done": "Five broken WebSocket frames, each on a connection of its own: unknown kind, not masked, a continuation of nothing, text that is not UTF-8, an announced length of 2^62 bytes.",
+      "expected": "The server closes that connection with a code of RFC 6455 (1002, 1007 or 1009). Other connections stay open and get the next event.",
+      "seen": "unknown kind: 1002, not masked: 1002, continuation of nothing: 1002, not UTF-8: 1007, 2^62 bytes: 1009; the connection beside them got the events of the next run",
+      "as_expected": true
+    },
+    {
+      "name": "api",
+      "done": "The API's program is killed.",
+      "expected": "Docker starts it again within seconds; whoever was signed in still is.",
+      "seen": "answers again after 4.0 s, with the session of before",
+      "as_expected": true
+    },
+    {
+      "name": "sign-in",
+      "done": "Fifteen sign-ins with a wrong name from one address, one after the other.",
+      "expected": "The tenth is the last that is looked at; then 429 with the time to wait. Who is signed in already notices nothing.",
+      "seen": "10 times 401, then 5 times 429 (Retry-After: 60 s); the open session went on",
+      "as_expected": true
+    }
+  ]
+}

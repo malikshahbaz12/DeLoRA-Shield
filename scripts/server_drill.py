@@ -859,6 +859,7 @@ def main() -> int:
     chosen = [c for c in CHECKS if not only or c.name in only]
     record: dict[str, Any] = {
         "made_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "day": time.strftime("%Y-%m-%d"),  # here, for the page that is written from it
         "computer": computer(),
     }
     if record["computer"]["on_battery"]:

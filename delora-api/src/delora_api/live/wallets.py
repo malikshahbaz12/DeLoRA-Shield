@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from eth_account import Account
 from eth_account.messages import encode_typed_data
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from delora_api import settlement
@@ -15,7 +15,6 @@ from delora_api.db.models import ChainDeployment, ChainEvent, ChainRound, LiveNo
 from delora_common.node_wallet import wallet_message
 
 COORDINATOR = "RoundCoordinator"
-_STAKE = ("StakeDeposited", "StakeWithdrawn", "StakeSlashed", "RewardCredited")
 _STATE = {
     "CommitmentRecorded": "committed",
     "UpdateRevealed": "revealed",
@@ -77,22 +76,22 @@ def view(s: Session, run: LiveRun, chain_run_id: str, round_id: str) -> ChainVie
     )
     if not mine:
         return out
-    names = (*_STAKE, *_STATE)
-    events = s.scalars(
-        select(ChainEvent)
-        .where(ChainEvent.deployment_id == d.id, ChainEvent.name.in_(names))
-        .order_by(ChainEvent.block_number, ChainEvent.log_index)
+    wanted: ColumnElement[bool] = ChainEvent.name.in_(settlement.STAKE_EVENTS)
+    if row is not None and row.chain_round_id is not None:
+        in_round = ChainEvent.chain_round_id == row.chain_round_id
+        wanted = or_(wanted, and_(in_round, ChainEvent.name.in_(_STATE)))
+    events = s.execute(
+        select(ChainEvent.name, ChainEvent.args)
+        .where(ChainEvent.deployment_id == d.id, wanted, settlement.WHOM.in_(mine))
+        .order_by(*settlement.IN_ORDER)
     )
-    number = row.chain_round_id if row is not None else None
     for e in events:
         address = settlement.about(e)
-        if address not in mine:
-            continue
-        if e.name in _STAKE:
+        if e.name in settlement.STAKE_EVENTS:
             out.stakes[address] = settlement.stake_after(e, out.stakes.get(address, 0))
             if e.name == "StakeSlashed":
                 out.slashed.add(address)
-        elif number is not None and e.chain_round_id == number:
+        else:
             out.states[address] = _STATE[e.name]
             if e.name == "UpdateRevealed":
                 out.revealed[address] = str(e.args["payloadHash"]).removeprefix("0x").lower()
@@ -100,12 +99,12 @@ def view(s: Session, run: LiveRun, chain_run_id: str, round_id: str) -> ChainVie
 
 
 def was_slashed(s: Session, deployment_id: str, address: str) -> bool:
-    events = s.scalars(
-        select(ChainEvent).where(
-            ChainEvent.deployment_id == deployment_id, ChainEvent.name == "StakeSlashed"
-        )
+    slashed = select(ChainEvent.id).where(
+        ChainEvent.deployment_id == deployment_id,
+        ChainEvent.name == "StakeSlashed",
+        settlement.WHOM.in_([address]),
     )
-    return any(settlement.about(e) == address for e in events)
+    return s.scalar(slashed.limit(1)) is not None
 
 
 def left_out(s: Session, run: LiveRun, chain_run_id: str, round_id: str) -> dict[str, str]:

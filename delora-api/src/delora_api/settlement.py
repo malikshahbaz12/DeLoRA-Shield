@@ -13,10 +13,10 @@ import asyncio
 import datetime as dt
 import json
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from typing import Any, cast
 
-from sqlalchemy import Select, exists, func, select
+from sqlalchemy import ColumnElement, Row, Select, and_, exists, func, or_, select
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
 
@@ -74,7 +74,12 @@ _COUNTED = {
     "StakeSlashed": "slashed",
 }
 _REPORT = "AnomalyReportProposed"
-_STAKE_EVENTS = ("StakeDeposited", "StakeWithdrawn", "StakeSlashed", "RewardCredited")
+STAKE_EVENTS = ("StakeDeposited", "StakeWithdrawn", "StakeSlashed", "RewardCredited")
+_OF_A_SLASH = ("StakeSlashed", "RewardCredited", "SlashSettled")
+#: ``about`` inside the database. The events of a network only grow, so whoever asks about some
+#: addresses lets the database choose, and gets no others.
+WHOM: ColumnElement[str] = func.coalesce(*(ChainEvent.args[k].as_string() for k in _ABOUT))
+IN_ORDER = (ChainEvent.block_number, ChainEvent.log_index)
 
 
 def dlora(wei: int | str) -> str:
@@ -329,7 +334,7 @@ def round_detail(db: Database, run_id: str, round_id: str) -> ChainRoundDetail:
             if row.chain_round_id is None
             else _counts(s, d.id, [row.chain_round_id]).get(row.chain_round_id, {})
         )
-        stakes = _stakes(s, row, events)
+        stakes = _stakes(s, row, events, wallets)
         votes = _votes(s, row)
         own = settles_itself(s, run_id)
     return ChainRoundDetail(
@@ -408,22 +413,24 @@ def _votes(s: Session, row: ChainRound) -> ChainVotes | None:
     )
 
 
-def about(e: ChainEvent) -> str:
+def about(e: ChainEvent | Row[Any]) -> str:
     return next((str(e.args[k]) for k in _ABOUT if k in e.args), "")
 
 
 def _stakes(
-    s: Session, row: ChainRound, events: Sequence[ChainEvent]
+    s: Session, row: ChainRound, events: Sequence[ChainEvent], people: Collection[str]
 ) -> tuple[dict[str, int], dict[str, int]]:
     """Address -> its stake before and after what the round did to it, by the vault's events up to
-    the last one of the round (all of them while it is open)."""
-    query = select(ChainEvent).where(
-        ChainEvent.deployment_id == row.deployment_id, ChainEvent.name.in_(_STAKE_EVENTS)
+    the last one of the round (all of them while it is open). Only for the addresses given."""
+    query = select(ChainEvent.name, ChainEvent.args, ChainEvent.chain_round_id, *IN_ORDER).where(
+        ChainEvent.deployment_id == row.deployment_id,
+        ChainEvent.name.in_(STAKE_EVENTS),
+        WHOM.in_(people),
     )
     closed = (events[-1].block_number, events[-1].log_index) if _is_closed(row, events) else None
     before: dict[str, int] = {}
     after: dict[str, int] = defaultdict(int)
-    for e in s.scalars(query.order_by(ChainEvent.block_number, ChainEvent.log_index)):
+    for e in s.execute(query.order_by(*IN_ORDER)):
         if closed is not None and (e.block_number, e.log_index) > closed:
             break
         address = about(e)
@@ -496,76 +503,101 @@ def _clients(
 
 
 def slashes(db: Database, run_id: str | None) -> ChainSlashes:
-    """Every slash with the stakes before and after it, from the vault's events in order."""
+    """Every slash, or those of one run, with the stakes before and after it."""
     d = latest(db)
+    return _no_slash() if d is None else _slashes(db, d.id, run_id)
+
+
+def _no_slash() -> ChainSlashes:
+    return ChainSlashes(items=[], confiscated="0", burned="0", redistributed="0")
+
+
+def _slashes(db: Database, deployment_id: str, run_id: str | None) -> ChainSlashes:
+    """From the vault's events in their order. For one run only its own slashes are looked at, and
+    of the stakes only those of the clients whom they touched; most runs have none."""
+    here = ChainEvent.deployment_id == deployment_id
+    stakes: ColumnElement[bool] = ChainEvent.name.in_(STAKE_EVENTS)
+    settled: ColumnElement[bool] = ChainEvent.name == "SlashSettled"
+    with db.reading() as s:
+        known = select(ChainRound.chain_round_id, ChainRound.run_id, ChainRound.round_id).where(
+            ChainRound.deployment_id == deployment_id, ChainRound.chain_round_id.is_not(None)
+        )
+        owners = select(ChainWallet.run_id, ChainWallet.address, ChainWallet.client_id).where(
+            ChainWallet.deployment_id == deployment_id
+        )
+        if run_id is not None:
+            known = known.where(ChainRound.run_id == run_id)
+            owners = owners.where(ChainWallet.run_id == run_id)
+        rounds_ = {r.chain_round_id: (r.run_id, r.round_id) for r in s.execute(known)}
+        if run_id is not None:
+            in_run = ChainEvent.chain_round_id.in_(list(rounds_))
+            touched = s.execute(
+                select(ChainEvent.name, ChainEvent.args).where(
+                    here, in_run, ChainEvent.name.in_(_OF_A_SLASH)
+                )
+            ).all()
+            if not touched:
+                return _no_slash()
+            stakes = and_(stakes, WHOM.in_({about(e) for e in touched}))
+            settled = and_(settled, in_run)
+        events = s.execute(
+            select(
+                ChainEvent.name,
+                ChainEvent.args,
+                ChainEvent.chain_round_id,
+                ChainEvent.block_number,
+                ChainEvent.block_time_utc,
+                ChainEvent.tx_hash,
+            )
+            .where(here, or_(stakes, settled))
+            .order_by(*IN_ORDER)
+        ).all()
+        names = {(w.run_id, w.address): w.client_id for w in s.execute(owners)}
     items: list[ChainSlash] = []
     wei = {"confiscated": 0, "burned": 0, "redistributed": 0}
-    if d is not None:
-        with db.session() as s:
-            events = list(
-                s.scalars(
-                    select(ChainEvent)
-                    .where(
-                        ChainEvent.deployment_id == d.id,
-                        ChainEvent.name.in_((*_STAKE_EVENTS, "SlashSettled")),
-                    )
-                    .order_by(ChainEvent.block_number, ChainEvent.log_index)
+    staked: dict[str, int] = defaultdict(int)
+    lost: list[StakeChange] = []
+    gained: list[StakeChange] = []
+    for e in events:
+        run, round_id = rounds_.get(e.chain_round_id, (None, None))
+        if e.name == "SlashSettled":
+            items.append(
+                ChainSlash(
+                    run_id=run,
+                    round_id=round_id,
+                    number=int(e.args["roundId"]),
+                    at_utc=_utc(e.block_time_utc),
+                    block_number=e.block_number,
+                    tx_hash=e.tx_hash,
+                    attackers=lost,
+                    honest=gained,
+                    **{k: dlora(e.args[k]) for k in wei},
                 )
             )
-            rounds_ = {
-                r.chain_round_id: (r.run_id, r.round_id)
-                for r in s.execute(
-                    select(ChainRound.chain_round_id, ChainRound.run_id, ChainRound.round_id).where(
-                        ChainRound.deployment_id == d.id, ChainRound.chain_round_id.is_not(None)
-                    )
-                )
-            }
-            names = {
-                (w.run_id, w.address): w.client_id
-                for w in s.scalars(select(ChainWallet).where(ChainWallet.deployment_id == d.id))
-            }
-        staked: dict[str, int] = defaultdict(int)
-        lost: list[StakeChange] = []
-        gained: list[StakeChange] = []
-        for e in events:
-            if e.name == "SlashSettled":
-                run, round_id = rounds_.get(e.chain_round_id, (None, None))
-                if run_id is None or run == run_id:
-                    items.append(
-                        ChainSlash(
-                            run_id=run,
-                            round_id=round_id,
-                            number=int(e.args["roundId"]),
-                            at_utc=_utc(e.block_time_utc),
-                            block_number=e.block_number,
-                            tx_hash=e.tx_hash,
-                            attackers=lost,
-                            honest=gained,
-                            **{k: dlora(e.args[k]) for k in wei},
-                        )
-                    )
-                    for k in wei:
-                        wei[k] += int(e.args[k])
-                lost, gained = [], []
-                continue
-            address = about(e)
-            before = staked[address]
-            staked[address] = after = stake_after(e, before)
-            change = StakeChange(
-                # one wallet may take part in several runs, there under another name (ADR-025)
-                client_id=names.get((rounds_.get(e.chain_round_id, ("", ""))[0], address)),
-                address=address,
-                before=dlora(before),
-                after=dlora(after),
-            )
-            if e.name == "StakeSlashed":
-                lost.append(change)
-            elif e.name == "RewardCredited":
-                gained.append(change)
+            for k in wei:
+                wei[k] += int(e.args[k])
+            lost, gained = [], []
+            continue
+        address = about(e)
+        before = staked[address]
+        staked[address] = after = stake_after(e, before)
+        if run is None and run_id is not None:
+            continue  # what happened to the same wallet in a round of another run
+        change = StakeChange(
+            # one wallet may take part in several runs, there under another name (ADR-025)
+            client_id=None if run is None else names.get((run, address)),
+            address=address,
+            before=dlora(before),
+            after=dlora(after),
+        )
+        if e.name == "StakeSlashed":
+            lost.append(change)
+        elif e.name == "RewardCredited":
+            gained.append(change)
     return ChainSlashes(items=items[::-1], **{k: dlora(v) for k, v in wei.items()})
 
 
-def stake_after(e: ChainEvent, before: int) -> int:
+def stake_after(e: ChainEvent | Row[Any], before: int) -> int:
     if e.name == "StakeDeposited":
         return int(e.args["newBalance"])
     if e.name == "StakeWithdrawn":
@@ -590,7 +622,7 @@ def run_stake(db: Database, run_id: str) -> RunStake | None:
         )
     if not states:
         return None
-    found = slashes(db, run_id)
+    found = _slashes(db, d.id, run_id)
     return RunStake(
         settled_rounds=states.count("settled"),
         rounds=len(states),

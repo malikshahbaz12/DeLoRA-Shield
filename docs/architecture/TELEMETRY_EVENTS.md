@@ -2,7 +2,7 @@
 title: Telemetry events
 status: accepted
 owner: Shahbaz
-version: 1.6.0
+version: 1.7.0
 last_updated: 2026-12-24
 applies_to: v0.5.0
 ---
@@ -47,7 +47,8 @@ REST endpoints; it never draws numbers straight from an event (ADR-008).
 | `chain.round.updated` | the bridge (relayed) | a round is put on the list, reaches the next phase, is parked or let go again, or a client's commitment or reveal is confirmed |
 | `chain.slash.executed` | the bridge (relayed) | a slash is confirmed on the chain |
 
-The tailer polls RUNS_DIR every `EVENTS_POLL_S` (1 s) and looks for new run folders on every pass;
+The tailer polls RUNS_DIR every `EVENTS_POLL_S` (1 s) and looks for new run folders on every pass. After a pass that
+computed for more than a quarter of that time it rests four times as long as the pass took (ADR-029);
 it does not use `watchfiles`, which avoids a dependency. Files present at startup are recorded silently, so only changes become
 events. Only complete audit lines are read. Within one pass, verdicts are emitted before
 `round.completed`. Lab runs are skipped by the tailer because the lab worker reports them
@@ -985,6 +986,7 @@ the lab and the Studio against them.
 
 ## Changelog
 
+- 1.7.0 (2026-12-28): with several thousand rounds the tailer rests longer between two passes (ADR-029). No event changes.
 - 1.6.0 (2026-12-24): the bridge's events: `chain.round.updated`, `chain.slash.executed`, and `chain.status.changed` is sent (P5-07).
 - 1.5.1 (2026-12-24): no new events. A round whose nodes are still training and a live run (ADR-023) send none until the
   round is judged, so the pages that show them ask again every 2 s while one is active.
