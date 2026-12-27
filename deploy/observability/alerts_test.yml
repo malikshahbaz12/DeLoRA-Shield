@@ -39,6 +39,19 @@ tests:
     promql_expr_test:
       - {expr: 'ALERTS{alertname=~"DeloraBridge.*|DeloraChainDown"}', eval_time: 45m}
 
+  # the API shows a 0 for each kind of job before the first failure, so that one counts as well
+  - name: two failed jobs are quiet, the third is not
+    interval: 15s
+    input_series:
+      - {series: 'delora_job_duration_seconds_count{kind="lab",status="failed"}', values: "0x20 1x20 2x20"}
+      - {series: 'delora_job_duration_seconds_count{kind="live",status="failed"}', values: "0x80 1x20"}
+    promql_expr_test:
+      - {expr: 'ALERTS{alertname="DeloraJobsFail"}', eval_time: 19m}
+      - expr: 'ALERTS{alertname="DeloraJobsFail"}'
+        eval_time: 22m
+        exp_samples:
+          - {labels: 'ALERTS{alertname="DeloraJobsFail",alertstate="firing",severity="warning"}', value: 1}
+
   - name: everything is wrong
     interval: 15s
     input_series:

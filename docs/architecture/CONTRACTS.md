@@ -2,7 +2,7 @@
 title: Smart contracts
 status: living
 owner: Waqar
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
@@ -13,9 +13,10 @@ Specification of `delora-contracts/` (FR-9, FR-10, NFR-4; decisions in
 [ADR-020](adr/ADR-020-bridge-and-contract-changes.md) Part B). **The contracts are not audited. The
 token is a testnet token without value. Do not deploy them where real value is at stake.**
 
-Four contracts: `DeLoRAToken` (ERC-20 stake token), `StakingVault` (holds and slashes stake),
-`RoundCoordinator` (rounds and commit-reveal), `SlashingEngine` (reports, appeals, execution).
-A fifth, `ReportCouncil`, is optional: it stands in the reporter's place and needs the signatures of several
+Five contracts: `DeLoRAToken` (ERC-20 stake token), `StakingVault` (holds and slashes stake),
+`RoundCoordinator` (rounds and commit-reveal), `SlashingEngine` (reports, appeals, execution),
+`RoundSeals` (the hash of every round's verdicts, [ADR-028](adr/ADR-028-round-seals.md)).
+A sixth, `ReportCouncil`, is optional: it stands in the reporter's place and needs the signatures of several
 validators ([ADR-026](adr/ADR-026-validators.md)).
 OpenZeppelin Contracts 5.0.2 and forge-std 1.9.7 are vendored in `delora-contracts/lib/`; no
 `forge install` is needed.
@@ -28,7 +29,9 @@ OpenZeppelin Contracts 5.0.2 and forge-std 1.9.7 are vendored in `delora-contrac
 | The commitment belongs to this client, round and chain | proved (all are inside the hash) |
 | The slashed stake was split as FR-10 says, to the wei | proved and tested |
 | Every flagged client had revealed in the round | proved |
+| The verdicts of a round were not changed after its seal | proved: the seal is written once, and anybody can compare the table with it |
 | The revealed hash is the hash of the file the firewall scored | **not** proved: the bridge checks it off chain |
+| The firewall really gave these verdicts | **not** proved: the seal is the operator's own statement |
 | The client is an attacker | **not** proved: a statistical judgement of the firewall, signed by the reporter |
 
 The last row is why a report waits for a dispute window and can be appealed. `metricsHash` pins the
@@ -46,7 +49,7 @@ upload ([ADR-025](adr/ADR-025-node-owned-wallets.md)).
 | Client | deposit, commit, reveal, withdraw settled stake, appeal its own flag | withdraw while a round it joined is open |
 | Reporter (bridge key) | propose one report per round, inside the report window | slash without the dispute window; accuse a client that did not reveal; choose who is rewarded |
 | Arbiter | uphold or reject an appeal before its deadline | propose, slash, or block a report nobody appealed |
-| Coordinator owner (operator) | start rounds, finalise a clean round | move stake, change a report |
+| Coordinator owner (operator) | start rounds, seal each of them once, finalise a clean round | move stake, change a report or a seal |
 | Engine owner (timelock outside local chains) | change the reporter, arbiter and dispute window | change a report already proposed; exceed the bounds below |
 | Anyone | mark a missing reveal, execute a due slash, cancel an appeal past its deadline | - |
 
@@ -107,7 +110,7 @@ stateDiagram-v2
 ## Report council
 
 `ReportCouncil` is deployed when the script gets `DELORA_VALIDATORS`. The engine's `authorizedReporter` is then this
-contract, and the other four are unchanged.
+contract, and the others are unchanged.
 
 | Rule | How |
 |---|---|
@@ -117,6 +120,20 @@ contract, and the other four are unchanged.
 | A signature is for one report on one chain and contract | EIP-712: `Report(uint256 roundId, bytes32 metricsHash, address[] maliciousNodes, string aggregatedModelCID)`, domain `DeLoRA-Shield`, version `1` |
 | Anyone may send it | the signatures decide, not the sender |
 | The engine is linked once | `setEngine`, by the deployer |
+
+## Round seals
+
+`RoundSeals` keeps one hash for each round: the keccak256 of its verdict table, the same one that a report carries as
+`metricsHash`. A report exists only when somebody is to lose stake; a seal exists for every round that the bridge
+settles. Without it the evidence of a clean round would be in the operator's files alone.
+
+| Rule | How |
+|---|---|
+| Written once | a second seal of a round is refused, and no function changes or deletes one |
+| Only by the operator | the owner of `RoundCoordinator` at that moment; the contract has no owner of its own |
+| Only for a round that was opened, never the empty hash | checked against `currentRoundId` |
+
+It has no right over the other contracts, and they do not know it. Contracts from before it go on without seals.
 
 ## Stake locks
 
@@ -159,13 +176,13 @@ by `make abi`; CI fails when they are older than the contracts. `RoundCreated`, 
 `MissingRevealMarked`, `RoundFinalized` (coordinator); `AnomalyReportProposed`,
 `AnomalyReportAppealed`, `AppealResolved`, `ReportCancelled`, `SlashingFinalized`, and one event per
 changed parameter (engine); `StakeDeposited`, `StakeWithdrawn`, `RoundStakeLocked`,
-`MissingRevealCooldownApplied`, `StakeSlashed`, `RewardCredited`, `SlashSettled` (vault). The artifact
-URI and the appeal reason are only in events. Storage holds hashes, apart from the model version and
+`MissingRevealCooldownApplied`, `StakeSlashed`, `RewardCredited`, `SlashSettled` (vault); `RoundSealed`
+(seals). The artifact URI and the appeal reason are only in events. Storage holds hashes, apart from the model version and
 the aggregated CID of the round (NFR-4).
 
 ## Deployment
 
-Both scripts deploy the four contracts, link them, renounce the vault's ownership and write
+Both scripts deploy the five contracts, `RoundSeals` last, link them, renounce the vault's ownership and write
 `delora-contracts/deployments/<chainId>.json`: addresses, roles, parameters, and the block to start
 reading events from. The bridge reads that file ([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md)), and the console
 learns the contracts from the bridge. To look at contracts without a bridge:
@@ -220,6 +237,7 @@ time is lost, but the cause fits one wei left out of both sums, not a fault in t
 | `startNewRound` | 0.16 M |
 | `submitCommitment` (median) | 0.16 M |
 | `revealUpdate` (median) | 0.06 M |
+| `RoundSeals.seal` | 0.05 M |
 | `proposeAnomalyReport`, 64 clients, 38 flagged | 2.05 M |
 | `finalizeAndExecuteSlash`, 64 clients, 38 flagged | 2.21 M |
 | `proposeAnomalyReport`, 256 clients, 153 flagged | 7.69 M |
@@ -239,11 +257,12 @@ time is lost, but the cause fits one wei left out of both sums, not a fault in t
 | `timestamp` | low | 11 | accepted: windows last from minutes to days, a block producer can shift them by seconds |
 | `assembly` | info | 1 | accepted: one `mstore` shortens a new memory array |
 
-`ReportCouncil` adds no finding (2026-12-27).
+`ReportCouncil` and `RoundSeals` add no finding (2026-12-27).
 CI fails on any new medium or high finding. Slither is a development tool here, not an audit (OOS-1).
 
 ## Changelog
 
+- 1.3.0 (2026-12-27): `RoundSeals`, the hash of every round's verdicts (ADR-028).
 - 1.2.0 (2026-12-27): `ReportCouncil` (ADR-026); wallets of the nodes' owners (ADR-025).
 - 1.1.0 (2026-12-24): the bridge uses the contracts: where it reads the addresses, `make chain`, `make abi`, and what the lab
   does not show about commit-reveal (P5).

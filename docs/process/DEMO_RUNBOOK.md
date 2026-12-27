@@ -2,8 +2,8 @@
 title: Demo runbook
 status: living
 owner: Shahbaz
-version: 2.0.0
-last_updated: 2026-12-24
+version: 2.1.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -11,7 +11,8 @@ applies_to: v1.0.0-rc.1
 
 A walk-through of DeLoRA-Shield in 15 minutes for a review or the defence. It uses two kinds of rounds: real
 training runs that were recorded, and rounds that you start while people watch. Every number on screen comes
-from a run; nothing is filled in by hand.
+from a run; nothing is filled in by hand. For the defence itself there is a shorter script of 8 minutes, with the hard
+questions, in the [viva pack](VIVA_PACK.md).
 
 ## The day before (about 30 minutes)
 
@@ -24,9 +25,12 @@ from a run; nothing is filled in by hand.
    [corrupted nodes](../ops/LIVE_NODES.md#add-corrupted-nodes) once; the script shows its result. Then make four
    nodes ready as [LIVE_NODES](../ops/LIVE_NODES.md#try-it-on-one-computer) says. Note how long your computer
    needs per node.
-4. Go through the script below once, on the computer and the projector that you will use. Set the browser to a
+4. For the last minute, start `make chain` and `make bridge` in two terminals and run `make rehearse` once
+   ([runbook of the bridge](../ops/BRIDGE_RUNBOOK.md#2-start-stop-and-restart)). They need Foundry; with containers it is
+   `make up WITH=chain`. The rehearsed slash is then ready on the page.
+5. Go through the script below once, on the computer and the projector that you will use. Set the browser to a
    window of at least 1280 px and 100% zoom.
-5. Make a recording of the rehearsal. If something fails on the day, show the recording and say that it is one.
+6. Make a recording of the rehearsal. If something fails on the day, show the recording and say that it is one.
 
 ## Start
 
@@ -51,11 +55,11 @@ data. How do we notice that some of them are poisoning it?*
 | 10 to 11 | Studio | Open the comparison | The same participants through three common methods without a firewall, and through ours |
 | 11 to 13 | Live nodes | The run you prepared: start the four nodes, or show them arriving. Then the finished run with corrupted nodes: **Last verdict**, and **How the model was made** | This is no simulation: four programs train and send their updates over the network. With other computers it is the same command with another address |
 | 13 to 14 | Benchmarks | Point at **Missed** and **Not measured** | Targets were written down before the measurement. One was missed: at 20% attackers we catch 66.7%, not 80%. One is not measured yet |
-| 14 to 15 | Audit log, Chain and ledger | Open one record; then the life of a round | Every verdict is recorded with the policy that decided it. The contracts for stake are written and tested on a local chain; the program that connects them to the firewall is the next step |
+| 14 to 15 | Audit log, Chain and ledger | Open one record; then the run *Chain rehearsal*: read one line of its last round from left to right | Every verdict is recorded with the policy that decided it. Here four attackers lost their stake: half was burned, half went to the honest ones. It is a rehearsal on a local chain with generated updates. In a real round nobody can be blocked yet |
 
 ## Say it exactly like this
 
-Take the numbers from the page on the day. As of 2026-12-24:
+Take the numbers from the page on the day. As of 2026-12-27:
 
 | Statement | Number |
 |---|---|
@@ -66,8 +70,9 @@ Take the numbers from the page on the day. As of 2026-12-24:
 | What it does not catch | noise and reversed updates with the active policy; see [LIMITATIONS](../LIMITATIONS.md) |
 
 Do not say: "it blocks attackers" (nobody is blocked before Stage 2 has its thresholds; it puts them in
-quarantine), "attack success is below 1%" (not measured), "it works with TinyLlama" (not trained yet), "the
-contracts are deployed" (only on a local chain), "audited", "certified".
+quarantine), "attack success is below 1%" (not measured), "it works with TinyLlama" (not trained yet), "attackers lose
+their stake" without "in a rehearsal, on a local chain", "your data are private" (an update can give something away),
+"audited", "certified". The whole list is in the [claims ledger](CLAIMS_LEDGER.md).
 
 ## Questions that will come
 
@@ -76,7 +81,7 @@ contracts are deployed" (only on a local chain), "audited", "certified".
 | Can an honest person be stopped? | Yes. Nobody was in our honest rounds, but data that is very unusual can look like an attack. That is why the first verdict is quarantine: no money is lost and the next round is a new chance |
 | Why not look at accuracy? | A backdoored model still answers 85.6% of normal texts right. The damage shows only with the trigger |
 | Why not Krum? | It is as good on a backdoor at 40%, but it needs to be told the number of attackers, and at 20% it threw out a quarter of the honest ones |
-| What if the attackers know your rule? | We wrote that attacker (ADR-022). The measurement is still to come |
+| What if the attackers know your rule? | We wrote that attacker (ADR-022). The measurement is still to come, and we expect it to cost something |
 | Who watches the firewall? | The operator is trusted, and on the chain an arbiter can cancel a false report. [LIMITATIONS](../LIMITATIONS.md) says so openly |
 | Is this a simulation? | The recorded runs are: one computer played all participants, with real training. The live nodes are not |
 
@@ -101,6 +106,8 @@ a teammate has done it alone from a fresh clone: **not done yet**.
 
 ## Changelog
 
+- 2.1.0 (2026-12-27): the last minute shows a rehearsed slash (the bridge exists since 2026-12-24); the short script for
+  the defence is in the viva pack.
 - 2.0.0 (2026-12-24): new script for the refined console: Model, Attack monitor, Studio comparison, live nodes;
   exact statements and questions; the numbers of the held-out runs.
 - 1.2.0 (2026-12-17): real Detection Lab run (the default) started before minute 0, timing measured; synthetic is only a labelled fast preview.

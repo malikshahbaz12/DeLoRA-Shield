@@ -2,7 +2,7 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.5.0
+version: 1.6.0
 last_updated: 2026-12-27
 applies_to: v0.5.0
 ---
@@ -87,8 +87,25 @@ What made the difference:
   of the runs folder, for all pages that ask (`RunIndex.shared`).
 - Policy and gate files are read once per change of the file.
 - Events are sent uncompressed: they are a few hundred bytes each. An event is written out once for all pages.
-- Pages that ask the same thing get the same bytes until the runs folder changes. Every request is still
-  checked for its session, counted and logged.
+- Pages that ask the same thing get the same bytes until the runs folder changes: the run list, the results, a
+  round with its clients and its 3D view, and a page of the audit log. Every request is still checked for its
+  session, counted and logged.
+- The attack monitor is worked out once for all pages. The stake, and the roles of a session, come from the
+  database and are looked up for each request.
+
+Processor time of the API for one request (the mean of 40, two runs, 2026-12-27; a session of six rounds among 271
+runs; the laptop was also training). These are the requests of the four pages that the
+[load test of the server](../ops/PERFORMANCE.md) opens:
+
+| Request | Before | Now |
+|---|---|---|
+| 3D view of a round | 12 ms | 0.3 ms |
+| Audit log, 100 lines | 8 ms | 0.4 ms |
+| Attack monitor | 24 ms | 7 ms |
+| Policies | 8 ms | 6 ms |
+| All 13 requests of the four pages | 67 ms | 27 ms |
+
+Most of what is left is the web framework's own work, 3 to 4 ms for a request that no other page has asked.
 
 One request on the project's own runs (207 to 239 runs, about 600 rounds), median of 9:
 
@@ -150,6 +167,7 @@ other, and two to three minutes to judge the first round, because the firewall f
 
 ## Changelog
 
+- 1.6.0 (2026-12-27): the 3D view, the audit log and the attack monitor are shared too; cost of one request.
 - 1.5.0 (2026-12-27): 50 viewers measured again, with shared answers.
 - 1.4.0 (2026-12-24): a round of 20 nodes, an audit log of 10,000 records (refinement T4.5).
 - 1.3.0 (2026-12-23): measured again after the refinement's Phase 2.

@@ -1,0 +1,100 @@
+{
+  "name": "live-run-finished",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/live/runs/63337ffaf2274fa1",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "88c4a83b3dcc4f21adebc7ad884aaa7e"
+  },
+  "body": {
+    "id": "63337ffaf2274fa1",
+    "name": "First trial",
+    "model": "distilbert",
+    "status": "finished",
+    "experiment_id": "live--63337ffaf2274fa1",
+    "rounds": 1,
+    "current_round": 1,
+    "min_nodes": 4,
+    "close_when_all_sent": true,
+    "nodes": 5,
+    "sent": 0,
+    "policy_version": "0.2.0",
+    "detects": true,
+    "own_wallets": false,
+    "chain": null,
+    "error": null,
+    "created_utc": "2026-12-27T16:36:05Z",
+    "updated_utc": "2026-12-27T16:36:06Z",
+    "items": [
+      {
+        "node_id": "anna",
+        "created_utc": "2026-12-27T16:36:05Z",
+        "last_seen_utc": "2026-12-27T16:36:05Z",
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 1,
+        "wallet": null
+      },
+      {
+        "node_id": "bilal",
+        "created_utc": "2026-12-27T16:36:05Z",
+        "last_seen_utc": "2026-12-27T16:36:05Z",
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 1,
+        "wallet": null
+      },
+      {
+        "node_id": "chen",
+        "created_utc": "2026-12-27T16:36:05Z",
+        "last_seen_utc": "2026-12-27T16:36:05Z",
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 1,
+        "wallet": null
+      },
+      {
+        "node_id": "dua",
+        "created_utc": "2026-12-27T16:36:05Z",
+        "last_seen_utc": "2026-12-27T16:36:05Z",
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 1,
+        "wallet": null
+      },
+      {
+        "node_id": "emil",
+        "created_utc": "2026-12-27T16:36:05Z",
+        "last_seen_utc": "2026-12-27T16:36:05Z",
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 1,
+        "wallet": null
+      }
+    ]
+  }
+}

@@ -58,6 +58,7 @@ OPERATOR_STEPS = {
     "send_gas",
     "send_stake",
     "start_round",
+    "seal",
     "mark_unrevealed",
     "finalize",
     "execute",

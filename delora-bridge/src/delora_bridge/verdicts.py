@@ -11,6 +11,7 @@ the round's result alone, so anybody who has them can build it again; its keccak
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import time
 from dataclasses import dataclass
@@ -179,10 +180,17 @@ class Rounds:
         return manifest.get("live") is True
 
     def finished_at(self, run_id: str, round_id: str) -> float:
-        """When the verdicts of a round were written (seconds since 1970)."""
+        """When the verdicts of a round were made (seconds since 1970). The file is younger than
+        they are when the run was imported or copied."""
         entry = self.index.get(run_id)
         assert entry is not None
-        return (entry.path / round_id / FILE_NAME).stat().st_mtime
+        file = entry.path / round_id / FILE_NAME
+        written = file.stat().st_mtime
+        try:
+            made = dt.datetime.fromisoformat(str(_object(file).get("created_utc"))).timestamp()
+        except ValueError:
+            return written
+        return min(written, made + 1.0)  # the record leaves out the fraction of the second
 
     def facts(
         self, run_id: str, round_id: str, firewall_version: str = delora_engine.__version__

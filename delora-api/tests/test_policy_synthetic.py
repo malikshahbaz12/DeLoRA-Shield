@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
+from delora_api import service
 from delora_api.app import create_app
 from delora_api.settings import Settings
 from delora_common.policy import load_policy, policy_hash
@@ -62,3 +64,20 @@ def test_a_server_without_the_file_has_no_synthetic_policy(tmp_path: Path) -> No
     c = _client(tmp_path, tmp_path / "none.yaml")
     assert c.get(f"{V1}/policies").json()["synthetic"] is None
     assert c.get(f"{V1}/policies/0.0.2").status_code == 404
+
+
+def test_a_list_looks_once_for_the_active_policy(tmp_path: Path, monkeypatch: Any) -> None:
+    looked: list[Settings] = []
+    real = service.active_policy
+
+    def counted(settings: Settings) -> Any:
+        looked.append(settings)
+        return real(settings)
+
+    monkeypatch.setattr(service, "active_policy", counted)
+    c = _client(tmp_path)
+    body = c.get(f"{V1}/policies").json()
+    assert [p["version"] for p in body["items"] if p["active"]] == ["0.3.0"]
+    assert len(looked) == 1
+    detail = c.get(f"{V1}/policies/0.3.0").json()
+    assert detail["active"] is True and len(looked) == 2

@@ -32,7 +32,7 @@ from delora_api.db import Database, migrate, utcnow
 from delora_api.db import queue as q
 from delora_api.db.models import Base, Job, JobEvent, WorkerRecord
 from delora_api.settings import Settings
-from delora_worker.worker import JobContext
+from delora_worker.worker import JobContext, default_handlers
 
 sys.path.insert(0, str(Path(__file__).parent))
 from conftest import running_worker
@@ -570,3 +570,7 @@ def test_stopping_worker_pauses_a_studio_session_after_its_round(tmp_path: Path)
             _wait(lambda: c.get(f"{S}/sessions/{sid}").json()["status"] == "finished", 120)
         rounds = c.get(f"{S}/sessions/{sid}/rounds").json()["items"]
         assert [r["round_index"] for r in rounds] == list(range(20))
+
+
+def test_every_kind_of_job_has_a_handler() -> None:
+    assert sorted(default_handlers()) == sorted(q.KINDS)

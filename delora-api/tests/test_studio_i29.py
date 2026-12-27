@@ -459,6 +459,7 @@ def test_scripted_session_end_to_end(tmp_path: Path) -> None:
         studio._rounds = growing
         try:
             assert list(studio.attack_truth(f"studio--{sid}").rounds) == ["round-000", "round-001"]
+            assert calls == [sid]  # one look at the database, so nothing can lie between two
         finally:
             studio._rounds = read
 

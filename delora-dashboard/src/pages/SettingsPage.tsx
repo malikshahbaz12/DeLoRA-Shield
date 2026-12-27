@@ -124,6 +124,13 @@ function Software({ system }: { system: System }) {
   );
 }
 
+/** Where to read on. The console holds no copy of them: they belong to the version installed. */
+const GUIDES: [string, string][] = [
+  ["What each role can do, task by task", "docs/ops/USER_GUIDE.md"],
+  ["Every page and what its numbers mean", "docs/ui/UI_GUIDE.md"],
+  ["What the firewall misses", "docs/LIMITATIONS.md"],
+];
+
 function ThisConsole() {
   const system = useSystem();
   const [singleKey, setSingleKey] = useState(singleKeyShortcutsEnabled);
@@ -163,6 +170,15 @@ function ThisConsole() {
         <Button size="sm" className="mt-3" onClick={showShortcutsHelp}>
           List of shortcuts
         </Button>
+      </Panel>
+      <Panel title="Guides" description="Files in the folder this console was installed from.">
+        <Facts>
+          {GUIDES.map(([about, file]) => (
+            <Fact key={file} name={about} mono>
+              {file}
+            </Fact>
+          ))}
+        </Facts>
       </Panel>
     </div>
   );

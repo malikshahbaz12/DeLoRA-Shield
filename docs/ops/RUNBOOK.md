@@ -2,7 +2,7 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.6.0
+version: 1.7.0
 last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
@@ -138,6 +138,11 @@ TinyLlama runs are trained on the lab PC or Colab and arrive as a zip bundle (AD
 4. A refusal names the problem (unsafe path, link, file type, size, hash, name). Do not edit a bundle
    by hand; pack it again on the GPU host with `scripts/lab_pc/pack_bundle.sh`.
 
+A bundle holds one run with its rounds. The folder of a sweep (`runs/e2_holdout`, `runs/_matrix`) is not one and
+is refused with "the bundle holds no round folder"; those are carried over as an archive
+([hand-over P7-01](../process/handover/P7-01.md)). A bridge that takes new runs by itself leaves an imported run
+alone, because its rounds were judged before; `delora-bridge attach --run RUN` settles it.
+
 ## Live runs (nodes on other computers)
 
 How to start one and how a node joins: [LIVE_NODES](LIVE_NODES.md). For the operation of the server:
@@ -157,13 +162,14 @@ How to start one and how a node joins: [LIVE_NODES](LIVE_NODES.md). For the oper
 ### 1. "API not ready": database check failing
 
 *Seen as:* `/readyz` 503 with `database: fail`; the top bar says **API not ready**; requests answer
-503 `schema-outdated` or 500.
+503 `schema-outdated`, or 503 `database-unreachable` with a `Retry-After` header.
 
 - `detail: schema at X, code needs Y`: the code was upgraded without the migration. Run
   `python -m delora_api db upgrade`. No restart is needed.
 - `detail: database unreachable`: check that PostgreSQL is running, `DATABASE_URL` (host, port,
   password), the network, and the database's own logs. For SQLite: the file's folder must be
-  writable by the service user and the disk not full.
+  writable by the service user and the disk not full. The API needs no restart: in the drill it answered again
+  less than a second after the database had started ([PERFORMANCE](PERFORMANCE.md#failures-on-purpose)).
 
 ### 2. No worker online: jobs stay queued
 
@@ -231,6 +237,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.7.0 (2026-12-27): what a bundle may hold; what the API answers while the database is away (P6-08).
 - 1.6.0 (2026-12-27): a test fires each alert (P6-10).
 - 1.5.0 (2026-12-24): the bridge: where to look, start, stop, upgrade and its three alerts (P5-15).
 - 1.4.0 (2026-12-24): containers, log retention and the alert rules (P6-10).

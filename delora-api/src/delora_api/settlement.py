@@ -338,7 +338,12 @@ def round_detail(db: Database, run_id: str, round_id: str) -> ChainRoundDetail:
         votes=votes,
         merged_uri=row.merged_uri,
         evidence=ChainEvidence(
-            table=row.verdict_table, table_hash=row.table_hash, reported_hash=row.report_hash
+            table=row.verdict_table,
+            table_hash=row.table_hash,
+            reported_hash=row.report_hash,
+            sealed_hash=next(
+                (e.args["tableHash"] for e in events if e.name == "RoundSealed"), None
+            ),
         ),
         client_rows=_clients(row, events, wallets, stakes),
         events=[

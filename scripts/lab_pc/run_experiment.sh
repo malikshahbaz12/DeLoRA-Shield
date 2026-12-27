@@ -7,7 +7,7 @@
 # same command again after an interruption resumes at the last completed round (the runner's
 # per-round checkpoint). The log goes to OUTDIR/logs/run.txt (and the terminal); the GPU state
 # at the start goes to OUTDIR/logs/gpu.txt. Hugging Face downloads are cached in $HF_HOME
-# (default ~/.cache/huggingface), so they happen once.
+# (default ~/.cache/huggingface), so they happen once; after that a run does not use the internet.
 # --cpu-smoke forces train.device cpu and accepts only test models (llama-tiny). Without an NVIDIA
 # GPU a normal run trains on the CPU (device auto); the runner refuses a model that needs CUDA.
 # shellcheck source=scripts/lab_pc/common.sh
@@ -60,6 +60,7 @@ elif [ "$CPU_SMOKE" -eq 0 ]; then
 fi
 say "started $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$OUTDIR/logs/run.txt"
 cd "$REPO"
+if in_the_cache "$PY" "$EFFECTIVE"; then export HF_HUB_OFFLINE=1; fi
 status=0
 "$PY" -m delora_lab.federated --config "$EFFECTIVE" 2>&1 | tee -a "$OUTDIR/logs/run.txt" || status=$?
 # tee hides the runner's status in POSIX sh; the run is complete only if its manifest exists

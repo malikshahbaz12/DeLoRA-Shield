@@ -18,7 +18,7 @@ NPM := npm --prefix delora-dashboard
 .PHONY: help create-admin backup setup lint format typecheck test test-slow docs-check config-ref \
 	untargeted-dev calibrate-norm-alignment p2-03-heldout attribution-fit p2-05-heldout p2-08-compare p2-08-trust p2-09-product aggregation-audit p2-10-ablation p2-07-local p3-05-dev-local p2-07-rescore p3-05-stage2-fit p3-05-stage2-heldout p3-05-adaptive-collect attribution llm-run \
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
-        experiments matrix report demo api worker db-upgrade db-current openapi backfill clean \
+        experiments matrix report thesis demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
         dashboard-e2e watch-load drill fixtures contracts-test contracts-lint contracts-gas contracts-coverage \
         chain bridge rehearse abi \
@@ -49,10 +49,11 @@ test:  ## fast CPU tests (no slow marker)
 test-slow:  ## slow tests (real models / network)
 	$(UV) run --frozen pytest -q -m slow
 
-docs-check:  ## markdown links + doc front matter + the generated API reference
+docs-check:  ## markdown links, front matter, the generated API reference, and a manifest behind every figure and table
 	$(PY) scripts/check_links.py
 	$(PY) scripts/check_doc_versions.py
 	$(PY) scripts/api_reference.py --check
+	$(PY) -m delora_lab.thesis --check
 
 config-ref:  ## regenerate docs/config/CONFIG_REFERENCE.md tables
 	$(PY) -m delora_common.config_reference --write
@@ -173,6 +174,9 @@ matrix:  ## every attack against every aggregation method (PROFILE=reduced|full|
 report:  ## regenerate docs/results/RESULTS.md from runs/
 	-$(PY) docs/results/posthoc_peer_z.py > /dev/null
 	$(PY) -m delora_lab.report
+
+thesis:  ## draw every figure again and compare it, write the numbered tables and the index of manifests (3 min)
+	$(PY) -m delora_lab.thesis
 
 demo:  ## 40% live demo
 	bash scripts/demo_40.sh
@@ -302,7 +306,7 @@ notices-check:  ## fail when THIRD_PARTY_NOTICES.md is out of date (CI)
 watch-load:  ## many pages on one run: how fast answers and new rounds arrive (PAGES=10 ROUNDS=10 EVERY=2)
 	$(PY) scripts/watch_load.py --pages $(or $(PAGES),10) --rounds $(or $(ROUNDS),10) --every $(or $(EVERY),2)
 
-drill:  ## a server of its own under load, then seven failures on purpose (15 min; ONLY=load,database READERS=10,50 OUT=file.json)
+drill:  ## a server of its own under load, then eight failures on purpose (20 min; ONLY=load,database READERS=10,50 OUT=file.json)
 	$(PY) scripts/server_drill.py $(if $(ONLY),--only $(ONLY)) $(if $(READERS),--readers $(READERS)) $(if $(OUT),--out $(OUT))
 
 fixtures:  ## record real API responses for dashboard tests (needs `make api` running)

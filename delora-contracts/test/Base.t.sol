@@ -7,7 +7,7 @@ import {RoundCoordinator} from "../src/RoundCoordinator.sol";
 import {SlashingEngine} from "../src/SlashingEngine.sol";
 import {StakingVault} from "../src/StakingVault.sol";
 
-/// @dev Deploys the four contracts and drives rounds. The test contract is owner and operator.
+/// @dev Deploys the four contracts of a round and drives rounds. The test contract is owner and operator.
 abstract contract Base is Test {
     uint256 internal constant MIN_STAKE = 100 ether;
     uint256 internal constant CAP = 64;

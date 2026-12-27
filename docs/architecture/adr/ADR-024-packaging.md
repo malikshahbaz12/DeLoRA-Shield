@@ -2,8 +2,8 @@
 title: "ADR-024: Container images, compose profiles and the web server"
 status: accepted
 owner: Shahbaz
-version: 1.1.0
-last_updated: 2026-12-24
+version: 1.2.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -60,6 +60,10 @@ session cookie only travels to the console's own origin.
   [REQUIREMENTS](../../requirements/REQUIREMENTS.md#technologies) with FR-15.
 - The first `make up` builds the images and downloads about 1 GB. Published images would remove that
   wait; the release workflow can publish them once the team asks for it.
+- **Since 1.2.0** the workflow also has two statements signed for each image it publishes: from which commit it
+  was built, and what is inside it (GitHub's artifact attestations). A tag on an image can be moved; a
+  signature shows whether it still is what this project built. GitHub signs for public repositories only, so in a
+  private one that job is left out.
 - Sizes on 2026-12-24, on disk and to download: API and worker 2.7 GB and 591 MB (most of it torch), web
   103 MB and 27 MB, chain 1.1 GB and 308 MB.
 - In use, right after the start on the development laptop: API 193 MB, worker 90 MB, PostgreSQL 32 MB, web
@@ -83,5 +87,6 @@ session cookie only travels to the console's own origin.
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): signed statements for published images (P6-05).
 - 1.1.0 (2026-12-24): the bridge in containers, a chain that keeps its state (P5).
 - 1.0.0 (2026-12-24): first version.

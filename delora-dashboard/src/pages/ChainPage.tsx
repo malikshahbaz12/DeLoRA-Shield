@@ -159,7 +159,14 @@ function Ledger({ status: s }: { status: ChainStatus }) {
           actions={<CopyCommand command="make bridge" />}
         />
       )}
-      {other !== null && <NotOnChain run={other} words={wordsOf(other)} />}
+      {other !== null && (
+        <NotOnChain
+          run={other}
+          words={wordsOf(other)}
+          attached={rounds.data?.runs.find((r) => r.run_id === other)}
+          bridge={s.bridge}
+        />
+      )}
       {shown !== undefined ? (
         <LedgerPanels
           rounds={items}

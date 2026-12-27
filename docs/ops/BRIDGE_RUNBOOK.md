@@ -2,7 +2,7 @@
 title: Runbook of the bridge
 status: living
 owner: Waqar
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
@@ -10,9 +10,9 @@ applies_to: v1.0.0-rc.1
 # Runbook of the bridge
 
 The bridge (`delora-bridge`, FR-11) carries the firewall's verdicts to the contracts. When a round has been
-judged and merged, it opens the round on the chain, commits and reveals the hash of every update, reports the
-Blocked clients, waits for appeals and carries out the slash. It is the only program that holds keys. It
-reads the runs and shares the database with the API; it has no web address of its own.
+judged and merged, it opens the round on the chain, seals the hash of its verdicts, commits and reveals the hash of
+every update, reports the Blocked clients, waits for appeals and carries out the slash. It is the only program that
+holds keys. It reads the runs and shares the database with the API; it has no web address of its own.
 
 Why it is built this way: [ADR-020](../architecture/adr/ADR-020-bridge-and-contract-changes.md). The
 contracts: [CONTRACTS](../architecture/CONTRACTS.md). Every setting:
@@ -84,8 +84,8 @@ in which an appeal can be tried. The accounts are the public ones of Anvil. For 
 `make up-server WITH=chain` does so on a server. The volume `delora_chain` keeps the chain.
 
 **Which runs are settled.** `make bridge` and the containers take every run by themselves, but only rounds
-that finish after the bridge first saw these contracts. Old results are never put on a chain by themselves.
-Otherwise a person decides, run by run:
+that finish after the bridge first saw these contracts. Old results are never put on a chain by themselves, and
+an imported run counts as old: what matters is when its rounds were judged. Otherwise a person decides, run by run:
 
 ```bash
 delora-bridge dry-run --run RUN        # what would be sent; sends nothing
@@ -119,6 +119,7 @@ under a run. The bridge tries a step five times with growing pauses, then parks 
    | `OwnableUnauthorizedAccount`, `NotAuthorizedReporter` | the contracts have another operator or reporter: [section 7](#7-change-a-key) |
    | the round has … clients; the contract takes … | the contracts were deployed for fewer clients. Such a run cannot be settled on them: `detach` it |
    | `cancelled by hand` | somebody cancelled the transaction ([section 4](#4-a-transaction-does-not-move)) |
+   | the verdicts of this round were changed after they were sealed | the database no longer holds the table whose hash is on the chain ([ADR-028](../architecture/adr/ADR-028-round-seals.md)). Nobody is reported on it. Find out who changed what; put the database back from a [backup](BACKUP.md) and `retry`, or `detach` the run |
    | `WindowExpired` | a deadline passed before the step was mined. It cannot be made up for; the round goes on without it, after `retry` if it is `failed` |
 
 3. Let it start again:
@@ -181,7 +182,7 @@ the chain (`#6` in `status`), not the one of the run.
    ```
 
 2. **The arbiter looks at the evidence.** The bridge's `verify` builds the round's verdict table again from
-   the files of the run and compares its hash with the one in the report:
+   the files of the run and compares its hash with the one that was sealed and the one in the report:
 
    ```bash
    delora-bridge verify --run RUN --round round-002
@@ -367,7 +368,7 @@ and writes their address to the chain. Everybody can then download them, and nob
 They are named by their hash; no client, no run and no training text goes there. When Pinata does not answer,
 the round goes on with the hash alone. This has never been tried with a real account.
 
-*Then check:* the page shows **Arbitrum Sepolia**, the four addresses and the roles.
+*Then check:* the page shows **Arbitrum Sepolia**, the addresses of the contracts and the roles.
 
 ## 9. The database was lost or restored
 
@@ -430,6 +431,7 @@ local chain with the number 421614, a new block every second and the settings of
 | Procedure | Chain | What happened |
 |---|---|---|
 | three rounds up to the slash | local | clean, clean, slashed; 107 transactions in about 8 seconds, the slashed round used 2.9 million gas |
+| the same with seals, on 2026-12-27 | local | clean, clean, slashed; each round was sealed before its first commitment. The slashed round took 24 transactions and 2.97 million gas, 53,781 of it for the seal; `verify` compares the seal too |
 | `make chain`, `make bridge`, `make rehearse` in a new copy of the project, nothing else set | local | the same end, with an update of a wrong format Rejected on the way; after Ctrl-C and `make chain` the chain went on at the same block |
 | the same in containers, `make up WITH=chain` | local | the same end; the rounds were still there after a restart of the chain, and after `make down` and `make up` |
 | the same with key files | test network | the same end; the three-day window was skipped by moving that chain's clock by hand |
@@ -456,18 +458,21 @@ local chain with the number 421614, a new block every second and the settings of
 
 On 2026-12-27, by automatic tests on local chains with generated updates: nodes with their own wallets up to the
 slash of an owner's stake, and three validators of whom two bring the slash about; a report against an honest node
-found no signatures.
+found no signatures; a table that was changed after its seal, which slashed nobody; and a round that the chain took back
+and the bridge opened again.
 
 Not tried: the real test network, a real provider's address, Pinata, days of running, validators on different
 kinds of computer, and different people behind the wallets.
 
 On 2026-12-25 the deploy script was simulated against the live test network, without sending anything
-(8.9 million gas). It had written the parent chain's block number as the start block; now it asks the node. The
+(8.9 million gas; `RoundSeals`, which came later, adds 0.25 million). It had written the parent chain's block number as the start block; now it asks the node. The
 automatic tests of the bridge pass, with the changed script too. The way to a slash on that network:
 [PRODUCTION_GUIDE](PRODUCTION_GUIDE.md).
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): the seal of every round (ADR-028); an imported run counts as old; how many rounds the bridge
+  settles in a minute (P6-08).
 - 1.1.0 (2026-12-27): validators, runs with own wallets, `fund`, the end `refused`.
 - 1.0.1 (2026-12-25): the deploy script simulated against the live test network; it writes Arbitrum's own block number.
 - 1.0.0 (2026-12-24): first version (P5-15).

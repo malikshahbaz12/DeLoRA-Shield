@@ -2,8 +2,8 @@
 title: Related work
 status: accepted
 owner: Shahbaz
-version: 1.2.0
-last_updated: 2026-12-22
+version: 1.3.0
+last_updated: 2026-12-27
 applies_to: v0.4.0
 ---
 
@@ -29,7 +29,13 @@ applies_to: v0.4.0
 - **FoolsGold**: Fung, Yoon, Beschastnikh, "The Limitations of Federated Learning in Sybil Settings", RAID 2020 (earlier version: "Mitigating Sybils in Federated Learning Poisoning", arXiv 1808.04866). Uses the similarity of Sybils' historical updates; the closest idea to our peer score and temporal memory. Compared with one round of history only (P2-08), which is not the multi-round setting it was designed for. *(Replaces the unverifiable TKDE 2022 citation in the proposal, audit finding A10.)*
 - **FLAME**: Nguyen et al., "FLAME: Taming Backdoors in Federated Learning", USENIX Security 2022, arXiv 2101.02281. HDBSCAN clustering of cosine distances, norm clipping and noise; the norm-bound rule (M3 completion) follows its clipping idea. Its clustering admits the majority cluster as benign, so it does not cover a 60% Sybil ring (FR-4).
 - **Lifespan of FL backdoors**: "Watch Out for the Lifespan: Evaluating Backdoor Attacks Against Federated Model Adaptation", arXiv 2511.14406 (2025). Relevant to measuring ASR over rounds (V-1).
-- **FedGraph**: Chen et al., "FedGraph: Defending Federated Large Language Model Fine-Tuning Against Backdoor Attacks via Graph-Based Aggregation", arXiv 2610.18430, listed at ICLR 2026 (the preprint says the ICLR 2026 workshop on Principled Design for Trustworthy AI). It builds graph-centrality fingerprints of LoRA updates. Its key observation, that malicious updates are mutually consistent while benign ones are dispersed, is what our peer score measures. It also reports that the dimensionality and entanglement of LoRA updates undermine classic anomaly detectors, which matches our ADR-010 outcome.
+- **FedGraph**: Chen et al., "FedGraph: Defending Federated Large Language Model Fine-Tuning Against Backdoor Attacks via Graph-Based Aggregation", arXiv 2610.18430, listed at ICLR 2026 (the preprint says the ICLR 2026 workshop on Principled Design for Trustworthy AI). It builds graph-centrality fingerprints of LoRA updates. Its key observation, that malicious updates are mutually consistent while benign ones are dispersed, is what our peer score measures. It also reports that the dimensionality and entanglement of LoRA updates undermine classic anomaly detectors, which matches our ADR-010 outcome. The authors report attack success below 10%, 95.5% detection accuracy and 2.33% false alarms in their own setting; we did not run it, so these numbers and ours cannot be compared.
+- **Hammer and Anvil**: Fenaux et al., "Hammer and Anvil: Toward a Theory of Backdoors in Federated Learning", arXiv 2509.08089 (version 2, May 2026). Sorts defences into outlier detection with robust aggregation, which works against updates far from the average, and removal of what remains, which works against updates close to it. A defence of one kind alone is broken by an adaptive attacker, often a single client. Stage 1 is of the first kind; ADR-022 is our version of the attacker, and it has not been measured.
+
+## Privacy of updates
+
+- **Text from adapter gradients**: Chen et al., "Reconstructing Training Data from Adapter-based Federated Large Language Models", The Web Conference 2026, arXiv 2601.17533. Near-perfect reconstruction (ROUGE-1/2 above 99) for GPT2-Large, BERT and Qwen2.5-7B from the gradients of low-rank adapters. The reason why "raw data never leaves the client" (NFR-2) is not a promise of privacy.
+- **Privacy and robustness together**: He, Karimireddy, Jaggi, "Secure Byzantine-Robust Machine Learning", arXiv 2006.04747 (2020). Two servers that see no single update can still leave out the bad ones. Not built here; it would replace the trust in one coordinator.
 
 ## Spectral methods
 
@@ -54,6 +60,7 @@ is prior art and is credited above.
 
 ## Changelog
 
+- 1.3.0 (2026-12-27): adaptive attackers and privacy of updates; the numbers that FedGraph's authors report.
 - 1.2.0 (2026-12-22): Krum, FoolsGold and FLTrust entries follow the P2-08 comparison.
 - 1.1.0 (2026-12-11): FLTrust; FLAME and FedGraph detail; comparison row for label-skew projection (ADR-012).
 - 1.0.0 (2026-12-10): initial list; A9 (Spectral Sentinel) and A10 (FoolsGold RAID 2020) applied.

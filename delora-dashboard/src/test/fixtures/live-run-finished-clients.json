@@ -1,0 +1,131 @@
+{
+  "name": "live-run-finished-clients",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/live--63337ffaf2274fa1/rounds/round-000/clients",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "0f30edcfa44d4abca61138f85fe7b84a"
+  },
+  "body": {
+    "experiment_id": "live--63337ffaf2274fa1",
+    "round_id": "round-000",
+    "run_tag": null,
+    "audit_log": "live/63337ffaf2274fa1/audit.jsonl",
+    "items": [
+      {
+        "client_id": "anna",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "combined": 0.02707781803593773,
+          "peer": -0.0005984301732118957,
+          "spectral": 0.05475406624508735
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "aaa706f6849744336d723f0fd9118836890c4f1d58aea63373705ae6e3b6de2e",
+        "timestamp": "2026-12-27T16:36:06Z",
+        "attribution": null
+      },
+      {
+        "client_id": "bilal",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "combined": 0.28470599634334337,
+          "peer": -0.0006295498646819684,
+          "spectral": 0.5700415425513687
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "6477966ed41491cda36e9b9d16326cac1a134a0671ffd0a08cda6f8a03a02556",
+        "timestamp": "2026-12-27T16:36:06Z",
+        "attribution": null
+      },
+      {
+        "client_id": "chen",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "combined": 0.34202285181594466,
+          "peer": -0.0015409582168754443,
+          "spectral": 0.6855866618487648
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "6eea96be041a814ddac2406d8ead1bec8997467b88246868883165b154077ac7",
+        "timestamp": "2026-12-27T16:36:06Z",
+        "attribution": null
+      },
+      {
+        "client_id": "dua",
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "stage0": {
+          "passed": true,
+          "rules": []
+        },
+        "spectral_flag": false,
+        "temporal_flag": null,
+        "scores": {
+          "combined": 0.01272373733926731,
+          "peer": -0.0002501583157756313,
+          "spectral": 0.02569763299431025
+        },
+        "reasons": [],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "015f201cd3f3a39a65a8b6b8c26d8a1b3c0a007bad5f537eef89d8905c434834",
+        "timestamp": "2026-12-27T16:36:06Z",
+        "attribution": null
+      },
+      {
+        "client_id": "emil",
+        "verdict": "REJECT",
+        "stage": "stage0",
+        "stage0": {
+          "passed": false,
+          "rules": [
+            "S0-11:NON_FINITE 1 tensor(s), e.g. distilbert.transformer.layer.0.attention.q_lin.lora_A.weight"
+          ]
+        },
+        "spectral_flag": null,
+        "temporal_flag": null,
+        "scores": {},
+        "reasons": [
+          "S0-11:NON_FINITE 1 tensor(s), e.g. distilbert.transformer.layer.0.attention.q_lin.lora_A.weight"
+        ],
+        "policy_version": "0.2.0",
+        "policy_hash": "4ffe9f44d26d28f4e76775d052b12b18e3aa011aa716e649acf47aeba31df6b8",
+        "evidence_hash": "5fb857d73b03591981e37170322491ea5d3751f1d81e9497ac9658dece6e89ee",
+        "timestamp": "2026-12-27T16:36:06Z",
+        "attribution": null
+      }
+    ]
+  }
+}

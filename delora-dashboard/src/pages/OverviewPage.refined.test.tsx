@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -121,6 +121,48 @@ describe("the phase track", () => {
     });
     // it asks for the run on screen only, not for the whole ledger
     expect(asked).toBe("e2_detection--backdoor-r0_4-a0_5-s0");
+  });
+
+  it("says of an attached run that its round waits, and of an older round that it is left out", async () => {
+    const rounds = body("chain-rounds") as Schemas["ChainRoundPage"];
+    const run = "e2_detection--backdoor-r0_4-a0_5-s0";
+    let first: string | null = null;
+    server.use(
+      fixtureHandler("chain-status-ledger"),
+      http.get("*/api/v1/chain/rounds", () =>
+        HttpResponse.json({
+          ...rounds,
+          items: [],
+          total: 0,
+          settled: 0,
+          runs: [{ run_id: run, attached_by: "cli", first_round: first, problem: null }],
+        } as never),
+      ),
+    );
+    const phases = async () => {
+      const track = await screen.findByRole("list", { name: "Round phases" });
+      return ["Commit", "Reveal", "Settle"].map((p) => within(track).getByText(p).parentElement);
+    };
+    const page = renderRoute("/" + RUN);
+    await waitFor(async () => {
+      for (const phase of await phases()) expect(phase).toHaveTextContent(/waits$/);
+    });
+    const [commit] = await phases();
+    act(() => {
+      commit?.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "This round waits for the bridge, which settles the oldest rounds first",
+    );
+    page.unmount();
+    first = "round-007";
+    renderRoute("/" + RUN);
+    await waitFor(async () => {
+      for (const phase of await phases())
+        expect(phase).toHaveAccessibleName(
+          /: The bridge settles this run from round-007 on, so this round is left out$/,
+        );
+    });
   });
 
   it("says what is true of the chain phases: not deployed", async () => {

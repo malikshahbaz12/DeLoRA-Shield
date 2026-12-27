@@ -32,6 +32,7 @@ All suites ran on 2026-12-27, on the development laptop.
 | 6 Documents | yes | links and versions checked; the walk-through by a teammate is **not done** |
 | P5 Bridge to the contracts | yes | passed on local chains, 2026-12-27; also run by hand ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); the public test network **waiting** |
 | Own wallets, validators, second factor (ADR-025 to ADR-027) | yes | passed, 2026-12-27, on local chains and on one computer |
+| P7 Matrix, `screen()`, thesis tables, user guide, claims ledger, viva pack | yes | see [below](#the-last-phase-p7) |
 
 ## Automatic tests
 
@@ -90,6 +91,18 @@ make dashboard-e2e          # look at each changed picture before accepting it w
 | NFR-2 | raw data stays with the client | `tests/test_repo_rules.py`; a node sends tensors only | passed; for live nodes `test_live.py`, passed |
 | NFR-3 | no cost | nothing paid is used | met |
 | NFR-4 | only hashes on chain | contract tests | passed |
+
+## The last phase (P7)
+
+| What | Checked how, on 2026-12-27 |
+|---|---|
+| The matrix, `make matrix` | the reduced profile ran from end to end; `test_matrix_p7_01.py`; the full profile needs training and is [handed over](process/handover/P7-01.md) |
+| The tables and figures of the report, `make thesis` | each has a manifest, and `make docs-check` fails when one is missing (`test_thesis_p7_07.py`); the present figures were drawn again and came out byte for byte the same |
+| `delora_client.screen()` | `test_screen_p7_03.py`; the example runs in `test_examples.py` |
+| The [user guide](ops/USER_GUIDE.md) | each of its eight tasks was done once as it is written; a teammate still has to |
+| The demo of the [viva pack](process/VIVA_PACK.md) | every step was clicked once by a program from a clean start, without internet; three wrong sentences were corrected. The two rehearsals of the team are **not done** |
+| `python -m delora_lab.replay` | `test_replay_p7_06.py`; on a recorded round: 8 of 8 attackers in quarantine, 0 of 12 honest ones |
+| Interviews | **not done**; the [guide](process/INTERVIEW_GUIDE.md) is ready |
 
 ## What was run by hand on 2026-12-24
 

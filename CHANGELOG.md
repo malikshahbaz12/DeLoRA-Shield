@@ -10,19 +10,38 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
 ### Fixed
+- The alert about three failed jobs came only with the fourth: Prometheus cannot see the first failure of a number that did not exist before it. The API now counts from zero.
+- The queue for a computer without a GPU left the class references in its own working folder, so `make p3-05-stage2-fit` would have stopped after hours of training. The queue brings them back now, and the [hand-over](docs/process/handover/P3-05.md) names every command.
+- A training of hours could wait for Hugging Face without end when the connection was lost, because the library sets no time limit. The queue and `run_experiment.sh` use the internet only for a model or data set that is not on the computer yet.
+- After a power cut the queue did not start again: it found the mark of its former self and ended, which only the log of the service told. It starts now, makes a zip again that was cut off, and packs a run that was finished without training it a second time. What keeps it from starting is said on the screen.
+- While the database is away the API answers 503 `database-unreachable` with the time to try again. It answered 500.
+- The report of a Studio session said that the allowed updates were averaged. Sessions merge them with the trimmed mean, and the report says so now.
+- Chain and ledger, and Overview, said of a run that waits for its turn that it "was not attached to the bridge".
+- A bridge that takes new runs by itself also settled an imported old run, because it looked at the date of the file. It looks at when the rounds were judged.
+- The threshold line of the spectrum ran through the words beside the largest bar.
 - The console opened its live connection while an Admin still had to set up the second factor, and the server refused it. The check of the containers in CI did not know that new servers ask for that factor, so it failed.
 - Deployment on Arbitrum: the address file names Arbitrum's own block, not the parent chain's. The bridge would have searched more than 300 million blocks for its first event.
 
 ### Added
+- `make matrix` (P7-01): nine methods over the same 39 trained rounds, which are without an attack, or with a backdoor, noise or reversed updates from 20, 40 and 60% of the clients. The plan was written down before, and [its five expectations held](docs/results/RESULTS.md). The full profile is prepared for the lab PC ([hand-over](docs/process/handover/P7-01.md)).
+- `make thesis` (P7-07): the published tables with lasting numbers and an index of the run behind each figure. `make docs-check` fails when a figure or table has no manifest.
+- `delora_client.screen()` (P7-03): the firewall in a training program of your own, with [an example](examples/screen_updates/README.md). A plug-in for Flower was left out: the proposal does not name that library.
+- `python -m delora_lab.replay`: a recorded round shown in the console as another policy judged it, for example with the suspected attacks of policy 0.5.0.
+- `make drill` (P6-08): a server of its own under the load of 10, 50 and 100 readers, then eight kinds of failure caused on purpose; one of them raises all ten alerts on the running server. Figures: [PERFORMANCE](docs/ops/PERFORMANCE.md).
+- [USER_GUIDE](docs/ops/USER_GUIDE.md): eight tasks step by step, each tried once. The Settings page names the guides.
+- For the defence: [CLAIMS_LEDGER](docs/process/CLAIMS_LEDGER.md), [VIVA_PACK](docs/process/VIVA_PACK.md) and [INTERVIEW_GUIDE](docs/process/INTERVIEW_GUIDE.md).
+- For the steps that only the team can take: [the slash on the public test network](docs/process/handover/P6-01.md), [the outside installer](docs/process/handover/P6-09.md) and [the licence](docs/process/handover/P6-11.md).
 - Nodes with their own wallets (ADR-025): the owner stakes, commits before the upload and reveals before the round is judged; a Blocked owner loses the own stake. `python -m delora_client.wallet`, `delora-bridge fund`.
+- Every round is sealed on the chain (ADR-028): the new contract `RoundSeals` takes the hash of a round's verdicts once, before anything else happens with them. Whoever changes a verdict later, the operator included, is found out by `delora-bridge verify` and by the page Chain and ledger, and the bridge reports nobody on a changed table. Contracts that are on a chain already go on without seals.
 - Validators (ADR-026): the contract `ReportCouncil` takes a report only with the signatures of more than half of them, and `python -m delora_worker.validator` judges the round again before it signs.
 - Second factor at sign-in (ADR-027): codes of an authenticator app that work once, recovery codes, and `DELORA_REQUIRE_SECOND_FACTOR`. New servers ask it of Admins.
 - `deploy/observability/alerts_test.yml` fires each alert once; CI runs it.
+- The release workflow has two statements signed for each image it publishes (P6-05): from which commit it was built, and what is inside. It has not run on GitHub yet.
 - [STANDARDS_MAPPING](docs/security/STANDARDS_MAPPING.md): what supports OWASP LLM03 and LLM04, the NIST AI RMF and Article 15 of the EU AI Act, with the evidence and the gaps.
 - [PRODUCTION_GUIDE](docs/ops/PRODUCTION_GUIDE.md): what is missing for a real network, how to do it, and the way to a slash of a real client.
 
 ### Changed
-- Open pages that ask the same thing get one answer until the runs change: with 50 pages, 95% of the answers come within 360 ms instead of 980 ms. The aim of 300 ms is still missed.
+- Open pages that ask the same thing get one answer until the runs change: with 50 pages, 95% of the answers come within 360 ms instead of 980 ms. The aim of 300 ms is still missed. This holds for the 3D view and the audit log too, and the attack monitor is worked out once: what four pages ask for costs the API 27 ms of processor time instead of 67 ms.
 - `make up WITH=chain`: the bridge runs beside the chain, and the chain keeps its contracts, rounds and stakes in a volume. It was empty after each start before.
 - Chain and ledger: with a bridge the page shows the rounds it settles. Without one it shows what it did before. The contracts' own numbers are still read in the browser, from the address that the status names.
 - The phases Commit, Reveal and Settle on Overview say how far the round is on the chain, instead of "not deployed".
@@ -76,7 +95,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - Contracts: an attacker could withdraw its stake right after committing by passing its own round number, and so avoid every slash (audit A17). The testnet deploy script signed with Anvil's published private key (A18).
 
 ### Added
-- **Bridge from the verdicts to the contracts (FR-11, ADR-020)**: `delora-bridge`, written with Web3.py. It takes every finished round of an attached run, pays in the stakes, commits and reveals the declared hashes, reports the Blocked clients with the hash of the verdict table, waits for appeals and carries out the slash. Only Blocked clients are ever reported. A crash, a second start or a lost database sends nothing twice. Keys are encrypted files or the public accounts of a local chain, never in the repository or a log. Tried on local chains only; its tests have not been run yet. Until Stage 2 has its thresholds no real client can be Blocked, so real rounds close without a slash.
+- **Bridge from the verdicts to the contracts (FR-11, ADR-020)**: `delora-bridge`, written with Web3.py. It takes every finished round of an attached run, pays in the stakes, commits and reveals the declared hashes, reports the Blocked clients with the hash of the verdict table, waits for appeals and carries out the slash. Only Blocked clients are ever reported. A crash, a second start or a lost database sends nothing twice. Keys are encrypted files or the public accounts of a local chain, never in the repository or a log. Tried on local chains only. Until Stage 2 has its thresholds no real client can be Blocked, so real rounds close without a slash.
 - `make chain`, `make bridge` and `make rehearse`: a chain on this computer, the bridge, and generated rounds in which four attackers lose their stake, judged by the real firewall and marked Simulated.
 - The rounds on the chain in the API: `GET /chain/rounds`, `/chain/rounds/{run_id}/{round_id}` and `/chain/slashes`, more fields in `/chain/status`, the stake in the answer of the Attack monitor, events `chain.round.updated` and `chain.slash.executed` (IF-API-25, migration 0005).
 - **Chain and ledger** shows each round on the chain with each client's way from its commitment to its stake, the evidence behind a report with its hash worked out in the browser, the rules and roles of the contracts and the recent events, all live. The **Attack monitor** shows what each attacker lost.

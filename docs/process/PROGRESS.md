@@ -2,7 +2,7 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.28.0
+version: 1.29.0
 last_updated: 2026-12-27
 applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
@@ -66,7 +66,7 @@ Tier, owner suggestion and person-days (pd) are copied from the plan; the plan w
 | P3-02 | 2 | Shahbaz | 2 | done | 2026-12-22 | probation for identities after the founding cohort (k rounds QUARANTINE, `S2:PROBATION`); tests: founding exempt, fresh client_id cannot shed a blocked history, pipeline late joiner |
 | P3-03 | 2 | Waqar | 3 | partial | 2026-12-22 | federated runner merges ALLOWed updates only (since P1-07); Studio normal sessions now trimmed mean of ALLOW (worker); comparison against the baseline arm = P2-07 fw vs off (H5, waiting) |
 | P3-04 | 2 | Shahbaz | 5 | done | 2026-12-22 | ADR-022 1.1.0; `adaptive_sybil` (decorrelation, norm matching, spreading and reduced strength, sleepers, relative-norm budget) in the simulator, the Studio (real and synthetic) and the capabilities catalogue; tests test_adaptive_p3_04.py (zero budget = plain backdoor, cosine reaches the target, budget never exceeded, norm match, dormant rounds = honest rounds, resume without retraining, round folder says nothing about the attack); its measurement is P3-05 |
-| P3-05 | 2 | Waqar | 4 | waiting-user | 2026-12-22 | draft prereg p3-05-stage2 (fit on dev seeds 20-22, held-out = P2-07 fw runs re-scored once); 12 dev configs; delora_lab.stage2_fit, stage2_eval, report_p3 (guarded section); make p3-05-stage2-fit / -heldout; hand-over P3-05.md (GPU, after H5); adaptive part prepared: draft prereg p3-05-adaptive 0.2.0, 39 run configs and a timing config, delora_lab.adaptive_eval, guarded section, make p3-05-adaptive-collect, notebook colab_p3_adaptive.ipynb, hand-over P3-05-adaptive.md (blocked on the Stage 2 fit) |
+| P3-05 | 2 | Waqar | 4 | waiting-user | 2026-12-22 | draft prereg p3-05-stage2 (fit on dev seeds 20-22, held-out = P2-07 fw runs re-scored once); 12 dev configs; delora_lab.stage2_fit, stage2_eval, report_p3 (guarded section); make p3-05-stage2-fit / -heldout; hand-over P3-05.md; 2026-12-27: the development runs need no GPU and no H5 (10 to 15 h on the laptop, `make p3-05-dev-local`), the whole way was rehearsed with 12 tiny runs (stop, power cut, cut-off zip, import, fit, an API with the new policy) and the faults of the queue that this showed were repaired, test_lab_pc_scripts.py; adaptive part prepared: draft prereg p3-05-adaptive 0.2.0, 39 run configs and a timing config, delora_lab.adaptive_eval, guarded section, make p3-05-adaptive-collect, notebook colab_p3_adaptive.ipynb, hand-over P3-05-adaptive.md (blocked on the Stage 2 fit) |
 | P3-06 | 2 | Shahbaz | 2 | done | 2026-12-22 | first_flagged_round from Stage 2 history, rounds_in_ring and persistent_partners (additive, only with Stage 2); console S2 reason sentences, Persistence score, Temporal flag not-run state; API temporal_flag and spectral_flag from reasons; tests in test_stage2_p3_01.py, test_attribution_p2_04.py, test_stage2_api_p3_01.py |
 
 ## P4. Contracts
@@ -112,34 +112,36 @@ which needs the Stage 2 policy (P3-05). The slash that was seen starts from gene
 
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
-| P6-01 | 2 | Waqar | 3 | todo |  |  |
+| P6-01 | 2 | Waqar | 3 | waiting-user | 2026-12-27 | Needs the team's keys and test ETH: handover/P6-01.md. The deploy script was simulated against the live network on 2026-12-25, and the steps were tried on a local chain with the same number (BRIDGE_RUNBOOK, section 8). |
 | P6-02 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. Images for API and worker, console, chain; Caddy instead of nginx; the bridge runs in the image of the API and the worker (3480a52; ADR-024, with sizes). Built from a fresh clone; the CI job `containers` builds them, its first run on GitHub has not been looked at. |
-| P6-03 | 2 | Shahbaz | 3 | partial | 2026-12-24 | a8ffa5d. `make up`, `up-server`, `down`, `logs`; profiles `local`, `server`, `chain`, `observability`; healthy on the laptop. 3480a52: the bridge with `WITH=chain`, a rehearsal settled in the containers. Open: the server profile with the bridge was not started. |
+| P6-03 | 2 | Shahbaz | 3 | done | 2026-12-27 | a8ffa5d. `make up`, `up-server`, `down`, `logs`; profiles `local`, `server`, `chain`, `observability`; healthy on the laptop. 3480a52: the bridge with `WITH=chain`, a rehearsal settled in the containers. The drill of P6-08 starts the server profile with the chain and the bridge. |
 | P6-04 | 2 | Shahbaz | 4 | partial | 2026-12-24 | a8ffa5d. CI jobs `containers` and `supply-chain`; accepted findings in THREAT_MODEL_CONSOLE. 3480a52: the job settles a round on the chain. Open: a green run on GitHub. |
 | P6-05 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `.github/workflows/release.yml`; never run yet. |
 | P6-06 | 2 | Shahbaz | 3 | done | 2026-12-24 | a8ffa5d. INSTALL.md with upgrade and way back; drill in docs/ops/BACKUP.md. |
 | P6-07 | 2 | Shahbaz | 1.5 | done | 2026-12-24 | Started by hand with PostgreSQL 16, Prometheus and Grafana; results in docs/RELEASE_VERIFICATION.md. |
 | P6-08 | 2 | Shahbaz | 3 | todo |  |  |
-| P6-09 | 2 | both | 1 | waiting-user | 2026-12-24 | Needs a person from outside the team and a clean computer. |
+| P6-09 | 2 | both | 1 | waiting-user | 2026-12-27 | Needs a person from outside the team and a clean computer: handover/P6-09.md. |
 | P6-10 | 2 | Shahbaz | 1.5 | partial | 2026-12-24 | a8ffa5d. `promtool check rules` passes (10 rules, three of the bridge since 3480a52); retention in CONFIGURATION. `alerts_test.yml` fires each alert once (2026-12-27). |
-| P6-11 | 2 | both | 2 | waiting-user | 2026-12-24 | a8ffa5d. THIRD_PARTY_NOTICES.md, `make notices-check`, MODEL_CARD.md. The team has to choose the licence. |
+| P6-11 | 2 | both | 2 | waiting-user | 2026-12-24 | a8ffa5d. THIRD_PARTY_NOTICES.md, `make notices-check`, MODEL_CARD.md. The team has to choose the licence; the facts for it: handover/P6-11.md. |
 
 ## P7. Matrix, applicability, defence
 
 | WP | Tier | Owner | pd | Status | Date | Evidence |
 |---|---|---|---|---|---|---|
-| P7-01 | 2 | Waqar | 4 | todo |  |  |
-| P7-02 | 3 | Waqar | 4 | todo |  |  |
-| P7-03 | 3 | Shahbaz | 5 | todo |  |  |
-| P7-04 | 2 | both | 3 | todo |  |  |
+| P7-01 | 2 | Waqar | 4 | done | 2026-12-27 | prereg p7-01-matrix frozen before the new rounds; `make matrix`, reduced profile: 39 rounds x 9 methods, manifest matrix_reduced; all five expectations held; test_matrix_p7_01.py. The full profile (78 more rounds to train, about 30 h of the laptop) is handed over: handover/P7-01.md. |
+| P7-02 | 3 | Waqar | 4 | todo |  | Left out for now: a second model needs its own calibration on a GPU, and the proposal names DistilBERT and TinyLlama only. TinyLlama (P1-11, P2-06) comes first. |
+| P7-03 | 3 | Shahbaz | 5 | partial | 2026-12-27 | `delora_client.screen()` with the extra `firewall`, test_screen_p7_03.py (15), example examples/screen_updates (test_examples.py), IF-CLIENT-5. The Flower plug-in is left out: the proposal does not name Flower, and no requirement needs it (REQUIREMENTS, Technologies). |
+| P7-04 | 2 | both | 3 | waiting-user | 2026-12-27 | docs/process/INTERVIEW_GUIDE.md: whom to ask, consent, questions, template. No interview has taken place; the findings follow when the team brings notes. |
 | P7-05 | 2 | Waqar | 2 | done | 2026-12-27 | docs/security/STANDARDS_MAPPING.md: OWASP LLM03 and LLM04 (2025), NIST AI RMF 1.0, EU AI Act Article 15, each row with its evidence and what is not covered. The Official Journal's own page of the amended dates did not open; said so there. |
-| P7-06 | 2 | both | 4 | todo |  |  |
-| P7-07 | 2 | both | 3 | todo |  |  |
+| P7-06 | 2 | both | 4 | waiting-user | 2026-12-27 | docs/process/CLAIMS_LEDGER.md, docs/process/VIVA_PACK.md with 25 questions and the demo of 8 minutes; technical rehearsal from a clean start without internet, which found three wrong steps and led to `delora_lab.replay` (test_replay_p7_06.py). Open: two rehearsals by the team, and the report and slides against the ledger. |
+| P7-07 | 2 | both | 3 | done | 2026-12-27 | `make thesis`: docs/results/THESIS_TABLES.md, MANIFEST_INDEX.md; test_thesis_p7_07.py (11); `make docs-check` fails without a manifest. All figures drawn again byte for byte the same. |
 | P7-08 | 2 | both | 2 | todo |  |  |
-| P7-09 | 2 | both | 2 | todo |  |  |
+| P7-09 | 2 | both | 2 | waiting-user | 2026-12-27 | docs/ops/USER_GUIDE.md: roles, pages, eight tasks, each done once as written; linked from README, INSTALL and Settings. Open: a teammate goes through it alone. |
 
 ## Changelog
 
+- 1.29.0 (2026-12-27): P7-01, P7-03 to P7-07 and P7-09; hand-over pages for P6-01, P6-09, P6-11 and P7-01; the way to
+  Stage 2 rehearsed (P3-05); the seal of every round (ADR-028), asked for by the team outside the plan.
 - 1.28.0 (2026-12-27): the tests of P5 have run and pass; P6-10; own wallets, validators and the second factor (ADR-025 to ADR-027), asked for by the team outside the plan.
 - 1.27.0 (2026-12-24): P5-01 to P5-16: the bridge; gate P5 open until the tests have run.
 - 1.26.0 (2026-12-24): P6-02 to P6-11 after refinement Phase 5.

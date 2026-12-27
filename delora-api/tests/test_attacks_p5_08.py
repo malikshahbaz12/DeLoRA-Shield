@@ -15,10 +15,12 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent))
 import synth
 
+from delora_api import service
 from delora_api.app import create_app
 from delora_api.attacks import StudioRoundTruth, StudioTruth, run_attacks
 from delora_api.auth.roles import ROUTES, Role
 from delora_api.index import RunIndex
+from delora_api.schemas import RunStake
 from delora_api.settings import Settings
 
 V1 = "/api/v1"
@@ -274,3 +276,42 @@ def test_a_studio_round_under_way_says_how_many_attack(runs: Path) -> None:
     last = body.rounds[-1]
     assert last.clients == [] and last.attackers == 2
     assert [a.name for a in body.attacks] == ["backdoor", "noise"]
+
+
+def test_viewers_share_the_work_until_something_changes(
+    runs: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    looked: list[str] = []
+    real = service.clients
+
+    def counted(*a: Any) -> Any:
+        looked.append(a[2])
+        return real(*a)
+
+    monkeypatch.setattr(service, "clients", counted)
+    index = RunIndex(runs, ttl_s=3600.0)
+    first = run_attacks(index, "synth", None)
+    once = len(looked)
+    assert once and run_attacks(index, "synth", None) == first and len(looked) == once
+    # the stake comes from the chain and may change at any time
+    stake = RunStake(
+        settled_rounds=1, rounds=3, lost={}, confiscated="0", burned="0", redistributed="0"
+    )
+    assert run_attacks(index, "synth", None, stake) == first.model_copy(update={"stake": stake})
+    assert run_attacks(index, "synth", None).stake is None and len(looked) == once
+    # a session's roles and rates come from the database
+    truth = StudioRoundTruth(
+        attackers={"client-01": "noise"},
+        attacking=frozenset({"client-01"}),
+        recall=1.0,
+        honest_fpr=0.0,
+        cta=None,
+        asr=None,
+    )
+    session = StudioTruth(definition="d", rounds={"round-000": truth})
+    assert [a.name for a in run_attacks(index, "synth", session).attacks] == ["noise"]
+    assert run_attacks(index, "synth", None) == first
+    # a new round in the runs folder
+    shutil.rmtree(runs / "synth" / "round-002")
+    index.invalidate()
+    assert len(run_attacks(index, "synth", None).rounds) == 2

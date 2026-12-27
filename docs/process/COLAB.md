@@ -2,8 +2,8 @@
 title: GPU workflow (lab PC, Colab fallback)
 status: accepted
 owner: Waqar
-version: 2.3.0
-last_updated: 2026-12-23
+version: 2.3.1
+last_updated: 2026-12-27
 applies_to: v0.5.0
 ---
 
@@ -104,14 +104,15 @@ machine: `uv sync --frozen --all-packages && make e2`. The simulator resumes per
 at a pinned commit, in a git worktree at that commit, on the GPU when `nvidia-smi` exists and
 otherwise on the CPU. It skips runs whose bundle is already in `runs/_incoming/` or that were
 imported, resumes a stopped run, refuses to start beside a run training in the same worktree,
-keeps the machine awake (`systemd-inhibit`), packs each finished run and copies the zip to
-`runs/_incoming/`. `make p2-07-local` and `make p3-05-dev-local` call it. DistilBERT trains on a
-CPU (about 7 minutes per 20-client round on the laptop); TinyLlama needs CUDA and is refused on
+keeps the machine awake (`systemd-inhibit`; a laptop still sleeps when its lid is closed), packs each finished
+run, copies the zip to `runs/_incoming/` and the class references to `runs/_shared/reference/`. `make p2-07-local` and `make p3-05-dev-local` call it. DistilBERT trains on a
+CPU (10 to 14 minutes per 20-client round on the laptop); TinyLlama needs CUDA and is refused on
 a CPU host (ADR-018), so its runs need the lab PC or another NVIDIA GPU.
 `run_experiment.sh` also trains on the CPU now when there is no NVIDIA GPU.
 
 ## Changelog
 
+- 2.3.1 (2026-12-27): measured time per round on the laptop; the queue brings the class references back.
 - 2.3.0 (2026-12-23): `make` keeps the CUDA build of torch, so the console can run on the lab PC.
 - 2.2.0 (2026-12-22): run queues on this computer without Colab (`run_queue.sh`, `make p2-07-local`, `make p3-05-dev-local`); `run_experiment.sh` trains on the CPU when there is no NVIDIA GPU.
 - 2.1.0 (2026-12-22): P2-07 notebook `colab_v3_distilbert.ipynb`.

@@ -12,7 +12,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from delora_api import service
+from delora_api import audit_log, projection, service
 from delora_api.app import create_app
 from delora_api.db import migrate
 from delora_api.settings import Settings
@@ -28,6 +28,9 @@ PATHS = [
     f"{V1}/experiments/{RUN}/rounds",
     f"{V1}/experiments/{RUN}/rounds/round-000",
     f"{V1}/experiments/{RUN}/rounds/round-000/clients",
+    f"{V1}/experiments/{RUN}/rounds/round-000/projection",
+    f"{V1}/experiments/{RUN}/audit?limit=100",
+    f"{V1}/experiments/{RUN}/audit?limit=2&order=desc",
 ]
 
 
@@ -43,21 +46,10 @@ def _app(runs: Path, ttl: float) -> Any:
     )
 
 
-def _counted(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    built: list[str] = []
-    real = service.clients
-
-    def clients(*a: Any) -> Any:
-        built.append(a[2])
-        return real(*a)
-
-    monkeypatch.setattr(service, "clients", clients)
-    return built
-
-
 def test_a_shared_answer_is_the_one_the_app_gives(runs: Path) -> None:
     shared, plain = TestClient(_app(runs, 3600)), TestClient(_app(runs, 0))
     own = {"x-request-id", "date"}
+    plain.get(PATHS[5])  # the first one works the 3D view out and says so in the answer
     for path in PATHS:
         first, again, app = shared.get(path), shared.get(path), plain.get(path)
         assert first.status_code == again.status_code == 200
@@ -69,19 +61,45 @@ def test_a_shared_answer_is_the_one_the_app_gives(runs: Path) -> None:
     assert given.headers.get_list("x-request-id") == ["mine-1"]
 
 
-def test_fifty_pages_make_one_answer(runs: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    built, app = _counted(monkeypatch), _app(runs, 3600)
+@pytest.mark.parametrize(
+    ("path", "module", "name"),
+    [
+        (PATHS[4], service, "clients"),
+        (PATHS[5], projection, "projection"),
+        (PATHS[6], audit_log, "page"),
+    ],
+)
+def test_fifty_pages_make_one_answer(
+    runs: Path, monkeypatch: pytest.MonkeyPatch, path: str, module: Any, name: str
+) -> None:
+    built: list[str] = []
+    real = getattr(module, name)
+
+    def counted(*a: Any, **kw: Any) -> Any:
+        built.append(name)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(module, name, counted)
+    app = _app(runs, 3600)
 
     async def together() -> list[httpx.Response]:
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://t"
         ) as c:
-            return list(await asyncio.gather(*(c.get(PATHS[4]) for _ in range(50))))
+            return list(await asyncio.gather(*(c.get(path) for _ in range(50))))
 
     answers = asyncio.run(together())
     assert {r.status_code for r in answers} == {200} and len({r.content for r in answers}) == 1
     assert len({r.headers["x-request-id"] for r in answers}) == 50
-    assert built == ["round-000"]
+    assert built == [name]
+
+
+def test_two_questions_about_one_log_get_their_own_answers(runs: Path) -> None:
+    client = TestClient(_app(runs, 3600))
+    two, all_of_them = client.get(PATHS[7]).json(), client.get(PATHS[6]).json()
+    assert len(two["items"]) == 2 and len(all_of_them["items"]) == 6
+    assert two["items"][0] == all_of_them["items"][-1]
+    assert client.get(f"{V1}/experiments/{RUN}/audit?limit=0").status_code == 422
 
 
 def test_nothing_from_before_an_event_is_shown_after_it(runs: Path) -> None:

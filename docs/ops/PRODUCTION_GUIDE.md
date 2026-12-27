@@ -2,7 +2,7 @@
 title: From the laboratory to a real network
 status: living
 owner: Shahbaz
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
@@ -20,7 +20,7 @@ change: look again before you rely on them.
 | Firewall Stage 0 and Stage 1 | works; held-out recall 66.7 / 87.5 / 94.4% at 20 / 40 / 60% attackers, no false alarm in 300 honest updates |
 | Stage 2, the only stage that can **Block** | code and tests complete; its values are not fitted, so **no real client can be Blocked or slashed today** |
 | Nodes on other computers | built; one trial round on one computer; never tried with two |
-| Contracts | 66 tests pass; not audited; on no public network |
+| Contracts | 76 tests pass; not audited; on no public network |
 | Bridge | tested on local chains, up to the slash |
 | Server set-up | containers, HTTPS, accounts, backups, monitoring; never installed by an outsider |
 | TinyLlama | code ready, never trained; needs an NVIDIA GPU |
@@ -105,22 +105,22 @@ about 23 rounds. Published updates are public for good.
 Stage 2 Blocks a client that Stage 1 quarantined in this round and that kept pushing in the same direction for
 `k` rounds. The values must come from trained development runs, never from guesses.
 
-1. **Train the 12 development runs.** On the laptop's processor this takes about 7 hours; it needs no GPU.
+1. **Train the 12 development runs.** On the laptop's processor this takes 10 to 15 hours; it needs no GPU.
+   Charger connected, lid open. All details: [hand-over file](../process/handover/P3-05.md).
 
    ```bash
-   make p3-05-dev-local            # uses the present commit, which must be pushed
+   make p3-05-dev-local            # in the background, at the present commit
    ```
 
-2. **Import and fit**, as in the [hand-over file](../process/handover/P3-05.md):
+2. **Import and fit**, a few minutes:
 
    ```bash
+   for z in runs/_incoming/p3_05_s2dev_*.zip; do .venv/bin/delora-admin import-run "$z"; done
    make p3-05-stage2-fit           # writes policies/stage2.yaml, version 0.9.0
    ```
 
 3. **Freeze the plan before looking at held-out data.** Fill in the values in the
-   [pre-registration](../results/prereg/p3-05-stage2.md) and set it to frozen. It says that the held-out runs
-   were made before Stage 2 existed. That is no longer true for P2-07 runs that are trained later, so the
-   sentence must be corrected first.
+   [pre-registration](../results/prereg/p3-05-stage2.md) and set it to frozen.
 4. **Finish P2-07 and score once.** `make p2-07-local` (about 23 hours on the laptop for the firewall runs, seed
    14 is paused), then `make p3-05-stage2-heldout`. Until then a Block may be shown, but **no rate may be
    claimed**.
@@ -183,7 +183,10 @@ references, and they are chosen by the operator.
 Processors can round differently in the last digits, which is why validators compare verdicts exactly and scores
 within 0.001. This was not tried yet on two kinds of computer: do it before validators decide anything.
 
-Not built: the hash chain of the audit log on the chain.
+**Every round is sealed** ([ADR-028](../architecture/adr/ADR-028-round-seals.md)), also one in which nobody is reported.
+The bridge writes the hash of the verdicts to the chain before it does anything else with them. If somebody changes a
+verdict later, `delora-bridge verify` and the page Chain and ledger show it, and nobody is reported on it. On a chain that
+the operator runs alone this proves little; it needs the public one.
 
 ## 6. Put it on a server
 
@@ -217,31 +220,38 @@ connection and a restart.
 
 | # | What | Who | Needs | Done when |
 |---|---|---|---|---|
-| 1 | Stage 2 development runs and fit | computer | about 7 h of the laptop | `policies/stage2.yaml` 0.9.0 exists |
-| 2 | Slash on Arbitrum Sepolia (step A) | you | test ETH, 3 days of waiting | `SlashingFinalized` on the explorer |
+| 1 | Stage 2 development runs and fit ([hand-over](../process/handover/P3-05.md); the whole way was rehearsed on 2026-12-27) | computer | 10 to 15 h of the laptop | `policies/stage2.yaml` 0.9.0 exists |
+| 2 | Slash on Arbitrum Sepolia, step A ([hand-over](../process/handover/P6-01.md)) | you | test ETH, 3 days of waiting | `SlashingFinalized` on the explorer |
 | 3 | Two computers | you | a second computer | three rounds finished |
 | 4 | Slash from trained updates (steps B and C) | both | 1, 2 | a corrupted node is Blocked and its owner slashed |
 | 5 | P2-07 and the held-out score | computer | about 23 h or more | results of P2-07 and P3-05 in RESULTS |
 | 6 | TinyLlama | you | PC with NVIDIA GPU, `scripts/lab_pc/setup.sh` | P1-01, P1-08 and P1-11 done |
-| 7 | Server with a public name | you | server, domain | outsider installs it alone |
+| 7 | Server with a public name, and an installer from outside ([hand-over](../process/handover/P6-09.md)) | you | server, domain | outsider installs it alone |
 | 8 | Lone attackers, noise, reversed updates | research | new rule, own pre-registration | recall measured on held-out data |
 | 9 | Privacy of updates | research | see below | leakage measured |
 | 10 | Speed: 50 viewers wait 360 ms (p95), the aim is 300 ms | code | load test on the server | aim met on the server |
-| 11 | Licence | you | a decision | file `LICENSE` in the repository |
+| 11 | Licence ([facts for the decision](../process/handover/P6-11.md)) | you | a decision | file `LICENSE` in the repository |
 | 12 | Review of the contracts by others | you | supervisor, then a professional | findings closed |
 
-Done since the first version of this list: the node's own wallet, several validators, the second factor at
-sign-in, a test that fires each alert, and a rehearsed restore on SQLite and PostgreSQL.
+Done since the first version of this list: the node's own wallet, several validators, the seal of every round on the
+chain, the second factor at sign-in, a test that fires each alert, and a rehearsed restore on SQLite and PostgreSQL.
 
 **About 8.** A lone attacker can be compared only with itself over time, or by testing its update on a small public
 test set. [Templar](https://tokenintel.org/learn/protocols/decentralized-training-landscape.html) scores each
 update by how much it lowers the loss. That costs one evaluation per update and does not find a hidden trigger, so
 it adds to the firewall and does not replace it.
 
-**About 9.** Texts stay on the node, but an update can reveal something about them. Noise on the updates
+An attacker who knows the rules belongs here too. [Fenaux and others](https://arxiv.org/abs/2509.08089) (2026) break
+defences that only look for outliers, and hold against the same attacker by adding a second step after the merge: the
+new model is trained a little more on clean texts, which removes what slipped through. Their tests are on image models.
+The coordinator here already has clean texts, so this is the most promising addition to the firewall. First, P3-05 has
+to measure how large the gap is.
+
+**About 9.** Texts stay on the node, but an update can reveal them: [Chen and others](https://arxiv.org/abs/2601.17533)
+(2026) rebuild training texts almost completely from the gradients of LoRA adapters. Noise on the updates
 (differential privacy) lowers accuracy and hides attackers too. Secure aggregation hides single updates, which
-the firewall must see. The honest position for now: say it in the node owner's terms, and accept no
-confidential data.
+the firewall must see; [two servers that do not work together](https://arxiv.org/abs/2006.04747) can join both, at the price
+of a second operator. The honest position for now: say it in the node owner's terms, and accept no confidential data.
 
 ## 8. Why not real money
 
@@ -261,5 +271,7 @@ transactions, separate keys and a penalty that nobody can undo.
 
 ## Changelog
 
+- 1.2.0 (2026-12-27): the seal of every round; hand-over pages for what only the team can do; what recent papers say
+  about lone or adaptive attackers and about privacy.
 - 1.1.0 (2026-12-27): own wallets, validators and the second factor are built; the list is shorter.
 - 1.0.0 (2026-12-25): first version.

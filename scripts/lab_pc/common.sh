@@ -27,3 +27,28 @@ parse_smoke() {
 need_venv() {
   [ -x "$PY" ] || die "no environment at $REPO/.venv: run scripts/lab_pc/setup.sh first"
 }
+
+# in_the_cache PYTHON CONFIG: are the model and the data set of this run on this computer already?
+# Then it needs no internet and is started without. Online, the library waits for Hugging Face
+# without a time limit: one lost answer would stop a run of hours, and nothing would say so.
+in_the_cache() {
+  HF_HUB_OFFLINE=1 "$1" - in-the-cache "$2" >/dev/null 2>&1 <<'PYEOF'
+import sys
+from pathlib import Path
+
+import yaml
+from transformers.utils import cached_file
+
+from delora_common.config import ExperimentConfig
+from delora_common.modeling import load_tokenizer
+from delora_common.registry import get_spec
+from delora_common.textdata import load_text_classification
+
+cfg = ExperimentConfig.model_validate(yaml.safe_load(Path(sys.argv[2]).read_text(encoding="utf-8")))
+spec = get_spec(cfg.model)
+load_tokenizer(spec)
+cached_file(spec.hf_id, "model.safetensors")
+for split in ("train", "test"):
+    load_text_classification(cfg.data.dataset, split)
+PYEOF
+}

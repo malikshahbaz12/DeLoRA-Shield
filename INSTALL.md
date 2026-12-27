@@ -43,6 +43,8 @@ every page. A fast preview uses made-up updates and says so everywhere. For real
 in the Studio's gallery: every node then trains a DistilBERT adapter on AG News, which takes minutes per
 round on a CPU.
 
+More to try, step by step: the [user guide](docs/ops/USER_GUIDE.md).
+
 | Setting, before `make up` | Meaning |
 |---|---|
 | `DELORA_PORT=8090` | another port, when 8080 is taken |
@@ -194,6 +196,29 @@ DELORA_CHAIN_FILE=/srv/delora/chain/31337.json docker compose -f deploy/compose.
 For a server, copy the container section of [.env.example](.env.example) to `deploy/.env`, replace every
 `CHANGE_ME` by a long random value, and use `--profile server` in the first command. Manifests of runs then
 do not name the code's commit unless you also set `DELORA_BUILD_COMMIT`.
+
+## Ready-made images
+
+**None are published yet**, so every way above builds the images on your computer. Once the team has published a
+version, these lines in `deploy/.env` take it from GitHub instead:
+
+```bash
+DELORA_IMAGE_PREFIX=ghcr.io/OWNER/REPOSITORY
+DELORA_VERSION=1.0.0-rc.1
+DELORA_PULL_POLICY=missing
+```
+
+Then start without building: `docker compose -f deploy/compose.yml --profile server up --detach --wait`.
+
+An image from a registry can be checked first, with GitHub's program `gh`. The first line answers whether the
+project's own workflow built it, and from which commit; the second whether the list of its contents is the signed one.
+Both need a published version, so nobody has tried them yet.
+
+```bash
+gh attestation verify oci://ghcr.io/OWNER/REPOSITORY-api:1.0.0-rc.1 --repo OWNER/REPOSITORY
+gh attestation verify oci://ghcr.io/OWNER/REPOSITORY-api:1.0.0-rc.1 --repo OWNER/REPOSITORY \
+  --predicate-type https://cyclonedx.org/bom
+```
 
 ## When something is wrong
 

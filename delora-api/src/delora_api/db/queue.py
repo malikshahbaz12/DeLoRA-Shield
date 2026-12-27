@@ -31,6 +31,8 @@ TERMINAL = ("succeeded", "failed", "cancelled")
 RETRYABLE = ("interrupted",)
 HEARTBEAT_S = 5.0
 STALE_S = 30.0
+#: Every kind of job there is; delora_worker has a handler for each.
+KINDS = ("lab", "live", "probe", "studio")
 
 
 class SlotBusyError(Exception):

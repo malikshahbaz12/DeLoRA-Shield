@@ -532,6 +532,19 @@ def test_report_contains_every_hash_and_exports_match_the_api(tmp_path: Path) ->
             if sid != plain:
                 assert "Aggregator comparison" in page and cid in page
             else:
+                # what the rounds recorded, not a fixed sentence: sessions before ADR-019 used FedAvg
+                assert "firewall, then trimmed mean (beta 0.2) of the allowed updates" in page
+                recorded = run_dir / "round-000" / "lab_aggregate.json"
+                kept = recorded.read_text()
+                recorded.write_text(
+                    kept.replace(
+                        "trimmed_mean (engine aggregator, beta 0.2)",
+                        "fedavg (engine aggregator, equal weights)",
+                    )
+                )
+                older = c.get(f"{S}/sessions/{sid}/report").text
+                assert "FedAvg (round 1) and trimmed mean (beta 0.2) (rounds 2 to 3)" in older
+                recorded.write_text(kept)
                 assert "Benchmark gates this session touches" in page
                 assert "Stage 1 time" in page  # the session measured Stage 1 time
 

@@ -18,6 +18,7 @@ import hashlib
 import html
 import json
 import platform
+import re
 from collections.abc import Iterable, Sequence
 from importlib import metadata
 from pathlib import Path
@@ -207,6 +208,33 @@ def _round_dir(runs_root: Path, session: sm.Session, round_id: str) -> Path:
     baseline = session.comparison is not None and not ARM_BY_ID[session.comparison.arm].firewall
     base = runs_root / STUDIO_DIR / (f"{BASELINE_DIR}/{session.id}" if baseline else session.id)
     return base / round_id
+
+
+def _merged_by(runs_root: Path, session: sm.Session) -> str:
+    """How the allowed updates were merged, as each round recorded it. Sessions made before ADR-019
+    used FedAvg, later ones the trimmed mean."""
+    rounds: dict[str, list[int]] = {}
+    for n in range(session.current_round):
+        path = _round_dir(runs_root, session, f"round-{n:03d}") / "lab_aggregate.json"
+        if not path.is_file():
+            continue
+        method = str(json.loads(path.read_text(encoding="utf-8")).get("method", ""))
+        name = method.split(" (", maxsplit=1)[0]
+        words = {"fedavg": "FedAvg"}.get(name, name.replace("_", " "))
+        if beta := re.search(r"beta ([\d.]+)", method):
+            words += f" (beta {beta.group(1)})"
+        rounds.setdefault(words, []).append(n + 1)
+    if not rounds:
+        return "DeLoRA-Shield firewall; no round has been merged yet"
+    if len(rounds) == 1:
+        return f"DeLoRA-Shield firewall, then {next(iter(rounds))} of the allowed updates"
+
+    def when(ns: list[int]) -> str:
+        whole = ns == list(range(ns[0], ns[-1] + 1)) and len(ns) > 1
+        return f"rounds {ns[0]} to {ns[-1]}" if whole else f"round {', '.join(map(str, ns))}"
+
+    parts = " and ".join(f"{words} ({when(ns)})" for words, ns in rounds.items())
+    return f"DeLoRA-Shield firewall, then of the allowed updates {parts}"
 
 
 def _audit(runs_root: Path, session: sm.Session) -> dict[str, list[dict[str, Any]]]:
@@ -415,7 +443,7 @@ def report_html(svc: StudioService, sid: str) -> str:
         f"<dt>Status</dt><dd>{_e(session.status)}, {session.current_round} of {session.rounds} rounds</dd>",
         f"<dt>Mode</dt><dd>{_e(session.mode)}</dd>",
         f"<dt>Seed</dt><dd class='mono'>{session.seed}</dd>",
-        f"<dt>Aggregation</dt><dd>{_e(arm.label if arm else 'DeLoRA-Shield firewall, then FedAvg of the allowed updates')}</dd>",
+        f"<dt>Aggregation</dt><dd>{_e(arm.label if arm else _merged_by(runs_root, session))}</dd>",
         "</dl>",
     ]
 

@@ -251,7 +251,7 @@ function nodeColumns(
               c.row.original.revoked ? null : (
                 <Button
                   size="sm"
-                  aria-label={`Withdraw the key of ${c.row.original.node_id}`}
+                  aria-label={`Withdraw key of ${c.row.original.node_id}`}
                   title="The key stops working and its update leaves the open round"
                   onClick={() => {
                     withdraw(c.row.original.node_id);

@@ -51,6 +51,8 @@ def test_a_refusal_has_its_name_and_its_numbers() -> None:
     assert error is not None and str(error) == "InsufficientStakeBalance(0, 100)"
     plain = abi.decode_error("0x" + _selector("WindowExpired()").hex())
     assert plain is not None and str(plain) == "WindowExpired"
+    twice = _selector("AlreadySealed(uint256)") + encode(["uint256"], [7])
+    assert str(abi.decode_error("0x" + twice.hex())) == "AlreadySealed(7)"
 
 
 def test_a_refusal_that_cannot_be_read_keeps_what_is_known() -> None:
@@ -63,6 +65,7 @@ def test_a_refusal_that_cannot_be_read_keeps_what_is_known() -> None:
 def test_the_events_the_console_reads_are_in_the_interfaces() -> None:
     names = {i["name"] for c in WATCHED for i in abi.interface(c) if i["type"] == "event"}
     assert names >= {
+        "RoundSealed",
         "RoundCreated",
         "CommitmentRecorded",
         "UpdateRevealed",

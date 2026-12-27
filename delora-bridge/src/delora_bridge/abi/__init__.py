@@ -20,6 +20,8 @@ ENGINE, VAULT = "SlashingEngine", "StakingVault"
 CONTRACTS = (TOKEN, COORDINATOR, ENGINE, VAULT)
 #: the reporter of a deployment with validators (ADR-026); others have none
 COUNCIL = "ReportCouncil"
+#: the hash of every round's verdicts (ADR-028); contracts deployed before it have none
+SEALS = "RoundSeals"
 
 
 @cache
@@ -46,7 +48,7 @@ class ContractError:
 def _errors() -> dict[str, tuple[str, list[str]]]:
     """Selector -> (name, argument types)."""
     table: dict[str, tuple[str, list[str]]] = {}
-    for contract in (*CONTRACTS, COUNCIL):
+    for contract in (*CONTRACTS, COUNCIL, SEALS):
         for item in interface(contract):
             if item["type"] == "error":
                 types = [str(i["type"]) for i in item["inputs"]]

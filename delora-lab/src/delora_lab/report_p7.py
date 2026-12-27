@@ -15,6 +15,7 @@ from typing import Any
 from delora_lab.expectations import judge_matrix, table
 from delora_lab.prereg import GuardedSection
 from delora_lab.report_p2 import MANIFESTS
+from delora_lab.report_p3 import FIGURES
 
 SECTION_ID = "p7_01_matrix"
 PREREG_ID = "p7-01-matrix"
@@ -37,6 +38,9 @@ ATTACKS = {
     "sign_flip": "reversed updates",
     "adaptive_sybil": "adaptive ring",
 }
+
+#: The label mix that every earlier experiment used; the others are shown beside it.
+USUAL_ALPHA = 0.5
 
 Condition = tuple[str, float, float]
 Cells = list[dict[str, Any]]
@@ -62,7 +66,79 @@ def _table(
     return [*out, *(f"| {_name(c)} | " + " | ".join(cells) + " |" for c, cells in rows), ""]
 
 
-def section_matrix(runs: Path, profile: str) -> list[str]:
+def _left_out(rows: list[dict[str, Any]], *, attackers: bool) -> Any:
+    from delora_engine.evaluation.stats import wilson
+
+    if attackers:
+        k, n = (sum(int(r[f]) for r in rows) for f in ("excluded_attackers", "n_attackers"))
+    else:
+        k = sum(int(r["excluded_honest"]) for r in rows)
+        n = sum(int(r["n_clients"]) - int(r["n_attackers"]) for r in rows)
+    return wilson(k, n)
+
+
+def figures(cells: Cells, fig_dir: Path, draw: Callable[..., Path] | None = None) -> list[Path]:
+    """The two sides of each method: what gets through, and which honest clients it costs."""
+    from delora_engine.evaluation import plots
+    from delora_engine.evaluation.stats import bootstrap
+
+    draw = draw or plots.dot_chart
+    present = {r["arm"] for c in cells for r in c["arms"]}
+    arms = sorted((a for a in METHODS if a in present), key=lambda a: "firewall" not in a)
+    strong = [METHODS[a] for a in arms if "firewall" in a]
+
+    def panel(
+        at: list[dict[str, Any]], of: Callable[[list[dict[str, Any]]], Any]
+    ) -> dict[str, Any]:
+        out = {}
+        for arm in arms:
+            rows = [r for c in at for r in c["arms"] if r["arm"] == arm]
+            if rows and (iv := of(rows)) is not None:
+                out[METHODS[arm]] = (iv.estimate, iv.low, iv.high)
+        return out
+
+    def success(rows: list[dict[str, Any]]) -> Any:
+        return bootstrap([float(r["asr"]) for r in rows])
+
+    def honest(rows: list[dict[str, Any]]) -> Any:
+        whole_clients = rows[0]["excluded_honest"] is not None
+        # both firewall methods share one set of verdicts, so one row stands for them
+        if not whole_clients or rows[0]["arm"] == "firewall_product_mean_svd":
+            return None
+        return _left_out(rows, attackers=False)
+
+    ring: dict[tuple[bool, float, float], Cells] = {}
+    for c in cells:
+        alpha, ratio = float(c["alpha"]), float(c["ratio"])
+        if c["attack"] == "backdoor" and (alpha == USUAL_ALPHA or ratio == 0.4):
+            ring.setdefault((alpha != USUAL_ALPHA, alpha, ratio), []).append(c)
+    plain = [c for c in cells if c["attack"] == "none" and float(c["alpha"]) == USUAL_ALPHA]
+    names = {
+        k: f"{k[2]:.0%} attackers" + (f",\nalpha {k[1]:g}" if k[0] else "") for k in sorted(ring)
+    }
+    usual = [k for k in names if not k[0]]
+    return [
+        draw(
+            [(names[k], panel(ring[k], success)) for k in names],
+            fig_dir / "matrix_attack_success.png",
+            title="Success of the backdoor after one round",
+            xlabel="triggered texts put into the attacker's class (mean of the seeds, 95% interval)",
+            strong=strong,
+        ),
+        draw(
+            [
+                ("no attack", panel(plain, honest)),
+                *((names[k], panel(ring[k], honest)) for k in usual),
+            ],
+            fig_dir / "matrix_honest_left_out.png",
+            title="Honest clients left out",
+            xlabel="share of the honest clients (pooled over the seeds, 95% interval)",
+            strong=strong,
+        ),
+    ]
+
+
+def section_matrix(runs: Path, profile: str, fig_dir: Path | None = None) -> list[str]:
     from delora_engine.evaluation.attribution import class_metrics, true_class
     from delora_engine.evaluation.stats import bootstrap, wilson
 
@@ -83,13 +159,7 @@ def section_matrix(runs: Path, profile: str) -> list[str]:
 
     def dropped(attackers: bool) -> Callable[[Cells, str], str]:
         def cell(cs: Cells, arm: str) -> str:
-            rs = rows_of(cs, arm)
-            if attackers:
-                k, n = (sum(int(r[f]) for r in rs) for f in ("excluded_attackers", "n_attackers"))
-            else:
-                k = sum(int(r["excluded_honest"]) for r in rs)
-                n = sum(int(r["n_clients"]) - int(r["n_attackers"]) for r in rs)
-            return _short(wilson(k, n))
+            return _short(_left_out(rows_of(cs, arm), attackers=attackers))
 
         return cell
 
@@ -110,6 +180,8 @@ def section_matrix(runs: Path, profile: str) -> list[str]:
     versions = {
         str(r["policy_version"]) for c in cells for r in c["arms"] if r.get("policy_version")
     }
+    drawn = [f"![{p.name}](figures/{p.name})" for p in figures(cells, fig_dir)] if fig_dir else []
+    pictures = {i: [link, ""] for i, link in enumerate(drawn)}
     out = [
         f"## {TITLE}",
         "",
@@ -125,6 +197,7 @@ def section_matrix(runs: Path, profile: str) -> list[str]:
         "**Success of the backdoor (lower is better)**",
         "",
         *grid("round", mean("asr"), backdoors, arms),
+        *pictures.get(0, []),
         "**Accuracy of the merged model on clean texts (higher is better)**",
         "",
         *grid("round", mean("cta"), list(by), arms),
@@ -135,6 +208,7 @@ def section_matrix(runs: Path, profile: str) -> list[str]:
         "**Honest clients left out (lower is better)**",
         "",
         *grid("round", dropped(False), list(by), dropping),
+        *pictures.get(1, []),
     ]
     policy = cells[0]["attribution"]["policy_version"]
     rows = []
@@ -189,7 +263,9 @@ def guarded(runs: Path) -> list[GuardedSection]:
         return []
     src, dst = runs / "_matrix" / name / "manifest.json", MANIFESTS / f"matrix_{name}.json"
     dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
-    return [GuardedSection(SECTION_ID, dst, PREREG_ID, partial(section_matrix, runs, name))]
+    return [
+        GuardedSection(SECTION_ID, dst, PREREG_ID, partial(section_matrix, runs, name, FIGURES))
+    ]
 
 
 def pending(ids: set[str]) -> list[str]:

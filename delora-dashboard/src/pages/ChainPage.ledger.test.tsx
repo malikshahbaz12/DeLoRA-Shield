@@ -28,6 +28,8 @@ const slashed = body("chain-round-slashed") as LedgerDetail;
 const missing = body("chain-round-missing") as LedgerDetail;
 const cancelled = body("chain-round-cancelled") as LedgerDetail;
 const waiting = body("chain-round-open") as LedgerDetail;
+/** Of another chain, whose contracts keep a seal of every round (ADR-028); nobody was reported. */
+const clean = body("chain-round-sealed") as LedgerDetail;
 
 const at = (r: Schemas["ChainRoundRow"]) =>
   `?${new URLSearchParams({ exp: r.run_id, round: r.round_id }).toString()}`;
@@ -184,6 +186,52 @@ describe("the evidence behind a report", () => {
     );
     const box = await screen.findByRole("region", { name: "Evidence" });
     expect(within(box).getByRole("alert")).toHaveTextContent("It was changed after the report.");
+  });
+
+  describe("with the seal of the round (ADR-028)", () => {
+    const sealed = (r: LedgerDetail, change: Partial<LedgerDetail["evidence"]> = {}) => ({
+      ...r,
+      evidence: { ...r.evidence, sealed_hash: r.evidence.table_hash, ...change },
+    });
+    const box = async (r: LedgerDetail) => {
+      show(
+        at(r),
+        answers(`/api/v1/chain/rounds/${r.run_id}/${r.round_id}`, r),
+        answers("/api/v1/chain/rounds", { ...page, items: [r, ...page.items] }),
+      );
+      const region = await screen.findByRole("region", { name: "Evidence" });
+      await within(region).findByText("Hash sealed on the chain");
+      return region;
+    };
+
+    it("checks a round in which nobody was reported", async () => {
+      const evidence = await box(clean);
+      expect(evidence).toHaveTextContent("The table is the one that was sealed.");
+      expect(evidence).toHaveTextContent("No report");
+      expect(evidence).not.toHaveTextContent("does not hold the hash");
+      expect(within(evidence).getAllByTitle(clean.evidence.table_hash)).toHaveLength(2);
+    });
+
+    it("holds the table against both, the seal and the report", async () => {
+      expect(await box(sealed(slashed))).toHaveTextContent(
+        "The table is the one that was sealed and reported.",
+      );
+    });
+
+    it("raises the alarm when the table was changed after the seal", async () => {
+      const table = clean.evidence.table.replace("QUARANTINE", "ALLOW");
+      const evidence = await box({ ...clean, evidence: { ...clean.evidence, table } });
+      expect(within(evidence).getByRole("alert")).toHaveTextContent(
+        "The table is not the one that was sealed. It was changed after the seal.",
+      );
+    });
+
+    it("does not fit when the seal and the report disagree", () => {
+      const other = `0x${"0".repeat(64)}`;
+      expect(checkEvidence(sealed(slashed, { sealed_hash: other }).evidence).fits).toBe(false);
+      expect(checkEvidence(sealed(slashed, { reported_hash: other }).evidence).fits).toBe(false);
+      expect(checkEvidence(sealed(slashed).evidence).fits).toBe(true);
+    });
   });
 
   it("gives the table to take away, byte for byte", async () => {
@@ -351,6 +399,51 @@ describe("the track of rounds", () => {
       "delora-bridge attach --run e2_detection--backdoor-r0_4-a0_5-s0",
     );
     expect(await screen.findByRole("heading", { name: "Round 9: reported" })).toBeInTheDocument();
+  });
+
+  describe("when the selected run is attached and its turn has not come", () => {
+    const run = "e2_detection--backdoor-r0_4-a0_5-s0";
+    const attached = (more: Partial<Schemas["ChainRun"]> = {}) =>
+      answers("/api/v1/chain/rounds", {
+        ...page,
+        runs: [
+          { run_id: run, attached_by: "cli", first_round: null, problem: null, ...more },
+          ...page.runs,
+        ],
+      });
+    const told = async () => {
+      const title = await screen.findByText("The selected run is not on the chain yet.");
+      return title.parentElement;
+    };
+
+    it("says that it waits, and does not ask to attach it again", async () => {
+      show(RUN, attached());
+      const text = await told();
+      expect(text).toHaveTextContent(/is attached to the bridge, which settles the oldest rounds/);
+      expect(text).not.toHaveTextContent("delora-bridge attach");
+      expect(screen.queryByText("The selected run is not on the chain.")).toBeNull();
+    });
+
+    it("gives the reason when the bridge cannot settle it", async () => {
+      show(RUN, attached({ problem: "the files of round-000 are missing" }));
+      expect(await told()).toHaveTextContent(
+        "The bridge does not go on with it: the files of round-000 are missing",
+      );
+    });
+
+    it("says how to go on while the bridge is stopped", async () => {
+      show(
+        RUN,
+        attached(),
+        answers("/api/v1/chain/status", {
+          ...status,
+          bridge: status.bridge && { ...status.bridge, state: "stopped" },
+        }),
+      );
+      const text = await told();
+      expect(text).toHaveTextContent(/the bridge is not running/);
+      expect(text).toHaveTextContent("make bridge");
+    });
   });
 });
 

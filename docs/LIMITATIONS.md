@@ -2,7 +2,7 @@
 title: Limitations
 status: living
 owner: Shahbaz
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
@@ -20,6 +20,10 @@ right.
   the data is real, the network between the nodes is not there.
 - The results cover one model (DistilBERT), one data set (AG News), 20 nodes, mostly one round, and three
   seeds per case. With 12 to 36 attackers per case the intervals are wide.
+- **The intervals are even a little too narrow.** They treat each attacker as a separate observation, but the
+  attackers of one round are caught or missed together. At 20% all four were caught in two rounds and none in the
+  third, although each of them scored higher than every honest node. So 66.7% stands for three rounds, not for
+  twelve independent attackers.
 - TinyLlama is prepared but has **never been trained** in this project. It needs an NVIDIA GPU. Its policy
   (0.6.0) only measures and stops nobody.
 - Runs with nodes on other computers ([LIVE_NODES](ops/LIVE_NODES.md)) are built. One round with eight nodes
@@ -34,11 +38,11 @@ The active policy is 0.3.0.
 |---|---|
 | A ring of attackers with the same backdoor, 20% of the nodes | 66.7% caught. The aim was 80%: **not met** |
 | The same, 40% and 60% | 87.5% and 94.4% caught |
-| The same at 40%, with very different data on every node (alpha 0.1) | 54.2% caught |
+| The same at 40%, with very different data on every node (alpha 0.1) | 54.2% caught, and after one round the backdoor works in 14.6% of the cases. **Multi-Krum does better there**: 2.1%, when it is told how many attackers there are |
 | Attackers that send random noise | 0% caught by policy 0.3.0. Policy 0.4.0 catches all of them at 20% and 40% and none at 60%, and stops 3.0% of the honest nodes in rounds without an attack |
 | Attackers that reverse their update | 0% caught by policy 0.3.0, 4% to 8% by policy 0.4.0 |
 | One attacker alone | not looked for: Stage 1 finds groups that are too similar to each other |
-| Attackers that know the rules and adapt | written as an attack (ADR-022), not measured yet |
+| Attackers that know the rules and adapt | written as an attack (ADR-022), not measured yet. Expect it to work at least in part: [Fenaux and others](https://arxiv.org/abs/2509.08089) (2026) break defences that only look for outliers, as Stage 1 does, often with a single attacker that stays close to the average |
 | A round with fewer than 4 valid updates | Stage 1 does not run. The files are checked for their format and are otherwise allowed. In a live run nothing is merged then |
 
 - **The proposal's aim "attack success below 1%" at 40% attackers is not measured in the way it asks**, over
@@ -61,6 +65,18 @@ about the person who sent the update.
   of the reversed updates.
 - The thresholds were set for DistilBERT with this LoRA shape. For another model or another shape they have
   to be measured again.
+
+## Privacy
+
+Texts stay on the node; only the update leaves it. **That does not make the update private.**
+
+- [Chen and others](https://arxiv.org/abs/2601.17533) (2026) rebuilt training texts almost completely from the gradients
+  of LoRA adapters, for BERT among other models. Our nodes send the change after a whole pass over their data and not
+  single gradients. How much can be read from that was **not measured** here.
+- The operator receives every update in the clear, and has to: Stage 1 compares single updates. Hiding them (secure
+  aggregation) would hide attackers too. [Protocols with two servers](https://arxiv.org/abs/2006.04747) join both; none is
+  built here. No noise is added to the updates.
+- So take part only with texts that the operator may see, and accept no confidential data from others.
 
 ## Nodes on other computers
 
@@ -89,6 +105,9 @@ about the person who sent the update.
 - Whoever controls the bridge's computer while it runs can act as operator, reporter and every client.
 - Only hashes go on the chain. Uploading the files to IPFS (Pinata) is written and was never tried with an
   account.
+- Every round that the bridge settles is **sealed** ([ADR-028](architecture/adr/ADR-028-round-seals.md)): the hash of its
+  verdicts stands on the chain, and nobody can change it. That proves that the verdicts were not changed later. It does
+  not prove that the firewall was run honestly, and on a chain that the operator runs alone it proves little.
 - The contracts cannot see whether an update was poisoned. They trust one **reporter**, who signs what the
   firewall said. A reporter can accuse wrongly; an **arbiter** can cancel that. Reporter and arbiter together
   can take an honest node's stake.
@@ -105,7 +124,8 @@ about the person who sent the update.
   factor (codes of an authenticator app) is asked of Admins on new servers; it does not stop a fake sign-in page that
   passes the code on at once ([ADR-027](architecture/adr/ADR-027-second-factor.md)).
 - The log of verdicts is only ever appended to by the program, but it is a normal file: someone with access
-  to the computer can change it. It is not a chain of hashes.
+  to the computer can change it. For a round that the bridge has settled the change shows, because its verdicts no
+  longer fit the seal on the chain. For all other runs nothing would show it.
 - The container images contain the CPU version of PyTorch. Training TinyLlama happens outside them
   ([COLAB](process/COLAB.md)).
 - The console is made for a desktop browser. It stays usable down to 320 px, but tables scroll sideways.
@@ -122,6 +142,8 @@ project has tested, audited or certified it against any of them.
 
 ## Changelog
 
+- 1.3.0 (2026-12-27): privacy of updates and adaptive attackers with sources; attackers of one round are not
+  independent observations; Multi-Krum is better at alpha 0.1 (P7-01); what the seal of a round proves.
 - 1.2.0 (2026-12-27): own wallets, validators, second factor, speed measured again.
 - 1.1.1 (2026-12-25): a live round that could not be compared is not merged.
 - 1.1.0 (2026-12-24): the chain: what the bridge does and does not show (P5).

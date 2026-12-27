@@ -1321,6 +1321,18 @@
       "description": "metricsHash of the report on the chain; null when nobody was reported.",
       "title": "Reported Hash"
      },
+     "sealed_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Hash that was written to the chain for good when the round was judged (ADR-028); null before that, and for contracts that have no place for it.",
+      "title": "Sealed Hash"
+     },
      "table": {
       "description": "Canonical JSON of the round's verdict table, byte for byte.",
       "title": "Table",
@@ -1335,7 +1347,8 @@
     "required": [
      "table",
      "table_hash",
-     "reported_hash"
+     "reported_hash",
+     "sealed_hash"
     ],
     "title": "ChainEvidence",
     "type": "object"

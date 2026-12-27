@@ -105,7 +105,12 @@ def section_partition(fig_dir: Path) -> list[str]:
         return [*out, "_Not generated yet: `make partitions`._", ""]
     out += [
         "20 clients over an 8,000-sample AG News pool (seed 0). Skew = mean Jensen-Shannon "
-        "distance of each client's label mix to the pool's.",
+        "distance of each client's label mix to the pool's."
+        + (
+            " [manifest](manifests/partition.json)."
+            if (fig_dir.parent / "manifests" / "partition.json").is_file()
+            else ""
+        ),
         "",
         "| alpha | mean JS distance | smallest client | largest client |",
         "|---|---|---|---|",

@@ -22,8 +22,14 @@ const CONTRACTS = [
     name: "StakingVault",
     does: "Holds the stake, locks it while a round is open and splits a slashed one.",
   },
+  {
+    name: "RoundSeals",
+    does: "Keeps the hash of every round's verdicts, so that a later change shows.",
+  },
   { name: "DeLoRAToken", does: "The token that clients stake, DLORA." },
 ] as const;
+/** Contracts from before ADR-028 work without it: that is no gap in the settings. */
+const LATER = "RoundSeals";
 
 function Deployed({ has, simulated }: { has: boolean | undefined; simulated: boolean }) {
   if (has === undefined) {
@@ -67,7 +73,14 @@ export function ContractList({
   ];
   const place = (name: string, entry: [string, string] | undefined): ReactNode => {
     if (status === undefined) return null;
-    if (entry === undefined) return <span className="text-ink-muted">No address configured</span>;
+    if (entry === undefined) {
+      const known = name === LATER && configured.length > 0;
+      return (
+        <span className="text-ink-muted">
+          {known ? "Not part of these contracts" : "No address configured"}
+        </span>
+      );
+    }
     const [key, address] = entry;
     return (
       <>

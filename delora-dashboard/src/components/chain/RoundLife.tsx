@@ -199,9 +199,9 @@ const STEPS: readonly Step[] = [
   {
     phase: null,
     picture: "firewall",
-    text: "The firewall judges the updates. A Quarantined client is left out of the merge and keeps its stake; only a Blocked client is reported.",
-    who: "The firewall",
-    writes: [],
+    text: "The firewall judges the updates, and the hash of its verdicts is sealed for good. A Quarantined client is left out of the merge and keeps its stake; only a Blocked client is reported.",
+    who: "The firewall, then the bridge",
+    writes: ["RoundSealed"],
   },
   {
     phase: "VERIFYING",
@@ -297,13 +297,11 @@ function StepRow({ step, on }: { step: Step; on: OnChain | undefined }) {
         <div className="flex gap-3">
           <dt className="w-20 shrink-0 text-ink-muted">On the chain</dt>
           <dd className="min-w-0">
-            {step.writes.length === 0
-              ? "Nothing"
-              : step.writes.map((event) => (
-                  <span key={event} className="block font-mono text-xs leading-5 break-words">
-                    {event}
-                  </span>
-                ))}
+            {step.writes.map((event) => (
+              <span key={event} className="block font-mono text-xs leading-5 break-words">
+                {event}
+              </span>
+            ))}
           </dd>
         </div>
       </dl>

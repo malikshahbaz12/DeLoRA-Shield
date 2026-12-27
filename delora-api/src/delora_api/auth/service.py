@@ -185,12 +185,15 @@ class AuthService:
         key = self._session_key(cookie_value)
         now = utcnow()
         idle = dt.timedelta(seconds=self.settings.SESSION_IDLE_S)
+        # every request comes through here, so one question for both rows
+        asked = select(AuthSession, User).outerjoin(User, User.id == AuthSession.user_id)
         with self.db.session() as s:
-            row = s.get(AuthSession, key)
-            if row is None:
+            found = s.execute(asked.where(AuthSession.id == key)).first()
+            if found is None:
                 return None
+            row: AuthSession = found[0]
+            user: User | None = found[1]
             last = _aware(row.last_seen_utc) or now
-            user = s.get(User, row.user_id)
             if last + idle <= now or user is None or user.disabled:
                 s.delete(row)
                 s.commit()

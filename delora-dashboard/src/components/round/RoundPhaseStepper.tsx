@@ -107,6 +107,22 @@ export function phasesFor(
         fact: "not on the chain",
         note: "This run is not attached to the bridge, so its rounds are not settled",
       };
+    if (onChain !== undefined && "waits" in onChain)
+      return onChain.from === null
+        ? {
+            key,
+            label,
+            state: "pending",
+            fact: "waits",
+            note: "This round waits for the bridge, which settles the oldest rounds first",
+          }
+        : {
+            key,
+            label,
+            state: "not-available",
+            fact: "not on the chain",
+            note: `The bridge settles this run from ${onChain.from} on, so this round is left out`,
+          };
     if (onChain !== undefined) return { key, label, ...onContracts(key, onChain) };
     const { label: name, today } = MILESTONES[key];
     const note = arrivesIn(key);

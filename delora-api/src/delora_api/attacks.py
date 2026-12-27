@@ -169,6 +169,16 @@ def _studio_truth(t: StudioRoundTruth, rows: list[ClientRow]) -> _Truth:
 def run_attacks(
     index: RunIndex, run_id: str, studio: StudioTruth | None, stake: RunStake | None = None
 ) -> RunAttacks:
+    """Worked out once for all viewers until the runs folder is scanned again. What comes from the
+    database may change in between: a session's roles and rates are part of the question, and the
+    stake is added to each answer."""
+    answer = index.shared(
+        f"attacks of {run_id} with {studio!r}", lambda _: _run_attacks(index, run_id, studio)
+    )
+    return answer.model_copy(update={"stake": stake})
+
+
+def _run_attacks(index: RunIndex, run_id: str, studio: StudioTruth | None) -> RunAttacks:
     entry = service._entry(index, run_id)
     metrics = measured(entry)
     rounds: list[AttackRound] = []
@@ -262,7 +272,7 @@ def run_attacks(
         rounds=rounds,
         first_detection_round=None if detected is None else rounds[detected].round_id,
         rounds_to_detection=None if detected is None else detected - first_attack + 1,
-        stake=stake,
+        stake=None,
     )
 
 

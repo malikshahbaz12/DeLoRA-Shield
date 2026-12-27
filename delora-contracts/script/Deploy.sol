@@ -6,6 +6,7 @@ import {Script} from "forge-std/Script.sol";
 import {DeLoRAToken} from "../src/DeLoRAToken.sol";
 import {ReportCouncil} from "../src/ReportCouncil.sol";
 import {RoundCoordinator} from "../src/RoundCoordinator.sol";
+import {RoundSeals} from "../src/RoundSeals.sol";
 import {SlashingEngine} from "../src/SlashingEngine.sol";
 import {StakingVault} from "../src/StakingVault.sol";
 
@@ -34,6 +35,7 @@ abstract contract Deploy is Script {
         SlashingEngine engine;
         address timelock; // zero on local chains
         ReportCouncil council; // zero without validators
+        RoundSeals seals;
     }
 
     /// @dev Call between startBroadcast and stopBroadcast.
@@ -67,6 +69,7 @@ abstract contract Deploy is Script {
         if (reporter != c.reporter) d.council.setEngine(address(d.engine));
         d.vault.configureContracts(address(d.coordinator), address(d.engine));
         d.coordinator.setSlashingEngine(address(d.engine));
+        d.seals = new RoundSeals(address(d.coordinator)); // ADR-028
         d.vault.renounceOwnership(); // nothing is left for an owner to do
         // The coordinator stays with the deployer, who operates the rounds.
     }
@@ -94,6 +97,7 @@ abstract contract Deploy is Script {
         vm.serializeAddress(k, "DeLoRAToken", address(d.token));
         vm.serializeAddress(k, "StakingVault", address(d.vault));
         vm.serializeAddress(k, "RoundCoordinator", address(d.coordinator));
+        vm.serializeAddress(k, "RoundSeals", address(d.seals));
         string memory contracts_ = vm.serializeAddress(k, "SlashingEngine", address(d.engine));
         if (d.timelock != address(0)) {
             contracts_ = vm.serializeAddress(k, "TimelockController", d.timelock);

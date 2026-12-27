@@ -1,8 +1,8 @@
 # delora-contracts
 
 Stake, commit-reveal and slashing contracts (Solidity 0.8.24, Foundry): `DeLoRAToken`,
-`StakingVault`, `RoundCoordinator`, `SlashingEngine`. Specification, trust model, gas and static
-analysis: [CONTRACTS](../docs/architecture/CONTRACTS.md).
+`StakingVault`, `RoundCoordinator`, `SlashingEngine`, `RoundSeals`, and `ReportCouncil` for validators.
+Specification, trust model, gas and static analysis: [CONTRACTS](../docs/architecture/CONTRACTS.md).
 
 **Not audited. The token is a testnet token without value.**
 

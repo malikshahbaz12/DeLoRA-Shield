@@ -64,6 +64,8 @@ const OPT_IN = new Set([
   // P5-09: contracts that a bridge has seen, and the run list with the three runs settled on them
   "chain-status-ledger",
   "experiments-ledger",
+  // ADR-023: live nodes switched on, with one run whose round is open and one that is over
+  "live-runs-two",
   "capabilities-no-worker",
   "lab-retry-conflict",
   // Studio: the same request answered at another moment, or a second answer to one route.

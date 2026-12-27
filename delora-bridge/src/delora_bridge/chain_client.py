@@ -1,4 +1,4 @@
-"""The chain as the bridge sees it: one node over JSON-RPC (Web3.py), and four contracts on it.
+"""The chain as the bridge sees it: one node over JSON-RPC (Web3.py), and the contracts on it.
 
 Three things can go wrong, and the rest of the bridge tells them apart by these errors:
 
@@ -41,7 +41,7 @@ TIMEOUT_S = 15.0
 #: Room above the estimate: the state may change between the estimate and the block.
 GAS_MARGIN = 1.25
 #: Events of these contracts are kept. The token's own transfers say nothing the vault does not.
-WATCHED = (abi.VAULT, abi.COORDINATOR, abi.ENGINE)
+WATCHED = (abi.VAULT, abi.COORDINATOR, abi.ENGINE, abi.SEALS)
 
 
 class ChainDownError(RuntimeError):
@@ -232,7 +232,9 @@ class ChainClient:
             )
         try:
             document = json.loads(file.read_text(encoding="utf-8"))
-            addresses = {n: to_checksum_address(document["contracts"][n]) for n in abi.CONTRACTS}
+            named = document["contracts"]
+            names = [*abi.CONTRACTS, *([abi.SEALS] if abi.SEALS in named else [])]
+            addresses = {n: to_checksum_address(named[n]) for n in names}
             first_block = int(document.get("blockNumber", 0))
             written_for = int(document["chainId"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -252,7 +254,8 @@ class ChainClient:
         self.contracts = {
             n: self.w3.eth.contract(address=addresses[n], abi=abi.interface(n)) for n in addresses
         }
-        self._events = {n: _topics(n) for n in WATCHED}
+        self._events = {n: _topics(n) for n in WATCHED if n in addresses}
+        self._check_seals()
         vault, coordinator = self.contracts[abi.VAULT], self.contracts[abi.COORDINATOR]
         engine = self.contracts[abi.ENGINE]
         ask = self.call
@@ -299,6 +302,22 @@ class ChainClient:
     @property
     def council(self) -> Any:
         return self.contracts[abi.COUNCIL].functions
+
+    def _check_seals(self) -> None:
+        """The seals must be those of these rounds (ADR-028): each deployment has its own."""
+        contract = self.contracts.get(abi.SEALS)
+        if contract is None:
+            return
+        try:
+            of = str(self.call(contract.functions.coordinator()))
+        except (NodeError, RefusedError):
+            raise ConfigError(f"{contract.address} is no {abi.SEALS} contract") from None
+        if of != self.contracts[abi.COORDINATOR].address:
+            raise ConfigError(f"the {abi.SEALS} at {contract.address} belong to other rounds")
+
+    @property
+    def seals(self) -> Any:
+        return self.contracts[abi.SEALS].functions
 
     def check_same_chain(self) -> None:
         """A local chain that was started again answers at the same address with the same number."""
@@ -487,7 +506,7 @@ class ChainClient:
     # ------------------------------------------------------------- events
     def events(self, first: int, last: int) -> list[Log]:
         """The contracts' events in these blocks, in order."""
-        addresses = {self.contracts[n].address: n for n in WATCHED}
+        addresses = {self.contracts[n].address: n for n in self._events}
         with self._talk():
             found = self.w3.eth.get_logs(
                 {"fromBlock": first, "toBlock": last, "address": list(addresses)}

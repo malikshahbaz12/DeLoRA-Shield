@@ -3,6 +3,8 @@
  * project's contracts (test/msw/chain.ts): a clean round, one whose report was cancelled after an
  * appeal, one with a slash, and an open round with one client reported.
  */
+import { http, HttpResponse } from "msw/http";
+import { encodeEventTopics } from "viem";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "../../api/client";
@@ -10,6 +12,7 @@ import { formatMoment } from "../../lib/format";
 import { body } from "../../test/fixtures";
 import { answerTo, chainHandler } from "../../test/msw/chain";
 import { server } from "../../test/msw/server";
+import { roundSealsAbi } from "./abi";
 import { confirmedEvents, eventFields } from "./chainEvents";
 import { roundNow } from "./chainRound";
 import type { LedgerDetail } from "./ledger";
@@ -71,6 +74,60 @@ describe("reading a chain", () => {
     // A quiet local chain has no new block: its last one is not the present.
     vi.setSystemTime(new Date("2027-03-01T00:00:00Z"));
     expect((await read()).now).toBe(BigInt(Date.parse("2027-03-01T00:00:00Z") / 1000));
+  });
+});
+
+describe("contracts that keep the hash of every round (ADR-028)", () => {
+  const seals = `0x${"0".repeat(38)}a5` as const;
+  const tableHash = `0x${"ab".repeat(32)}` as const;
+  /** The answer to a question about the events of the seals; the recorded chain has none. */
+  const log = {
+    address: seals,
+    topics: encodeEventTopics({ abi: roundSealsAbi, args: { roundId: 4n } }),
+    data: tableHash,
+    blockNumber: "0x47",
+    blockHash: `0x${"1".repeat(64)}`,
+    transactionHash: `0x${"2".repeat(64)}`,
+    transactionIndex: "0x0",
+    logIndex: "0x0",
+    removed: false,
+  };
+  const withSeals = { ...status, contracts: { ...status.contracts, RoundSeals: seals } };
+
+  it("reads the seals too, and puts them in their place among the events", async () => {
+    server.use(chainHandler());
+    server.use(
+      http.post(RPC, async ({ request }) => {
+        const {
+          id,
+          method,
+          params = [],
+        } = (await request.clone().json()) as {
+          id: number;
+          method: string;
+          params?: (string | { address?: string })[];
+        };
+        const [first] = params;
+        const about = typeof first === "string" ? first : first?.address;
+        if (about?.toLowerCase() !== seals) return undefined;
+        const result = method === "eth_getCode" ? "0x60" : [log];
+        return HttpResponse.json({ jsonrpc: "2.0", id, result });
+      }),
+    );
+    const { events, code } = await readChain(withSeals, RPC);
+    expect(code.RoundSeals).toBe(true);
+    const seal = events.find((e) => e.event === "RoundSealed");
+    expect(seal).toMatchObject({ contract: "RoundSeals", roundId: "4", block: "71" });
+    if (seal === undefined) throw new Error("no seal");
+    expect(eventFields(seal)).toEqual([
+      { name: "verdict table", text: "0xababab…ababab", full: tableHash },
+    ]);
+    const blocks = events.map((e) => Number(e.block));
+    expect(blocks).toEqual([...blocks].sort((a, b) => b - a));
+  });
+
+  it("asks older contracts nothing about seals", async () => {
+    expect((await read()).events.some((e) => e.contract === "RoundSeals")).toBe(false);
   });
 });
 

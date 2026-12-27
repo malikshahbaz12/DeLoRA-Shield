@@ -32,12 +32,7 @@ function State({
   return (
     <>
       <span aria-hidden className="relative flex h-4 items-center">
-        <span
-          className={cn(
-            "absolute top-1/2 right-0 border-t border-border-strong",
-            first ? "left-4" : "left-4",
-          )}
-        />
+        <span className="absolute top-1/2 right-0 left-4 border-t border-border-strong" />
         {!first && <span className="absolute top-1/2 -left-3 w-3 border-t border-border-strong" />}
         {mark}
       </span>

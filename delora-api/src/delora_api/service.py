@@ -517,7 +517,7 @@ def _synthetic_policy(settings: Settings) -> tuple[Path, FirewallPolicy] | None:
 
 
 def _policy_summary(
-    settings: Settings,
+    active: PolicyStamp | None,
     path: Path,
     pol: FirewallPolicy,
     first: dict[str, str],
@@ -525,7 +525,6 @@ def _policy_summary(
     synthetic: bool = False,
 ) -> PolicySummary:
     h = policy_hash(pol)
-    active = active_policy(settings)
     return PolicySummary(
         version=pol.version,
         file=path.name,
@@ -578,11 +577,12 @@ def _infinite(value: Any, path: str = "") -> dict[str, Literal["inf", "-inf"]]:
 
 def policies(settings: Settings, index: RunIndex) -> PolicyList:
     first = index.shared("first use", lambda _: _first_use(index))
-    items = [_policy_summary(settings, p, pol, first) for _, p, pol in _policies(settings)]
+    active = active_policy(settings)
+    items = [_policy_summary(active, p, pol, first) for _, p, pol in _policies(settings)]
     lab = _synthetic_policy(settings)
     return PolicyList(
         items=sorted(items, key=lambda s: _semver_key(s.version), reverse=True),
-        synthetic=_policy_summary(settings, *lab, first, synthetic=True) if lab else None,
+        synthetic=_policy_summary(active, *lab, first, synthetic=True) if lab else None,
     )
 
 
@@ -594,7 +594,7 @@ def policy_detail(settings: Settings, index: RunIndex, version: str) -> PolicyDe
         for p, pol, synthetic in known:
             if pol.version == version:
                 first = index.shared("first use", lambda _: _first_use(index))
-                s = _policy_summary(settings, p, pol, first, synthetic=synthetic)
+                s = _policy_summary(active_policy(settings), p, pol, first, synthetic=synthetic)
                 return PolicyDetail(
                     **s.model_dump(),
                     content=pol.model_dump(mode="json"),

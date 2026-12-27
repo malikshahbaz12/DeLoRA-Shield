@@ -75,6 +75,7 @@ const FIELDS: Record<string, readonly (readonly [field: string, name: string, as
     ["artifactURI", "file", file],
   ],
   MissingRevealMarked: [["client", "client", hash]],
+  RoundSealed: [["tableHash", "verdict table", hash]],
   RoundFinalized: [["aggregatedModelCID", "merged model", file]],
   AnomalyReportProposed: [
     ["maliciousNodes", "reported", addresses],

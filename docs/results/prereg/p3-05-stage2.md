@@ -2,8 +2,8 @@
 title: "Pre-registration: Stage 2 temporal memory, BLOCK on persistent rings (P3-05)"
 status: draft
 owner: Waqar
-version: 0.1.0
-last_updated: 2026-12-22
+version: 0.2.0
+last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 prereg_id: p3-05-stage2
 prereg_status: draft
@@ -33,14 +33,18 @@ falling at 0.6) is expected to fail C3. The criteria below can contradict each p
 - Development runs (fit only): 12 federated DistilBERT runs, configs
   `experiments/configs/p3/stage2_dev/`. Each has the setup of the P2-07 `fw` arm: 20 clients,
   Dirichlet alpha 0.5, 5 rounds, trimmed mean beta 0.2, E-2 backdoor, policy 0.3.0 online. They
-  cover ratios 0, 0.2, 0.4 and 0.6 with seeds 20, 21 and 22. They are run on a GPU (hand-over).
+  cover ratios 0, 0.2, 0.4 and 0.6 with seeds 20, 21 and 22. They run on a GPU or on the laptop's
+  processor ([hand-over](../../process/handover/P3-05.md)); the same computer makes all 12.
   Stage 2 is applied offline (`make p3-05-stage2-fit`), in round order.
 - Held-out data: the 20 `fw` runs of P2-07 (pre-registration `p2-07-v3-protocol`): ratios 0,
   0.2, 0.4 and 0.6, seeds 10-14, policy 0.3.0 online. They are re-scored once, offline and in
-  round order, with the frozen 0.9.0 policy (`make p3-05-stage2-heldout`). These runs were
-  produced before Stage 2 existed and no Stage 2 parameter is fitted on them. Their Stage 1
-  verdicts are already published under P2-07. That says nothing about persistence, the quantity
-  fitted here; this is disclosed.
+  round order, with the frozen 0.9.0 policy (`make p3-05-stage2-heldout`). No Stage 2 parameter is
+  fitted on them: the fit reads the 12 development runs by name and nothing else
+  (`stage2_fit.dev_runs`). On 2026-12-27 one of the 20 runs exists (ratio 0, seed 14); the others may
+  be trained before or after the fit. That cannot change them, because the commit, the configs and the
+  online policy 0.3.0 of P2-07 were frozen before. The date of each run stands in its manifest and is listed
+  with the results. Their Stage 1 verdicts may be published under P2-07 before this score. That says
+  nothing about persistence, the quantity fitted here; this is disclosed.
 - ADR-019 decision 9 justifies the offline re-score. Stage 2 only chooses between QUARANTINE and
   BLOCK, so with no late joiners the merged set, and therefore every round of the run, is the
   same online and offline.
@@ -98,10 +102,12 @@ Each criterion is reported as met or not met, per ratio where it applies.
 
 ## Hardware and software
 
-- Development runs: Colab or the lab PC, CUDA GPU. P2-07 measured 141 s per round on a Tesla T4,
-  so 60 rounds come to about 2.4 h. TO FILL from the dev runs' manifests.
+- Development runs: an NVIDIA GPU (P2-07 measured 141 s per round on a Tesla T4, so about 2.4 h for 60
+  rounds) or the laptop's processor (10 to 15 h). TO FILL from the dev runs' manifests.
 - Stage 2 re-score: CPU, the laptop. TO FILL: measured time.
 
 ## Changelog
 
+- 0.2.0 (2026-12-27): still a draft, before any development run exists. The held-out runs may be trained after the
+  fit; what keeps them independent of it. The laptop as a possible computer.
 - 0.1.0 (2026-12-22): draft.

@@ -2,8 +2,8 @@
 title: Interfaces
 status: accepted
 owner: Waqar
-version: 1.8.0
-last_updated: 2026-12-23
+version: 1.9.0
+last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
 
@@ -195,6 +195,37 @@ A federated run folder holds `manifest.json` (`kind: experiment:federated`, the 
 adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab.federated
 --config ...`; GPU hosts use `scripts/lab_pc/` ([COLAB.md](../process/COLAB.md)).
 
+## IF-CLIENT-5: the firewall in another training loop (screen)
+
+```python
+delora_client.screen.screen(updates, policy, references=None, history=None, *, round_id=None,
+                            global_adapter=None, n_samples=None, lora_alpha=None, simulated=False)
+    -> Screened(records: list[VerdictRecord], allowed: dict[str, TensorDict])
+```
+
+One call judges one round, without a server or a database. It writes the round folder that IF-ENGINE-1 reads,
+runs the pipeline with `policy` and returns its records (IF-COMMON-2, one per client, sorted by id) and the
+updates with ALLOW, which are the caller's own arrays. It decides nothing itself. A runnable example:
+[examples/screen_updates](../../examples/screen_updates/README.md).
+
+What the caller provides:
+
+| Argument | Contract |
+|---|---|
+| `updates` | client id -> `{tensor name: float32 array}`, new adapter minus global adapter. Names and shapes as in IF-COMMON-1: the keys of PEFT's `get_peft_model_state_dict` without `base_model.model.`. A wrong name, shape or number type, and any NaN, gives REJECT for that client and does not disturb the others. The id becomes a file name: up to 64 letters, digits, `.`, `_`, `-` |
+| `policy` | a `FirewallPolicy` or its file. It holds for the model and rank it names |
+| `references` | the folder of IF-CLIENT-3. Needed by decision rule v2 (so by `policies/default.yaml`), by the alignment check and by attribution |
+| `history` | the folder of the run. Each call adds `round-NNN/` with the verdicts and lines to `audit.jsonl`, and Stage 2 and `first_flagged_round` go on from the rounds before. Required when the policy has a `stage2` block. Without it nothing is left on the disk. Below `RUNS_DIR` the console opens it |
+| `global_adapter` | the adapter that the round started from. Needed by `representation: product` and by attribution |
+| `simulated` | True when the clients are not real; the console then labels the run |
+
+What is missing is said before anything is written. A round that has verdicts is never judged again
+(`FileExistsError`), one of our own that was cut off is written anew, and a folder that `screen` did not make is
+never touched. Rounds with a Stage 2 are screened in order, one at a time.
+
+`delora-client` does not depend on the engine: it is loaded at the first call. Outside this repository install
+`delora-client[firewall]`.
+
 ## IF-ENGINE-4 and IF-API-n
 
 `round_result.json` (IF-ENGINE-4) and the read API routes (IF-API-0..6) are specified in
@@ -202,6 +233,7 @@ adapter after round NNN). The probe reads only those. CLI: `python -m delora_lab
 
 ## Changelog
 
+- 1.9.0 (2026-12-27): IF-CLIENT-5 `screen()`: the firewall in another training loop (P7-03).
 - 1.8.0 (2026-12-23): IF-ENGINE-3 half a line after an interruption; `AuditLog.read(cut_off=)`.
 - 1.7.0 (2026-12-22): IF-CLIENT-1 `active` and `_attack/` for ring-level attacks (P3-04, ADR-022).
 - 1.6.0 (2026-12-22): Stage 2 record fields, reasons and `stage2_root` (P3-01, P3-02, ADR-019); attribution persistence fields (P3-06).

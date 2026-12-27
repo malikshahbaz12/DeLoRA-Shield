@@ -78,13 +78,40 @@ export function NoRoundsOnChain({
   );
 }
 
-/** The run on the other pages is not on the chain, so another one is shown here. */
-export function NotOnChain({ run, words }: { run: string; words: RunWords }) {
+/** The run on the other pages is not on the chain, so another one is shown here, with the reason. */
+export function NotOnChain({
+  run,
+  words,
+  attached,
+  bridge,
+}: {
+  run: string;
+  words: RunWords;
+  attached: Schemas["ChainRun"] | undefined;
+  bridge: Bridge | null | undefined;
+}) {
+  const name = [words.name, words.detail].filter((x) => x !== "").join(", ");
+  if (attached !== undefined) {
+    const instead = "Until then the newest round of the chain is shown.";
+    return (
+      <Banner tone="info" title="The selected run is not on the chain yet.">
+        {attached.problem !== null ? (
+          `${name} is attached. The bridge does not go on with it: ${attached.problem}. ${instead}`
+        ) : bridgeRuns(bridge) ? (
+          `${name} is attached to the bridge, which settles the oldest rounds first. Its rounds appear here when their turn comes. ${instead}`
+        ) : (
+          <>
+            {name} is attached, and the bridge is not running. {instead} To start it:{" "}
+            <CopyCommand command="make bridge" />
+          </>
+        )}
+      </Banner>
+    );
+  }
   return (
     <Banner tone="info" title="The selected run is not on the chain.">
-      {[words.name, words.detail].filter((x) => x !== "").join(", ")} was not attached to the
-      bridge, so the newest round of the chain is shown instead. To settle its rounds as well:{" "}
-      <CopyCommand command={`delora-bridge attach --run ${run}`} />
+      {name} was not attached to the bridge, so the newest round of the chain is shown instead. To
+      settle its rounds as well: <CopyCommand command={`delora-bridge attach --run ${run}`} />
     </Banner>
   );
 }

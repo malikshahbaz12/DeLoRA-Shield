@@ -2,12 +2,15 @@
 title: Requirements baseline (refinement Phase 0)
 status: accepted
 owner: Waqar
-version: 1.0.0
-last_updated: 2026-12-22
+version: 1.0.1
+last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
 
 # Requirements baseline
+
+> **This is the state of 2026-12-22**, kept so that later work can be compared with it. The bridge, the containers and more
+> were built after it. Today's state: [RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md#requirements).
 
 What each requirement of [REQUIREMENTS](../requirements/REQUIREMENTS.md) rests on today: the code,
 the tests and the measurement. The refinement may not make any row worse. Phase 6 repeats this table
@@ -58,4 +61,5 @@ with fresh evidence.
 
 ## Changelog
 
+- 1.0.1 (2026-12-27): a note on top that this is a snapshot; no row changed.
 - 1.0.0 (2026-12-22): Phase 0 baseline.

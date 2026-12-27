@@ -613,6 +613,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+firewall = [
+    { name = "delora-engine" },
+]
 gpu = [
     { name = "accelerate" },
     { name = "bitsandbytes" },
@@ -623,11 +626,12 @@ requires-dist = [
     { name = "accelerate", marker = "extra == 'gpu'" },
     { name = "bitsandbytes", marker = "extra == 'gpu'" },
     { name = "delora-common", extras = ["ml"], editable = "delora-common" },
+    { name = "delora-engine", marker = "extra == 'firewall'", editable = "delora-engine" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "web3", specifier = ">=8.0,<9" },
 ]
-provides-extras = ["gpu"]
+provides-extras = ["gpu", "firewall"]
 
 [[package]]
 name = "delora-common"

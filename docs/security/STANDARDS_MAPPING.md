@@ -2,7 +2,7 @@
 title: Standards mapping
 status: living
 owner: Shahbaz
-version: 1.0.0
+version: 1.0.1
 last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
@@ -33,10 +33,10 @@ merged into a model.
 | Risk 7, abuse of collaborative development | nodes hold a key of their own; a verdict and its reason are written down for every update; a Blocked owner can lose a stake | [LIVE_NODES](../ops/LIVE_NODES.md), [ADR-025](../architecture/adr/ADR-025-node-owned-wallets.md), `test_attackers_lose_their_own_stake` | the server's operator is trusted; no policy that is in use gives BLOCK yet, so no real node has lost stake |
 | Risk 5, weak model provenance | a run writes down the base model's exact version and the sha256 of its weights; a live node with another version is refused | `delora-common/src/delora_common/sources.py`, the Model page, `delora-client/src/delora_client/node.py` | a hash shows that the file is the same one, not that its author is honest |
 | Mitigation 3, red teaming | attacks are part of the project and are run against the firewall: backdoor ring, noise, reversed update | RESULTS, sections E-2, P2-03 and P2-08 | the attacker that knows the rules is written ([ADR-022](../architecture/adr/ADR-022-adaptive-attacker.md)) and has not been run |
-| Mitigation 4, list of components | the release workflow writes a list of the contents of each image (SBOM, CycloneDX) | `.github/workflows/release.yml`, `scripts/scan_images.sh` | that workflow has never run, because it needs a version tag; there is no such list for models and data |
+| Mitigation 4, list of components | the release workflow writes a list of the contents of each image (SBOM, CycloneDX), and has it signed for an image that is published | `.github/workflows/release.yml`, `scripts/scan_images.sh` | that workflow has never run on GitHub, because a person has to start it; there is no such list for models and data |
 | Mitigation 5, licences | one generated file with the licences of all libraries, models and data; an unknown or refused licence stops CI | [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md), `make notices-check` | the project itself has no licence yet |
 | Mitigation 6, integrity by signing and file hashes | the sha256 of every update is compared with the announced one; its keccak256 is committed on the chain before the update is shown; pickle files are refused | `test_hash_mismatch_rejected`, `test_pickle_bin_rejected`, `test_a_changed_file_is_refused` | the base model's files are not signed by their publisher, so nothing can be verified there |
-| Mitigation 7, monitoring of merge environments | Attack Monitor, audit log, user activity, ten alert rules | [UI_GUIDE](../ui/UI_GUIDE.md), [RUNBOOK](../ops/RUNBOOK.md), `deploy/observability/alerts_test.yml` | the audit log is a normal file: someone with access to the computer can change it |
+| Mitigation 7, monitoring of merge environments | Attack Monitor, audit log, user activity, ten alert rules | [UI_GUIDE](../ui/UI_GUIDE.md), [RUNBOOK](../ops/RUNBOOK.md), `deploy/observability/alerts_test.yml` | the audit log is a normal file: someone with access to the computer can change it. It shows for rounds that were settled on the chain, whose verdicts are sealed there ([ADR-028](../architecture/adr/ADR-028-round-seals.md)) |
 | Mitigation 8, anomaly detection on supplied models | this is what the firewall does | as risk 6 | as risk 6 |
 | Risk 1 and mitigations 2 and 9, old or vulnerable packages | versions fixed in lock files; libraries, images and the git history are scanned in CI | CI job `supply-chain`, `make scan-libraries`, `make scan-secrets` | nobody watches for new findings after the project ends |
 | Risks 3, 4, 8 and 9, mitigations 1 and 10 | - | - | not the subject of this project: choice of suppliers, terms of use, models on devices |
@@ -119,4 +119,5 @@ the Official Journal did not show the text on the day we tried. Check the date t
 
 ## Changelog
 
+- 1.0.1 (2026-12-27): the seal of a round (ADR-028); the signed list of an image's contents (P6-05).
 - 1.0.0 (2026-12-27): first version (P7-05).

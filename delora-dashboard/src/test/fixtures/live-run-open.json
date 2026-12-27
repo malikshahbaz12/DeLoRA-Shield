@@ -1,0 +1,113 @@
+{
+  "name": "live-run-open",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/live/runs/a3661589e3a6478f",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "42ffbdc965924596ba8dd42eb3ccda87"
+  },
+  "body": {
+    "id": "a3661589e3a6478f",
+    "name": "Campus laptops",
+    "model": "distilbert",
+    "status": "open",
+    "experiment_id": "live--a3661589e3a6478f",
+    "rounds": 3,
+    "current_round": 0,
+    "min_nodes": 4,
+    "close_when_all_sent": true,
+    "nodes": 5,
+    "sent": 2,
+    "policy_version": "0.2.0",
+    "detects": true,
+    "own_wallets": false,
+    "chain": null,
+    "error": null,
+    "created_utc": "2026-12-27T16:36:06Z",
+    "updated_utc": "2026-12-27T16:36:06Z",
+    "items": [
+      {
+        "node_id": "anna",
+        "created_utc": "2026-12-27T16:36:06Z",
+        "last_seen_utc": "2026-12-27T16:36:06Z",
+        "revoked": false,
+        "sent": true,
+        "received_utc": "2026-12-27T16:36:06Z",
+        "n_samples": 120,
+        "train_seconds": 12.5,
+        "update_sha256": "c52386640c99bb8a3dcd8b55f068acddbf4748edabdfca6cdd0eb1e42aa20615",
+        "rounds_sent": 1,
+        "wallet": null
+      },
+      {
+        "node_id": "bilal",
+        "created_utc": "2026-12-27T16:36:06Z",
+        "last_seen_utc": "2026-12-27T16:36:06Z",
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 0,
+        "wallet": null
+      },
+      {
+        "node_id": "chen",
+        "created_utc": "2026-12-27T16:36:06Z",
+        "last_seen_utc": null,
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 0,
+        "wallet": null
+      },
+      {
+        "node_id": "dua",
+        "created_utc": "2026-12-27T16:36:06Z",
+        "last_seen_utc": "2026-12-27T16:36:06Z",
+        "revoked": false,
+        "sent": true,
+        "received_utc": "2026-12-27T16:36:06Z",
+        "n_samples": 120,
+        "train_seconds": 12.5,
+        "update_sha256": "40cb17275203e0c0dee0bf2e72c0ee649e7152fa695f765abae17041ab7fb1d3",
+        "rounds_sent": 1,
+        "wallet": null
+      },
+      {
+        "node_id": "emil",
+        "created_utc": "2026-12-27T16:36:06Z",
+        "last_seen_utc": "2026-12-27T16:36:06Z",
+        "revoked": true,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 0,
+        "wallet": null
+      },
+      {
+        "node_id": "farah",
+        "created_utc": "2026-12-27T16:36:06Z",
+        "last_seen_utc": null,
+        "revoked": false,
+        "sent": false,
+        "received_utc": null,
+        "n_samples": null,
+        "train_seconds": null,
+        "update_sha256": null,
+        "rounds_sent": 0,
+        "wallet": null
+      }
+    ]
+  }
+}

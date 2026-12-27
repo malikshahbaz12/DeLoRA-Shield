@@ -11,6 +11,7 @@ import { useMemo, type ReactNode } from "react";
 import { keccak256, toBytes } from "viem";
 
 import { Button } from "../../design/primitives/Button";
+import { cn } from "../../lib/cn";
 import { downloadText } from "../../lib/csv";
 import { formatCount } from "../../lib/format";
 import { CopyableHash } from "../shared/CopyableHash";
@@ -20,15 +21,22 @@ import { MarksKey } from "./marks";
 import { StrandTable } from "./StrandTable";
 import { useChainClock } from "./useChainClock";
 
-/** Whether the table still is the one that was reported; null when nobody was reported. */
-export function checkEvidence({ table, table_hash, reported_hash }: LedgerDetail["evidence"]) {
+/** Whether the table still is the one whose hash the chain holds, from the seal of the round, from
+ *  the report or from both; null when it holds none. */
+export function checkEvidence({
+  table,
+  table_hash,
+  reported_hash,
+  sealed_hash,
+}: LedgerDetail["evidence"]) {
   const worked = keccak256(toBytes(table));
+  const onChain = [sealed_hash, reported_hash].filter((h) => h !== null);
   return {
     worked,
     fits:
-      reported_hash === null
+      onChain.length === 0
         ? null
-        : worked === reported_hash.toLowerCase() && worked === table_hash.toLowerCase(),
+        : [...onChain, table_hash].every((h) => h.toLowerCase() === worked),
   };
 }
 
@@ -42,18 +50,24 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
 }
 
 function Evidence({ round }: { round: LedgerDetail }) {
-  const { table, reported_hash: reported } = round.evidence;
+  const { table, reported_hash: reported, sealed_hash: sealed } = round.evidence;
   const { worked, fits } = useMemo(() => checkEvidence(round.evidence), [round.evidence]);
   const gas = round.steps.reduce((sum, s) => sum + (s.gas_used ?? 0), 0);
   const sent = round.steps.filter((s) => s.tx_hash !== null).length;
+  const onRecord = [sealed !== null && "sealed", reported !== null && "reported"]
+    .filter((word) => word !== false)
+    .join(" and ");
   return (
     <section aria-label="Evidence" className="space-y-3 bg-surface-sunken px-6 py-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0 flex-1 basis-72">
           <h3 className="text-base font-medium">Evidence</h3>
           <p className="max-w-[80ch] text-sm text-ink-muted">
-            The verdicts of the round are kept as one table, and a report carries the hash of it. A
-            table that was changed later no longer fits.
+            The verdicts of the round are kept as one table, and{" "}
+            {sealed === null
+              ? "a report carries the hash of it."
+              : "the chain got the hash of it before anything else was done with them."}{" "}
+            A table that was changed later no longer fits.
           </p>
         </div>
         <Button
@@ -70,10 +84,20 @@ function Evidence({ round }: { round: LedgerDetail }) {
           Verdict table
         </Button>
       </div>
-      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+      <dl
+        className={cn(
+          "grid gap-x-6 gap-y-2 sm:grid-cols-2",
+          sealed === null ? "lg:grid-cols-4" : "lg:grid-cols-3",
+        )}
+      >
         <Fact name="Hash of the table, worked out here">
           <CopyableHash value={worked} label="hash of the verdict table" />
         </Fact>
+        {sealed !== null && (
+          <Fact name="Hash sealed on the chain">
+            <CopyableHash value={sealed} label="hash sealed on the chain" />
+          </Fact>
+        )}
         <Fact name="Hash in the report">
           {reported === null ? (
             <span className="text-ink-muted">No report</span>
@@ -95,12 +119,13 @@ function Evidence({ round }: { round: LedgerDetail }) {
       ) : fits ? (
         <p className="flex items-center gap-1.5 text-sm">
           <CircleCheck aria-hidden className="size-4 shrink-0 text-allow" />
-          The table is the one that was reported.
+          The table is the one that was {onRecord}.
         </p>
       ) : (
         <p role="alert" className="flex items-center gap-1.5 text-sm font-medium text-block">
           <CircleAlert aria-hidden className="size-4 shrink-0" />
-          The table is not the one that was reported. It was changed after the report.
+          The table is not the one that was {onRecord}. It was changed after the{" "}
+          {sealed === null ? "report" : "seal"}.
         </p>
       )}
     </section>

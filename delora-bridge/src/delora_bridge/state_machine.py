@@ -1,14 +1,15 @@
 """One round from its verdicts to the end on the chain (plan section 3.3, ADR-020 A).
 
-    enrol -> start_round -> commit -> reveal -> (mark_unrevealed) -+-> finalize                clean
-                                                                   +-> report -> dispute --+-> execute
-                                                                                           +-> cancelled
+    enrol -> start_round -> seal -> commit -> reveal -> (mark_unrevealed) -+-> finalize        clean
+                                                                           +-> report -> dispute --+-> execute
+                                                                                                   +-> cancelled
 
 ``settle`` may be called at any moment and any number of times. It asks the chain where the round
 stands and does what comes next, until something has to be waited for. So a bridge that was killed
 goes on where the chain is, and a second pass over a settled round sends nothing.
 
 Only BLOCK is reported. Quarantine and Reject keep an update out of the model and cost no stake.
+``seal`` writes the hash of the verdicts to the chain, for every round (ADR-028).
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from eth_utils.crypto import keccak
 
 from delora_api.db import utcnow
 from delora_api.db.models import ChainRound
+from delora_bridge import abi
 from delora_bridge.chain_client import ChainClient, Deployment
 from delora_bridge.keys import Keyring
 from delora_bridge.records import Records, StepKey
@@ -231,10 +233,14 @@ class Settler:
             number = self._start(row, facts)
             if number is None:
                 return WAITING
+        sealed = False
         while not self.stop.is_set():
             chain = self._round(number)
             if chain.phase is Phase.UNINITIALIZED:  # the chain took the opening block back
                 self.records.update_round(row.id, status="queued", chain_round_id=None)
+                return WAITING
+            sealed = sealed or self._seal(row, number)
+            if not sealed:
                 return WAITING
             if chain.phase is Phase.FINALIZED:
                 return self._close(row, number)
@@ -334,6 +340,29 @@ class Settler:
         )
         self._need(batch)
         return self._number(row, facts) if batch.settled else None
+
+    def _seal(self, row: ChainRound, number: int) -> bool:
+        """Write down for good what the firewall decided, before anything is done with it. True when
+        it is there, or when these contracts are older and have no place for it. What was changed
+        after that is not acted on."""
+        if abi.SEALS not in self.deployment.contracts:
+            return True
+        evidence = bytes.fromhex(row.table_hash.removeprefix("0x"))
+
+        def there() -> bytes:
+            return bytes(self.client.call(self.client.seals.sealOf(number)))
+
+        want = Want(
+            StepKey(row.run_id, row.round_id, "seal"),
+            self.keys.operator,
+            done=lambda: any(there()),
+            function=self.client.seals.seal(number, evidence),
+        )
+        batch = self.sender.run([want])
+        self._need(batch)
+        if batch.settled and there() != evidence:
+            raise _ParkedError("the verdicts of this round were changed after they were sealed")
+        return batch.settled
 
     # ------------------------------------------------------------- enrolment
     def enrol(self, run_id: str, round_id: str, accounts: dict[str, LocalAccount]) -> bool:

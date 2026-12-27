@@ -773,8 +773,12 @@ class StudioService:
             return rows
 
     def rounds(self, sid: str) -> sm.SessionRoundList:
+        return self._round_list(self._rounds(sid))
+
+    @staticmethod
+    def _round_list(rows: Sequence[SessionRound]) -> sm.SessionRoundList:
         items = []
-        for r in self._rounds(sid):
+        for r in rows:
             res = r.result or {}
             roles = {n["node_id"]: n for n in r.roster}
             nodes = [
@@ -828,7 +832,9 @@ class StudioService:
         )
 
     def scoreboard(self, sid: str) -> sm.Scoreboard:
-        items = self.rounds(sid).items
+        return self._scoreboard(sid, self.rounds(sid).items)
+
+    def _scoreboard(self, sid: str, items: Sequence[sm.SessionRound]) -> sm.Scoreboard:
         per = []
         all_rows: list[tuple[str, bool]] = []
         for r in items:
@@ -898,11 +904,10 @@ class StudioService:
         sid = self._session_of(exp_id)
         if sid is None:
             return None
-        # A running session adds rounds between these reads and never removes one, so each later
-        # read holds at least the rounds of the first.
-        items = self.rounds(sid).items
-        scores = {r.round_index: r for r in self.scoreboard(sid).rounds}
-        raw = {r.round_index: r for r in self._rounds(sid)}
+        rows = self._rounds(sid)  # one look: a running session adds rounds all the time
+        items = self._round_list(rows).items
+        scores = {r.round_index: r for r in self._scoreboard(sid, items).rounds}
+        raw = {r.round_index: r for r in rows}
         out = {}
         settings: dict[str, dict[str, Any]] = {}
         for r in items:

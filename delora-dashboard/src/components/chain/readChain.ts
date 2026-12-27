@@ -9,6 +9,7 @@ import {
   findContract,
   REPORT_STATUSES,
   roundCoordinatorAbi,
+  roundSealsAbi,
   slashingEngineAbi,
   type ContractPhase,
   type ReportStatus,
@@ -79,19 +80,22 @@ async function readEvents(
   c: PublicClient,
   coordinator: `0x${string}` | null,
   slasher: `0x${string}` | null,
+  keeper: `0x${string}` | null,
   fromBlock: bigint,
 ): Promise<ChainEventRow[]> {
-  const [rounds, reports] = await Promise.all([
+  const [rounds, reports, seals] = await Promise.all([
     coordinator === null
       ? []
       : c.getContractEvents({ address: coordinator, abi: roundCoordinatorAbi, fromBlock }),
     slasher === null
       ? []
       : c.getContractEvents({ address: slasher, abi: slashingEngineAbi, fromBlock }),
+    keeper === null ? [] : c.getContractEvents({ address: keeper, abi: roundSealsAbi, fromBlock }),
   ]);
   return [
     ...rounds.map((l) => ({ l, contract: "RoundCoordinator" })),
     ...reports.map((l) => ({ l, contract: "SlashingEngine" })),
+    ...seals.map((l) => ({ l, contract: "RoundSeals" })),
   ]
     .sort((a, b) => Number(b.l.blockNumber - a.l.blockNumber) || b.l.logIndex - a.l.logIndex)
     .map(({ l, contract }) => {
@@ -199,7 +203,7 @@ export async function readChain(status: ChainStatus, url: string): Promise<Chain
             functionName: "authorizedReporter",
           })
           .catch(() => null),
-    readEvents(c, coordinator, slasher, fromBlock),
+    readEvents(c, coordinator, slasher, findContract(status.contracts, "RoundSeals"), fromBlock),
   ]);
   const found =
     coordinator === null || currentRoundId === null || currentRoundId === 0n

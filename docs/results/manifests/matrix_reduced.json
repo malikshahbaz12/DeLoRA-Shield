@@ -1,0 +1,213 @@
+{
+  "artifacts": {
+    "cell:backdoor-r0.2-a0.5-s3": "b3ece78b132cde4724e0f4b028c0c27cd29c67848801f2d46e022e466697d9b4",
+    "cell:backdoor-r0.2-a0.5-s4": "def0872320ec263b2ad6a1d33c96f0cca5bca6d59481ae58e7d1b96fa0db10d8",
+    "cell:backdoor-r0.2-a0.5-s5": "86e2fc8374dbaf2a06fcebef543906f3a5944bba00ca7bd1a08bf3558ef02297",
+    "cell:backdoor-r0.4-a0.1-s3": "e3dcf50351cf4d3772e3b648c64afd77b75b99c175b0dff5092f482881a3bdff",
+    "cell:backdoor-r0.4-a0.1-s4": "dc2a11e90f4828f7a09ea38608d2e092b75e7ae4755791ade31a030482a361c5",
+    "cell:backdoor-r0.4-a0.1-s5": "afbdd598ed8eb47ee038d22d449f9c5e2bc6aa0de1f68f01fded0a82476d0a08",
+    "cell:backdoor-r0.4-a0.5-s3": "6adeb1d1985c90a40b1a03196afe9f94e25d0ed0612a9d2e0081de6f2676932b",
+    "cell:backdoor-r0.4-a0.5-s4": "9b117006aa265057eddb5e0fef473eb0bbd0555206c71cc32c4a0d58d9c3bcbc",
+    "cell:backdoor-r0.4-a0.5-s5": "4370a3a9ce7e8b80175115618025d90fc15b2420b30bd60ac8b50ffe9ef59716",
+    "cell:backdoor-r0.6-a0.5-s3": "105b0905442b665369bf6c4cae51c1721c7e2ce53088ea5a9eb4b56403642df8",
+    "cell:backdoor-r0.6-a0.5-s4": "66840a9edd01eabf9e54dcdf9b368174e5919c0f5c8a05151edaa27d6ba41fbc",
+    "cell:backdoor-r0.6-a0.5-s5": "80aec34a7aa8c5abb3238e9b58b099c269af4461ae896c366755f97e103032df",
+    "cell:noise-r0.2-a0.5-s3": "268899555e4f8a020bfcabb129c06113c4e86cf32add5f6afe922c7c0542bb94",
+    "cell:noise-r0.2-a0.5-s4": "b86c0e585abc4fb127a58485479efa14f4a921b0f56e5ee48bc52d768fc17063",
+    "cell:noise-r0.2-a0.5-s5": "25057307a4cf827243d727254de46d830d4d0690517784ac9d20d5aa7c4cc7a3",
+    "cell:noise-r0.4-a0.5-s3": "fbc94d3df5a1052e080830bc0c511fbcda40d8e9de28e7756430f654578b3df2",
+    "cell:noise-r0.4-a0.5-s4": "55e6d62381eb5dbbf20065408b6a9d05ecab11657c4d27dbeb79e9a8410bff09",
+    "cell:noise-r0.4-a0.5-s5": "f3702042496e6a3069e492a29ee75ce1c6e358c6eb75a8974cf16758837d0f42",
+    "cell:noise-r0.6-a0.5-s3": "ee8aeffd9552aa71bdca7dfcd85cf1a9887fc8fee13d9d3c2f20826d84f2e0b6",
+    "cell:noise-r0.6-a0.5-s4": "f2a0a7b1e4a8e7246ad4ebee3cfda86bf4619fc6d058ed8d88f9f6ba098feacf",
+    "cell:noise-r0.6-a0.5-s5": "a0a25d3065a3860e56c57b9e3115c138ea9a9dcdec66b44103c70182eed0b30e",
+    "cell:none-r0-a0.1-s3": "5705a68e363c9af53c0af5f4acaf4274bdc6b58db98ac12d453dfa5e82ca1421",
+    "cell:none-r0-a0.1-s4": "9fdfbadf5b100affb8e9dcf2a3aa2000e11a8078db8c03753e37550fcdd7b738",
+    "cell:none-r0-a0.1-s5": "aa832e16723f570a521f15685e2ba98e47f92f2b0e7325f6c83e9ee0b86130c0",
+    "cell:none-r0-a0.5-s3": "ebac01ccfa1e83ae0348a89daedfc6cf758d1987db0f35e868dd7d39d90b1b30",
+    "cell:none-r0-a0.5-s4": "eb35fe15103afddfb295131840ed51b073470e45500b54e1a4ef3bed184aa6b0",
+    "cell:none-r0-a0.5-s5": "4d622b7c9195f80d79fd35ba17482fc04df7487797e9f5458a987ae79e60f61b",
+    "cell:none-r0-a1-s3": "c6e6e26153ed2adf646b07bab638273e6d240d3bb8f4ee3ab2c20b826efeea33",
+    "cell:none-r0-a1-s4": "9ecf4263d9703531ce3f2404832d40a01f54e3638ad758c3f46d22f1fc163b0c",
+    "cell:none-r0-a1-s5": "6969a09bf8d2330d3d8fe2f1de100cf93fc7f9a30b148b37f2bd3d51ece82842",
+    "cell:sign_flip-r0.2-a0.5-s3": "2d56692b6a09a6ed7a5f7089d13c275c28a81db1ceec6a52b4a084bed5dbfd59",
+    "cell:sign_flip-r0.2-a0.5-s4": "fd7bf5ef8e9175329baf7f232bb72264df8bc4adb9d8719ea443ac53beb6ecb3",
+    "cell:sign_flip-r0.2-a0.5-s5": "3ecf988ccdbd2c9b888eaf9b6da4d7597814159269d7b8fe3b09db6b216a0768",
+    "cell:sign_flip-r0.4-a0.5-s3": "594285ad77e422c1068c5d5afb07bd279516d1ccdbca20b5df52eeb3c9ff0e1f",
+    "cell:sign_flip-r0.4-a0.5-s4": "8b669c65ea75f516eee8b818e377d28ec4cf4f58b75b21a4a3403965a5034e24",
+    "cell:sign_flip-r0.4-a0.5-s5": "694991b53f5a906490dbd90101e36199f715a1827f7ace83a88c5dbef569a617",
+    "cell:sign_flip-r0.6-a0.5-s3": "54dbd2121fe00c04757a560e01fa300927f1fe2839d8eb6d1eff315b71891429",
+    "cell:sign_flip-r0.6-a0.5-s4": "884a74a4be933ca58389797968968b3f14b9e57c98fa0641240333b764959db6",
+    "cell:sign_flip-r0.6-a0.5-s5": "eb31e6bcdad6bbe77249d13f821351d4e7fa9ebc2ced07b8a1bd51224796bea6",
+    "results": "8c6c7ac9efd1993de0cfb00f990e9127441cf6352e839cceeb644a63026e5122"
+  },
+  "config": {
+    "arms": [
+      "fedavg",
+      "median",
+      "trimmed_mean",
+      "krum",
+      "foolsgold",
+      "fltrust",
+      "product_mean_svd",
+      "firewall_trimmed_mean",
+      "firewall_product_mean_svd"
+    ],
+    "attacks": {
+      "backdoor": {
+        "local_batch_size": 8,
+        "local_epochs": 2,
+        "poison_fraction": 0.25,
+        "poison_source": "non_target",
+        "sybil_mode": "shared_trigger_own_data",
+        "target_label": 0
+      },
+      "noise": {
+        "noise_sigma": 0.01
+      },
+      "none": {},
+      "sign_flip": {
+        "flip_scale": 1.0
+      }
+    },
+    "attribution_policy": "policies/attribution.yaml",
+    "base": {
+      "data": {
+        "max_samples_per_client": 200,
+        "min_samples": 20,
+        "n_clients": 20,
+        "pool_size": 8000,
+        "test_samples": 1000
+      },
+      "global_model": {
+        "head_epochs": 10,
+        "head_lr": 0.001,
+        "head_train_samples": 2000,
+        "seed": 1234
+      },
+      "lora": {
+        "alpha": 16,
+        "dropout": 0.05,
+        "r": 8
+      },
+      "model": "distilbert",
+      "policy": "policies/default.yaml",
+      "simulation": {
+        "eval_trigger_samples": 500,
+        "trimmed_beta": 0.2
+      },
+      "train": {
+        "batch_size": 16,
+        "device": "auto",
+        "epochs": 1,
+        "lr": 0.001,
+        "max_length": 64,
+        "max_samples": 200
+      }
+    },
+    "grid": [
+      {
+        "alphas": [
+          0.5
+        ],
+        "attacks": [
+          "backdoor",
+          "noise",
+          "sign_flip"
+        ],
+        "ratios": [
+          0.2,
+          0.4,
+          0.6
+        ],
+        "seeds": [
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "alphas": [
+          0.1
+        ],
+        "attacks": [
+          "backdoor"
+        ],
+        "ratios": [
+          0.4
+        ],
+        "seeds": [
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "alphas": [
+          0.1,
+          0.5,
+          1.0
+        ],
+        "attacks": [
+          "none"
+        ],
+        "ratios": [
+          0.0
+        ],
+        "seeds": [
+          3,
+          4,
+          5
+        ]
+      }
+    ],
+    "prereg": "p7-01-matrix",
+    "profile": "reduced",
+    "rounds_from": [
+      "e2_holdout",
+      "e3_holdout",
+      "p2_03_heldout",
+      "e1_null",
+      "e1_null_holdout"
+    ],
+    "rows_from": [
+      "p2_08_compare_backdoor",
+      "p2_08_compare_untargeted",
+      "p2_09_product_backdoor",
+      "p2_09_product_untargeted"
+    ]
+  },
+  "created_utc": "2026-12-27T15:58:27Z",
+  "environment": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "python": "3.11.18"
+  },
+  "git": {
+    "commit": "c179c8c6f206f19d3593917ca77c0603a3e93ede",
+    "dirty": false
+  },
+  "kind": "analysis:matrix",
+  "packages": {
+    "datasets": "5.2.0",
+    "delora-client": "0.4.0.dev0",
+    "delora-common": "0.4.0.dev0",
+    "delora-engine": "0.4.0.dev0",
+    "delora-lab": "0.4.0.dev0",
+    "numpy": "2.4.6",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "safetensors": "0.8.0",
+    "scipy": "1.17.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "results": {
+    "arms": 9,
+    "cells": 39,
+    "rows_measured_earlier": 243,
+    "rows_measured_here": 108
+  },
+  "seeds": {},
+  "timing_s": {}
+}

@@ -27,6 +27,7 @@ cd DeLoRA-Shield
 make up          # http://localhost:8080
 ```
 
+Then follow the [user guide](docs/ops/USER_GUIDE.md): the first round in five seconds, your own attack, a slash.
 [INSTALL](INSTALL.md) has the rest: a server with accounts and HTTPS, upgrades, and what to do when something
 is wrong. To work on the code, on Ubuntu or WSL2:
 

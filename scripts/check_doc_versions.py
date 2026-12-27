@@ -3,7 +3,8 @@
     python scripts/check_doc_versions.py --base origin/main
 
 Living-docs rule 3: every change to a doc's body must change its front-matter ``version``.
-Generated files (RESULTS.md, manifests) are exempt because the generator sets the version.
+Generated files (RESULTS.md, what `make thesis` writes from it, manifests) are exempt because the
+generator sets the version.
 """
 
 from __future__ import annotations
@@ -14,7 +15,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXEMPT = ("docs/results/RESULTS.md", "docs/results/manifests/")
+EXEMPT = (
+    "docs/results/RESULTS.md",
+    "docs/results/THESIS_TABLES.md",
+    "docs/results/MANIFEST_INDEX.md",
+    "docs/results/manifests/",
+)
 
 
 def git(*args: str) -> str:

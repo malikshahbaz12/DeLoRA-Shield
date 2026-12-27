@@ -23,6 +23,7 @@ from typing import Any, NamedTuple
 import pytest
 from fake_chain import KEYS
 from sqlalchemy import select
+from web3.types import RPCEndpoint
 
 from delora_api import settlement
 from delora_api.db import Database
@@ -33,9 +34,9 @@ from delora_bridge.bridge import Bridge
 from delora_bridge.chain_client import ChainClient
 from delora_bridge.cli import main
 from delora_bridge.records import Records
-from delora_bridge.settings import BridgeSettings
-from delora_bridge.state_machine import Participant, ReportStatus, commitment
-from delora_bridge.verdicts import Rounds
+from delora_bridge.settings import BridgeSettings, ConfigError
+from delora_bridge.state_machine import Participant, ReportStatus, Settler, commitment
+from delora_bridge.verdicts import RoundFacts, Rounds
 from delora_common.policy import load_policy
 
 REPO = Path(__file__).resolve().parents[2]
@@ -186,6 +187,10 @@ class Look:
         assert row is not None
         return row
 
+    def stands(self, round_id: str, status: str) -> bool:
+        row = self.records.round(self.run, round_id)
+        return row is not None and row.status == status
+
     def wait_settled(self, rounds: int) -> list[ChainRound]:
         def done() -> bool:
             rows = self.records.rounds(self.run)
@@ -215,6 +220,9 @@ class Look:
 
     def report(self, number: int) -> Any:
         return self.chain.call(self.chain.engine.getReport(number))
+
+    def seal(self, row: ChainRound) -> str:
+        return "0x" + bytes(self.chain.call(self.chain.seals.sealOf(row.chain_round_id))).hex()
 
     def count_steps(self, step: str) -> int:
         with self.db.session() as s:
@@ -276,6 +284,10 @@ def test_from_the_verdicts_to_the_slash(chain: ChainClient) -> None:
     assert (detail.committed, detail.revealed, detail.reported, detail.slashed) == (10, 10, 4, 4)
     assert [c.client_id for c in detail.client_rows if c.state == "slashed"] == RING
     assert detail.evidence.reported_hash == detail.evidence.table_hash
+    # every round has its seal, also the two in which nobody was reported (ADR-028)
+    for row in rows:
+        shown = settlement.round_detail(look.db, look.run, row.round_id).evidence
+        assert shown.sealed_hash == shown.table_hash == look.seal(row)
     on_run = settlement.run_stake(look.db, look.run)
     assert on_run is not None and on_run.lost == dict.fromkeys(RING, "100")
     assert [e["attackers"] for e in look.events("chain.slash.executed")] == [4]
@@ -299,6 +311,128 @@ def test_the_evidence_can_be_checked_by_anybody_who_has_the_files(
     file.write_text("".join(json.dumps(rec) + "\n" for rec in lines))
     assert main(["verify", "--run", look.run, "--round", "round-002"]) == 1
     assert "FAILED" in capsys.readouterr().out
+
+
+def test_a_rewritten_round_no_longer_fits_its_seal(
+    chain: ChainClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nobody was Blocked in this round, so no report holds its hash. Whoever runs the server can
+    change the files and the database together; only the chain still knows (ADR-028)."""
+    look = Look(chain, _make("rewritten", rounds=1))
+    with _running():
+        (row,) = look.wait_settled(1)
+    verify = ["verify", "--run", look.run, "--round", "round-000"]
+    assert main(verify) == 0
+    assert "ok      the sealed hash is the table's" in capsys.readouterr().out
+
+    file = Settings().runs_root() / "lab" / "rewritten" / "audit.jsonl"
+    lines = [json.loads(line) for line in file.read_text().splitlines()]
+    lines[0]["scores"]["combined"] = 0.0
+    file.write_text("".join(json.dumps(rec) + "\n" for rec in lines))
+    forged = Rounds(Settings()).facts(look.run, "round-000")
+    assert forged.table_hash != row.table_hash
+    look.records.update_round(row.id, verdict_table=forged.table, table_hash=forged.table_hash)
+    assert main(verify) == 1
+    failed = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("FAILED")]
+    assert failed == ["FAILED  the sealed hash is the table's"]
+
+
+def test_verdicts_that_were_changed_after_their_seal_slash_nobody(
+    chain: ChainClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The bridge was stopped behind the seal, and somebody changed the database meanwhile."""
+    look, seal, changed = Look(chain, _make("changed")), Settler._seal, list[str]()
+
+    def then_changed(self: Settler, row: ChainRound, number: int) -> bool:
+        done = seal(self, row, number)
+        if done and row.round_id == "round-002" and not changed:
+            changed.append(row.table_hash)
+            self.records.update_round(row.id, table_hash="0x" + "ab" * 32)
+            return False
+        return done
+
+    monkeypatch.setattr(Settler, "_seal", then_changed)
+    with _running():
+        _until(lambda: look.stands("round-002", "failed"), "the round is stopped")
+    row = look.round("round-002")
+    assert row.error == "the verdicts of this round were changed after they were sealed"
+    assert (look.seal(row), row.report_status) == (changed[0], None)
+    assert {look.staked(c) for c in RING} != {0}
+
+
+def test_a_round_that_the_chain_took_back_is_opened_again(
+    chain: ChainClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A small reorganisation: the block with the opening is gone when the seal would be next."""
+    look, start, taken = Look(chain, _make("back", rounds=1)), Settler._start, list[int]()
+    ask = chain.w3.provider.make_request
+
+    def then_back(self: Settler, row: ChainRound, facts: RoundFacts) -> int | None:
+        if taken:
+            return start(self, row, facts)
+        before = ask(RPCEndpoint("evm_snapshot"), [])["result"]
+        number = start(self, row, facts)
+        if number is not None:
+            assert ask(RPCEndpoint("evm_revert"), [before])["result"] is True
+            taken.append(number)
+        return number
+
+    monkeypatch.setattr(Settler, "_start", then_back)
+    with _running():
+        (row,) = look.wait_settled(1)
+    assert taken and (row.outcome, look.seal(row)) == ("clean", row.table_hash)
+
+
+def _deployed(
+    local: Local, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seals: str | None
+) -> dict[str, str]:
+    """The file of the deployment with another address for the seals, or none."""
+    document = json.loads(local.deployment_file.read_text())
+    contracts: dict[str, str] = document["contracts"]
+    del contracts["RoundSeals"]
+    if seals is not None:
+        contracts["RoundSeals"] = contracts.get(seals, seals)
+    file = tmp_path / "deployment.json"
+    file.write_text(json.dumps(document))
+    monkeypatch.setenv("DELORA_BRIDGE_DEPLOYMENT_FILE", str(file))
+    return contracts
+
+
+def test_contracts_from_before_the_seals_work_as_they_did(
+    chain: ChainClient,
+    local: Local,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _deployed(local, tmp_path, monkeypatch, None)
+    look = Look(chain, _make("before", rounds=1))
+    with _running():
+        (row,) = look.wait_settled(1)
+    assert (row.outcome, look.count_steps("seal")) == ("clean", 0)
+    detail = settlement.round_detail(look.db, look.run, "round-000")
+    assert detail.evidence.sealed_hash is None
+    capsys.readouterr()
+    assert main(["verify", "--run", look.run, "--round", "round-000"]) == 0
+    assert "sealed" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("named", "says"),
+    [("DeLoRAToken", "is no RoundSeals contract"), (f"0x{0xDEAD:040x}", "there is no RoundSeals")],
+)
+def test_a_wrong_address_of_the_seals_is_said_at_the_start(
+    chain: ChainClient,
+    local: Local,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    named: str,
+    says: str,
+) -> None:
+    assert chain.deployment is not None and "RoundSeals" in chain.deployment.contracts
+    _deployed(local, tmp_path, monkeypatch, named)
+    with pytest.raises(ConfigError, match=says):
+        ChainClient(BridgeSettings()).connect()
 
 
 # ---------------------------------------------------------------- never twice

@@ -68,6 +68,16 @@ contract DeployTest is Test {
         assertEq(d.engine.owner(), address(h));
     }
 
+    function test_TheSealsBelongToTheRoundsOfThisDeployment() public {
+        DeployHarness h = new DeployHarness();
+        Deploy.Deployed memory d = h.deploy(c);
+        assertEq(address(d.seals.coordinator()), address(d.coordinator));
+        vm.startPrank(address(h)); // the operator
+        uint256 id = d.coordinator.startNewRound("run/round-000", 600, 600);
+        d.seals.seal(id, keccak256("table"));
+        assertEq(d.seals.sealOf(id), keccak256("table"));
+    }
+
     function test_ScriptsRefuseOtherChains() public {
         DeployLocal local = new DeployLocal();
         DeployArbitrumSepolia sepolia = new DeployArbitrumSepolia();

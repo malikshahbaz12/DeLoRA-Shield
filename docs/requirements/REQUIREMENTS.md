@@ -2,7 +2,7 @@
 title: Requirements
 status: accepted
 owner: Shahbaz
-version: 1.9.0
+version: 1.10.0
 last_updated: 2026-12-27
 applies_to: v0.4.0
 ---
@@ -11,6 +11,9 @@ applies_to: v0.4.0
 
 Every feature traces to one of these IDs. Anything that does not is scope creep and stays out.
 Milestones follow the approved WBS (M1-M7, 25 weeks). "40%" = M1 + M2 + the core of M3.
+
+**The column "In 40%?" is the state at the 40% review, not today's.** What is met today, with its tests and what is
+missing, is in [RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md#requirements).
 
 ## Functional requirements
 
@@ -102,8 +105,9 @@ and similar) are not part of the product and are not listed.
 
 ## Traceability (40% scope)
 
-This table records the 40% submission. The current state of every requirement, with code, tests and
-evidence, is in [REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md).
+This table records the 40% submission. The code and tests behind every requirement as of 2026-12-22 are in
+[REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md), today's state in
+[RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md#requirements).
 
 | Requirement | Increment | Code | Tests |
 |---|---|---|---|
@@ -128,10 +132,13 @@ evidence, is in [REQUIREMENTS_BASELINE](../refinement/REQUIREMENTS_BASELINE.md).
 | FR-10 | P4-03, P4-04 | `SlashingEngine.sol`, `StakingVault.settleSlash` | `SlashingEngine.t.sol`, `Invariants.t.sol` |
 | FR-9 | ADR-025 | `delora_common/node_wallet.py`, `delora_client/wallet.py`, `delora_bridge/state_machine.py` | `test_own_wallets_anvil.py` |
 | FR-10, FR-11 | ADR-026 | `ReportCouncil.sol`, `delora_worker/validator.py`, `delora_api/validation.py` | `ReportCouncil.t.sol`, `test_validators_anvil.py`, `test_validation.py` |
+| FR-11, NFR-4 | ADR-028 | `RoundSeals.sol`, `delora_bridge/state_machine.py` | `RoundSeals.t.sol`, `test_bridge_anvil.py` |
 | NFR-4 | P4-01, P4-03 | [CONTRACTS](../architecture/CONTRACTS.md): hashes in storage, URIs in events | `test_CommitmentIsTheSpecifiedHash`, `test_MetricsHashIsUsedOnce` |
 
 ## Changelog
 
+- 1.10.0 (2026-12-27): says that "In 40%?" is history and where today's state is; the seal of every round in the
+  traceability (ADR-028).
 - 1.9.0 (2026-12-27): own wallets and validators in the traceability; `eth-account` listed (ADR-025, ADR-026).
 - 1.8.0 (2026-12-24): Web3.py is in use and Pinata IPFS is written (P5-01, P5-16); `requests` listed.
 - 1.7.0 (2026-12-24): technologies of FR-15: Docker, Caddy, Prometheus, Grafana (ADR-024).

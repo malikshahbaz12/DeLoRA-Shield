@@ -1,0 +1,57 @@
+{
+  "name": "live-runs-two",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/live/runs",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "5fcb4555139c4a1a92b6430f5dc1d4ca"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "a3661589e3a6478f",
+        "name": "Campus laptops",
+        "model": "distilbert",
+        "status": "open",
+        "experiment_id": "live--a3661589e3a6478f",
+        "rounds": 3,
+        "current_round": 0,
+        "min_nodes": 4,
+        "close_when_all_sent": true,
+        "nodes": 5,
+        "sent": 2,
+        "policy_version": "0.2.0",
+        "detects": true,
+        "own_wallets": false,
+        "chain": null,
+        "error": null,
+        "created_utc": "2026-12-27T16:36:06Z",
+        "updated_utc": "2026-12-27T16:36:06Z"
+      },
+      {
+        "id": "63337ffaf2274fa1",
+        "name": "First trial",
+        "model": "distilbert",
+        "status": "finished",
+        "experiment_id": "live--63337ffaf2274fa1",
+        "rounds": 1,
+        "current_round": 1,
+        "min_nodes": 4,
+        "close_when_all_sent": true,
+        "nodes": 5,
+        "sent": 0,
+        "policy_version": "0.2.0",
+        "detects": true,
+        "own_wallets": false,
+        "chain": null,
+        "error": null,
+        "created_utc": "2026-12-27T16:36:05Z",
+        "updated_utc": "2026-12-27T16:36:06Z"
+      }
+    ]
+  }
+}

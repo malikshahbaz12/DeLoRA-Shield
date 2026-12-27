@@ -11,7 +11,9 @@ event makes a new scan, so nobody is shown the state before an event that the pa
 
 Every request is still checked, logged and counted by itself. In server mode its session is looked
 up each time, so signing out or losing a role works at once. Whatever is not plain goes to the app:
-other origins, a query, a missing session, an answer that is not 200.
+other origins, a query (except for the audit log, where it chooses the page), a missing session, an
+answer that is not 200. Only answers made of the runs folder alone may stand here: what a page asks
+of the database can change without a new scan.
 """
 
 from __future__ import annotations
@@ -48,8 +50,16 @@ HOT: Final = tuple(
             "listClients",
             rf"{_EXP}/rounds/[A-Za-z0-9._-]+/clients",
         ),
+        (
+            "/experiments/{experiment_id}/rounds/{round_id}/projection",
+            "getProjection",
+            rf"{_EXP}/rounds/[A-Za-z0-9._-]+/projection",
+        ),
+        ("/experiments/{experiment_id}/audit", "listAudit", rf"{_EXP}/audit"),
     )
 )
+#: a query is part of the question here; elsewhere there is none to ask
+WITH_QUERY: Final = {"listAudit"}
 #: made for one request; everything else in an answer is the same for all
 _OWN_HEADERS = {b"x-request-id"}
 #: answers kept at most; they are dropped with every new scan anyway
@@ -89,12 +99,13 @@ class HotAnswers:
         self._answers: dict[str, asyncio.Future[Answer | None]] = {}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["method"] != "GET" or scope["query_string"]:
+        if scope["type"] != "http" or scope["method"] != "GET":
             await self.app(scope, receive, send)
             return
         found = _find(scope["path"])
         conn = HTTPConnection(scope)
-        if found is None or "origin" in conn.headers:
+        query = scope["query_string"].decode("latin-1")
+        if found is None or "origin" in conn.headers or (query and found[1] not in WITH_QUERY):
             await self.app(scope, receive, send)
             return
         start = time.perf_counter()
@@ -106,11 +117,11 @@ class HotAnswers:
             return
         if token is not self._of or len(self._answers) >= MOST:
             self._of, self._answers = token, {}
-        answers, path = self._answers, scope["path"]
-        waiting = answers.get(path)
+        answers, asked = self._answers, f"{scope['path']}?{query}"
+        waiting = answers.get(asked)
         if waiting is None:
-            answers[path] = asyncio.get_running_loop().create_future()
-            await self._first(answers, scope, receive, send)
+            answers[asked] = asyncio.get_running_loop().create_future()
+            await self._first(answers, asked, scope, receive, send)
             return
         answer = await asyncio.shield(waiting)
         if answer is None:
@@ -152,6 +163,7 @@ class HotAnswers:
     async def _first(
         self,
         answers: dict[str, asyncio.Future[Answer | None]],
+        asked: str,
         scope: Scope,
         receive: Receive,
         send: Send,
@@ -169,8 +181,7 @@ class HotAnswers:
                     settle(Answer(headers, bytes(body)))
             await send(message)
 
-        path = scope["path"]
-        future = answers[path]
+        future = answers[asked]
 
         def settle(answer: Answer | None) -> None:
             if not future.done():
@@ -180,5 +191,5 @@ class HotAnswers:
             await self.app(scope, receive, listen)
         finally:
             if not future.done():  # an error, or the caller went away: the others ask themselves
-                answers.pop(path, None)
+                answers.pop(asked, None)
                 settle(None)

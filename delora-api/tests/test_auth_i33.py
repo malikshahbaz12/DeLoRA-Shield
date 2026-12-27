@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
 
 from delora_api.app import InsecureSettingsError, create_app
 from delora_api.auth import passwords
@@ -42,6 +42,7 @@ from test_studio_i29 import ROLE_WORDS, _settings, bad, honest
 V1 = "/api/v1"
 SECRET = "k" * 48
 PASSWORD = "tall-river-quiet-lamp-42"
+TWO_MINUTES = dt.timedelta(minutes=2)
 #: routes whose success changes the caller's own session; checked in their own tests
 SELF_CHANGING = {"logout", "changePassword", "startSecondFactor"}
 
@@ -221,6 +222,32 @@ def test_logout_and_idle_expiry_end_the_session(app: Any) -> None:
     assert r.status_code == 401 and r.json()["type"].endswith("unauthenticated")
     with app.state.db.session() as db:
         assert db.scalars(select(AuthSession)).first() is None, "the idle session is deleted"
+
+
+def test_who_asks_is_one_question_to_the_database(app: Any) -> None:
+    """Every request asks it, also the ones that get a shared answer."""
+    auth, db = app.state.auth, app.state.db
+    cookie = sign_in(app, "viewer1", "viewer").cookies[auth.cookie_name]
+    said: list[str] = []
+    event.listen(db.engine, "before_cursor_execute", lambda *a: said.append(a[2]))
+
+    def asked() -> tuple[Any, int]:
+        said.clear()
+        who = auth.resolve(cookie)
+        return who, len(said)
+
+    who, statements = asked()
+    assert (who.username, who.role, statements) == ("viewer1", Role.viewer, 1)
+    with db.session() as s:
+        s.execute(update(AuthSession).values(last_seen_utc=dt.datetime.now(dt.UTC) - TWO_MINUTES))
+    assert asked()[1] == 2, "seen again after two minutes: the time is written down"
+    assert asked()[1] == 1, "and not at every request"
+    with db.session() as s:
+        s.execute(update(User).values(disabled=True))
+    assert asked()[0] is None
+    with db.session() as s:
+        assert s.scalars(select(AuthSession)).first() is None
+    assert asked() == (None, 1)
 
 
 def test_role_change_password_reset_and_disable_end_sessions(app: Any) -> None:

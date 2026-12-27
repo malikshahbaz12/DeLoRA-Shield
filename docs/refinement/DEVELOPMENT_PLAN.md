@@ -2,8 +2,8 @@
 title: Refinement development plan
 status: accepted
 owner: Waqar, Shahbaz
-version: 1.5.1
-last_updated: 2026-12-24
+version: 1.5.2
+last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
 
@@ -307,8 +307,9 @@ simulator tests pass.
 **Built on 2026-12-24, gate open.** T4.1, T4.2, T4.6 (in the console) and T4.7 are written and pass the
 compiler and the linters; T4.3 is written (`e2e/live.spec.ts`) and passed; T4.5 is measured
 ([PERFORMANCE](../ui/PERFORMANCE.md#large-rounds-and-long-logs)); T4.4 is covered by code and tests that were there before. The other tests of
-this phase have not been run. Left to the team: those tests, the rehearsal on the lab PC (T4.6) and the
-round between two computers (T4.7). Two rounds ran by hand on one computer, one with corrupted nodes and
+this phase were run on 2026-12-27 and pass, and the way from training to the console was rehearsed on
+the laptop with small runs. Left to the team: the lab PC itself (T4.6) and the round between two
+computers (T4.7). Two rounds ran by hand on one computer, one with corrupted nodes and
 one against the containers ([LIVE_NODES](../ops/LIVE_NODES.md)).
 
 ### Phase 5: production
@@ -392,6 +393,7 @@ specified in the refinement guide.
 
 ## Changelog
 
+- 1.5.2 (2026-12-27): the tests of Phase 4 were run; what is left of it to the team.
 - 1.5.1 (2026-12-24): section 2.3: the colours were replaced once.
 - 1.5.0 (2026-12-24): Phases 5 and 6 built; what is left to the team.
 - 1.4.0 (2026-12-24): Phases 3 and 4 built; the team runs the tests itself, so their gates are open.

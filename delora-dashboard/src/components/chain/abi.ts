@@ -41,7 +41,13 @@ export const slashingEngineFragments = [
   "event SlashingFinalized(uint256 indexed roundId, uint256 slashedNodes, uint256 burned, uint256 redistributed)",
 ] as const;
 
+/** Contracts that were deployed before ADR-028 have none. */
+export const roundSealsFragments = [
+  "event RoundSealed(uint256 indexed roundId, bytes32 tableHash)",
+] as const;
+
 export const roundCoordinatorAbi = parseAbi(roundCoordinatorFragments);
+export const roundSealsAbi = parseAbi(roundSealsFragments);
 export const slashingEngineAbi = parseAbi(slashingEngineFragments);
 
 /** Contract names as configured in DELORA_API_CHAIN_CONTRACTS (case-insensitive match). */

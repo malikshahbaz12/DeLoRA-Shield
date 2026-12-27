@@ -8,7 +8,7 @@ one y-axis per chart.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -171,4 +171,54 @@ def line_chart(
         ax.set_ylim(*ylim)
     ax.legend(fontsize=8, frameon=False, loc="best")
     _style(ax, title, xlabel, ylabel)
+    return _save(fig, path)
+
+
+def dot_chart(
+    panels: Sequence[tuple[str, Mapping[str, tuple[float, float, float]]]],
+    path: str | Path,
+    *,
+    title: str,
+    xlabel: str,
+    strong: Collection[str] = (),
+) -> Path:
+    """Shares with their intervals: one row per name, one panel per situation, one axis for all.
+
+    For more names than ``line_chart`` can tell apart. Every row carries its name and every dot its
+    value; ``strong`` names are blue, the others grey, so colour only guides the eye.
+    """
+    names = list(dict.fromkeys(name for _, rows in panels for name in rows))
+    top = max((high for _, rows in panels for _, _, high in rows.values()), default=1.0)
+    fig, axes = plt.subplots(
+        1,
+        len(panels),
+        figsize=(1.5 + 1.75 * len(panels), 0.9 + 0.27 * len(names)),
+        sharey=True,
+        squeeze=False,
+    )
+    for ax, (situation, rows) in zip(axes[0], panels, strict=True):
+        for name, (value, low, high) in rows.items():
+            y = names.index(name)
+            color = SERIES[0] if name in strong else "#8c8c8c"
+            ax.plot([low, high], [y, y], color=color, linewidth=2, solid_capstyle="round")
+            ax.plot([value], [y], color=color, marker="o", markersize=6)
+            ax.annotate(
+                f"{100 * value:.1f}%",
+                (high, y),
+                xytext=(5, 0),
+                textcoords="offset points",
+                fontsize=8,
+                color=TEXT,
+                va="center",
+            )
+        _style(ax, situation, "", "")
+        ax.grid(False, axis="y")
+        ax.set_xlim(-0.02 * top, 1.45 * top)
+        ax.set_ylim(len(names) - 0.5, -0.5)
+        ax.set_yticks(range(len(names)), names)
+        ax.xaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f}%")
+        ax.set_xticks([v for v in plt.MaxNLocator(4).tick_values(0, 1.2 * top) if 0 <= v <= 1])
+        ax.tick_params(axis="y", length=0, labelsize=8.5, labelcolor=TEXT)
+    fig.suptitle(title, fontsize=10.5, color=TEXT, x=0.01, ha="left")
+    fig.supxlabel(xlabel, fontsize=9, color=TEXT_2)
     return _save(fig, path)

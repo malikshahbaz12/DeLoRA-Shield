@@ -14,6 +14,8 @@ dependencies = [
 [project.optional-dependencies]
 # QLoRA (4-bit NF4) path. Colab/Kaggle GPU only; never part of the default CPU install.
 gpu = ["bitsandbytes", "accelerate"]
+# delora_client.screen: the firewall in a training loop of your own (P7-03). A node needs no engine.
+firewall = ["delora-engine"]
 
 [build-system]
 requires = ["hatchling"]

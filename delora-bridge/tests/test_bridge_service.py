@@ -276,6 +276,19 @@ def test_only_rounds_that_finish_from_now_on_are_taken(
     assert old not in _attached(records) and _attached(records)[both] == ("auto", "round-001")
 
 
+def test_an_imported_run_is_an_old_result_although_its_files_are_new(
+    api: Settings, records: Records, attaching: Callable[..., Bridge]
+) -> None:
+    """import-run writes the files today; the verdicts were made on the other computer before."""
+    imported = _make_run(api, "imported")
+    for r in (0, 1):
+        file: Path = api.runs_root() / "lab" / "imported" / f"round-00{r}" / "round_result.json"
+        made = (utcnow() - dt.timedelta(days=3)).isoformat(timespec="seconds")
+        file.write_text(json.dumps({**json.loads(file.read_text()), "created_utc": made}))
+    attaching("new")._attach_new_runs()
+    assert imported not in _attached(records)
+
+
 def test_a_run_that_was_detached_by_hand_stays_out(
     api: Settings, records: Records, attaching: Callable[..., Bridge]
 ) -> None:

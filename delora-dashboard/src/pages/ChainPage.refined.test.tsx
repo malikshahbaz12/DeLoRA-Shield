@@ -20,7 +20,15 @@ import { RUN } from "../test/run";
 
 const RPC = "http://127.0.0.1:8545";
 const PHASES = ["COMMIT", "REVEAL", "VERIFYING", "FINALIZED"];
-const CONTRACTS = ["RoundCoordinator", "SlashingEngine", "StakingVault", "DeLoRAToken"];
+const CONTRACTS = [
+  "RoundCoordinator",
+  "SlashingEngine",
+  "StakingVault",
+  "RoundSeals",
+  "DeLoRAToken",
+];
+/** The recorded chain is from before the seals (ADR-028). */
+const ON_THE_CHAIN = CONTRACTS.filter((c) => c !== "RoundSeals");
 
 beforeEach(() => {
   // The recorded chain runs ahead of the clock; without this the tests would age.
@@ -67,6 +75,7 @@ describe("Chain page, nothing deployed", () => {
     // each phase names what it writes, as the events table will show it
     expect(rows[0]).toHaveTextContent("CommitmentRecorded");
     expect(rows[1]).toHaveTextContent("UpdateRevealed");
+    expect(rows[2]).toHaveTextContent("RoundSealed");
     expect(rows[3]).toHaveTextContent("AnomalyReportProposed");
     expect(rows[4]).toHaveTextContent("SlashingFinalized");
   });
@@ -83,7 +92,7 @@ describe("Chain page, nothing deployed", () => {
     expect(screen.queryByRole("grid", { name: "Chain events" })).toBeNull();
   });
 
-  it("lists the four contracts with what each does, and that they are not audited", async () => {
+  it("lists the contracts with what each does, and that they are not audited", async () => {
     renderRoute("/chain" + RUN);
     const list = await screen.findByRole("list", { name: "Contracts" });
     const rows = within(list).getAllByRole("listitem");
@@ -205,9 +214,19 @@ describe("Chain page on a running chain", () => {
   it("says which contracts have code and which address is empty", async () => {
     open({ eth_getCode: "0x" });
     await waitFor(() => {
-      expect(screen.getAllByText("No code at this address")).toHaveLength(CONTRACTS.length);
+      expect(screen.getAllByText("No code at this address")).toHaveLength(ON_THE_CHAIN.length);
     });
     expect(screen.queryByText("Code deployed")).toBeNull();
+  });
+
+  it("does not call it a gap that older contracts keep no seals", async () => {
+    open();
+    const list = await screen.findByRole("list", { name: "Contracts" });
+    const row = within(list)
+      .getAllByRole("listitem")
+      .find((r) => r.textContent.startsWith("RoundSeals"));
+    expect(row).toHaveTextContent("Not part of these contracts");
+    expect(within(list).queryByText("No address configured")).toBeNull();
   });
 
   it("names a contract that does not answer, instead of leaving a dash alone", async () => {

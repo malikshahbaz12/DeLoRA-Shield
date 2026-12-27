@@ -178,8 +178,9 @@ def test_metrics_local(tmp_path: Path) -> None:
     assert _metric(t, "delora_jobs_running", kind="lab") == 0
     assert _metric(t, "delora_job_duration_seconds_count", kind="studio", status="succeeded") == 1
     assert _metric(t, "delora_job_duration_seconds_sum", kind="studio", status="succeeded") == 90
-    assert _metric(t, "delora_job_duration_seconds_bucket", kind="studio", le="60.0") == 0
-    assert _metric(t, "delora_job_duration_seconds_bucket", kind="studio", le="120.0") == 1
+    done = {"kind": "studio", "status": "succeeded"}
+    assert _metric(t, "delora_job_duration_seconds_bucket", **done, le="60.0") == 0
+    assert _metric(t, "delora_job_duration_seconds_bucket", **done, le="120.0") == 1
     age = _metric(t, "delora_worker_heartbeat_age_seconds", worker="w-metrics")
     assert age is not None and 2.0 <= age < 30.0
     assert _metric(t, "delora_workers_online") == 1
@@ -191,6 +192,18 @@ def test_metrics_local(tmp_path: Path) -> None:
     size = _metric(t, "delora_runs_disk_size_bytes")
     free = _metric(t, "delora_runs_disk_free_bytes")
     assert size is not None and free is not None and 0 <= free <= size
+
+
+def test_a_job_that_never_failed_is_counted_as_zero(tmp_path: Path) -> None:
+    """Prometheus counts what a series gains, and one that begins with the first failure has not
+    gained it: the alert about three failed jobs came with the fourth."""
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    with TestClient(create_app(_settings(runs))) as c:
+        c.get(f"{V1}/lab/jobs")
+        t = c.get("/metrics").text
+    for kind in q.KINDS:
+        assert _metric(t, "delora_job_duration_seconds_count", kind=kind, status="failed") == 0
 
 
 def test_metrics_server_mode_needs_the_token(tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.23.0
+version: 1.24.0
 last_updated: 2026-12-27
 applies_to: v0.5.0
 ---
@@ -614,7 +614,7 @@ done so.
 Metrics (all prefixed `delora_`): `http_requests_total{method,route,status}` and
 `http_request_duration_seconds{method,route}` (route templates, never raw paths);
 `job_queue_depth{kind}`, `jobs_running{kind}`, `job_duration_seconds{kind,status}` (finished
-jobs), `worker_heartbeat_age_seconds{worker}`, `workers_online`, `database_up`, `runs_disk_size_bytes` and
+jobs; for `failed` every kind is there from the start, with 0), `worker_heartbeat_age_seconds{worker}`, `workers_online`, `database_up`, `runs_disk_size_bytes` and
 `runs_disk_free_bytes` (the disk that holds `RUNS_DIR`), read from the
 database at scrape time; `stage1_seconds` and `verdicts_total{verdict}` from the rounds this API
 process published; `websocket_connections`; `build_info{version}`; plus the standard `process_*`
@@ -687,7 +687,7 @@ Amounts are DLORA as decimal text, because a number in JSON would lose digits.
 | `runs[]` | the runs the bridge settles, and `problem` when one does not move on |
 | `client_rows[]` | a client's wallet, verdict, hashes, transactions, and its stake before and after |
 | `client_rows[].state` | `missing`: committed and did not reveal, or not the file it had declared; `absent`: took no part |
-| `evidence` | the verdict table as text, its keccak256, and the hash in the report. They must be equal |
+| `evidence` | the verdict table as text, its keccak256, the hash that was sealed on the chain (`sealed_hash`) and the one in the report. All that are there must be equal. `sealed_hash` is null before the seal, and always with contracts from before ADR-028 |
 | `steps[]` | the bridge's transactions for the round. While the round is open, also stakes of the run that could not be paid in |
 
 `GET /chain/slashes` lists each slash with the stake of every client before and after it, worked out from
@@ -722,6 +722,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.24.0 (2026-12-27): IF-API-25: `evidence.sealed_hash` (ADR-028).
 - 1.23.0 (2026-12-27): IF-API-0: while the database does not answer, the API says 503 `database-unreachable`
   with `Retry-After` instead of 500.
 - 1.22.1 (2026-12-24): problem slug `removed` (404) for a run removed while it is read; what is read over all runs leaves it out (it was a 500, and one removed run could fail the list of policies).

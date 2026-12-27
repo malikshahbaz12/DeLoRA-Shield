@@ -2,15 +2,15 @@
 title: Chain and ledger view
 status: living
 owner: Shahbaz
-version: 2.0.0
-last_updated: 2026-12-24
+version: 2.1.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
 # Chain and ledger view
 
-The Chain and ledger page (`/chain`) shows what a round leaves on the chain: hashes, reports and
-slashed stake. The [bridge](../ops/BRIDGE_RUNBOOK.md) carries the firewall's verdicts to the
+The Chain and ledger page (`/chain`) shows what a round leaves on the chain: hashes, the seal of its verdicts, reports
+and slashed stake. The [bridge](../ops/BRIDGE_RUNBOOK.md) carries the firewall's verdicts to the
 [contracts](../architecture/CONTRACTS.md); the page follows it step by step.
 
 The page is **read-only**. It never asks for a wallet, never signs and never sends a transaction.
@@ -48,9 +48,10 @@ Every figure on it was read from a chain; without a chain there is none.
    as the chain has confirmed it. Every mark also stands there in words.
 4. **What went wrong**, only when the bridge gave up a step: the step, the reason, and the command that lets
    it try again. In a round that is over it only says what is missing.
-5. **Evidence.** The verdict table of the round, its hash worked out in this browser, and the hash in the
-   report. When they differ, the page says in red that the table was changed after the report. **Verdict
-   table** saves it byte for byte.
+5. **Evidence.** The verdict table of the round, its hash worked out in this browser, the hash that was sealed on the
+   chain ([ADR-028](../architecture/adr/ADR-028-round-seals.md)), and the hash in the report. When they differ, the page
+   says in red that the table was changed after the seal, or after the report. **Verdict table** saves it byte for byte.
+   Contracts from before the seals show the hash of the report alone.
 6. **Contracts**, with the rules (stake, time to report, to appeal and to decide) and the three roles.
 7. **Recent events** of the chosen round, newest first: amounts in DLORA, deadlines in local time, hashes in
    short with the full value on hover. **Export CSV** writes every value exactly as it is on the chain.
@@ -119,7 +120,7 @@ The browser uses `http://127.0.0.1:8545` for Anvil. For another endpoint, build 
 
 Looked at on 2026-12-24 in a browser, beside a bridge and a local chain: a new run followed live from its
 first commitment to the slash, a cancelled report, a stopped bridge, a chain that does not answer, a round
-that is parked, and the production build in containers.
+that is parked, and the production build in containers. On 2026-12-27: two sealed rounds, one clean and one slashed.
 
 ## Tests
 
@@ -135,6 +136,7 @@ that is parked, and the production build in containers.
 
 ## Changelog
 
+- 2.1.0 (2026-12-27): the seal of every round: in the evidence, the contracts, the events and the life of a round.
 - 2.0.0 (2026-12-24): the ledger: every round the bridge settles, each client from its hash to its stake, the
   evidence, the bridge's state and what it gave up (P5-09).
 - 1.2.0 (2026-12-23): one structure for all modes; the life of a round as a figure; current round,

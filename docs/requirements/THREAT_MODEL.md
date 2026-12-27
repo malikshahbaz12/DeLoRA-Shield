@@ -2,7 +2,7 @@
 title: Threat model
 status: accepted
 owner: Shahbaz
-version: 1.6.0
+version: 1.7.0
 last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
@@ -78,6 +78,19 @@ window rather than a trusted decision.
   stays the weakest setting; M4 temporal memory addresses it.
 - **New trust assumption (ADR-012).** The coordinator's root data is clean and covers every class,
   the same assumption ADR-009 already makes for the frozen head.
+
+### T4: the operator reads a participant's data from its update
+
+- **Scenario.** The operator, or whoever gets hold of the updates, works back from an adapter to the texts it was
+  trained on. [Chen et al.](https://arxiv.org/abs/2601.17533) (2026) do this almost completely from the gradients of
+  LoRA adapters, for BERT among others.
+- **Defense.** Little. Texts stay with the client (NFR-2), updates are sent over HTTPS, and by default only their hashes
+  leave the server (see CI2). Clients send the change after a whole epoch, not single gradients; whether that is enough
+  has not been measured.
+- **Why not hidden.** Stage 1 compares single updates. Secure aggregation would hide them from it, and noise on the
+  updates would hide attackers as well.
+- **Residual risk.** Accepted and said openly ([LIMITATIONS](../LIMITATIONS.md#privacy)): take part only with texts that
+  the operator may see. Measuring the leakage is open research for this project.
 
 ### Non-IID confounder: measured skew
 
@@ -162,7 +175,7 @@ contract to contract (fixed links).
 | CT5 | A chain reorganisation removes a transaction the bridge acted on | C2 | the bridge waits for confirmations and re-reads chain state before each step | `test_an_event_counts_after_its_confirmations`*, `test_a_step_whose_block_was_taken_back_is_sent_again`*, `test_events_of_a_block_that_was_taken_back_go_away`*. On Arbitrum the sequencer orders transactions; final ordering depends on L1 |
 | CT6 | The bridge crashes, or sends a step twice | C2 | contract state machine; one report per round; `metricsHash` used once; the hash of a transaction is written down before it is sent; one bridge at a time | `test_MetricsHashIsUsedOnce`, `test_CleanRoundIsFinalisedOnceByTheOperator`, `invariant_RoundsExecuteOnce`; `test_a_bridge_killed_between_the_commitments_sends_none_twice`*, `test_a_second_pass_sends_nothing_also_when_the_database_is_lost`*, `test_a_second_bridge_waits_until_the_first_is_gone`* |
 | CT7 | The RPC endpoint lies or falls silent | C2 | the bridge asks for the chain id and checks the contracts and their roles before it starts; transactions are signed here, so an endpoint cannot make one | `test_the_contracts_must_know_the_keys`*. Residual: an endpoint can hide events or keep transactions back until a deadline has passed; the round then ends without a report |
-| CR1 | The reporter denies a report, or its evidence is changed later | C4 | the event names the reporter; `metricsHash` pins the verdict table built from the audit log; `delora-bridge verify` builds it again, and the console works out its hash in the browser | `test_ProposeChecks`, `test_another_audit_log_gives_another_hash`*, `test_the_evidence_can_be_checked_by_anybody_who_has_the_files`* |
+| CR1 | The reporter denies a report, or the verdicts of a round are changed later, by the operator too | C4 | the event names the reporter; the hash of every round's verdict table is sealed on the chain once, before the bridge does anything else with it (ADR-028), and a report carries the same hash; the bridge acts on no other table; `delora-bridge verify` builds it again, and the console works out its hash in the browser | `test_ProposeChecks`, `RoundSeals.t.sol`, `test_another_audit_log_gives_another_hash`*, `test_the_evidence_can_be_checked_by_anybody_who_has_the_files`*, `test_a_rewritten_round_no_longer_fits_its_seal`*, `test_verdicts_that_were_changed_after_their_seal_slash_nobody`*. Residual: the seal is the operator's own statement; what was changed before it, and rounds that were never given to the bridge, do not show |
 | CI1 | Updates or personal data leak on chain | - | hashes and a URI only; the salt is public after the reveal | by design (NFR-2, NFR-4). Residual: a wallet's participation is public |
 | CI2 | A published update reveals something about the client's data | - | nothing is published by default, only its hash; with Pinata only adapters that the firewall judged go out, and what is public on IPFS cannot be taken back | `test_the_local_store_publishes_nothing`*, `test_only_adapters_are_published`*, `test_another_file_than_the_judged_one_is_not_published`*. Residual: an adapter can hold traces of its training texts; that was not measured |
 | CD1 | Too many participants make a slash exceed the gas limit | C2 | participant cap, at most 256; stake needed to commit | `test_RoundIsFullAtTheCap`, `test_GasAtTheHardLimit`. Residual: Sybils with stake can fill a round and keep honest clients out |
@@ -177,6 +190,7 @@ An emergency pause was evaluated and not adopted: ADR-020 B13.
 
 ## Changelog
 
+- 1.7.0 (2026-12-27): T4, what an update gives away about the data; CR1, the seal of every round (ADR-028).
 - 1.6.0 (2026-12-27): validators (CS1) and own wallets (CS3); the tests of the bridge pass.
 - 1.5.0 (2026-12-24): the bridge is built: its tests named, threats CS5, CT7 and CI2 added (P5-14).
 - 1.4.0 (2026-12-22): chain and bridge threats (P4-08).

@@ -262,3 +262,73 @@ def test_the_expectations_are_judged_by_their_words() -> None:
     skewed["arms"][0]["asr"] = 0.1
     assert [m.held for m in judge_matrix([honest, skewed, usual])] == [False] * 5
     assert [m.held for m in judge_matrix([])] == [None] * 5
+
+
+def test_the_two_figures_of_the_report(tmp_path: Path) -> None:
+    from delora_lab import report_p7
+
+    arms = {
+        "fedavg": {"asr": 0.2, "cta": 0.9, "excluded_honest": None, "excluded_attackers": None},
+        "krum": {"asr": 0.1, "cta": 0.9, "excluded_honest": 5, "excluded_attackers": 4},
+        "firewall_trimmed_mean": {
+            "asr": 0.05,
+            "cta": 0.9,
+            "excluded_honest": 0,
+            "excluded_attackers": 4,
+        },
+    }
+    cells = [
+        _cells("backdoor", 0.4, 0.5, arms),
+        _cells("backdoor", 0.4, 0.1, arms),
+        _cells("none", 0.0, 0.5, arms),
+        _cells("noise", 0.4, 0.5, arms),
+    ]
+    seen: list[dict[str, Any]] = []
+
+    def draw(panels: Any, path: Path, **how: Any) -> Path:
+        seen.append({"panels": panels, "path": path, **how})
+        return path
+
+    made = report_p7.figures(cells, tmp_path, draw=draw)
+    assert [p.name for p in made] == ["matrix_attack_success.png", "matrix_honest_left_out.png"]
+    success, left_out = seen
+    assert [name for name, _ in success["panels"]] == ["40% attackers", "40% attackers,\nalpha 0.1"]
+    assert list(success["panels"][0][1]) == ["firewall, trimmed mean", "FedAvg", "Multi-Krum"]
+    assert success["panels"][0][1]["FedAvg"][0] == pytest.approx(0.2)
+    # a method that leaves nobody out has no dot in the second figure
+    assert list(left_out["panels"][0][1]) == ["firewall, trimmed mean", "Multi-Krum"]
+    assert left_out["panels"][0][0] == "no attack"
+    # and the real drawing gives a file
+    assert all(p.stat().st_size > 5000 for p in report_p7.figures(cells, tmp_path))
+
+
+def test_every_word_of_a_figure_is_inside_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The title of the last panel once ran out of the picture."""
+    from matplotlib.text import Text
+
+    from delora_engine.evaluation import plots
+    from delora_lab import report_p7
+
+    save = plots._save
+
+    def look(fig: Any, path: str | Path) -> Path:
+        out = save(fig, path)
+        for ax in fig.axes:
+            for text in ax.findobj(Text):
+                if text.get_text() in names:
+                    assert text.get_window_extent().x1 <= fig.bbox.x1
+                    seen.add(text.get_text())
+        return out
+
+    monkeypatch.setattr(plots, "_save", look)
+    seen: set[str] = set()
+    rows = dict.fromkeys(report_p7.METHODS.values(), (0.1, 0.0, 0.2))
+    names = ["20% attackers", "40% attackers", "60% attackers", "40% attackers,\nalpha 0.1"]
+    plots.dot_chart([(n, rows) for n in names], tmp_path / "a.png", title="t", xlabel="x")
+    assert seen == set(names)
+    seen.clear()
+    names[-1] = "40% attackers, alpha 0.1 and more words"
+    with pytest.raises(AssertionError):  # the check itself can see it
+        plots.dot_chart([(n, rows) for n in names], tmp_path / "b.png", title="t", xlabel="x")

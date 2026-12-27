@@ -40,6 +40,7 @@ from sqlalchemy import func, or_, select
 from delora_api import __version__, settlement
 from delora_api.db import Database, utcnow
 from delora_api.db.models import ChainAttachment, ChainRound, ChainStep, Job, WorkerRecord
+from delora_api.db.queue import KINDS
 from delora_common.logging_utils import get_logger
 
 if TYPE_CHECKING:
@@ -118,7 +119,9 @@ class _DatabaseCollector(Collector):
         for k in kinds:
             depth.add_metric([k], float(by.get((k, "queued"), 0)))
             running.add_metric([k], float(by.get((k, "running"), 0)))
-        groups: dict[tuple[str, str], list[float]] = {}
+        # Prometheus counts what a series gains, so one that begins with the first failure would
+        # hide that failure from the alert DeloraJobsFail: every kind begins at zero.
+        groups: dict[tuple[str, str], list[float]] = {(kind, "failed"): [] for kind in KINDS}
         for kind, status, started, ended in finished:
             if started is None or ended is None:  # excluded by the query; for the type checker
                 continue

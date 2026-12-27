@@ -12,12 +12,18 @@
 # - A run is skipped when its bundle exists (in the worktree's runs/ or in runs/_incoming/) or
 #   when it was already imported (runs/<name>/manifest.json). A stopped run resumes at its last
 #   finished round. Held-out runs are never started twice with other settings.
+# - After a power cut give the same command again: a bundle that was cut off is made again, and a
+#   run that was finished but not packed yet is only packed.
 # - With an NVIDIA GPU (nvidia-smi present) the environment gets the CUDA build of torch through
 #   setup.sh; without one it stays on the locked CPU build. A model that needs CUDA (tinyllama)
 #   is refused by the runner on a CPU host.
-# - Each finished run is packed (pack_bundle.sh) and its zip copied to runs/_incoming/.
+# - The internet is used only while the model or the data set is not on this computer yet.
+# - Each finished run is packed (pack_bundle.sh) and its zip copied to runs/_incoming/. The class
+#   references it was judged with are copied to runs/_shared/reference/: a bundle does not hold
+#   them, and judging the run again (the fit of Stage 2, the held-out scores) needs them.
 # - --detach starts the queue as a background user service (systemd-run) that keeps the machine
-#   awake, then returns; without systemd it falls back to nohup.
+#   awake, then returns; without systemd it falls back to nohup. What keeps it from starting is
+#   said before that, on this screen.
 # Log: <worktree>/runs/_logs/queue.log; per run: <worktree>/runs/<name>/logs/run.txt.
 # shellcheck source=scripts/lab_pc/common.sh
 . "$(dirname -- "$0")/common.sh"
@@ -29,26 +35,13 @@ PIN=${1:-}
 shift
 printf '%s' "$PIN" | grep -Eq '^[0-9a-f]{40}$' || die "PIN must be a 40-character commit, got: $PIN"
 command -v uv >/dev/null 2>&1 || die "uv not found: install it with  curl -LsSf https://astral.sh/uv/install.sh | sh"
+command -v flock >/dev/null 2>&1 || die "flock not found: install the package util-linux"
 cd "$REPO"
 git cat-file -e "$PIN^{commit}" 2>/dev/null || git fetch --quiet origin
 git cat-file -e "$PIN^{commit}" 2>/dev/null || die "commit $PIN not found locally or on origin"
 
-if [ "$DETACH" -eq 1 ]; then
-  unit="delora-queue-$(date +%Y%m%d%H%M%S)"
-  if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --unit="$unit" \
-      --description="DeLoRA run queue" -p Nice=5 "$LAB_DIR/run_queue.sh" "$PIN" "$@" >/dev/null 2>&1; then
-    say "started in the background as user service $unit"
-    say "  progress: journalctl --user -u $unit -f     stop: systemctl --user stop $unit"
-  else
-    mkdir -p "$REPO/runs/_logs"
-    nohup "$LAB_DIR/run_queue.sh" "$PIN" "$@" > "$REPO/runs/_logs/queue-nohup.log" 2>&1 &
-    say "started in the background (pid $!); output in runs/_logs/queue-nohup.log"
-  fi
-  exit 0
-fi
-
 # Keep the machine awake while the queue runs (a suspended laptop stops training).
-if [ -z "${DELORA_QUEUE_INHIBITED:-}" ] && command -v systemd-inhibit >/dev/null 2>&1; then
+if [ "$DETACH" -eq 0 ] && [ -z "${DELORA_QUEUE_INHIBITED:-}" ] && command -v systemd-inhibit >/dev/null 2>&1; then
   DELORA_QUEUE_INHIBITED=1 exec systemd-inhibit --what=sleep:idle --who=DeLoRA-Shield \
     --why="training runs" "$LAB_DIR/run_queue.sh" "$PIN" "$@"
 fi
@@ -69,14 +62,30 @@ mkdir -p "$W/runs/_logs" "$REPO/runs/_incoming"
 LOG="$W/runs/_logs/queue.log"
 log() { say "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" | tee -a "$LOG"; }
 
-# One queue per worktree, and never beside a run that is already training there.
-LOCK="$W/runs/_logs/queue.lock"
-mkdir "$LOCK" 2>/dev/null || die "another queue holds $LOCK (remove it if no queue is running)"
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+# One queue per worktree, and never beside a run that is already training there. The lock belongs to
+# the process and goes with it, also in a power cut.
+exec 9> "$W/runs/_logs/queue.flock"
+flock -n 9 || die "another queue is at work in $W"
 trap 'exit 130' INT TERM
 for p in $(pgrep -f "delora_lab.federated" || true); do
   [ "$(readlink "/proc/$p/cwd" 2>/dev/null)" = "$W" ] && die "a run is already training in $W (pid $p)"
 done
+
+if [ "$DETACH" -eq 1 ]; then
+  exec 9>&-  # for the one in the background
+  unit="delora-queue-$(date +%Y%m%d%H%M%S)"
+  if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --unit="$unit" \
+      --description="DeLoRA run queue" -p Nice=5 "$LAB_DIR/run_queue.sh" "$PIN" "$@" >/dev/null 2>&1; then
+    say "started in the background as user service $unit"
+    say "  progress: tail -f '$LOG'"
+    say "  stop:     systemctl --user stop $unit"
+  else
+    nohup "$LAB_DIR/run_queue.sh" "$PIN" "$@" > "$W/runs/_logs/queue-nohup.log" 2>&1 &
+    say "started in the background (pid $!)"
+    say "  progress: tail -f '$LOG'"
+  fi
+  exit 0
+fi
 
 if [ ! -x "$WPY" ]; then
   if command -v nvidia-smi >/dev/null 2>&1; then
@@ -90,13 +99,59 @@ fi
 DEVICE=$("$WPY" -c "import torch; print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu')")
 log "queue of $# runs at $PIN on $DEVICE"
 
+# One folder per global model, named by its content, so what is there already is the same.
+# info.json is written last: a folder without it is not complete.
+bring_references() {
+  from="$W/runs/_shared/reference"
+  to="$REPO/runs/_shared/reference"
+  [ -d "$from" ] || return 0
+  mkdir -p "$to"
+  for d in "$from"/*/; do
+    n=$(basename -- "$d")
+    [ -f "$d/info.json" ] && [ ! -e "$to/$n" ] || continue
+    rm -rf "$to/.$n.part"
+    cp -r "$d" "$to/.$n.part"
+    mv "$to/.$n.part" "$to/$n"
+  done
+}
+
+# A file that was cut off counts for nothing: a zip without its table of contents, half a manifest.
+whole_zip() {
+  [ -f "$1" ] && "$WPY" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).close()' "$1" 2>/dev/null
+}
+finished() {
+  [ -f "$1/manifest.json" ] \
+    && "$WPY" -c 'import json, sys; json.load(open(sys.argv[1], "rb"))' "$1/manifest.json" 2>/dev/null
+}
+
+pack() {
+  if (cd "$W" && scripts/lab_pc/pack_bundle.sh "$out") >> "$LOG" 2>&1; then
+    cp "$out.zip" "$kept"
+    bring_references
+    log "packed $name -> runs/_incoming/$name.zip"
+  else
+    log "PACK FAILED $name"
+    failed=1
+  fi
+}
+
 failed=0
 for CONFIG in "$@"; do
   name=$(basename -- "$CONFIG" .yaml)
   out="$W/runs/$name"
-  if [ -f "$out.zip" ] || [ -f "$REPO/runs/_incoming/$name.zip" ] || [ -f "$REPO/runs/$name/manifest.json" ]; then
+  kept="$REPO/runs/_incoming/$name.zip"
+  if whole_zip "$out.zip"; then
     log "skip $name (already done)"
-    [ -f "$out.zip" ] && [ ! -f "$REPO/runs/_incoming/$name.zip" ] && cp "$out.zip" "$REPO/runs/_incoming/"
+    whole_zip "$kept" || cp "$out.zip" "$kept"
+    continue
+  fi
+  if [ -f "$REPO/runs/$name/manifest.json" ] || whole_zip "$kept"; then
+    log "skip $name (already done)"
+    continue
+  fi
+  if finished "$out"; then
+    log "$name is finished and not packed yet"
+    pack
     continue
   fi
   [ -f "$W/$CONFIG" ] || { log "FAILED $name: $CONFIG is not in commit $PIN"; failed=1; continue; }
@@ -125,21 +180,19 @@ PYEOF
   log "start $name"
   say "started $(date -u +%Y-%m-%dT%H:%M:%SZ) on $DEVICE" >> "$out/logs/run.txt"
   status=0
-  (cd "$W" && PYTHONUNBUFFERED=1 "$WPY" -m delora_lab.federated --config "$out.config.yaml") \
-    >> "$out/logs/run.txt" 2>&1 || status=$?
+  (
+    cd "$W" || exit 1
+    if in_the_cache "$WPY" "$out.config.yaml"; then export HF_HUB_OFFLINE=1; fi
+    PYTHONUNBUFFERED=1 "$WPY" -m delora_lab.federated --config "$out.config.yaml"
+  ) >> "$out/logs/run.txt" 2>&1 || status=$?
   if [ "$status" -ne 0 ] || [ ! -f "$out/manifest.json" ]; then
     log "FAILED $name (exit $status; see $out/logs/run.txt); start the queue again to resume it"
     failed=1
     continue
   fi
   log "finished $name"
-  if (cd "$W" && scripts/lab_pc/pack_bundle.sh "$out") >> "$LOG" 2>&1; then
-    cp "$out.zip" "$REPO/runs/_incoming/"
-    log "packed $name -> runs/_incoming/$name.zip"
-  else
-    log "PACK FAILED $name"
-    failed=1
-  fi
+  pack
 done
+bring_references  # also of runs that an earlier queue finished
 log "queue done$( [ "$failed" -eq 0 ] || printf ' (with failures)')"
 exit "$failed"

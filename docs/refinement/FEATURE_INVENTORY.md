@@ -2,8 +2,8 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.6.0
-last_updated: 2026-12-24
+version: 1.7.0
+last_updated: 2026-12-27
 applies_to: v0.5.0-dev
 ---
 
@@ -16,7 +16,7 @@ refinement may add to this list but not remove or rename anything on it (rule R2
 
 | File | Holds | Checked by |
 |---|---|---|
-| `tests/baseline/surface.json` | names of all 620 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/surface.json` | names of all 716 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
 | `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
 | `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
 | `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
@@ -31,9 +31,8 @@ All of these tests run in CI (`uv run --frozen pytest`). New items are added wit
 - **partly working**: it does what it says, but something the refinement guide expects is missing.
 - **waiting**: complete, but needs a run or a deployment that does not exist yet.
 - **not run yet**: the code and its tests are written and pass the compiler and the linters; nobody
-  has run the tests since. On 2026-12-23 the team decided to run all tests itself. The last complete
-  run of every suite was at commit `f0d9788` (Phase 3, before Settings and administration); what came
-  later carries this word.
+  has run the tests since. From 2026-12-23 on, everything built after commit `f0d9788` carried this
+  word. Every suite was run on 2026-12-27, so no row carries it any more.
 
 Nothing was found **broken**.
 
@@ -50,7 +49,7 @@ Nothing was found **broken**.
 | P-5 | No container images, compose file or `make up` (FR-15). | `make up` is not a target. | **Fixed in Phase 5** (`scripts/check_containers.sh`, CI job `containers`) |
 | P-6 | No installation guide, third-party notices, LIMITATIONS or release verification document. | `docs/` listing. | **Fixed in Phases 5 and 6**: [INSTALL](../../INSTALL.md), [notices](../../THIRD_PARTY_NOTICES.md), [LIMITATIONS](../LIMITATIONS.md), [RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md) |
 | P-7 | The README and the console's Chain page still describe the 40% submission: contracts are written and tested, but the text says they arrive in M5. | README "Status"; `before/chain-and-ledger-1440x900.png`. | **Fixed**: the console in Phase 3 (`ChainPage.refined.test.tsx`), the README in Phase 6 |
-| P-8 | `make demo` prints "rejected 0" in its summary although two planted files were REJECTed: the evaluator counts only clients that have a ground-truth label. The verdict table above it is right. | Run `make demo`, compare step 4 with step 5. | **Fixed in Phase 6**: the planted files are named separately (`test_aggregation_audit_detection.py`, not run yet) |
+| P-8 | `make demo` prints "rejected 0" in its summary although two planted files were REJECTed: the evaluator counts only clients that have a ground-truth label. The verdict table above it is right. | Run `make demo`, compare step 4 with step 5. | **Fixed in Phase 6**: the planted files are named separately (`test_aggregation_audit_detection.py`) |
 
 ### Found and fixed during the refinement
 
@@ -72,13 +71,13 @@ Faults that were there before and that Phase 0 did not see. Each has a test that
 | 3 | The Policy link of a synthetic round ended in a 404. | `test_policy_synthetic.py` |
 | 3 | Chain page: events of one block in the wrong order, amounts in wei, deadlines as raw seconds, a command that could not run as copied. | `ChainPage.refined.test.tsx`, `chain.test.ts` |
 | 3 | Words around the 3D plot covered each other in 10 of 117 rounds. | `plotFrame.test.ts` |
-| 3 | On a new computer the System, Users and User activity pages answered 500 until another page had been opened. | `test_console_admin.py` (not run yet) |
-| 3 | A name typed at the sign-in page could put a spreadsheet formula into the Admin's CSV file. | `test_console_admin.py` (not run yet) |
-| 4 | A real quick run of several rounds started each next round from the average of **all** updates, also those the firewall had taken out. | `test_lab_progress.py` (not run yet) |
+| 3 | On a new computer the System, Users and User activity pages answered 500 until another page had been opened. | `test_console_admin.py` |
+| 3 | A name typed at the sign-in page could put a spreadsheet formula into the Admin's CSV file. | `test_console_admin.py` |
+| 4 | A real quick run of several rounds started each next round from the average of **all** updates, also those the firewall had taken out. | `test_lab_progress.py` |
 | 4 | Spectral showed a red error for every run that was copied without its update files. | none: the state is a text; seen in the browser on 2026-12-24 |
-| 5 | A link to a Studio tab or to a quick run opened the tab the reader had last. | `table.test.tsx` (not run yet); seen in the browser on 2026-12-24 |
+| 5 | A link to a Studio tab or to a quick run opened the tab the reader had last. | `table.test.tsx`; seen in the browser on 2026-12-24 |
 | 5 | A wheel of the node program would have lacked `delora_client.data`: `.gitignore` hides every folder named `data`, and the packager follows it. | the image build; its import check on 2026-12-24 |
-| 5 | An empty console told the reader to run `make demo` also where that command writes to another folder. | `NoRunsYet.test.tsx` (not run yet); seen in the browser on 2026-12-24 |
+| 5 | An empty console told the reader to run `make demo` also where that command writes to another folder. | `NoRunsYet.test.tsx`; seen in the browser on 2026-12-24 |
 
 ### Waiting for a run or a deployment
 
@@ -117,7 +116,7 @@ navigation also have an accessibility (axe) and an API-error check in `e2e/route
 | `/` | Overview | `OverviewPage.test.tsx` | flows, perf, visual | working |
 | `/spectral` | Spectral (3D, 2D, verdict log) | `SpectralPage.test.tsx` | flows, perf, visual | working |
 | `/clients` | Clients and the client drawer | `ClientsPage.test.tsx`, `ClientsPage.refined.test.tsx`, `table.test.tsx` | keyboard, visual | working since Phase 3 |
-| `/attacks` | Attack monitor | `AttacksPage.test.tsx`, `AttacksPage.refined.test.tsx` | attacks, chain, visual | working; the stake that was lost (P5): not run yet |
+| `/attacks` | Attack monitor | `AttacksPage.test.tsx`, `AttacksPage.refined.test.tsx` | attacks, chain, visual | working, with the stake that was lost (P5) |
 | `/studio` | Studio: scenarios, sessions, comparisons, quick run | `StudioPage.test.tsx`, `LabPage.test.tsx` | studio, flows, visual | working |
 | `/studio/scenarios/:scenarioId` | Scenario builder | `StudioPage.test.tsx` | studio, frame, links | working since Phase 2 |
 | `/studio/sessions/:sessionId` | Session | `StudioSessionPage.test.tsx` | studio, attacks, frame, links | working since Phase 2 |
@@ -125,9 +124,9 @@ navigation also have an accessibility (axe) and an API-error check in `e2e/route
 | `/benchmarks` | Benchmarks | `I22Pages.test.tsx` | visual | working (W-4) |
 | `/audit` | Audit log | `I22Pages.test.tsx`, `AuditPage.test.tsx` | flows, visual | working since Phase 3 |
 | `/policy` | Policy versions and comparison | `I22Pages.test.tsx`, `PolicyPage.refined.test.tsx` | visual | working since Phase 3 |
-| `/chain` | Chain and ledger | `ChainPage.test.tsx`, `ChainPage.refined.test.tsx`, `ChainPage.ledger.test.tsx`, `ledger.test.ts`, `abi.test.ts` | chain, visual | working; the rounds of the bridge (P5): not run yet |
-| `/model` | How a round's model was made (added in Phase 3) | none for the page; its data: `test_lineage.py` | routes | not run yet |
-| `/live` | Live nodes (added in Phase 4, ADR-023) | none for the page; its data: `test_live.py` | routes | one round run by hand; tests not run yet |
+| `/chain` | Chain and ledger | `ChainPage.test.tsx`, `ChainPage.refined.test.tsx`, `ChainPage.ledger.test.tsx`, `ledger.test.ts`, `abi.test.ts` | chain, visual | working, with the rounds of the bridge (P5) and their seals (ADR-028) |
+| `/model` | How a round's model was made (added in Phase 3) | `ModelPage.test.tsx`, `displays.test.tsx`; its data: `test_lineage.py` | routes | working |
+| `/live` | Live nodes (added in Phase 4, ADR-023) | `LiveNodesPage.test.tsx`, `liveText.test.ts`; its data: `test_live.py` | routes, nodes | working; rounds between two computers were never tried |
 | `/settings` | Settings and design reference | `I22Pages.test.tsx` | routes, visual | working |
 | `/admin/users` | Users (server mode) | `AccountPages.test.tsx` | auth | working |
 | `/admin/activity` | User activity | `AccountPages.test.tsx` | auth | working |
@@ -173,7 +172,7 @@ their own test instead), and `test_auth_i33.py` calls each one as every role. Pa
 | `POST /auth/password` | Signed in | `test_ops_i34.py` | working |
 | `GET /capabilities` | Viewer | `test_api_i27.py`, `test_host_rule_p1_07.py`, `test_studio_i29.py` | working |
 | `GET /chain/status` | Viewer | `test_api_i15.py`, `test_settings_keys.py` | working |
-| `GET /chain/rounds`, `GET /chain/rounds/{run_id}/{round_id}`, `GET /chain/slashes` | Viewer | `test_chain_p5_07.py` | not run yet (P5) |
+| `GET /chain/rounds`, `GET /chain/rounds/{run_id}/{round_id}`, `GET /chain/slashes` | Viewer | `test_chain_p5_07.py` | working (P5) |
 | `GET /experiments` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
 | `GET /experiments/{experiment_id}/audit` | Viewer | `test_api.py`, `test_api_i14.py` | working |
 | `GET /experiments/{experiment_id}/clients/{client_id}/history` | Viewer | `test_api_i14.py` | working |
@@ -239,10 +238,10 @@ their own test instead), and `test_auth_i33.py` calls each one as every role. Pa
 | `GET /system` | Viewer | `test_api.py`, `test_api_i14.py`, `test_api_i15.py` | working |
 | `GET /metrics` | Public | `test_api.py`, `test_ops_i34.py` | working |
 | `GET /experiments/{experiment_id}/audit/export` | Analyst | `test_audit_scorings.py` | working (Phase 3) |
-| `GET /experiments/{experiment_id}/rounds/{round_id}/lineage` | Viewer | `test_lineage.py` | working (Phase 3); a round under way: not run yet |
-| `GET /live/runs`, `GET /live/runs/{run_id}` | Viewer | `test_live.py` | not run yet |
-| `POST /live/runs`, `POST /live/runs/{run_id}/nodes`, `DELETE /live/runs/{run_id}/nodes/{node_id}`, `POST /live/runs/{run_id}/close`, `POST /live/runs/{run_id}/stop` | Operator | `test_live.py` | not run yet |
-| `GET /live/node`, `GET /live/node/adapter`, `GET /live/node/head`, `PUT /live/node/rounds/{round_id}/update` | the node's own key | `test_live.py` | not run yet |
+| `GET /experiments/{experiment_id}/rounds/{round_id}/lineage` | Viewer | `test_lineage.py` | working (Phase 3); a round under way: `test_live.py` |
+| `GET /live/runs`, `GET /live/runs/{run_id}` | Viewer | `test_live.py` | working |
+| `POST /live/runs`, `POST /live/runs/{run_id}/nodes`, `DELETE /live/runs/{run_id}/nodes/{node_id}`, `POST /live/runs/{run_id}/close`, `POST /live/runs/{run_id}/stop` | Operator | `test_live.py` | working |
+| `GET /live/node`, `GET /live/node/adapter`, `GET /live/node/head`, `PUT /live/node/rounds/{round_id}/update` | the node's own key | `test_live.py` | working |
 
 ## Live events
 
@@ -258,8 +257,8 @@ the console is tested in `events.test.ts`.
 | `studio.session.started`, `studio.round.completed`, `studio.session.finished` | worker | `test_studio_i29.py` | working |
 | `studio.node.added`, `studio.node.changed`, `studio.node.removed` | API | `test_studio_i29.py` | working |
 | `resync` | API | `test_api_i15.py` | working |
-| `chain.status.changed` | API, when the bridge or its chain changes its state | `test_settings_keys.py` (payload), `test_chain_p5_07.py` | not run yet (P5) |
-| `chain.round.updated`, `chain.slash.executed` | bridge, passed on by the API | `test_chain_p5_07.py`, `test_bridge_indexer.py` | not run yet (P5) |
+| `chain.status.changed` | API, when the bridge or its chain changes its state | `test_settings_keys.py` (payload), `test_chain_p5_07.py` | working (P5) |
+| `chain.round.updated`, `chain.slash.executed` | bridge, passed on by the API | `test_chain_p5_07.py`, `test_bridge_indexer.py` | working (P5) |
 
 ## Commands
 
@@ -269,8 +268,8 @@ the console is tested in `events.test.ts`.
 |---|---|---|
 | `delora_api` (serve, `openapi`, `db upgrade`, `db downgrade`, `db current`) | API server, API document, database migrations | `test_api_i15.py`, `test_worker.py`, `test_settings_keys.py` |
 | `delora_api.admin_cli` = `delora-admin` (`create-user`, `reset-password`, `unlock`, `list-users`, `backup`, `restore`, `import-run`) | administration | `test_auth_i33.py`, `test_ops_i34.py`, `test_import_run_p1_09.py` |
-| `delora_worker` = `delora-worker` | job worker; `--check` says whether this computer's worker is alive (Phase 5) | `test_worker.py` (`--check`: not run yet; the containers use it) |
-| `delora_bridge` = `delora-bridge` (`run`, `check`, `status`, `attach`, `detach`, `enrol`, `dry-run`, `verify`, `retry`, `replace`, `appeal`, `resolve-appeal`, `keys`, `rehearse`) | the bridge to the contracts (P5) | `test_bridge_cli.py` and the other `test_bridge_*.py`: not run yet; each command run by hand on 2026-12-24 ([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md#what-was-tried)) |
+| `delora_worker` = `delora-worker` | job worker; `--check` says whether this computer's worker is alive (Phase 5) | `test_worker.py`; the containers use `--check` |
+| `delora_bridge` = `delora-bridge` (`run`, `check`, `status`, `attach`, `detach`, `enrol`, `dry-run`, `verify`, `retry`, `replace`, `appeal`, `resolve-appeal`, `keys`, `rehearse`) | the bridge to the contracts (P5) | `test_bridge_cli.py` and the other `test_bridge_*.py`; each command run by hand on 2026-12-24 ([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md#what-was-tried)) |
 | `delora_engine.firewall`, `delora_engine.firewall.round_result` | firewall on one round; write missing round results | `test_stage1.py`, `test_round_result.py` |
 | `delora_client.simulate`, `.train`, `.data.partition`, `.training.reference` | simulator, single client, partitions, class references | `test_training_tiny.py`, `test_roster.py`, `test_partition.py` |
 | `delora_common.config_reference` | configuration tables | `test_config_reference.py` |
@@ -278,7 +277,7 @@ the console is tested in `events.test.ts`.
 | `delora_lab.backdoor_check`, `.scaling` | attack strength, Stage 1 time | `test_experiment_clis.py` (new in Phase 0) |
 | `delora_lab.federated`, `.v3_protocol`, `.attribution_fit`, `.attribution_eval`, `.stage2_fit`, `.stage2_eval`, `.adaptive_eval` | multi-round, attribution and Stage 2 protocols | `test_federated.py`, `test_v3_protocol_p2_07.py`, `test_attribution_eval.py`, `test_stage2_*_p3_05.py`, `test_adaptive_eval_p3_05.py` |
 | `scripts/lab_pc/*.sh` | training on this computer or the lab PC | `test_lab_pc_scripts.py` |
-| `delora_client.node` | a node of a live run on its owner's computer (Phase 4) | `test_live.py` for what the server refuses, not run yet; eight nodes completed one round by hand on 2026-12-24 |
+| `delora_client.node` | a node of a live run on its owner's computer (Phase 4) | `test_live.py` for what the server refuses; eight nodes completed one round by hand on 2026-12-24 |
 | `scripts/watch_load.py` | many pages on one run (`make watch-load`), added in Phase 1 | run on 2026-12-23 ([PERFORMANCE](../ui/PERFORMANCE.md)) |
 | `scripts/demo_40.sh` | the live demo | none; run on 2026-12-22 from a clean clone on the i5-8250U with models cached: real training, 7 min 38 s, 4 of 4 attackers quarantined, no honest client flagged, both planted bad files REJECTed (P-8) |
 
@@ -362,10 +361,12 @@ The settings of the containers have their own section there
 | Uploads to Pinata IPFS | Needs the team's account. The tests answer in its place. |
 | Printed A4 look of the session report | Its page rules are tested; the paper result is checked by eye. |
 | A round between two computers | Needs a second computer; [LIVE_NODES](../ops/LIVE_NODES.md) has the steps and the round that ran on one. |
-| Accessibility check of `/model` and `/live` | `routes.spec.ts` covers them; it has not been run since they exist. |
 
 ## Changelog
 
+- 1.7.0 (2026-12-27): the count of the list, which now also holds own wallets, validators, the second factor, the
+  matrix, the drill and the numbered tables. The pages Model and Live nodes have tests of their own, and
+  no row says "not run yet" any more: every suite was run.
 - 1.6.0 (2026-12-24): P5: W-1 and W-2 closed; the bridge, its commands, endpoints, events and make targets.
 - 1.5.0 (2026-12-24): Phases 5 and 6: P-5 to P-8 fixed; faults found and fixed; the container, scan and
   notices commands.

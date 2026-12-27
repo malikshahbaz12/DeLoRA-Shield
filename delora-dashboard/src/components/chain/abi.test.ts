@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import roundCoordinatorSource from "../../../../delora-contracts/src/RoundCoordinator.sol?raw";
+import roundSealsSource from "../../../../delora-contracts/src/RoundSeals.sol?raw";
 import slashingEngineSource from "../../../../delora-contracts/src/SlashingEngine.sol?raw";
 import {
   CONTRACT_PHASES,
   REPORT_STATUSES,
   roundCoordinatorAbi,
   roundCoordinatorFragments,
+  roundSealsFragments,
   slashingEngineAbi,
   slashingEngineFragments,
 } from "./abi";
@@ -54,6 +56,7 @@ describe("chain ABI fragments", () => {
   it.each([
     ["RoundCoordinator", roundCoordinatorSource, roundCoordinatorFragments],
     ["SlashingEngine", slashingEngineSource, slashingEngineFragments],
+    ["RoundSeals", roundSealsSource, roundSealsFragments],
   ] as const)("match the events of %s.sol", (_contract, source, fragments) => {
     const declared = solidityEvents(source);
     const mirrored = fragments.filter((f) => f.startsWith("event "));

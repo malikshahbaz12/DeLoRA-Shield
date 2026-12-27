@@ -772,6 +772,10 @@ class ChainEvidence(_Out):
     reported_hash: str | None = Field(
         description="metricsHash of the report on the chain; null when nobody was reported."
     )
+    sealed_hash: str | None = Field(
+        description="Hash that was written to the chain for good when the round was judged "
+        "(ADR-028); null before that, and for contracts that have no place for it."
+    )
 
 
 class ChainEventRow(_Out):

@@ -77,6 +77,14 @@ const LEFT = 48;
 const TOP = 28;
 const FOOT = 24;
 
+/** Where the words over the first bar stand: right above it, or above the firewall's line when that
+ *  would run through them. */
+export function shareBase(bar: number, line: number | null): number {
+  const base = Math.max(12, Math.round(bar) - 8);
+  const crossed = line !== null && line > base - 13 && line < base + 6;
+  return crossed ? Math.max(12, Math.round(line) - 6) : base;
+}
+
 /**
  * Bars for the eigenvalues, largest first. The first is ink and carries its share of the total;
  * the others are grey. The firewall's line is drawn only when the engine's threshold is on the
@@ -173,7 +181,10 @@ export function ScreePlot({
         {first !== undefined && (
           <text
             x={Math.round((xs[0] ?? 0) - bar / 2)}
-            y={Math.max(12, Math.round(y(first.value)) - 8)}
+            y={shareBase(
+              y(first.value),
+              threshold !== null && threshold >= axis.min ? y(threshold) : null,
+            )}
             className="tabular fill-ink text-xs font-medium"
           >
             {formatRate(first.share)} of the total

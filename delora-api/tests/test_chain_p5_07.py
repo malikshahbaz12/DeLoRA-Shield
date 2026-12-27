@@ -263,6 +263,17 @@ def test_the_detail_brings_the_evidence_as_it_was_reported(api: TestClient, ledg
     assert next(e for e in d["events"] if e["name"] == "SlashSettled")["client_id"] is None
 
 
+def test_the_evidence_names_the_hash_that_was_sealed(api: TestClient, ledger: Ledger) -> None:
+    """ADR-028: this hash stays on the chain, whatever the database says later."""
+    ledger.enrol("synth", list(VERDICTS))
+    table_hash = ledger.round("synth", "round-000", 1)
+    assert _get(api, "/chain/rounds/synth/round-000")["evidence"]["sealed_hash"] is None
+    ledger.event("RoundSeals", "RoundSealed", 1, tableHash=table_hash)
+    evidence = _get(api, "/chain/rounds/synth/round-000")["evidence"]
+    assert evidence["sealed_hash"] == evidence["table_hash"] == table_hash
+    assert evidence["reported_hash"] is None  # nobody was reported, and it can be checked anyway
+
+
 def test_an_open_round_promises_nothing_about_the_stake(api: TestClient, ledger: Ledger) -> None:
     everybody = list(VERDICTS)
     ledger.enrol("synth", everybody)

@@ -2,8 +2,8 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.20.1
-last_updated: 2026-12-24
+version: 1.21.0
+last_updated: 2026-12-27
 applies_to: v1.0.0-rc.1
 ---
 
@@ -11,7 +11,8 @@ applies_to: v1.0.0-rc.1
 
 The console answers four questions about a federated round: what happened, why each update was
 flagged, how the firewall performs against its targets, and what was recorded. It cannot change a
-verdict, a policy or a recorded run. Two pages start new runs. The Studio builds simulated networks
+verdict, a policy or a recorded run. This page describes the screens; what you can do with them, step by step, is in the
+[user guide](../ops/USER_GUIDE.md). Two pages start new runs. The Studio builds simulated networks
 and sends them through the real firewall, labelled Simulated. Live nodes takes updates from programs
 on other computers.
 
@@ -32,7 +33,13 @@ out and see "Your session ended. Sign in again to continue."; sign in again to c
 a row lock the account for 15 minutes; an Admin can unlock it sooner. The **Account** menu at the
 right of the top bar shows your name and role, and has **Change password** (12 or more
 characters, not your username, not a password known from data breaches; changing it signs out
-your other browsers) and **Sign out**.
+your other browsers), **Set up second factor** and **Sign out**.
+
+**Second factor.** With it, signing in also asks for a code of six digits from an authenticator app on your phone.
+Set it up in the **Account** menu: type the key into the app, enter the code it shows, and keep the ten recovery
+codes on paper; each signs you in once when the phone is gone. A server can demand it of Admins or of everybody;
+until you have one you then see only the page that sets it up. An Admin can remove the second factor of somebody who lost
+both, under **Users**.
 
 What you can do depends on your role; each role adds to the one before:
 
@@ -232,6 +239,12 @@ the dashed ring, "asleep" marks a sleeper that has not attacked yet, and the low
 the suspected attack with the actual one. The **Simulation ground truth** switch hides all of it and
 leaves only what the firewall knows. The page fills in by itself while a session runs.
 
+![Under a policy that names attacks: what each stopped client is suspected of, next to what it did](screenshots/attacks-suspected.png)
+
+A round is shown with the scoring that counts, which for the recorded runs is policy 0.3.0 and names no attack.
+`.venv/bin/python -m delora_lab.replay e2_holdout/backdoor-r0.4-a0.5-s3 --policy 0.5.0` copies a recorded round, with
+the verdicts another policy gave it, into a run of its own. The picture is that run.
+
 For a run that is settled on the chain the page also shows what the attack cost: the stake each client lost,
 and how much of it was burned and shared out. The number leads to the round on Chain and ledger.
 
@@ -386,6 +399,9 @@ running worker; otherwise the page says how to switch it on.
   its update from the open round. **Stop run** ends the run; judged rounds stay.
 - **Last verdict** is what the firewall decided about each node in the last judged round. Select it to see
   why. The node itself is not told.
+- A run can be made for nodes **with their own wallets**. The column **On the chain** then shows each node's address, its
+  stake and how far it is in the round. Nodes put down the stake themselves, before they train
+  ([LIVE_NODES](../ops/LIVE_NODES.md#nodes-with-their-own-wallets)).
 - Judged rounds open on Overview, Spectral, Clients, Model and Audit log like any other run. Nobody
   told the server who is honest, so there is no recall and no false-alarm rate.
 
@@ -448,9 +464,15 @@ in its place; a switch shows all parameters.
 What a round leaves on the chain. On the left stand the rounds that the bridge settles, on the right the chosen
 one: each client from the hash it sent, over the update it showed and the firewall's verdict, to the report and
 its stake. One sentence says who lost what, or what the round waits for and how long. Below stand the evidence
-(the verdict table and its hash, worked out in your browser and compared with the one in the report), the
-contracts with their rules and roles, and the recent events. The page follows a round while it happens. It never
+(the verdict table and its hash, worked out in your browser and compared with the one that was sealed on the chain and the
+one in the report), the contracts with their rules and roles, and the recent events. The page follows a round while it happens. It never
 signs or sends a transaction.
+
+Where the contracts ask **validators**, the round also names who signed the report and why somebody refused
+([BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md#10-validators)).
+
+When the run you selected is not on the chain, the page shows the newest round that is, and says why: the run was
+never given to the bridge, it waits for its turn, the bridge cannot go on with it, or the bridge is stopped.
 
 With today's policies no client can be Blocked, so a real round ends with "Nobody was reported". `make rehearse`
 sends generated rounds with attackers through the whole way, marked **Simulated**.
@@ -504,11 +526,13 @@ In local mode you are the Admin, so the page is in the navigation. See
 
 **This console**: the API connection (base URL, live events, active policy, lab and chain state, run
 mode and what it rests on), the software versions to quote with a result or a problem (**Copy all**), the
-row height of all tables, and the switch for single-key shortcuts. **Design reference**: every component
+row height of all tables, the switch for single-key shortcuts, and where the guides are. **Design reference**: every component
 in every state, using live data. In a development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.21.0 (2026-12-27): the second factor, nodes with their own wallets, validators, and why a run is not on the chain
+  yet. Tasks step by step are in the new [user guide](../ops/USER_GUIDE.md).
 - 1.20.1 (2026-12-24): the Users picture in the new look as well; Spectral shows the clients at the left and the spectrum at the right.
 - 1.20.0 (2026-12-24): 25 of the 26 pictures taken again in the new look; the one of the Users page is still the old one. An installation without runs says so on every page.
 - 1.19.0 (2026-12-24): navigation groups, the headline panel and the firewall's line. The pictures in this guide still show the look before 2026-12-24.

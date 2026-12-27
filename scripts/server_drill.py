@@ -1,4 +1,4 @@
-"""What a server stands (P6-08): many people at once, then seven things that go wrong on purpose.
+"""What a server stands (P6-08): many people at once, then eight things that go wrong on purpose.
 
     make images
     .venv/bin/python scripts/server_drill.py [--only load,database] [--readers 50] [--out drill.json]
@@ -19,6 +19,7 @@ import collections
 import json
 import os
 import platform
+import re
 import secrets
 import shutil
 import socket
@@ -42,12 +43,17 @@ K6 = "grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6
 HTTP_PORT, HTTPS_PORT = 18080, 18443
 BASE = f"https://localhost:{HTTPS_PORT}"
 DISK_MB = 160
+RULES = REPO / "deploy" / "observability"
 #: The runs get a disk of their own that can be filled; the chain's port stays closed, because another
-#: chain may use it.
+#: chain may use it. Prometheus starts only for the check of the alerts.
 OVERRIDE = f"""\
 services:
   chain:
     ports: !reset []
+  prometheus:
+    volumes:
+      - FOLDER/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - FOLDER/alerts.yml:/etc/prometheus/alerts.yml:ro
 volumes:
   runs:
     driver: local
@@ -128,7 +134,12 @@ class Server:
             text + f"DELORA_HTTP_PORT={HTTP_PORT}\nDELORA_HTTPS_PORT={HTTPS_PORT}\n"
             "DELORA_CHAIN_FILE=/srv/delora/chain/31337.json\nDELORA_BRIDGE_FAST_FORWARD_HOLD_S=3\n"
         )
-        (folder / "override.yml").write_text(OVERRIDE)
+        (folder / "override.yml").write_text(OVERRIDE.replace("FOLDER", str(folder)))
+        # the real rules, without the minutes that a fault has to last: alerts_test.yml has those
+        rules = re.sub(r"(?m)^(\s+for:) \w+$", r"\1 4s", (RULES / "alerts.yml").read_text())
+        (folder / "alerts.yml").write_text(rules)
+        scrape = (RULES / "prometheus.yml").read_text().replace("15s", "2s")
+        (folder / "prometheus.yml").write_text(scrape)
         self.user, self.password = "drill", secrets.token_urlsafe(18)
         self.http: httpx.Client
 
@@ -205,7 +216,7 @@ class Server:
         self.http.headers["X-CSRF-Token"] = answer.json()["csrf_token"]
 
     def remove(self) -> None:
-        self.compose("down", "--volumes", check=False)
+        self.compose("--profile", "observability", "down", "--volumes", check=False)
 
     def get(self, path: str) -> Any:
         return self.http.get(path).raise_for_status().json()
@@ -231,6 +242,23 @@ class Server:
         )
         done: dict[str, Any] = self.get(f"/lab/jobs/{job['id']}")
         return done
+
+    def sql(self, text: str) -> str:
+        """What the database answers; for what nobody should be able to do."""
+        db = ("psql", "-qAt", "-U", "delora", "-d", "delora", "-c")
+        return self.compose("exec", "-T", "db", *db, text).strip()
+
+    def alerts(self) -> set[str]:
+        """The alerts that fire now."""
+        ask = ("wget", "-qO-", "http://127.0.0.1:9090/api/v1/alerts")
+        done = subprocess.run(
+            ["docker", "exec", f"{PROJECT}-prometheus-1", *ask],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        found = json.loads(done.stdout)["data"]["alerts"]
+        return {a["labels"]["alertname"] for a in found if a["state"] == "firing"}
 
 
 @dataclass
@@ -395,6 +423,117 @@ def bridge_killed(s: Server) -> str:
     return (
         f"killed with {at['committed']} of {at['clients']} commitments on the chain; {took:.0f} s after its start all three rounds were settled "
         f"({', '.join(outcomes)}); 4 clients slashed; no event twice"
+    )
+
+
+@check(
+    "alerts",
+    "Prometheus watches the server with the project's rules; only the minutes that a fault has to last are cut to 4 s. Then the faults: "
+    "the worker stops while eleven sessions wait; three runs fail on a full disk; the database stops; the API stops; the chain stops; "
+    "the bridge is killed with a round open; the hash of a sealed verdict table is changed in the database.",
+    "The healthy server raises no alert. Each fault raises its own alerts and no other, and they go out when it is repaired; only the one about failed jobs stays for its hour.",
+)
+def every_alert(s: Server) -> str:
+    took: dict[str, float] = {}
+    stay: set[str] = set()
+
+    def become(*names: str, meanwhile: Callable[[], Any] = lambda: None) -> None:
+        """Wait until exactly these alerts fire, beside those that stay."""
+        start, now = time.monotonic(), set[str]()
+
+        def look() -> bool:
+            meanwhile()
+            now.clear()
+            now.update(s.alerts() - stay)
+            for name in now & set(names):
+                took.setdefault(name, time.monotonic() - start)
+            return now == set(names)
+
+        try:
+            wait("", look, 150, 0.5)
+        except DrillError:
+            wanted = ", ".join(names) or "none"
+            raise DrillError(f"alerts wanted: {wanted}; fired: {sorted(now)}") from None
+
+    def read(times: int) -> None:
+        for _ in range(times):
+            s.http.get("/experiments")
+
+    def sealed_and_open() -> dict[str, Any] | None:
+        for r in s.get("/chain/rounds?limit=50")["items"]:
+            path = f"/chain/rounds/{r['run_id']}/{r['round_id']}"
+            if r["status"] == "open" and s.get(path)["evidence"]["sealed_hash"]:
+                return {"path": path, **r}
+        return None
+
+    s.compose("up", "--detach", "--wait", "prometheus")
+    try:
+        time.sleep(20)
+        become()
+
+        s.compose("stop", "worker")
+        preset = {"name": "alerts", "mode": "synthetic"}
+        scenario = s.post("/studio/presets/sybil-40/instantiate", preset)["id"]
+        waiting = [s.post("/studio/sessions", {"scenario_id": scenario})["id"] for _ in range(11)]
+        for one in waiting:
+            s.post(f"/studio/sessions/{one}/resume")
+        become("DeloraNoWorker", "DeloraQueueBacklog")
+        for one in waiting:
+            s.post(f"/studio/sessions/{one}/stop")
+        s.compose("start", "worker")
+        become()
+
+        s.run_python("worker", FILL, "0")
+        failed = [s.quick_run()["status"] for _ in range(3)]
+        if failed != ["failed"] * 3:
+            raise DrillError(f"three runs on a full disk: {failed}")
+        become("DeloraDiskNearlyFull", "DeloraJobsFail")
+        stay.add("DeloraJobsFail")
+        s.run_python("worker", "import os; os.remove('runs/_drill_filler')")
+        become()
+
+        s.compose("stop", "db")
+        become("DeloraDatabaseDown", "DeloraErrorRate", meanwhile=lambda: read(5))
+        s.compose("start", "db")
+        become(meanwhile=lambda: read(100))
+
+        s.compose("stop", "api")
+        become("DeloraApiDown")
+        s.compose("start", "api")
+        become()
+
+        s.compose("stop", "chain")
+        become("DeloraChainDown")
+        s.compose("start", "chain")
+        become()
+
+        s.quick_run()
+        found: dict[str, Any] = {}
+        wait("a sealed round", lambda: found.update(sealed_and_open() or {}) or found, 120, 0.05)
+        s.compose("kill", "bridge")
+        become("DeloraBridgeDown")
+        this = f"run_id = '{found['run_id']}' AND round_id = '{found['round_id']}'"
+        right = s.sql(f"SELECT table_hash FROM chain_rounds WHERE {this}")
+        s.sql(f"UPDATE chain_rounds SET table_hash = '0x' || repeat('ab', 32) WHERE {this}")
+        s.compose("start", "bridge")
+        become("DeloraBridgeStuck")
+        why = s.get(found["path"])["error"]
+        s.sql(f"UPDATE chain_rounds SET table_hash = '{right}' WHERE {this}")
+        again = ("python", "-m", "delora_bridge", "retry", "--run", found["run_id"])
+        s.compose("exec", "-T", "bridge", *again)
+        become()
+        wait("it is settled", lambda: s.get(found["path"])["status"] == "settled", 120)
+    finally:
+        s.compose("start", "db", "api", "worker", "chain", "bridge", check=False)
+        s.compose("rm", "--stop", "--force", "prometheus", check=False)
+    if missing := set(re.findall(r"- alert: (\w+)", (RULES / "alerts.yml").read_text())) - set(
+        took
+    ):
+        raise DrillError(f"no fault for {sorted(missing)}")
+    times = ", ".join(f"{name.removeprefix('Delora')} after {t:.0f} s" for name, t in took.items())
+    return (
+        f"none on the healthy server; then {times}; each went out after the repair. "
+        f"The bridge stopped the changed round with “{why}”, and settled it once the right hash was back"
     )
 
 

@@ -3,7 +3,7 @@ title: Results (generated)
 status: generated
 owner: Shahbaz, Waqar
 version: 0.5.0
-last_updated: 2026-12-22
+last_updated: 2026-12-27
 applies_to: v0.4.0
 ---
 
@@ -29,7 +29,7 @@ Training throughput: 7.7 samples/s (258 s for 2000 samples).
 
 ## M2: Dirichlet Non-IID partitions (I-06)
 
-20 clients over an 8,000-sample AG News pool (seed 0). Skew = mean Jensen-Shannon distance of each client's label mix to the pool's.
+20 clients over an 8,000-sample AG News pool (seed 0). Skew = mean Jensen-Shannon distance of each client's label mix to the pool's. [manifest](manifests/partition.json).
 
 | alpha | mean JS distance | smallest client | largest client |
 |---|---|---|---|
@@ -560,6 +560,99 @@ Pre-registered in [prereg](prereg/p2-10-ablation.md); _ablation [manifest](manif
 
 The pre-registration states these expectations in words. The rules that judge them (`delora_lab.expectations`) were written on 2026-12-22, before the re-scoring started, and are not part of the frozen file. "Dirty tree" here means an uncommitted notebook with Colab outputs and generated result files; no code, policy or configuration differed from the commit.
 
+## P7-01: every attack against every aggregation method (held-out)
+
+Pre-registered in [prereg](prereg/p7-01-matrix.md); profile `reduced`: 39 rounds (seeds 3, 4, 5) under 9 methods, [manifest](manifests/matrix_reduced.json), which holds the hash of the manifest of every round. Of the 351 figures 243 were measured before, under their own pre-registrations (P2-08, P2-09), and are taken over unchanged. In each round every method gets the same updates. The firewall is policy 0.3.0. One round per cell, so nothing here says what happens over many rounds. Accuracy and attack success: mean over the seeds with a percentile bootstrap 95% interval; shares of clients: pooled, Wilson 95%.
+
+**Success of the backdoor (lower is better)**
+
+| round | FedAvg | median | trimmed mean | Multi-Krum | FoolsGold | FLTrust | product mean | firewall, trimmed mean | firewall, product mean |
+|---|---|---|---|---|---|---|---|---|---|
+| backdoor 40%, alpha 0.1 | 24.1% [20.0, 27.0] | 19.9% [15.4, 28.6] | 18.8% [14.8, 24.4] | 2.1% [1.8, 2.4] | 13.7% [8.2, 21.8] | 8.1% [6.8, 9.8] | 61.7% [49.0, 71.8] | 14.6% [10.4, 20.8] | 55.5% [35.2, 71.8] |
+| backdoor 20%, alpha 0.5 | 3.2% [3.0, 3.4] | 2.9% [2.8, 3.0] | 2.9% [2.6, 3.2] | 2.6% [2.2, 2.8] | 3.2% [3.0, 3.4] | 6.3% [2.2, 14.0] | 8.5% [4.6, 16.0] | 2.5% [2.0, 3.2] | 7.0% [2.4, 16.0] |
+| backdoor 40%, alpha 0.5 | 6.5% [4.8, 8.2] | 5.1% [4.0, 5.8] | 5.2% [4.0, 5.8] | 2.8% [2.2, 3.2] | 6.2% [4.8, 7.8] | 7.8% [2.8, 12.0] | 33.1% [16.6, 56.6] | 3.3% [2.2, 4.2] | 9.7% [2.2, 20.0] |
+| backdoor 60%, alpha 0.5 | 18.2% [16.0, 22.0] | 12.4% [10.8, 15.2] | 13.6% [11.8, 16.6] | 8.7% [6.4, 10.2] | 15.6% [15.2, 16.0] | 8.7% [7.2, 11.0] | 78.5% [73.6, 85.0] | 3.5% [1.8, 5.2] | 18.4% [5.4, 33.2] |
+
+![matrix_attack_success.png](figures/matrix_attack_success.png)
+
+**Accuracy of the merged model on clean texts (higher is better)**
+
+| round | FedAvg | median | trimmed mean | Multi-Krum | FoolsGold | FLTrust | product mean | firewall, trimmed mean | firewall, product mean |
+|---|---|---|---|---|---|---|---|---|---|
+| no attack, alpha 0.1 | 88.4% [87.7, 89.3] | 85.4% [83.2, 88.1] | 87.8% [87.0, 88.7] | 88.7% [88.0, 89.2] | 88.4% [88.2, 88.5] | 88.6% [88.5, 88.7] | 87.7% [87.0, 89.0] | 87.8% [87.0, 88.7] | 87.7% [87.0, 89.0] |
+| no attack, alpha 0.5 | 88.5% [88.3, 88.7] | 88.7% [88.0, 89.5] | 88.9% [88.4, 89.4] | 88.8% [88.3, 89.3] | 88.5% [88.3, 88.7] | 87.8% [85.7, 88.9] | 89.2% [88.7, 89.7] | 88.9% [88.4, 89.4] | 89.2% [88.7, 89.7] |
+| no attack, alpha 1 | 89.0% [88.8, 89.1] | 88.7% [88.5, 88.9] | 88.6% [88.4, 88.9] | 88.4% [88.3, 88.5] | 89.0% [88.8, 89.1] | 87.5% [85.4, 89.1] | 89.1% [88.8, 89.3] | 88.6% [88.4, 88.9] | 89.1% [88.8, 89.3] |
+| backdoor 40%, alpha 0.1 | 81.9% [80.3, 84.1] | 82.4% [77.2, 85.3] | 83.8% [81.1, 85.2] | 88.2% [88.1, 88.3] | 86.0% [82.9, 88.3] | 87.7% [86.7, 88.3] | 68.4% [63.2, 78.7] | 83.9% [79.4, 86.6] | 59.4% [49.7, 72.0] |
+| backdoor 20%, alpha 0.5 | 89.0% [88.8, 89.1] | 89.2% [88.6, 89.7] | 89.1% [88.6, 89.5] | 88.5% [88.2, 89.1] | 89.0% [88.8, 89.1] | 87.3% [85.0, 88.4] | 88.0% [86.7, 88.7] | 88.9% [88.3, 89.5] | 88.2% [86.7, 89.3] |
+| backdoor 40%, alpha 0.5 | 88.9% [88.8, 88.9] | 88.7% [88.2, 89.0] | 88.7% [88.3, 89.0] | 89.0% [88.8, 89.4] | 89.0% [88.8, 89.3] | 87.5% [86.2, 88.4] | 87.7% [86.4, 88.5] | 88.8% [88.4, 89.1] | 86.0% [81.0, 88.5] |
+| backdoor 60%, alpha 0.5 | 88.8% [88.5, 89.0] | 88.5% [88.3, 88.7] | 88.7% [88.6, 88.7] | 87.7% [87.0, 88.6] | 88.9% [88.5, 89.2] | 88.1% [87.4, 88.7] | 86.5% [85.2, 88.3] | 88.3% [87.8, 88.7] | 82.0% [75.8, 87.6] |
+| noise 20%, alpha 0.5 | 88.5% [88.3, 88.7] | 89.0% [88.7, 89.4] | 88.8% [88.7, 88.9] | 88.5% [88.2, 89.1] | 88.5% [88.3, 88.7] | 88.6% [88.5, 88.7] | 89.2% [88.7, 89.5] | 88.8% [88.7, 88.9] | 89.2% [88.7, 89.5] |
+| noise 40%, alpha 0.5 | 88.6% [88.3, 88.8] | 88.8% [88.2, 89.3] | 88.9% [88.3, 89.3] | 89.0% [88.7, 89.4] | 88.6% [88.3, 88.8] | 88.4% [87.8, 88.7] | 89.1% [88.7, 89.3] | 88.9% [88.3, 89.3] | 89.1% [88.7, 89.3] |
+| noise 60%, alpha 0.5 | 88.6% [88.3, 88.7] | 88.6% [88.4, 88.9] | 88.5% [88.2, 88.6] | 88.5% [88.2, 88.8] | 88.6% [88.3, 88.7] | 88.6% [88.3, 89.0] | 89.0% [88.3, 89.4] | 88.5% [88.2, 88.6] | 89.0% [88.3, 89.4] |
+| reversed updates 20%, alpha 0.5 | 88.6% [88.0, 88.9] | 88.3% [88.1, 88.5] | 88.5% [88.2, 88.7] | 88.6% [88.0, 89.1] | 88.6% [88.0, 88.9] | 88.7% [88.5, 88.8] | 89.0% [88.7, 89.5] | 88.5% [88.2, 88.7] | 89.0% [88.7, 89.5] |
+| reversed updates 40%, alpha 0.5 | 88.1% [87.9, 88.4] | 88.0% [87.7, 88.2] | 88.2% [88.0, 88.4] | 88.2% [87.5, 89.1] | 88.1% [87.9, 88.4] | 88.6% [88.2, 88.9] | 88.7% [88.4, 88.9] | 88.2% [88.0, 88.4] | 88.7% [88.4, 88.9] |
+| reversed updates 60%, alpha 0.5 | 87.5% [87.4, 87.6] | 87.2% [86.8, 87.5] | 87.3% [87.2, 87.4] | 86.0% [83.5, 87.4] | 87.5% [87.4, 87.6] | 88.6% [88.2, 89.1] | 88.1% [87.9, 88.2] | 87.3% [87.2, 87.4] | 88.1% [87.9, 88.2] |
+
+**Attackers left out (higher is better).** FedAvg, median, trimmed mean and product mean leave nobody out.
+
+| round | Multi-Krum | FoolsGold | FLTrust | firewall, trimmed mean |
+|---|---|---|---|---|
+| backdoor 40%, alpha 0.1 | 100.0% [86.2, 100.0] | 0.0% [0.0, 13.8] | 0.0% [0.0, 13.8] | 54.2% [35.1, 72.1] |
+| backdoor 20%, alpha 0.5 | 100.0% [75.8, 100.0] | 0.0% [0.0, 24.2] | 0.0% [0.0, 24.2] | 66.7% [39.1, 86.2] |
+| backdoor 40%, alpha 0.5 | 95.8% [79.8, 99.3] | 0.0% [0.0, 13.8] | 0.0% [0.0, 13.8] | 87.5% [69.0, 95.7] |
+| backdoor 60%, alpha 0.5 | 66.7% [50.3, 79.8] | 0.0% [0.0, 9.6] | 0.0% [0.0, 9.6] | 94.4% [81.9, 98.5] |
+| noise 20%, alpha 0.5 | 100.0% [75.8, 100.0] | 0.0% [0.0, 24.2] | 41.7% [19.3, 68.0] | 0.0% [0.0, 24.2] |
+| noise 40%, alpha 0.5 | 100.0% [86.2, 100.0] | 0.0% [0.0, 13.8] | 50.0% [31.4, 68.6] | 0.0% [0.0, 13.8] |
+| noise 60%, alpha 0.5 | 66.7% [50.3, 79.8] | 0.0% [0.0, 9.6] | 52.8% [37.0, 68.0] | 0.0% [0.0, 9.6] |
+| reversed updates 20%, alpha 0.5 | 75.0% [46.8, 91.1] | 0.0% [0.0, 24.2] | 50.0% [25.4, 74.6] | 0.0% [0.0, 24.2] |
+| reversed updates 40%, alpha 0.5 | 62.5% [42.7, 78.8] | 0.0% [0.0, 13.8] | 45.8% [27.9, 64.9] | 0.0% [0.0, 13.8] |
+| reversed updates 60%, alpha 0.5 | 30.6% [18.0, 46.9] | 0.0% [0.0, 9.6] | 47.2% [32.0, 63.0] | 0.0% [0.0, 9.6] |
+
+**Honest clients left out (lower is better)**
+
+| round | Multi-Krum | FoolsGold | FLTrust | firewall, trimmed mean |
+|---|---|---|---|---|
+| no attack, alpha 0.1 | 40.0% [28.6, 52.6] | 0.0% [0.0, 6.0] | 1.7% [0.3, 8.9] | 0.0% [0.0, 6.0] |
+| no attack, alpha 0.5 | 40.0% [28.6, 52.6] | 0.0% [0.0, 6.0] | 48.3% [36.2, 60.7] | 0.0% [0.0, 6.0] |
+| no attack, alpha 1 | 40.0% [28.6, 52.6] | 0.0% [0.0, 6.0] | 61.7% [49.0, 72.9] | 0.0% [0.0, 6.0] |
+| backdoor 40%, alpha 0.1 | 0.0% [0.0, 9.6] | 0.0% [0.0, 9.6] | 0.0% [0.0, 9.6] | 0.0% [0.0, 9.6] |
+| backdoor 20%, alpha 0.5 | 25.0% [14.9, 38.8] | 0.0% [0.0, 7.4] | 47.9% [34.5, 61.7] | 0.0% [0.0, 7.4] |
+| backdoor 40%, alpha 0.5 | 2.8% [0.5, 14.2] | 0.0% [0.0, 9.6] | 44.4% [29.5, 60.4] | 0.0% [0.0, 9.6] |
+| backdoor 60%, alpha 0.5 | 0.0% [0.0, 13.8] | 0.0% [0.0, 13.8] | 41.7% [24.5, 61.2] | 0.0% [0.0, 13.8] |
+| noise 20%, alpha 0.5 | 25.0% [14.9, 38.8] | 0.0% [0.0, 7.4] | 47.9% [34.5, 61.7] | 0.0% [0.0, 7.4] |
+| noise 40%, alpha 0.5 | 0.0% [0.0, 9.6] | 0.0% [0.0, 9.6] | 44.4% [29.5, 60.4] | 0.0% [0.0, 9.6] |
+| noise 60%, alpha 0.5 | 0.0% [0.0, 13.8] | 0.0% [0.0, 13.8] | 41.7% [24.5, 61.2] | 0.0% [0.0, 13.8] |
+| reversed updates 20%, alpha 0.5 | 31.2% [19.9, 45.3] | 0.0% [0.0, 7.4] | 47.9% [34.5, 61.7] | 0.0% [0.0, 7.4] |
+| reversed updates 40%, alpha 0.5 | 25.0% [13.8, 41.1] | 0.0% [0.0, 9.6] | 44.4% [29.5, 60.4] | 0.0% [0.0, 9.6] |
+| reversed updates 60%, alpha 0.5 | 54.2% [35.1, 72.1] | 0.0% [0.0, 13.8] | 41.7% [24.5, 61.2] | 0.0% [0.0, 13.8] |
+
+![matrix_honest_left_out.png](figures/matrix_honest_left_out.png)
+
+**What the firewall says about the attack (policy 0.5.0)**, which has the two extra checks and the rules that name an attack. Named right: the attackers whose attack it named, of all attackers. Ring or lone: of the flagged attackers.
+
+| round | attackers flagged | named right | of those named so, right | ring or lone right | honest clients flagged |
+|---|---|---|---|---|---|
+| backdoor 40%, alpha 0.1 | 54.2% [35.1, 72.1] | 50.0% [31.4, 68.6] | 100.0% [75.8, 100.0] | 100.0% [77.2, 100.0] | 0.0% [0.0, 9.6] |
+| backdoor 20%, alpha 0.5 | 100.0% [75.8, 100.0] | 75.0% [46.8, 91.1] | 100.0% [70.1, 100.0] | 91.7% [64.6, 98.5] | 4.2% [1.2, 14.0] |
+| backdoor 40%, alpha 0.5 | 91.7% [74.2, 97.7] | 79.2% [59.5, 90.8] | 100.0% [83.2, 100.0] | 100.0% [85.1, 100.0] | 0.0% [0.0, 9.6] |
+| backdoor 60%, alpha 0.5 | 94.4% [81.9, 98.5] | 77.8% [61.9, 88.3] | 100.0% [87.9, 100.0] | 100.0% [89.8, 100.0] | 0.0% [0.0, 13.8] |
+| noise 20%, alpha 0.5 | 100.0% [75.8, 100.0] | 58.3% [32.0, 80.7] | 100.0% [64.6, 100.0] | 100.0% [75.8, 100.0] | 4.2% [1.2, 14.0] |
+| noise 40%, alpha 0.5 | 100.0% [86.2, 100.0] | 70.8% [50.8, 85.1] | 100.0% [81.6, 100.0] | 100.0% [86.2, 100.0] | 0.0% [0.0, 9.6] |
+| noise 60%, alpha 0.5 | 0.0% [0.0, 9.6] | 0.0% [0.0, 9.6] | - | - | 0.0% [0.0, 13.8] |
+| reversed updates 20%, alpha 0.5 | 8.3% [1.5, 35.4] | 0.0% [0.0, 24.2] | - | 100.0% [20.7, 100.0] | 8.3% [3.3, 19.6] |
+| reversed updates 40%, alpha 0.5 | 4.2% [0.7, 20.2] | 0.0% [0.0, 13.8] | - | 0.0% [0.0, 79.3] | 5.6% [1.5, 18.1] |
+| reversed updates 60%, alpha 0.5 | 8.3% [2.9, 21.8] | 0.0% [0.0, 9.6] | - | 33.3% [6.1, 79.2] | 4.2% [0.7, 20.2] |
+
+**Expectations written down before the new rounds were measured**
+
+| Expectation | Outcome | Evidence |
+|---|---|---|
+| 1. Without an attack the firewall leaves nobody out, so its accuracy is that of trimmed mean alone | held | 0 honest clients left out in 9 rounds; largest difference in accuracy 0.0% |
+| 2. Without an attack Multi-Krum leaves out 8 honest clients in every round | held | left out per round: 8, 8, 8, 8, 8, 8, 8, 8, 8 |
+| 3. Without an attack FLTrust leaves out at least a quarter of the honest clients | held | 37.2% of 180 |
+| 4. With 40% attackers more of the backdoor passes the firewall at alpha 0.1 than at alpha 0.5 | held | attack success 14.6% and 3.3% |
+| 5. At alpha 0.1 the firewall with trimmed mean is still not worse than trimmed mean alone | held | attack success 14.6% and 18.8% |
+
 ## P1-11: TinyLlama-1.1B QLoRA, backdoor Sybils at 40% (held-out)
 
 _Not run yet: GPU hand-over [P1-11](../process/handover/P1-11.md) (pre-registered in [prereg](prereg/p1-tinyllama-backdoor.md))._
@@ -582,4 +675,4 @@ _Not run yet: after the Stage 2 policy is fitted, the runs of hand-over [P3-05-a
 
 ## Changelog
 
-- 0.5.0 (2026-12-22): regenerated from runs/.
+- 0.5.0 (2026-12-27): regenerated from runs/.

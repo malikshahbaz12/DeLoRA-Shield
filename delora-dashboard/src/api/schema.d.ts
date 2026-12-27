@@ -2117,6 +2117,11 @@ export interface components {
              */
             reported_hash: string | null;
             /**
+             * Sealed Hash
+             * @description Hash that was written to the chain for good when the round was judged (ADR-028); null before that, and for contracts that have no place for it.
+             */
+            sealed_hash: string | null;
+            /**
              * Table
              * @description Canonical JSON of the round's verdict table, byte for byte.
              */

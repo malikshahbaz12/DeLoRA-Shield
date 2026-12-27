@@ -27,6 +27,7 @@ from delora_api.db import Database, migrate
 from delora_api.db.coltypes import iso
 from delora_api.db.models import ChainBridge, ChainDeployment, ChainStep
 from delora_api.settings import Settings
+from delora_bridge import abi
 from delora_bridge import keys as keyfiles
 from delora_bridge.bridge import (
     STALE_S,
@@ -398,6 +399,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
         accounts = addresses(records, desk.keys, args.run, taking_part)
         chain: Any = client.call(client.coordinator.rounds(number))
         checks.append(("the round on the chain has this name", chain[4] == facts.model_version))
+        if abi.SEALS in desk.deployment.contracts:
+            seal = "0x" + bytes(client.call(client.seals.sealOf(number))).hex()
+            checks.append(("the sealed hash is the table's", seal == row.table_hash))
         report: Any = client.call(client.engine.getReport(number))
         if ReportStatus(report[2]) is not ReportStatus.NONE:
             on_chain = "0x" + bytes(report[0]).hex()
