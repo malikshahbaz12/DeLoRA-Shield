@@ -49,6 +49,7 @@ def test_host_and_port_reach_the_server(monkeypatch: pytest.MonkeyPatch, tmp_pat
     monkeypatch.setattr(uvicorn, "run", lambda app, **kw: seen.update(kw))
     monkeypatch.setenv("DELORA_API_RUNS_DIR", str(tmp_path))
     monkeypatch.setenv("DELORA_API_PORT", "8123")
+    monkeypatch.setenv("DELORA_API_ONE_CORE", "0")  # it would last for all tests after this one
     entry.main(["serve"])
     assert (seen["host"], seen["port"]) == ("127.0.0.1", 8123)
 

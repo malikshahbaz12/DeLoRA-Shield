@@ -124,7 +124,7 @@ def open_steps(deployment_id: str) -> Select[ChainStep]:
 def latest(db: Database) -> ChainDeployment | None:
     """The contracts that were seen last; None before any were, or before the tables exist."""
     try:
-        with db.session() as s:
+        with db.reading() as s:
             return s.scalars(
                 select(ChainDeployment).order_by(ChainDeployment.last_seen_utc.desc()).limit(1)
             ).first()
@@ -149,7 +149,7 @@ def rules(d: ChainDeployment) -> ChainRules:
 def bridge(db: Database) -> ChainBridgeState | None:
     """The bridge that works, or the one that worked last."""
     try:
-        with db.session() as s:
+        with db.reading() as s:
             row = s.scalars(
                 select(ChainBridge)
                 .order_by(ChainBridge.slot.is_(None), ChainBridge.heartbeat_utc.desc())
@@ -580,7 +580,7 @@ def run_stake(db: Database, run_id: str) -> RunStake | None:
     d = latest(db)
     if d is None:
         return None
-    with db.session() as s:
+    with db.reading() as s:
         states = list(
             s.scalars(
                 select(ChainRound.status).where(
@@ -617,7 +617,7 @@ async def relay(db: Database, events: Broadcaster, poll_s: float) -> None:
             return s.scalar(select(func.max(BridgeEvent.id))) or 0
 
     def after(last: int) -> list[BridgeEvent]:
-        with db.session() as s:
+        with db.reading() as s:
             return list(
                 s.scalars(
                     select(BridgeEvent)

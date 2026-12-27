@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.24.0
-last_updated: 2026-12-27
+version: 1.25.0
+last_updated: 2026-12-28
 applies_to: v0.5.0
 ---
 
@@ -47,6 +47,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | `JOB_HEARTBEAT_S` | `5.0` | seconds between worker heartbeats (I-27) |
 | `JOB_STALE_S` | `30.0` | a running job whose heartbeat is older becomes `interrupted` (I-27) |
 | `JOB_EVENTS_POLL_S` | `0.1` | seconds between the API's reads of new `job_events` rows (I-27) |
+| `ONE_CORE` | `true` | the threads of the API stay on one processor core, on Linux ([ADR-029](adr/ADR-029-many-open-pages.md)) |
 | `SECRET_KEY` | unset | server mode: signs session cookies; refused when unset, under 32 characters or a placeholder (I-33) |
 | `SESSION_IDLE_S` | `43200` | server mode: idle sign-out after this many seconds (I-33) |
 | `COOKIE_SECURE` | `true` | server mode: `Secure` cookie named `__Host-delora_session` (I-33) |
@@ -722,6 +723,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.25.0 (2026-12-28): the setting `ONE_CORE` (ADR-029).
 - 1.24.0 (2026-12-27): IF-API-25: `evidence.sealed_hash` (ADR-028).
 - 1.23.0 (2026-12-27): IF-API-0: while the database does not answer, the API says 503 `database-unreachable`
   with `Retry-After` instead of 500.

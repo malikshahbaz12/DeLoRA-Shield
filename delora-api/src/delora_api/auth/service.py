@@ -13,14 +13,15 @@ import hmac
 import json
 import secrets
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import bindparam, delete, func, or_, select, update
 
 from delora_api.auth import passwords, totp
 from delora_api.auth.roles import ROLE_NAMES, Role
+from delora_api.auth.together import Together
 from delora_api.csv_text import to_csv
 from delora_api.db import AuthSession, Database, User, UserAction, utcnow
 from delora_api.problems import ProblemError
@@ -63,6 +64,24 @@ def _aware(t: dt.datetime | None) -> dt.datetime | None:
     return t
 
 
+#: Whose sessions are these? Every request asks this, so it is one question, and for no more than
+#: the answer needs.
+_WHO = (
+    select(
+        AuthSession.id,
+        AuthSession.last_seen_utc,
+        AuthSession.csrf_token,
+        User.id.label("user_id"),
+        User.username,
+        User.role,
+        User.disabled,
+        User.totp_secret.is_not(None).label("second_factor"),
+    )
+    .outerjoin(User, User.id == AuthSession.user_id)
+    .where(AuthSession.id.in_(bindparam("keys", expanding=True)))
+)
+
+
 class AuthService:
     """``ready`` prepares the database before the first use of it. In local mode nobody signs in,
     so on a new computer a request about users or their actions can be the first one of all."""
@@ -76,6 +95,7 @@ class AuthService:
         key = settings.SECRET_KEY.get_secret_value() if settings.SECRET_KEY else ""
         # Local mode never issues cookies; a random key keeps the code path uniform.
         self._key = (key or secrets.token_urlsafe(48)).encode()
+        self.who: Together[str, Principal | None] = Together(self.resolve_all)
 
     # ------------------------------------------------------------------ cookies and sessions
 
@@ -179,37 +199,47 @@ class AuthService:
         return LoginResult(principal, cookie_value)
 
     def resolve(self, cookie_value: str | None) -> Principal | None:
-        """The signed-in user of a session cookie, or None (unknown, idle or disabled)."""
-        if not cookie_value or len(cookie_value) > 128:
-            return None
-        key = self._session_key(cookie_value)
+        """The signed-in user of a session cookie, or None (unknown, idle or disabled). In the
+        event loop ask ``who``, which does the same for all who wait."""
+        return self.resolve_all([cookie_value])[cookie_value] if cookie_value else None
+
+    def resolve_all(self, cookies: Collection[str]) -> dict[str, Principal | None]:
+        """``resolve`` for several cookies with one question. Whatever is wrong with one of them
+        is not the trouble of the others."""
+        found: dict[str, Principal | None] = dict.fromkeys(cookies)
+        cookie_of = {self._session_key(c): c for c in found if len(c) <= 128}
+        if not cookie_of:
+            return found
         now = utcnow()
         idle = dt.timedelta(seconds=self.settings.SESSION_IDLE_S)
-        # every request comes through here, so one question for both rows
-        asked = select(AuthSession, User).outerjoin(User, User.id == AuthSession.user_id)
-        with self.db.session() as s:
-            found = s.execute(asked.where(AuthSession.id == key)).first()
-            if found is None:
-                return None
-            row: AuthSession = found[0]
-            user: User | None = found[1]
+        with self.db.reading() as s:
+            rows = s.execute(_WHO, {"keys": list(cookie_of)}).all()
+        over, seen = [], []
+        for row in rows:
             last = _aware(row.last_seen_utc) or now
-            if last + idle <= now or user is None or user.disabled:
-                s.delete(row)
-                s.commit()
-                return None
+            role = Role.__members__.get(row.role)  # none: no such user, or no such role
+            if last + idle <= now or role is None or row.disabled:
+                over.append(row.id)
+                continue
             if now - last >= TOUCH_EVERY:
-                row.last_seen_utc = now
-                s.commit()
-            return Principal(
+                seen.append(row.id)
+            found[cookie_of[row.id]] = Principal(
                 mode="server",
-                role=Role[user.role],
-                username=user.username,
-                user_id=user.id,
+                role=role,
+                username=row.username,
+                user_id=row.user_id,
                 session_key=row.id,
                 csrf_token=row.csrf_token,
-                second_factor=user.totp_secret is not None,
+                second_factor=row.second_factor,
             )
+        if over:
+            with self.db.session() as s:
+                s.execute(delete(AuthSession).where(AuthSession.id.in_(over)))
+        if seen:
+            with self.db.session() as s:
+                of_these = update(AuthSession).where(AuthSession.id.in_(seen))
+                s.execute(of_these.values(last_seen_utc=now))
+        return found
 
     def logout(self, principal: Principal, *, ip: str | None, request_id: str | None) -> None:
         with self.db.session() as s:

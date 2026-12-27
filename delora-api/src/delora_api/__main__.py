@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from delora_api import cores
 from delora_api.app import create_app
 from delora_api.settings import Settings
 
@@ -66,8 +67,11 @@ def main(argv: list[str] | None = None) -> None:
             "uvicorn.error": {"level": settings.LOG_LEVEL},
         },
     }
+    app = create_app(settings)
+    if settings.ONE_CORE:
+        cores.share_one_core()
     uvicorn.run(
-        create_app(settings),
+        app,
         host=settings.HOST,
         port=settings.PORT,
         access_log=False,

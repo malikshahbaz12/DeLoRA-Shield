@@ -69,6 +69,7 @@ x-settings: &settings
   DELORA_SHUTDOWN_GRACE_S:
   DELORA_API_ACTIVE_POLICY:
   DELORA_API_LIVE_MAX_UPDATE_BYTES:
+  DELORA_API_ONE_CORE:
   OMP_NUM_THREADS:
   # The local chain. make sets the file name with WITH=chain.
   DELORA_CHAIN_FILE: ${DELORA_CHAIN_FILE:-}

@@ -18,7 +18,9 @@ import asyncio
 import datetime as dt
 import shutil
 import threading
+import time
 from collections.abc import Callable
+from pathlib import Path
 
 from sqlalchemy import select
 
@@ -31,10 +33,12 @@ from delora_api.hostcheck import require_live_model
 from delora_api.lab import paths
 from delora_api.lab.models import LabJob, LabJobList, LabJobRequest
 from delora_api.problems import ProblemError
+from delora_api.readers import log_tail
 from delora_api.settings import Settings
 from delora_common.logging_utils import get_logger
 
 KIND = "lab"
+LOG_TAIL = 200
 CANCEL_WAIT_S = 15.0
 log = get_logger("api.lab")
 
@@ -59,6 +63,11 @@ class LabManager:
         self._ready_lock = threading.Lock()
 
     # ------------------------------------------------------------- database
+    @property
+    def ready(self) -> bool:
+        """``ensure_ready`` has been through once; it has nothing more to do."""
+        return self._ready
+
     def ensure_ready(self) -> None:
         """Apply migrations in local mode (once); in server mode refuse an old schema."""
         if self._ready:
@@ -77,14 +86,15 @@ class LabManager:
             self._ready = True
 
     # ------------------------------------------------------------- reads
-    def _to_model(self, job: Job) -> LabJob:
+    def _to_model(self, job: Job, logs: Path | None = None) -> LabJob:
+        folder = paths.job_dir(self.settings, job.id) if logs is None else logs / job.id
         return LabJob(
             id=job.id,
             request=LabJobRequest.model_validate(job.request),
             status=job.status,  # type: ignore[arg-type]
             progress=job.progress,
             step=job.step,
-            log_tail=paths.log_tail(self.settings, job.id),
+            log_tail=log_tail(folder / "log.txt", LOG_TAIL),
             experiment_id=job.experiment_id,
             created_utc=iso(job.created_utc) or "",
             finished_utc=iso(job.finished_utc),
@@ -109,7 +119,8 @@ class LabManager:
             jobs = s.execute(
                 select(Job).where(Job.kind == KIND).order_by(Job.created_utc.desc(), Job.id.desc())
             ).scalars()
-            items = [self._to_model(j) for j in jobs]
+            logs = paths.job_dir(self.settings, "")
+            items = [self._to_model(j, logs) for j in jobs]
             running = q.slot_holder(s, KIND)
         return LabJobList(items=items, running=running)
 
@@ -148,16 +159,18 @@ class LabManager:
     async def cancel(self, job_id: str) -> LabJob:
         """Cancel a job. A running job's worker stops its process and removes the partial
         result; this waits for that (as before I-27) so the response is final."""
+        return await asyncio.to_thread(self._cancel, job_id)
+
+    def _cancel(self, job_id: str) -> LabJob:
         self.get(job_id)
         mark = q.last_event_id(self.db)
         before = q.request_cancel(self.db, job_id)
         if before == "running":
-            loop = asyncio.get_running_loop()
-            deadline = loop.time() + CANCEL_WAIT_S
-            while loop.time() < deadline:
+            deadline = time.monotonic() + CANCEL_WAIT_S
+            while time.monotonic() < deadline:
                 if q.has_finished_event(self.db, job_id, mark):
                     break
-                await asyncio.sleep(0.05)
+                time.sleep(0.05)
             else:  # no worker answered (it died): clean up here
                 shutil.rmtree(paths.out_dir(self.settings, job_id), ignore_errors=True)
                 q.cancelled_cleanup_done(self.db, job_id)

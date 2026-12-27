@@ -31,6 +31,7 @@ from delora_api.readers import (
     read_json,
     read_model,
     read_policy,
+    read_policy_hash,
     second_look,
 )
 from delora_api.schemas import (
@@ -60,7 +61,7 @@ from delora_api.schemas import (
     SystemInfo,
 )
 from delora_api.settings import Settings
-from delora_common.policy import FirewallPolicy, policy_hash
+from delora_common.policy import FirewallPolicy
 from delora_common.schemas import ROUND_RESULT_SCHEMA_VERSION, RoundResult
 from delora_engine.evaluation import detection
 from delora_engine.firewall.round_result import FILE_NAME, simulated_flag
@@ -179,7 +180,7 @@ def active_policy(settings: Settings) -> PolicyStamp | None:
     return PolicyStamp(
         file=path.relative_to(root).as_posix(),
         version=pol.version,
-        hash=policy_hash(pol),
+        hash=read_policy_hash(path),
         decision_rule=pol.stage1.decision_rule,
     )
 
@@ -524,7 +525,7 @@ def _policy_summary(
     *,
     synthetic: bool = False,
 ) -> PolicySummary:
-    h = policy_hash(pol)
+    h = read_policy_hash(path)
     return PolicySummary(
         version=pol.version,
         file=path.name,

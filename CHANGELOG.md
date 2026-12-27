@@ -10,6 +10,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
 ### Fixed
+- Whoever opened the list of quick runs, one of them, or a prompt stopped the whole server for that moment: these routes read the database and the logs in the one thread that hands out all answers and events. They use worker threads now, and a test asks every route.
 - The alert about three failed jobs came only with the fourth: Prometheus cannot see the first failure of a number that did not exist before it. The API now counts from zero.
 - The queue for a computer without a GPU left the class references in its own working folder, so `make p3-05-stage2-fit` would have stopped after hours of training. The queue brings them back now, and the [hand-over](docs/process/handover/P3-05.md) names every command.
 - A training of hours could wait for Hugging Face without end when the connection was lost, because the library sets no time limit. The queue and `run_experiment.sh` use the internet only for a model or data set that is not on the computer yet.
@@ -41,6 +42,8 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - [PRODUCTION_GUIDE](docs/ops/PRODUCTION_GUIDE.md): what is missing for a real network, how to do it, and the way to a slash of a real client.
 
 ### Changed
+- Many open pages are served several times faster (ADR-029): requests that wait at the same moment ask the database for their sessions together, and the threads of the API stay on one processor core (`DELORA_API_ONE_CORE`). In a comparison on the same laptop 95% of the answers to 50 readers came within 368 ms in place of 2298, and to 100 readers within 550 ms in place of 3155. Signing out still counts for the very next request.
+- `deploy/k6/load.js`: the readers do not all begin in the same millisecond, as people do not. What happens when they do is measured by itself.
 - Open pages that ask the same thing get one answer until the runs change: with 50 pages, 95% of the answers come within 360 ms instead of 980 ms. The aim of 300 ms is still missed. This holds for the 3D view and the audit log too, and the attack monitor is worked out once: what four pages ask for costs the API 27 ms of processor time instead of 67 ms.
 - `make up WITH=chain`: the bridge runs beside the chain, and the chain keeps its contracts, rounds and stakes in a volume. It was empty after each start before.
 - Chain and ledger: with a bridge the page shows the rounds it settles. Without one it shows what it did before. The contracts' own numbers are still read in the browser, from the address that the status names.

@@ -144,7 +144,7 @@ class HotAnswers:
         if not cookie or not isinstance(need, Role):
             return False, None
         try:
-            who = await asyncio.to_thread(auth.resolve, cookie)
+            who = await auth.who(cookie)
         except Exception:  # the database: the app answers with its problem
             return False, None
         return who is not None and who.role >= need and not auth.must_set_up(who), who

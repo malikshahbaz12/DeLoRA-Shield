@@ -268,7 +268,7 @@ def mark_stale(db: Database, stale_s: float = STALE_S) -> list[str]:
     """Running jobs whose heartbeat is older than ``stale_s`` become ``interrupted`` (their
     worker died) and free their slot; retry takes it again. Returns their ids."""
     cutoff = utcnow() - dt.timedelta(seconds=stale_s)
-    with db.session() as s:
+    with db.reading() as s:
         ids = list(
             s.execute(
                 select(Job.id).where(Job.status == "running", Job.heartbeat_utc < cutoff)
@@ -368,7 +368,7 @@ def live_workers(db: Database, stale_s: float = STALE_S) -> int:
 
 
 def events_after(db: Database, after_id: int, limit: int = 500) -> list[JobEvent]:
-    with db.session() as s:
+    with db.reading() as s:
         return list(
             s.execute(
                 select(JobEvent).where(JobEvent.id > after_id).order_by(JobEvent.id).limit(limit)

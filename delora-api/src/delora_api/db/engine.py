@@ -69,12 +69,14 @@ def make_engine(url: str) -> Engine:
 
 
 class Database:
-    """One engine plus a session factory. ``with db.session() as s:`` commits on success."""
+    """One engine plus a session factory. ``with db.session() as s:`` commits on success;
+    ``with db.reading() as s:`` is for a single question."""
 
     def __init__(self, url: str) -> None:
         self._raw_url = url
         self._engine: Engine | None = None
         self._factory: sessionmaker[Session] | None = None
+        self._reader: sessionmaker[Session] | None = None
 
     @property
     def url(self) -> str:
@@ -85,8 +87,11 @@ class Database:
     @property
     def engine(self) -> Engine:
         if self._engine is None:
-            self._engine = make_engine(self.url)
-            self._factory = sessionmaker(self._engine, expire_on_commit=False)
+            engine = make_engine(self.url)
+            alone = engine.execution_options(isolation_level="AUTOCOMMIT")
+            self._factory = sessionmaker(engine, expire_on_commit=False)
+            self._reader = sessionmaker(alone, expire_on_commit=False)
+            self._engine = engine  # last: another thread may be looking
         return self._engine
 
     @property
@@ -98,6 +103,15 @@ class Database:
         self.engine  # noqa: B018 - creates the factory on first use
         assert self._factory is not None
         with self._factory() as s, s.begin():
+            yield s
+
+    @contextmanager
+    def reading(self) -> Iterator[Session]:
+        """For one question that changes nothing. No transaction is opened and closed around it,
+        which would ask the database three times. What has to agree belongs in ``session()``."""
+        self.engine  # noqa: B018 - creates the factory on first use
+        assert self._reader is not None
+        with self._reader() as s:
             yield s
 
     def dispose(self) -> None:

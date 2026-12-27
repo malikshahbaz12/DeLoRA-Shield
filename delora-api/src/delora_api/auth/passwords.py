@@ -14,6 +14,8 @@ from importlib import resources
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
+from delora_api.cores import all_cores
+
 MIN_LENGTH = 12
 MAX_LENGTH = 128
 
@@ -23,13 +25,15 @@ _DUMMY_HASH = _hasher.hash("delora-shield timing equaliser")
 
 
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    with all_cores():
+        return _hasher.hash(password)
 
 
 def verify_password(stored_hash: str | None, password: str) -> bool:
     """True when ``password`` matches; a missing hash still costs one verification."""
     try:
-        return _hasher.verify(stored_hash or _DUMMY_HASH, password) and stored_hash is not None
+        with all_cores():
+            return _hasher.verify(stored_hash or _DUMMY_HASH, password) and stored_hash is not None
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 

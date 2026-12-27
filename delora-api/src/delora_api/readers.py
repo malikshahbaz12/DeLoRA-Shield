@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,7 +24,7 @@ from pydantic import BaseModel, ValidationError
 
 from delora_common.artifacts import load_artifact, read_metadata
 from delora_common.hashing import sha256_file, tensors_content_hash
-from delora_common.policy import FirewallPolicy, load_policy
+from delora_common.policy import FirewallPolicy, load_policy, policy_hash
 
 T = TypeVar("T")
 M = TypeVar("M", bound=BaseModel)
@@ -172,6 +172,25 @@ def read_yaml(path: Path) -> Any | None:
 def read_policy(path: Path) -> FirewallPolicy:
     """A validated policy file. Shared between requests, so callers do not change it."""
     return _cache.get(path, "policy", load_policy)
+
+
+def read_policy_hash(path: Path) -> str:
+    """The hash of :func:`read_policy`, worked out once per version of the file."""
+    digest: str = _cache.get(path, "policy hash", lambda p: policy_hash(read_policy(p)))
+    return digest
+
+
+def log_tail(path: Path, lines: int) -> list[str]:
+    """The last lines of a job's log; none while there is no file."""
+
+    def load(p: Path) -> tuple[str, ...]:
+        with p.open(encoding="utf-8", errors="replace") as fh:
+            return tuple(line.rstrip("\n") for line in deque(fh, maxlen=lines))
+
+    try:
+        return list(_cache.get(path, f"last {lines} lines", load))
+    except _ABSENT:
+        return []
 
 
 def file_sha256(path: Path) -> str:

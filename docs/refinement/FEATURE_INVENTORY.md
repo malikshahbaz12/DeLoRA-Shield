@@ -2,8 +2,8 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.7.0
-last_updated: 2026-12-27
+version: 1.8.0
+last_updated: 2026-12-28
 applies_to: v0.5.0-dev
 ---
 
@@ -16,7 +16,7 @@ refinement may add to this list but not remove or rename anything on it (rule R2
 
 | File | Holds | Checked by |
 |---|---|---|
-| `tests/baseline/surface.json` | names of all 716 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/surface.json` | names of all 717 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
 | `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
 | `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
 | `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
@@ -337,7 +337,8 @@ Environment variables, described in [CONFIGURATION](../ops/CONFIGURATION.md):
 `DELORA_API_IMPORT_MAX_FILE_BYTES`, `DELORA_API_INDEX_TTL_S`, `DELORA_API_JOB_EVENTS_POLL_S`, 
 `DELORA_API_JOB_HEARTBEAT_S`, `DELORA_API_JOB_STALE_S`, `DELORA_API_LAB_ENABLED`, 
 `DELORA_API_LAB_REAL_CONFIG`, `DELORA_API_LAB_SYNTHETIC_POLICY`, `DELORA_API_LOG_LEVEL`, 
-`DELORA_API_METRICS_TOKEN`, `DELORA_API_MODE`, `DELORA_API_POLICIES_DIR`, `DELORA_API_PORT`, 
+`DELORA_API_METRICS_TOKEN`, `DELORA_API_MODE`, `DELORA_API_ONE_CORE`,
+`DELORA_API_POLICIES_DIR`, `DELORA_API_PORT`, 
 `DELORA_API_RUNS_DIR`, `DELORA_API_SECRET_KEY`, `DELORA_API_SESSION_IDLE_S`, 
 `DELORA_API_SHUTDOWN_GRACE_S`, `DELORA_API_WORKER_CONCURRENCY`, `DELORA_CHAIN_SIMULATED`, 
 `DELORA_COOKIE_SECURE`, `DELORA_DATABASE_URL`, `DELORA_LAB_ENABLED`, `DELORA_LOG_LEVEL`, 
@@ -364,6 +365,7 @@ The settings of the containers have their own section there
 
 ## Changelog
 
+- 1.8.0 (2026-12-28): `DELORA_API_ONE_CORE`.
 - 1.7.0 (2026-12-27): the count of the list, which now also holds own wallets, validators, the second factor, the
   matrix, the drill and the numbered tables. The pages Model and Live nodes have tests of their own, and
   no row says "not run yet" any more: every suite was run.

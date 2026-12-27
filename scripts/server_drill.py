@@ -390,6 +390,7 @@ def bridge_killed(s: Server) -> str:
         found = s.get("/chain/rounds?limit=200")["items"]
         return [r for r in found if r["run_id"].startswith("lab--rehearsal-")]
 
+    catch_up(s)  # it settles the oldest first, and the check of the worker left it 20 rounds
     s.compose("exec", "-T", "bridge", "python", "-m", "delora_bridge", "rehearse", "--rounds", "3")
     wait("the first commitments", lambda: any(r["committed"] > 0 for r in rounds()), 90, 0.05)
     s.compose("kill", "bridge")

@@ -113,6 +113,11 @@ class Settings(BaseSettings):
     JOB_STALE_S: float = Field(
         default=30.0, gt=0.0, description="A running job with an older heartbeat is interrupted."
     )
+    ONE_CORE: bool = Field(
+        default=True,
+        description="Keep the threads of the API on one processor core (Linux). Python runs one"
+        " at a time, and changing between cores costs more than it brings.",
+    )
     JOB_EVENTS_POLL_S: float = Field(
         default=0.1, gt=0.0, description="Seconds between the API's reads of new job events."
     )

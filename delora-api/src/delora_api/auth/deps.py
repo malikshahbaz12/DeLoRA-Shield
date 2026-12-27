@@ -125,10 +125,10 @@ async def authorize(conn: HTTPConnection) -> None:
         principal = local_principal()
     else:
         cookie = conn.cookies.get(auth.cookie_name)
-        if cookie or need != PUBLIC:
+        if (cookie or need != PUBLIC) and not conn.app.state.lab.ready:
             # sessions live in the database: an outdated schema is a 503, not a crash
             await asyncio.to_thread(conn.app.state.lab.ensure_ready)
-        principal = await asyncio.to_thread(auth.resolve, cookie) if cookie else None
+        principal = await auth.who(cookie) if cookie else None
     conn.state.principal = principal
     conn.state.operation = op
     if principal is not None:  # every later log line of this request names the user (I-34)

@@ -373,21 +373,21 @@ def _lab(request: Request) -> LabManager:
     },
     operation_id="createLabJob",
 )
-async def create_lab_job(request: Request, body: LabJobRequest) -> LabJob:
+def create_lab_job(request: Request, body: LabJobRequest) -> LabJob:
     return created(request, _lab(request).submit(body))
 
 
 @lab.get(
     "/lab/jobs", response_model=LabJobList, responses=_LAB_RESPONSES, operation_id="listLabJobs"
 )
-async def list_lab_jobs(request: Request) -> LabJobList:
+def list_lab_jobs(request: Request) -> LabJobList:
     return _lab(request).list_jobs()
 
 
 @lab.get(
     "/lab/jobs/{job_id}", response_model=LabJob, responses=_LAB_RESPONSES, operation_id="getLabJob"
 )
-async def get_lab_job(request: Request, job_id: str) -> LabJob:
+def get_lab_job(request: Request, job_id: str) -> LabJob:
     return _lab(request).get(job_id)
 
 
@@ -415,7 +415,7 @@ async def cancel_lab_job(request: Request, job_id: str) -> LabJob:
     },
     operation_id="retryLabJob",
 )
-async def retry_lab_job(request: Request, job_id: str) -> LabJob:
+def retry_lab_job(request: Request, job_id: str) -> LabJob:
     """Queue an interrupted job again (its worker died or stopped). Attempt counts up."""
     return _lab(request).retry(job_id)
 
@@ -548,7 +548,7 @@ def _probes(request: Request) -> ProbeManager:
     },
     operation_id="createProbe",
 )
-async def create_probe(request: Request, experiment_id: str, body: ProbeRequest) -> ProbeJob:
+def create_probe(request: Request, experiment_id: str, body: ProbeRequest) -> ProbeJob:
     return created(request, _probes(request).submit(experiment_id, body))
 
 
@@ -558,14 +558,14 @@ async def create_probe(request: Request, experiment_id: str, body: ProbeRequest)
     responses=_PROBE_RESPONSES,
     operation_id="listProbes",
 )
-async def list_probes(request: Request, experiment_id: str) -> ProbeList:
+def list_probes(request: Request, experiment_id: str) -> ProbeList:
     return _probes(request).list_for(experiment_id)
 
 
 @probes.get(
     "/probes/{job_id}", response_model=ProbeJob, responses=_PROBE_RESPONSES, operation_id="getProbe"
 )
-async def get_probe(request: Request, job_id: str) -> ProbeJob:
+def get_probe(request: Request, job_id: str) -> ProbeJob:
     return _probes(request).get(job_id)
 
 

@@ -1,10 +1,13 @@
 /**
  * Load on a running server (P6-08), with k6 (https://k6.io, a test tool; no part of the product):
  *
- *   read     READERS people (50) who open one page after the other and look at each for 1 to 3 s
+ *   read     READERS people (50) who open one page after the other and look at each for 1 to 3 s;
+ *            they do not all begin in the same moment
  *   live     LISTENERS pages (50) that only keep the live connection open
  *   runs     one quick run (fast preview) every 5 s, followed until it has finished
  *   signin   6 sign-ins a minute; the server allows 10 from one address
+ *   together after all that: the same READERS open the first page in the same moment, once, as
+ *            open consoles do when a server is back. Nobody promised a time for that; it is shown
  *
  * scripts/server_drill.py starts a server of its own, runs this file against it and removes it again.
  * By hand, against a server that is yours (it starts quick runs there):
@@ -29,6 +32,7 @@ const RUN = { mode: "synthetic", n_clients: 20, attacker_ratio: 0.4, dirichlet_a
 
 const times = {
   read: new Trend("ms_read", true),
+  together: new Trend("ms_together", true),
   signin: new Trend("ms_signin", true),
   queue: new Trend("ms_queue", true),
   run: new Trend("ms_run", true),
@@ -47,6 +51,7 @@ export const options = {
     live: { executor: "per-vu-iterations", vus: LISTENERS, iterations: 1, maxDuration: `${SECONDS + 20}s`, exec: "live" },
     runs: { executor: "constant-arrival-rate", rate: 1, timeUnit: "5s", duration: `${SECONDS}s`, preAllocatedVUs: 3, exec: "runs" },
     signin: { executor: "constant-arrival-rate", rate: 6, timeUnit: "1m", duration: `${SECONDS}s`, preAllocatedVUs: 2, exec: "signin" },
+    together: { executor: "per-vu-iterations", vus: READERS, iterations: 1, startTime: `${SECONDS + 15}s`, maxDuration: "60s", exec: "together" },
   },
   // The aims of the project (docs/ops/PERFORMANCE.md). k6 ends with code 99 when one is missed.
   thresholds: {
@@ -78,23 +83,35 @@ export function setup() {
 }
 
 /** What the console asks for on four of its pages. */
-export function read({ headers, run, round }) {
+function pages({ run, round }) {
   const at = `/experiments/${run}/rounds/${round}`;
-  const pages = [
+  return [
     ["/experiments", `/experiments/${run}/rounds`, at, `${at}/clients`, "/results"],
     ["/experiments", at, `${at}/projection`],
     [`/experiments/${run}/audit?limit=100`, `/runs/${run}/attacks`],
     ["/chain/status", "/policies", "/lab/jobs"],
   ];
-  for (const page of pages) {
-    const asked = page.map((path) => ["GET", API + path, null, { headers }]);
-    for (const answer of http.batch(asked)) {
-      times.read.add(answer.timings.duration);
-      wrong.add(answer.status !== 200);
-      check(answer, { "a page's question is answered": (r) => r.status === 200 });
-    }
+}
+
+function open(page, headers, time) {
+  const asked = page.map((path) => ["GET", API + path, null, { headers }]);
+  for (const answer of http.batch(asked)) {
+    time.add(answer.timings.duration);
+    wrong.add(answer.status !== 200);
+    check(answer, { "a page's question is answered": (r) => r.status === 200 });
+  }
+}
+
+export function read(data) {
+  if (__ITER === 0) sleep(3 * Math.random());
+  for (const page of pages(data)) {
+    open(page, data.headers, times.read);
     sleep(1 + 2 * Math.random());
   }
+}
+
+export function together(data) {
+  open(pages(data)[0], data.headers, times.together);
 }
 
 /** A page that stands open. How old is an event when it arrives? Server and k6 share one clock here. */

@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.14.0
-last_updated: 2026-12-27
+version: 1.15.0
+last_updated: 2026-12-28
 applies_to: v0.5.0
 ---
 
@@ -100,6 +100,7 @@ JWT, private key, mnemonic, cookie, authorization, csrf): they are written as `[
 | `DELORA_API_GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions |
 | `DELORA_API_INDEX_TTL_S` | `2.0` | seconds a `RUNS_DIR` scan is reused, together with the answers worked out from it; every event ends it early |
 | `DELORA_API_EVENTS_POLL_S` | `1.0` | artifact tailer interval for the events WebSocket |
+| `DELORA_API_ONE_CORE` | `true` | the threads of the API stay on one processor core (Linux). Python runs one at a time, and changing between cores costs more than it brings ([ADR-029](../architecture/adr/ADR-029-many-open-pages.md)). `0` lets them run on every core |
 
 ## Detection Lab
 
@@ -245,8 +246,8 @@ Read by `deploy/compose.yml` ([INSTALL](../../INSTALL.md), [ADR-024](../architec
 from `deploy/.env` or the shell. `make server-env` writes that file with new random secrets. The settings of
 the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by default),
 `DELORA_LIVE_ENABLED`, `DELORA_WORKER_CONCURRENCY`, `DELORA_LOG_LEVEL`, `DELORA_SHUTDOWN_GRACE_S`,
-`DELORA_SESSION_IDLE_S`, `DELORA_API_ACTIVE_POLICY`, `DELORA_API_LIVE_MAX_UPDATE_BYTES`, `OMP_NUM_THREADS`,
-`DELORA_SECRET_KEY` and `DELORA_METRICS_TOKEN`. The compose file sets the rest itself.
+`DELORA_SESSION_IDLE_S`, `DELORA_API_ACTIVE_POLICY`, `DELORA_API_LIVE_MAX_UPDATE_BYTES`, `DELORA_API_ONE_CORE`,
+`OMP_NUM_THREADS`, `DELORA_SECRET_KEY` and `DELORA_METRICS_TOKEN`. The compose file sets the rest itself.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -285,6 +286,7 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 
 ## Changelog
 
+- 1.15.0 (2026-12-28): `DELORA_API_ONE_CORE` (ADR-029).
 - 1.14.0 (2026-12-27): own wallets, validators and the second factor (ADR-025 to ADR-027).
 - 1.13.0 (2026-12-24): the bridge (FR-11): every `DELORA_BRIDGE_` variable, the local chain, and what the API learns from the
   bridge; more names of credentials are kept out of the logs.
