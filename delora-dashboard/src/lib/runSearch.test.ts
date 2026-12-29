@@ -42,7 +42,7 @@ const RUNS = [
     last_run_utc: "2026-12-22T08:00:00Z",
   }),
 ];
-const rows = runRows(RUNS, new Map([["4eaf3c4221a64e0f", "Late-joining ring"]]));
+const rows = runRows(RUNS, new Map([["studio--4eaf3c4221a64e0f", "Late-joining ring"]]));
 const ids = (query: string) => findRuns(rows, query).map((r) => r.run.id);
 
 describe("finding a run by its words", () => {

@@ -5,7 +5,6 @@
  * worked out from the adapters, so "each round continued the one before" is checked, not assumed.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { Boxes } from "lucide-react";
 import { useRef } from "react";
 import { useNavigate } from "react-router";
 
@@ -18,28 +17,26 @@ import { ChartTable } from "../components/charts/ChartTable";
 import {
   altered,
   inModel,
+  type Lineage,
+  type LineageNode,
+  madeSentence,
   modelAnswer,
   modelLede,
   unbroken,
-  type Lineage,
-  type LineageNode,
 } from "../components/model/lineageText";
 import { MergeFigure } from "../components/model/MergeFigure";
 import { ModelVersions } from "../components/model/ModelVersions";
 import { RoundUnderWay } from "../components/model/RoundUnderWay";
-import { RoundFacts } from "../components/round/RoundFacts";
-import { MissingRunPage } from "../components/round/MissingRunPage";
-import { RunBanners } from "../components/round/RunBanners";
+import { NotJudged } from "../components/round/NoVerdicts";
+import { RunPage } from "../components/round/RunPage";
 import { Banner } from "../components/shared/Banner";
 import { ChartFrame } from "../components/shared/ChartFrame";
 import { CopyableHash } from "../components/shared/CopyableHash";
-import { EmptyState } from "../components/shared/EmptyState";
 import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
 import { ReasonText } from "../components/shared/ReasonText";
 import { SourceLine } from "../components/shared/SourceLine";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
-import { PageHeader } from "../components/shell/PageHeader";
 import { Button } from "../design/primitives/Button";
 import { DataTable, type TableHandle } from "../design/primitives/DataTable";
 import { Display } from "../design/primitives/Display";
@@ -189,19 +186,8 @@ export default function ModelPage() {
     if (shown === undefined) return;
     downloadText(`model-${sel.exp ?? ""}-${sel.round ?? ""}.csv`, toCsv(shown.header, shown.rows));
   };
-  const missing = missingFor(sel, lineage);
-  if (missing !== null)
-    return <MissingRunPage title="Model" description={ANSWERS} missing={missing} sel={sel} />;
-
   return (
-    <>
-      <PageHeader
-        title="Model"
-        scope="round"
-        description={ANSWERS}
-        facts={<RoundFacts round={sel.roundSummary} />}
-      />
-      <RunBanners experiment={sel.experiment} />
+    <RunPage title="Model" description={ANSWERS} missing={missingFor(sel, lineage)} sel={sel}>
       <RoundUnderWay sel={sel} />
       <QueryState
         query={lineage}
@@ -214,7 +200,13 @@ export default function ModelPage() {
         }
         empty={(l) => l.nodes.length === 0}
         emptyView={
-          <EmptyState icon={Boxes} message="No node has sent an update in this round yet." />
+          <Panel>
+            <NotJudged
+              lineage={lineage.data}
+              message={lineage.data === undefined ? "" : madeSentence(lineage.data)}
+              sel={sel}
+            />
+          </Panel>
         }
       >
         {(l) => (
@@ -292,6 +284,6 @@ export default function ModelPage() {
           </>
         )}
       </QueryState>
-    </>
+    </RunPage>
   );
 }

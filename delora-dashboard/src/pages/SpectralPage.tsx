@@ -20,14 +20,10 @@ import { leadScore } from "../components/charts/statistic";
 import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
-import { MissingRunPage } from "../components/round/MissingRunPage";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
 import { RoundNotice, NotCompared, ranStage1 } from "../components/round/RoundNotice";
-import { RoundStrip } from "../components/round/RoundStrip";
-import { RoundFacts } from "../components/round/RoundFacts";
-import { RunBanners } from "../components/round/RunBanners";
+import { RunPage } from "../components/round/RunPage";
 import { Stage1Rule } from "../components/round/Stage1Rule";
-import { PageHeader } from "../components/shell/PageHeader";
 import { VerdictLog } from "../components/spectral/VerdictLog";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
@@ -107,7 +103,7 @@ export function spectralAnswer(result: { eigenvalues: number[] | null }): string
 }
 
 export default function SpectralPage() {
-  const { sel, round, clients, missing, source } = useRoundData();
+  const { sel, round, clients, available, missing, source } = useRoundData();
   const [params, setParams] = useSearchParams();
   const [clientId, setClientId] = useSelectedClient();
   const search = useSelectionSearch();
@@ -119,11 +115,13 @@ export default function SpectralPage() {
   const simulated = sel.experiment?.simulated === true;
   // Without Stage 1 there is nothing to project, and nothing to ask for.
   const skipped = round.data !== undefined && !ranStage1(round.data.result);
-  const projection = useProjection(sel.exp, sel.round, { enabled: !skipped });
+  const projection = useProjection(sel.exp, sel.round, { enabled: available && !skipped });
   const noFiles = projection.data === undefined && projection.error?.slug === "update-missing";
   // A Studio run's roles stay in the Studio's database (ADR-006): there is no answer to ask for.
   const studio = sel.experiment?.experiment === "studio";
-  const evaluation = useEvaluation(sel.exp, sel.round, { enabled: simulated && !studio });
+  const evaluation = useEvaluation(sel.exp, sel.round, {
+    enabled: available && simulated && !studio,
+  });
   const overlayAvailable = simulated && evaluation.data !== undefined;
   const overlay = overlayAvailable && params.get("overlay") === "truth";
   const view2d = !webgl || params.get("view") === "2d";
@@ -172,9 +170,6 @@ export default function SpectralPage() {
   const exp = sel.exp ?? "";
   const rid = sel.round ?? "";
 
-  if (missing !== null)
-    return <MissingRunPage title="Spectral" description={ANSWERS} missing={missing} sel={sel} />;
-
   const headline =
     round.data !== undefined
       ? spectralAnswer(round.data.result)
@@ -182,15 +177,7 @@ export default function SpectralPage() {
         ? "This round could not be read"
         : "Reading the round";
   return (
-    <>
-      <PageHeader
-        title="Spectral"
-        scope="round"
-        description={ANSWERS}
-        actions={<RoundStrip sel={sel} />}
-        facts={<RoundFacts round={sel.roundSummary} />}
-      />
-      <RunBanners experiment={sel.experiment} />
+    <RunPage title="Spectral" description={ANSWERS} strip missing={missing} sel={sel}>
       <RoundNotice result={round.data?.result} />
       <Display
         title={headline}
@@ -419,6 +406,6 @@ export default function SpectralPage() {
       >
         <ClientEvidence exp={sel.exp} clientId={clientId} round={sel.round} />
       </ClientDrawer>
-    </>
+    </RunPage>
   );
 }

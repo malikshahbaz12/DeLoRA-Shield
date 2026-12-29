@@ -1,7 +1,8 @@
 /**
  * Finding a run among hundreds by typing what it is: "backdoor 40 seed 3", "e2 0.4 s0", the name of
- * a Studio session, the model, a day (2026-12-17) or a piece of the id. Every word has to be found; a whole
- * word counts more than a beginning, and the run's name more than its id, day or mode.
+ * a Studio session or a live run, the model, a day (2026-12-17) or a piece of the id. Every word has
+ * to be found; a whole word counts more than a beginning, and the run's name more than its id, day
+ * or mode.
  */
 import type { Schemas } from "../api/client";
 import { formatShare } from "./format";
@@ -29,8 +30,8 @@ export interface RunGroup {
 const split = (s: string) => s.toLowerCase().split(/[\s,]+/);
 const pieces = (s: string) => split(s).flatMap((w) => [w, ...w.split(/[-_]+/)]);
 
-function rowOf(run: Run, sessions: ReadonlyMap<string, string>): RunRow {
-  const name = runName(run, run.variant === null ? undefined : sessions.get(run.variant));
+function rowOf(run: Run, names: ReadonlyMap<string, string>): RunRow {
+  const name = runName(run, names.get(run.id));
   const text = runText(name);
   const settings = [
     ...(name.attackers === null
@@ -86,10 +87,11 @@ export function groupRuns(rows: readonly RunRow[]): RunGroup[] {
 
 /**
  * Every run, the experiment with the newest run first. Sweeps are ordered by their settings;
- * sessions and quick runs, which have none, by their time.
+ * sessions, live runs and quick runs, which have none, by their time. `names`: those that people
+ * gave, by the id of the run.
  */
-export function runRows(items: readonly Run[], sessions: ReadonlyMap<string, string>): RunRow[] {
-  return groupRuns(items.map((e) => rowOf(e, sessions)))
+export function runRows(items: readonly Run[], names: ReadonlyMap<string, string>): RunRow[] {
+  return groupRuns(items.map((e) => rowOf(e, names)))
     .sort((a, b) => newest(b.rows).localeCompare(newest(a.rows)) || a.group.localeCompare(b.group))
     .flatMap((g) => g.rows.sort(g.folder ? bySettings : byTime));
 }

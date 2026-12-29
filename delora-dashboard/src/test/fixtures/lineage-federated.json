@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "b457ddaa98034c9395ef5d26d4baf5ab"
+    "x-request-id": "a881ba1b19044c7f8b6810d8b4d79fde"
   },
   "body": {
     "experiment_id": "smoke_llama_tiny",
@@ -44,6 +44,7 @@
         },
         "continues": null,
         "merge": "allowed",
+        "judged": true,
         "method": "trimmed_mean",
         "nodes": 4,
         "merged": 4,
@@ -65,6 +66,7 @@
         },
         "continues": true,
         "merge": "allowed",
+        "judged": true,
         "method": "trimmed_mean",
         "nodes": 4,
         "merged": 4,
@@ -113,6 +115,10 @@
         "reasons": [],
         "merged": true
       }
-    ]
+    ],
+    "under_way": false,
+    "abandoned": false,
+    "expected": null,
+    "live": false
   }
 }

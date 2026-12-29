@@ -8,8 +8,8 @@ import { Link2, Unplug } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
 import type { Schemas } from "../../api/client";
-import { useStudioSessions } from "../../api/queries";
 import { prov } from "../../app/provenance";
+import { useRunNames } from "../../app/useRunNames";
 import { runLabel } from "../../app/useShellRun";
 import { Display } from "../../design/primitives/Display";
 import { Panel } from "../../design/primitives/Panel";
@@ -34,17 +34,13 @@ export function useRunWords(
   experiments: readonly Schemas["ExperimentSummary"][],
   rounds: readonly LedgerRound[],
 ) {
-  // The names of Studio sessions are asked for only when one of them is on the chain.
-  const studio = new Set(experiments.filter((e) => e.experiment === "studio").map((e) => e.id));
-  const sessions = useStudioSessions(rounds.some((r) => studio.has(r.run_id)));
+  const names = useRunNames(experiments.filter((e) => rounds.some((r) => r.run_id === e.id)));
   return useCallback(
     (run: string): RunWords => {
       const e = experiments.find((x) => x.id === run);
-      if (e === undefined) return { name: run, detail: "", title: run };
-      const session = sessions.data?.items.find((s) => s.id === e.variant)?.name;
-      return runLabel(e, session);
+      return e === undefined ? { name: run, detail: "", title: run } : runLabel(e, names.get(run));
     },
-    [experiments, sessions.data],
+    [experiments, names],
   );
 }
 

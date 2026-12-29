@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.22.0
+version: 1.23.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -62,8 +62,8 @@ hidden button is a convenience, not the protection.
 - **Choosing a run.** Select the control or press **r**. Three columns read from left to right: the
   experiments, the runs of one experiment with their settings side by side, and the rounds of one
   run with a small trace of how each went. Type to search every run by what it is: "backdoor 40
-  seed 3", an experiment, a day, the name of a Studio session or an id. Up and Down move, Left and
-  Right change the column, Enter opens.
+  seed 3", an experiment, a day, the name of a Studio session or a live run, or an id. Up and Down
+  move, Left and Right change the column, Enter opens.
 - **Top bar.** After the run: how its updates were made (**Trained**: real LoRA training, whether by
   the simulator or not; **Synthetic**: generated vectors, a fast preview; **Lab**: a Quick run with
   real LoRA training), with the neutral **Simulated** tag for a simulated run and **Replay** for an
@@ -104,6 +104,9 @@ hidden button is a convenience, not the protection.
 - **No such run.** A link to a run or a round that was removed, or that was cut off on its way, says so
   and offers the newest one. A Studio session or a live run without a round yet is named, with the way
   to it. The page moves on by itself when the first round is there.
+- **A round without verdicts.** Every page of the run says which of three reasons it has, and offers one
+  way on: the round is under way (with how many nodes have trained, or have sent their update), it ended
+  before the firewall judged it, or no firewall judged it. The verdicts appear by themselves.
 - **Last viewed.** Each page remembers the run, round and client (or lab job) it last showed.
   Going back to a page through the side nav, a shortcut or the palette reopens the same client
   when the run is unchanged; opening a page whose URL names no run restores its last view.
@@ -236,7 +239,8 @@ attackers), and a rate that is missing says why. The columns grow narrower with 
 one round and twenty both fit. Select a round's name to select that round everywhere; open a verdict to
 see that client. In the grid, Tab stops once and the arrow keys, Home and End move between verdicts.
 
-A run that no firewall judged shows what the attack did to the model instead of verdicts.
+A run that no firewall judged shows what the attack did to the model instead of verdicts. Where that was
+not measured either, the page only says why there are no verdicts.
 
 For simulated runs the ground truth is shown next to the verdicts: attackers are listed first with
 the dashed ring, "asleep" marks a sleeper that has not attacked yet, and the lower table compares
@@ -271,9 +275,11 @@ through every node's update and the firewall, to the new model.
 - **Nodes of this round.** Verdict, reason, samples, training time and update hash per node; **Export
   CSV** writes them to a file.
 
-While a round is under way the nodes appear one by one as they finish training. The page also says when
-a round only judged updates and made no new model, when no firewall ran, when the updates were generated
-(there is no model then), and when the nodes trained on their own data, which the server does not know.
+While a round is under way the nodes appear one by one as they finish training; of a round that was stopped
+the page says how many had. It also says when a round made no new model, because it only tested the firewall
+or because too few updates were let through for a robust merge; when no firewall ran; when the updates were
+generated (there is no model then); and when the nodes trained on their own data, which the server does not
+know.
 
 ## Studio
 
@@ -535,6 +541,8 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.23.0 (2026-12-29): a round without verdicts says which of three reasons it has; live runs by name; a round that
+  merged nothing.
 - 1.22.0 (2026-12-29): what a page says when its run or round is not there; one Retry for the page.
 - 1.21.0 (2026-12-27): the second factor, nodes with their own wallets, validators, and why a run is not on the chain
   yet. Tasks step by step are in the new [user guide](../ops/USER_GUIDE.md).

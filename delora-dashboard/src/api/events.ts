@@ -111,7 +111,7 @@ export function invalidationsFor(event: DeloraEvent): (readonly unknown[])[] {
   switch (event.type) {
     case "round.started":
       return exp
-        ? [keys.experiments(), keys.rounds(exp), keys.lineages(exp)]
+        ? [keys.experiments(), keys.rounds(exp), keys.lineages(exp), keys.attacks(exp)]
         : [keys.experiments()];
     case "round.completed":
     case "stage1.completed":

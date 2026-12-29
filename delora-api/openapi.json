@@ -4301,6 +4301,12 @@
       "description": "Clean test accuracy of the model the round made.",
       "title": "Cta"
      },
+     "judged": {
+      "default": false,
+      "description": "The round has the firewall's verdicts.",
+      "title": "Judged",
+      "type": "boolean"
+     },
      "made": {
       "anyOf": [
        {
@@ -4313,7 +4319,7 @@
       "description": "null when nothing was merged, or when the merge was recorded but not saved."
      },
      "merge": {
-      "description": "allowed: the updates the firewall allowed. unscreened: every update, no firewall ran. none: the round only judges updates, or is still running.",
+      "description": "allowed: the updates the firewall allowed. unscreened: every update, no firewall ran. none: nothing was merged, so the model stays what it was; `judged` says whether there are verdicts.",
       "enum": [
        "allowed",
        "unscreened",
@@ -4331,6 +4337,7 @@
         "type": "null"
        }
       ],
+      "description": "Updates in the new model. 0: none was let in. null: the round was not to be merged, or the number is not recorded.",
       "title": "Merged"
      },
      "method": {
@@ -4342,7 +4349,7 @@
         "type": "null"
        }
       ],
-      "description": "Aggregation method, as recorded.",
+      "description": "Aggregation method as recorded, or the recorded reason why nothing was merged.",
       "title": "Method"
      },
      "nodes": {
@@ -7069,6 +7076,12 @@
     "additionalProperties": false,
     "description": "How the model after one round was made (IF-API-22).",
     "properties": {
+     "abandoned": {
+      "default": false,
+      "description": "The round ended before the firewall judged it: its session, live run or quick run is over, or, for a run from the command line, nothing was written for an hour.",
+      "title": "Abandoned",
+      "type": "boolean"
+     },
      "dataset": {
       "anyOf": [
        {
@@ -7088,7 +7101,7 @@
         "type": "null"
        }
       ],
-      "description": "While the round is under way: how many nodes take part, if known.",
+      "description": "Of a round that is under way or was abandoned: how many nodes take part, if known.",
       "title": "Expected"
      },
      "experiment_id": {
@@ -7147,7 +7160,7 @@
       "description": "null when the updates were generated and no model was trained, or when the run did not record it."
      },
      "nodes": {
-      "description": "The nodes of this round, by id. While the round is under way: those that have trained so far, without a verdict.",
+      "description": "The nodes of this round, by id. Of a round that is under way or was abandoned: those that have trained, without a verdict.",
       "items": {
        "$ref": "#/components/schemas/LineageNode"
       },
@@ -7192,7 +7205,7 @@
      },
      "under_way": {
       "default": false,
-      "description": "The nodes are still training; the firewall has not judged the round yet.",
+      "description": "The nodes are still training, or the firewall is at work: its verdicts are still to come.",
       "title": "Under Way",
       "type": "boolean"
      }

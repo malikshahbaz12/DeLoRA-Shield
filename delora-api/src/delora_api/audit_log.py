@@ -119,7 +119,9 @@ def _belongs(rec: dict[str, Any], entry: RunEntry, owned: bool) -> bool:
 def _open(index: RunIndex, entry: RunEntry) -> _Log:
     """Read once for everybody who asks until the next scan of the runs; a new verdict starts one
     (``RunIndex.invalidate``), so what a page asks for because of it holds the new record."""
-    return index.shared(f"audit log of {entry.id}", lambda _: _read(index, entry))
+    return index.shared(
+        f"audit log of {entry.id}", lambda runs: _read(index, runs.get(entry.id, entry))
+    )
 
 
 def _read(index: RunIndex, entry: RunEntry) -> _Log:

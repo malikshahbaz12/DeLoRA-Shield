@@ -9,7 +9,7 @@ import { apiBaseUrl, type Schemas } from "../api/client";
 import { body } from "../test/fixtures";
 import { server } from "../test/msw/server";
 import { renderRoute, testQueryClient } from "../test/render";
-import { UNLISTED_RETRY_MS, useRunSelection } from "./useRunSelection";
+import { runModeOf, UNLISTED_RETRY_MS, useRunSelection } from "./useRunSelection";
 
 const list = body("experiments") as Schemas["ExperimentList"];
 const recorded = list.items[0];
@@ -113,6 +113,13 @@ describe("the default run in the address", () => {
     });
     expect(at().get("job")).toBe("0123456789abcdef");
     expect(at().get("mode")).toBe("quick");
+  });
+});
+
+describe("how the updates of a run were made", () => {
+  it("is not known before the first round has a manifest", () => {
+    expect(runModeOf(recorded)).toBe("Trained");
+    expect(runModeOf({ ...recorded, last_run_utc: null })).toBeNull();
   });
 });
 

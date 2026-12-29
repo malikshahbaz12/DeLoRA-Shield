@@ -1,0 +1,145 @@
+{
+  "name": "lineage-abandoned",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--6d1f82f14f344f12/rounds/round-000/lineage",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "b306480354e74658a7a618d046fafa80"
+  },
+  "body": {
+    "experiment_id": "studio--6d1f82f14f344f12",
+    "round_id": "round-000",
+    "model": {
+      "name": "distilbert",
+      "hf_id": "distilbert-base-uncased",
+      "revision": null,
+      "weights_sha256": null
+    },
+    "generator": null,
+    "dataset": null,
+    "lora_r": null,
+    "lora_alpha": null,
+    "start_cta": null,
+    "start_asr": null,
+    "steps": [
+      {
+        "round_id": "round-000",
+        "created_utc": null,
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "bd588cc57b15d4539bfc104fecfd5c681245ca7a4af065ed0fafd3eae1080da1",
+          "intact": true
+        },
+        "made": null,
+        "continues": null,
+        "merge": "none",
+        "judged": false,
+        "method": null,
+        "nodes": 0,
+        "merged": null,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "nodes": [
+      {
+        "client_id": "node-01",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 55.14295562999905,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-02",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 40.22622746200068,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-03",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 36.55596883399994,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-04",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 41.19553230199381,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-05",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 44.74258517099952,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-06",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 36.8190141649975,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-07",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 49.178370198002085,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-08",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 55.022439444001066,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "node-09",
+        "update_sha256": null,
+        "n_samples": null,
+        "train_seconds": 56.59778235301201,
+        "verdict": null,
+        "stage": null,
+        "reasons": [],
+        "merged": null
+      }
+    ],
+    "under_way": false,
+    "abandoned": true,
+    "expected": 20,
+    "live": false
+  }
+}

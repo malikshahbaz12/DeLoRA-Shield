@@ -4,13 +4,16 @@ the list, so runs/ is looked at again before the API says that there is no such 
 from __future__ import annotations
 
 import shutil
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from synth import build
+from synth import build, write_round
 
 from delora_api import index as index_module
+from delora_api import service
 from delora_api.app import create_app
 from delora_api.index import RunIndex
 from delora_api.settings import Settings
@@ -96,3 +99,34 @@ def test_an_answer_from_memory_follows_a_new_run(client: TestClient, runs: Path)
     assert client.get(f"{V1}/experiments/later/rounds").status_code == 200
     now = {e["id"] for e in client.get(f"{V1}/experiments").json()["items"]}
     assert now == known | {"later"}
+
+
+@pytest.mark.parametrize(
+    ("question", "rounds"),
+    [
+        ("rounds/round-000/lineage", lambda a: [s["round_id"] for s in a["steps"]]),
+        ("audit", lambda a: sorted({r["round_id"] for r in a["items"]})),
+    ],
+)
+def test_a_question_that_waited_does_not_hide_a_new_round_from_the_others(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    rounds: Callable[[Any], list[str]],
+) -> None:
+    """All pages ask again when a round appears. A request that found the run before that, and then
+    waited for its turn, must not leave its shorter answer behind for the others."""
+    run = tmp_path / "runs" / "e2"
+    write_round(run, "round-000", seed=1, simulated=True)
+    app = create_app(Settings(RUNS_DIR=run.parent, INDEX_TTL_S=0.0))
+    client = TestClient(app)
+    before = app.state.index.get("e2")
+    write_round(run, "round-001", seed=2, simulated=True)
+    assert app.state.index.get("e2").rounds == ("round-000", "round-001")
+    app.state.index.ttl_s = 60.0  # this list serves both requests
+
+    with monkeypatch.context() as slow:
+        slow.setattr(service, "_entry", lambda *_: before)
+        assert client.get(f"{V1}/experiments/e2/{question}").status_code == 200
+    answer = client.get(f"{V1}/experiments/e2/{question}").json()
+    assert rounds(answer) == ["round-000", "round-001"]

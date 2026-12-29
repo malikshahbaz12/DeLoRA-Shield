@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.26.1
+version: 1.27.0
 last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
@@ -312,7 +312,9 @@ down and no ground truth: neither the labels nor the simulator's notes on an att
 | `dataset`, `lora_r`, `lora_alpha` | from the manifest |
 | `start_cta`, `start_asr` | accuracy and attack success before the first round |
 | `steps[]` | one per round: the adapter it started from, the one it made, `merge`, `method`, how many of the nodes were merged, accuracy and attack success where measured |
-| `steps[].merge` | `allowed`: what the firewall allowed was merged. `unscreened`: every update was merged and no firewall decided (V-1). `none`: the round only tested the firewall |
+| `steps[].judged` | the round has the firewall's verdicts |
+| `steps[].merge` | `allowed`: what the firewall allowed was merged. `unscreened`: every update was merged and no firewall decided (V-1). `none`: nothing was merged, so the round made no new model |
+| `steps[].merged` | how many updates are in the new model. 0: the round was to be merged, but nobody was let in, or too few for a robust merge; `method` then says why, where the run recorded it. null: the round only tested the firewall, or it has not been judged |
 | `steps[].continues` | whether the round started from exactly the model the round before it left behind, by content hash |
 | `nodes[]` | per client of the round: sha256 of its update, samples, training time, verdict, reasons, and `merged` |
 
@@ -322,11 +324,16 @@ round made, like every other run; runs made before 2026-12-23 did not, and `made
 
 | Field | Meaning |
 |---|---|
-| `under_way` | the nodes of this round are still training and the firewall has not judged it. `nodes[]` then lists those that have finished, without a verdict, and `expected` says how many take part, where that is known |
+| `under_way` | the nodes of this round are still training, or the firewall is at work: nobody has judged it yet. `nodes[]` then lists those that have finished, without a verdict, and `expected` says how many take part, where that is known |
+| `abandoned` | the round ended before the firewall judged it: somebody stopped it, or the computer went off. `nodes[]` and `expected` say how far it came |
 | `live` | the nodes are programs on other computers (IF-API-24). The server does not know their data: samples and seconds are what the nodes say |
 
-A round under way is answered from the update files that have arrived: their hash, the samples and
-the training time. The simulator's own notes on an attack are never read for it (ADR-006).
+Whether somebody still works on a round is known from the session, the live run or the quick run it
+belongs to. A run from the command line has no such record: an hour without a new file counts as
+abandoned.
+
+A round without verdicts is answered from the update files that have arrived: their hash, the samples
+and the training time. The simulator's own notes on an attack are never read for it (ADR-006).
 
 ### IF-API-10: policies
 
@@ -726,6 +733,8 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.27.0 (2026-12-29): IF-API-22: `abandoned` and `steps[].judged`; `merge` is `none` when a merge let nobody in; when
+  a round counts as under way.
 - 1.26.1 (2026-12-29): the runs folder is looked at again before an unknown run is answered with 404.
 - 1.26.0 (2026-12-29): local mode answers only to this computer's names (ADR-030).
 - 1.25.0 (2026-12-28): the setting `ONE_CORE` (ADR-029).

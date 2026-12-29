@@ -28,10 +28,7 @@ import { useRunSelection } from "../app/useRunSelection";
 import { Can } from "../components/account/Can";
 import { auditColumns } from "../components/audit/auditColumns";
 import { RecordDrawer } from "../components/audit/RecordDrawer";
-import { RunFacts } from "../components/round/RoundFacts";
-import { MissingRunPage } from "../components/round/MissingRunPage";
-import { RunBanners } from "../components/round/RunBanners";
-import { PageHeader } from "../components/shell/PageHeader";
+import { RunPage } from "../components/round/RunPage";
 import { EmptyState } from "../components/shared/EmptyState";
 import { columnChoices, TableViewControls } from "../components/table/TableViewControls";
 import { useTableView } from "../components/table/useTableView";
@@ -188,27 +185,14 @@ export default function AuditPage() {
   const selected = onPage ?? single.data?.items.find((r) => r.line === line);
   const policies = audit.data?.policies ?? [];
 
-  const missing = missingFor(sel);
-  if (missing !== null)
-    return (
-      <MissingRunPage
-        title="Audit log"
-        scope="experiment"
-        description={ANSWERS}
-        missing={missing}
-        sel={sel}
-      />
-    );
-
   return (
-    <>
-      <PageHeader
-        title="Audit log"
-        scope="experiment"
-        description={ANSWERS}
-        facts={<RunFacts experiment={sel.experiment} />}
-      />
-      <RunBanners experiment={sel.experiment} />
+    <RunPage
+      title="Audit log"
+      scope="experiment"
+      description={ANSWERS}
+      missing={missingFor(sel, audit)}
+      sel={sel}
+    >
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <Select
@@ -463,6 +447,6 @@ export default function AuditPage() {
           update({ line: null }, false);
         }}
       />
-    </>
+    </RunPage>
   );
 }

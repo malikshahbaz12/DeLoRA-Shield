@@ -1,0 +1,195 @@
+{
+  "name": "lineage-nothing-merged",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/live--9469703dd1244bfa/rounds/round-000/lineage",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "e192cca5c6e445498b4e189bc40a89b4"
+  },
+  "body": {
+    "experiment_id": "live--9469703dd1244bfa",
+    "round_id": "round-000",
+    "model": {
+      "name": "distilbert",
+      "hf_id": "distilbert-base-uncased",
+      "revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+      "weights_sha256": "5e3f1108e3cb34ee048634875d8482665b65ac713291a7e32396fb18f6ff0063"
+    },
+    "generator": null,
+    "dataset": null,
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "start_cta": 0.869,
+    "start_asr": null,
+    "steps": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-29T13:00:49Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "bd588cc57b15d4539bfc104fecfd5c681245ca7a4af065ed0fafd3eae1080da1",
+          "intact": true
+        },
+        "made": null,
+        "continues": null,
+        "merge": "none",
+        "judged": true,
+        "method": "nothing merged: a robust merge needs 3 allowed updates",
+        "nodes": 10,
+        "merged": 0,
+        "cta": 0.869,
+        "asr": null
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": null,
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "bd588cc57b15d4539bfc104fecfd5c681245ca7a4af065ed0fafd3eae1080da1",
+          "intact": true
+        },
+        "made": null,
+        "continues": true,
+        "merge": "none",
+        "judged": false,
+        "method": null,
+        "nodes": 0,
+        "merged": null,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "nodes": [
+      {
+        "client_id": "n-40",
+        "update_sha256": "c2c22bc3c1111c4f376ad34429d1b058b5a8545e92440b1e7d09646863fa1dbc",
+        "n_samples": 130,
+        "train_seconds": 1.5,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3575>0.2849",
+          "S1:CLASS_ENERGY 0.0137"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-41",
+        "update_sha256": "89e07ba7dbc843f9ef599d8d296d3b0c89f6d5e5737340d1d39b13a65b585ff0",
+        "n_samples": 130,
+        "train_seconds": 1.5,
+        "verdict": "REJECT",
+        "stage": "stage0",
+        "reasons": [
+          "S0-11:NON_FINITE 24 tensor(s), e.g. distilbert.transformer.layer.0.attention.q_lin.lora_A.weight"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-42",
+        "update_sha256": "1820690e9eae69f721b754c208a10ec1a4338a869e802b7b0e697ccf5cd5a5bc",
+        "n_samples": 130,
+        "train_seconds": 1.5,
+        "verdict": "REJECT",
+        "stage": "stage0",
+        "reasons": [
+          "S0-11:NON_FINITE 24 tensor(s), e.g. distilbert.transformer.layer.0.attention.q_lin.lora_A.weight"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-60",
+        "update_sha256": "ed32feb18dbe13a9a25a163627b09ef6fe54dad779998bd72f4dfeeead27863a",
+        "n_samples": 200,
+        "train_seconds": 1.5,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3539>0.2849",
+          "S1:CLASS_ENERGY 0.0139"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-61",
+        "update_sha256": "5a47f68a3339f618701460db970542b527c8610b68c7d0159d8f2aebbf3e4c3a",
+        "n_samples": 130,
+        "train_seconds": 1.5,
+        "verdict": "REJECT",
+        "stage": "stage0",
+        "reasons": [
+          "S0-11:NON_FINITE 24 tensor(s), e.g. distilbert.transformer.layer.0.attention.q_lin.lora_A.weight"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-62",
+        "update_sha256": "e5ad4cac993c48a9ef34a1c9092e00783d8d6931c63fa3ee6c0fc885bdb0d5f7",
+        "n_samples": 130,
+        "train_seconds": 1.5,
+        "verdict": "REJECT",
+        "stage": "stage0",
+        "reasons": [
+          "S0-11:NON_FINITE 24 tensor(s), e.g. distilbert.transformer.layer.0.attention.q_lin.lora_A.weight"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-63",
+        "update_sha256": "4d1972f4e4a4b105b642ff2bc16d5c6990ea96e48ef5fa748a3adf827c75fc42",
+        "n_samples": 130,
+        "train_seconds": 1.5,
+        "verdict": "REJECT",
+        "stage": "stage0",
+        "reasons": [
+          "S0-07:TENSOR_NAMES unexpected=[] missing=['distilbert.transformer.layer.0.attention.v_lin.lora_A.weight']"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-65",
+        "update_sha256": "1d60f48f627ed4bcf267d9308cbc57816566aff73fd3c02183377ea0b5dcb508",
+        "n_samples": 130,
+        "train_seconds": 1.5,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3575>0.2849",
+          "S1:CLASS_ENERGY 0.0137"
+        ],
+        "merged": null
+      },
+      {
+        "client_id": "n-66",
+        "update_sha256": "1e3ffdfdba150e3003859379e488b815be4bb3bce1e4bc9de003adc79ec42779",
+        "n_samples": 200,
+        "train_seconds": 1.5,
+        "verdict": "ALLOW",
+        "stage": "stage1",
+        "reasons": [],
+        "merged": null
+      },
+      {
+        "client_id": "n-67",
+        "update_sha256": "ea9fdd490e6f086b5702e8fdb66eb11ed47b8a58c5a0d6168b266124d8cc3b77",
+        "n_samples": 200,
+        "train_seconds": 1.5,
+        "verdict": "QUARANTINE",
+        "stage": "stage1",
+        "reasons": [
+          "S1:SKEW_PROJECTED_PEER peer=0.3539>0.2849",
+          "S1:CLASS_ENERGY 0.0139"
+        ],
+        "merged": null
+      }
+    ],
+    "under_way": false,
+    "abandoned": false,
+    "expected": null,
+    "live": true
+  }
+}

@@ -25,11 +25,7 @@ import { leadScore, type LeadScore } from "../components/charts/statistic";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundNotice } from "../components/round/RoundNotice";
-import { RoundStrip } from "../components/round/RoundStrip";
-import { RoundFacts } from "../components/round/RoundFacts";
-import { MissingRunPage } from "../components/round/MissingRunPage";
-import { RunBanners } from "../components/round/RunBanners";
-import { PageHeader } from "../components/shell/PageHeader";
+import { RunPage } from "../components/round/RunPage";
 import { EmptyState } from "../components/shared/EmptyState";
 import { columnChoices, TableViewControls } from "../components/table/TableViewControls";
 import { useTableView } from "../components/table/useTableView";
@@ -314,19 +310,8 @@ export default function ClientsPage() {
     downloadText(`clients-${sel.exp}-${sel.round}.csv`, toCsv(shown.header, shown.rows));
   };
 
-  if (missing !== null)
-    return <MissingRunPage title="Clients" description={ANSWERS} missing={missing} sel={sel} />;
-
   return (
-    <>
-      <PageHeader
-        title="Clients"
-        scope="round"
-        description={ANSWERS}
-        actions={<RoundStrip sel={sel} />}
-        facts={<RoundFacts round={sel.roundSummary} />}
-      />
-      <RunBanners experiment={sel.experiment} />
+    <RunPage title="Clients" description={ANSWERS} strip missing={missing} sel={sel}>
       <RoundNotice result={round.data?.result} />
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
@@ -495,6 +480,6 @@ export default function ClientsPage() {
       >
         <ClientEvidence exp={sel.exp} clientId={clientId} round={sel.round} />
       </ClientDrawer>
-    </>
+    </RunPage>
   );
 }

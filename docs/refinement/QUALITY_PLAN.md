@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.1.0
+version: 1.2.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -63,6 +63,9 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F17 | One failure shows up to four errors, each with its own Retry | each panel asks for itself | B | Q-2 |
 | F42 | While a round is trained, Overview, Spectral, Clients and Audit log show red errors with a Python command, and the Attack monitor says "No firewall judged this round". A round that was stopped weeks ago is "under way" for ever | the pages know one kind of "no result"; the API takes every folder without a manifest for work in progress | A | Q-2a |
 | F43 | The run control shows a live run, and a session in its first round, by their id instead of their name | the name is asked for only once the run has a manifest, and never for live runs | B | Q-2a |
+| F44 | A round that let too few updates through for a robust merge is shown as a new model whose "file was not saved"; a stopped round is listed as "judged only" | the API called every record of a merge a merge, and the list of versions knew no round without verdicts | B | Q-2a |
+| F45 | When a round is written while somebody asks about its run, it can be missing from the model versions and the audit log for everybody until the round after it | answers are shared between readers, and one of them was made from the list of rounds of a moment earlier | B | Q-2a |
+| F46 | Whoever has the Attack monitor or the Audit log open before a run's first round is written reads "Not Found: no experiment with id …" until the round is judged | an answer that failed is never asked for again, and only the list of rounds noticed that the run is there by now | B | Q-2a |
 | F2 | Four kinds of too large numbers give "Internal server error" (offset, cursor, rounds of a node, case number) | no upper limit | B | Q-3 |
 | F28 | The same when a node claims a number of samples beyond 64 bits | no limit on what a file says about itself | A | Q-3 |
 | F34 | A name may hold invisible characters that turn the reading direction around | only the length is checked | B | Q-3 |
@@ -118,7 +121,7 @@ These hold for every package.
 | **First: what can hurt** | | |
 | Q-1 Only this computer's own names in local mode | F40 | done |
 | Q-2 A run that is not there | F17, F18, F19 | done |
-| Q-2a A round without verdicts | F42, F43 | open |
+| Q-2a A round without verdicts | F42 to F46 | done |
 | Q-3 A limit for every input | F2, F28, F34 | open |
 | Q-4 Copying without HTTPS | F32 | open |
 | Q-5 Lists that stay quick | F35 | open |
@@ -215,23 +218,34 @@ Found while Q-2 was tried with a session that trains the real model: a round exi
 
 | Reason | Words | Way on |
 |---|---|---|
-| its nodes are still training, or the firewall is at work | This round is under way: 4 of 20 nodes have trained. The firewall judges the updates when all of them are in. | Watch its nodes |
+| its nodes are still training, or the firewall is at work | This round is under way. 4 of 20 nodes have trained. The firewall judges the updates when all of them are in. | Watch its nodes: on the page Model, or on Live nodes for a live run |
 | no firewall ran (the measurements without protection) | No firewall judged this round: all 10 updates were merged, whatever they held. | See how its model was made |
-| it was stopped before | This round ended before the firewall judged it: 8 of 20 nodes had trained. | its newest judged round, if there is one |
+| it was stopped before | This round ended before the firewall judged it. 8 of 20 nodes had trained. | its newest judged round; without one its nodes; without a node the newest run |
 
 - **API.** `under_way` in the answer about a round's model is true only while somebody works on it: the session, the
   live run or the quick run of the round says so in the database. A run from the command line has no such record; there
   an hour without a new file counts as "stopped". New field `abandoned` for the third reason. The answer 404
   `round-result-missing` stays as it is.
 - **Console.** Overview, Spectral, Clients and Audit log show the table's line in place of errors. The Attack monitor
-  says which of the three it is. The Model page speaks of a stopped round in the past tense. "Not scored yet" in the
-  header becomes "No verdicts".
+  says which of the three it is, once: a run without any verdict, rate or known attacker is one sentence there too. The
+  Model page speaks of a stopped round in the past tense. "Not scored yet" in the header becomes "No verdicts". The six
+  pages of a run share one frame, so the header and the keyboard's place stay when a round without verdicts is chosen.
 - **Names.** Live runs form a group "Live runs" in the run control, with the names they were given. A session is known
   by its name from its first round on.
-- [ ] `test_lineage.py`: a session at work, a stopped one, a live run, a quick run, a run from the command line before
-  and after an hour
-- [ ] each page for each of the three reasons: the sentence, no error, no Python command
-- [ ] browser: a session that trains the real model, watched from the first node to the verdicts
+- **Nothing merged** (F44). `merge` is `none` when a merge let nobody in; the pages say "This round made no new model"
+  with the reason the run recorded, and the step Aggregate is crossed, not done.
+- **Shared answers** (F45) are made from the newest list of rounds, not from the one the asker found.
+- **An old "not there"** (F46). The list of a run's rounds has the last word on what there is. When a newer list
+  contradicts an answer that failed before the run, the round or its verdicts were written, the page asks again, at most
+  once per list, and says meanwhile that it reads (`src/app/askAgain.ts`). A new round reaches the Attack monitor with
+  its first event.
+- [x] `test_at_work.py`: a session at work, a stopped one, one whose worker died, a live run, a quick run, a run from
+  the command line before and after an hour; `test_lineage.py`: a merge that let nobody in;
+  `test_index_looks_again.py`: a question that waited while a round was written
+- [x] each page for each of the reasons: the sentence, no error, no Python command, the way on
+- [x] each page, open before its run is written: it moves on by itself, and no error is on screen even for a moment
+- [x] browser: an open live round, a stopped session, recorded runs that were stopped or never judged; a small session
+  that trains the real model, watched from the first node to the verdicts
 
 ### Q-3 A limit for every input
 
@@ -514,6 +528,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.2.0 (2026-12-29): Q-2a done; new findings F44 to F46, repaired with it.
 - 1.1.0 (2026-12-29): Q-2 done; the endurance test's result; new findings F42 and F43 with package Q-2a.
 - 1.0.1 (2026-12-29): Q-1 done.
 - 1.0.0 (2026-12-29): the tests of this day, their findings and the packages.

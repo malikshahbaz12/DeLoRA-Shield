@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "6de0e0911ea74760aa796facbeb86423"
+    "x-request-id": "08597f733c6241aab2579cae05930688"
   },
   "body": {
     "experiment_id": "e2_detection--backdoor-r0_4-a0_5-s0",
@@ -40,6 +40,7 @@
         "made": null,
         "continues": null,
         "merge": "none",
+        "judged": true,
         "method": null,
         "nodes": 20,
         "merged": null,
@@ -269,6 +270,10 @@
         "reasons": [],
         "merged": null
       }
-    ]
+    ],
+    "under_way": false,
+    "abandoned": false,
+    "expected": null,
+    "live": false
   }
 }

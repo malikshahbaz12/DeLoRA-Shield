@@ -1,0 +1,21 @@
+{
+  "name": "round-without-verdicts",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--6d1f82f14f344f12/rounds/round-000",
+    "query": {}
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "268f21e3e0e4498e95ea6594406c8b69"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:round-result-missing",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "round 'round-000' of 'studio--6d1f82f14f344f12' has no round_result.json yet; run `python -m delora_engine.firewall.round_result --backfill runs/`",
+    "instance": "/api/v1/experiments/studio--6d1f82f14f344f12/rounds/round-000",
+    "request_id": "268f21e3e0e4498e95ea6594406c8b69"
+  }
+}

@@ -99,7 +99,7 @@ export function ExperimentRoundPicker({ className }: { className?: string }) {
           className="shrink-0"
           options={shell.rounds.map((r) => ({
             value: r.round_id,
-            label: r.result_available ? r.round_id : `${r.round_id} (no result)`,
+            label: r.result_available ? r.round_id : `${r.round_id} (no verdicts)`,
             hint: <RoundHint round={r} />,
           }))}
         />

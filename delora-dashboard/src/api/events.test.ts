@@ -132,7 +132,12 @@ describe("handling recorded events", () => {
   it("knows what every kind of event makes stale", () => {
     const studio = [keys.sessions(), keys.session("s1")];
     const expected: Record<string, readonly (readonly unknown[])[]> = {
-      "round.started": [keys.experiments(), keys.rounds("run"), keys.lineages("run")],
+      "round.started": [
+        keys.experiments(),
+        keys.rounds("run"),
+        keys.lineages("run"),
+        keys.attacks("run"),
+      ],
       "client.validated": [],
       "verdict.issued": [keys.auditLog("run")],
       "stage1.completed": [keys.experiments(), keys.experiment("run"), keys.results()],

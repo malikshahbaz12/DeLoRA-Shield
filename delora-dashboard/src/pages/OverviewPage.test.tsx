@@ -93,6 +93,28 @@ describe("Overview", () => {
     expect(phases.aggregate?.state).toBe(round.aggregate ? "done" : "pending");
   });
 
+  it("does not count a merge that let nobody in as done", () => {
+    const why = "nothing merged: a robust merge needs 3 allowed updates";
+    const aggregate = (method: string) =>
+      phasesFor(
+        {
+          ...round,
+          aggregate: { artifact: "lab_aggregate.json", method, included: 0, excluded: 10 },
+        },
+        stage2,
+      ).find((p) => p.key === "aggregate");
+    expect(aggregate(why)).toMatchObject({
+      state: "skipped",
+      fact: "nothing merged",
+      note: "Nothing was merged: a robust merge needs 3 allowed updates (lab_aggregate.json)",
+    });
+    expect(aggregate("trimmed_mean (engine aggregator)")).toMatchObject({
+      state: "skipped",
+      fact: "nothing merged",
+      note: "Nothing was merged (lab_aggregate.json)",
+    });
+  });
+
   it("reads the chain phases from the contracts once a bridge settles rounds there", () => {
     const track = (onChain: Parameters<typeof phasesFor>[3]) =>
       Object.fromEntries(phasesFor(round, stage2, false, onChain).map((p) => [p.key, p]));

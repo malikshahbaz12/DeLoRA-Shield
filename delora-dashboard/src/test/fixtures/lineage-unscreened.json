@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "f843739d2ccf460f9c21d4126b8c5a1b"
+    "x-request-id": "40fac3a828224ae6acf25d448e7338fb"
   },
   "body": {
     "experiment_id": "m2_vulnerability--fedavg-r0_4",
@@ -44,6 +44,7 @@
         },
         "continues": null,
         "merge": "unscreened",
+        "judged": false,
         "method": "fedavg",
         "nodes": 10,
         "merged": 10,
@@ -65,6 +66,7 @@
         },
         "continues": true,
         "merge": "unscreened",
+        "judged": false,
         "method": "fedavg",
         "nodes": 10,
         "merged": 10,
@@ -86,6 +88,7 @@
         },
         "continues": true,
         "merge": "unscreened",
+        "judged": false,
         "method": "fedavg",
         "nodes": 10,
         "merged": 10,
@@ -194,6 +197,10 @@
         "reasons": [],
         "merged": true
       }
-    ]
+    ],
+    "under_way": false,
+    "abandoned": false,
+    "expected": null,
+    "live": false
   }
 }

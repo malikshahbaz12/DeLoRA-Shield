@@ -80,7 +80,15 @@ describe("Attack monitor", () => {
     expect(attackAnswer(round({ clients, recall: 1 }), false)).toBe(
       "1 of 2 updates stopped in this round",
     );
-    expect(attackAnswer(round({ clients: [] }), true)).toBe("No firewall judged this round");
+  });
+
+  it("says why there are no verdicts, once that is known", () => {
+    const none = round({ clients: [] });
+    expect(attackAnswer(none, true, "unscreened")).toBe("No firewall judged this round");
+    expect(attackAnswer(none, true, "under-way")).toBe(
+      "The firewall has not judged this round yet",
+    );
+    expect(attackAnswer(none, true, null)).toBe("This round has no verdicts");
   });
 });
 

@@ -12,7 +12,7 @@ export const scoringWord = (current: boolean | null): string =>
 
 export const scoringHelp = (current: boolean | null): string =>
   current === null
-    ? "This round has no result yet."
+    ? "This round has no result."
     : current
       ? "The round's result counts this record; the other pages show it."
       : "The round was scored again later; the other pages show the newer scoring.";

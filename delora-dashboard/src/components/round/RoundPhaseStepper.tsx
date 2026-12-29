@@ -18,6 +18,7 @@ import { formatCount, formatDurationMs } from "../../lib/format";
 import { arrivesIn, MILESTONES, type Feature } from "../../lib/milestones";
 import { standing, type LedgerRound } from "../chain/ledger";
 import { useRoundOnChain, type RoundOnChain } from "../chain/useRoundOnChain";
+import { becauseOf } from "../model/lineageText";
 import { Station, type PhaseState } from "../shared/Station";
 import { ranStage1 } from "./RoundNotice";
 
@@ -90,6 +91,8 @@ export function phasesFor(
   const validated = Object.values(counts).reduce((a, b) => a + b, 0);
   const stage1Ran = r !== undefined && ranStage1(r);
   const agg = round?.aggregate ?? null;
+  /** The round was to be merged, and no update was let in. */
+  const none = agg?.included === 0;
   const chained = (key: ChainPhase & Feature, label: string): Phase => {
     if (onChain === "loading")
       return {
@@ -182,18 +185,22 @@ export function phasesFor(
     {
       key: "aggregate",
       label: "Aggregate",
-      state: agg !== null ? "done" : "pending",
+      state: agg === null ? "pending" : none ? "skipped" : "done",
       // "trimmed_mean (engine aggregator)": the note below the pointer keeps the whole text
       fact:
-        agg !== null
-          ? (agg.method ?? "merged").replace(/ \(.*\)$/, "").replaceAll("_", " ")
-          : r
+        agg === null
+          ? r
             ? "not merged"
-            : "—",
+            : "—"
+          : none
+            ? "nothing merged"
+            : (agg.method ?? "merged").replace(/ \(.*\)$/, "").replaceAll("_", " "),
       note:
-        agg !== null
-          ? `Merged: ${agg.artifact}${agg.method !== null ? ` (${agg.method})` : ""}`
-          : "No aggregate artifact for this round",
+        agg === null
+          ? "No aggregate artifact for this round"
+          : none
+            ? `Nothing was merged${becauseOf(agg.method)} (${agg.artifact})`
+            : `Merged: ${agg.artifact}${agg.method !== null ? ` (${agg.method})` : ""}`,
     },
     chained("settle", "Settle"),
   ];

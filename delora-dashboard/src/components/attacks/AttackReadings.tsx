@@ -40,10 +40,6 @@ interface ReadingsProps {
 /** Whether any round of the run has verdicts. */
 export const wasJudged = (data: RunAttacks) => data.rounds.some((r) => r.clients.length > 0);
 
-/** Why a round has no verdicts. */
-const unjudged = (data: RunAttacks) =>
-  wasJudged(data) ? "No verdicts in this round yet" : "No firewall judged this round";
-
 /** A tile that names a round opens it, unless it is the one on screen. */
 const opens = (id: string | null | undefined, { shown, onSelectRound }: ReadingsProps) =>
   id == null || id === shown.round_id
@@ -79,7 +75,8 @@ function TruthReadings(props: ReadingsProps) {
   const { data, shown, clients, source } = props;
   const names = data.attacks.map((a) => attackLabel(a.name));
   const asleep = shown.clients.filter((c) => c.actual !== "honest" && c.attacking === false).length;
-  const missing = (none: string) => (shown.clients.length === 0 ? unjudged(data) : none);
+  /** Not of a round without verdicts: the headline above says why it has none. */
+  const missing = (none: string) => (shown.clients.length === 0 ? undefined : none);
   return (
     <StatStrip label="Attackers and detection" onDisplay>
       <StatTile
@@ -120,12 +117,12 @@ function TruthReadings(props: ReadingsProps) {
       />
       <StatTile
         label="First detection"
-        value={data.first_detection_round ?? "None"}
+        value={data.first_detection_round ?? (wasJudged(data) ? "None" : "—")}
         source={source}
         footnote={
           detectionWords(data.rounds_to_detection) ??
           (!wasJudged(data)
-            ? "No firewall judged this run"
+            ? undefined
             : names.length === 0
               ? "No client attacks in this run"
               : "No attacker was caught in this run")
@@ -156,7 +153,7 @@ function FirewallReadings(props: ReadingsProps) {
         label="Flagged this round"
         value={judged ? formatCount(flagged) : "—"}
         source={source}
-        footnote={judged && clients !== null ? `of ${plural(clients, "client")}` : unjudged(data)}
+        footnote={judged && clients !== null ? `of ${plural(clients, "client")}` : undefined}
       />
       <StatTile
         label="Highest score"
@@ -166,7 +163,7 @@ function FirewallReadings(props: ReadingsProps) {
           top === undefined
             ? judged
               ? "Stage 1 did not run in this round"
-              : unjudged(data)
+              : undefined
             : [top.client_id, standing(top.score, scoreThreshold(shown))]
                 .filter((x) => x !== null)
                 .join(", ")
@@ -174,13 +171,13 @@ function FirewallReadings(props: ReadingsProps) {
       />
       <StatTile
         label="First flagged round"
-        value={first?.round_id ?? "None"}
+        value={first?.round_id ?? (wasJudged(data) ? "None" : "—")}
         source={source}
         footnote={
           first === undefined
             ? wasJudged(data)
               ? "No client was flagged in this run"
-              : "No firewall judged this run"
+              : undefined
             : plural(flaggedIn(first).length, "client")
         }
         {...opens(first?.round_id, props)}

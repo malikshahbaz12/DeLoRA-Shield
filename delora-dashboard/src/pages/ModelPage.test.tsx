@@ -189,6 +189,24 @@ describe("a round that is another kind", () => {
     expect(within(await table()).getAllByText("Nothing merged")).toHaveLength(l.nodes.length);
   });
 
+  it("makes no new model when too few updates were let through", async () => {
+    show(recorded("lineage-nothing-merged"));
+    await says("This round made no new model");
+    expect(
+      screen.getByText(
+        "The firewall judged 10 updates and merged none of them: a robust merge needs 3 allowed updates.",
+      ),
+    ).toBeInTheDocument();
+    const figure = within(screen.getByTestId("merge-figure"));
+    expect(figure.getByText("No new model")).toBeInTheDocument();
+    expect(
+      figure.getByRole("button", { name: "n-66: allowed, nothing was merged" }),
+    ).toBeInTheDocument();
+    expect(versions().getAllByText("no new model")).toHaveLength(2);
+    expect(within(await table()).getAllByText("Nothing merged")).toHaveLength(10);
+    expect(screen.queryByText(/not saved/)).not.toBeInTheDocument();
+  });
+
   it("says that nothing was trained when the updates were generated", async () => {
     const l = recorded("lineage-quick");
     show(l);
@@ -204,6 +222,81 @@ describe("a round that is another kind", () => {
     show({ ...recorded("lineage-studio"), live: true, dataset: null });
     await says("8 of 12 updates went into the new model");
     expect(screen.getByText("Each node's own data, unknown to this server")).toBeInTheDocument();
+  });
+
+  it("speaks of a stopped round in the past, and never calls it judged", async () => {
+    const l = recorded("lineage-abandoned");
+    show(l);
+    await says("This round ended before the firewall judged it");
+    expect(screen.getByText("9 of 20 nodes had trained.")).toBeInTheDocument();
+    const figure = within(screen.getByTestId("merge-figure"));
+    expect(figure.getAllByTestId("missing-node")).toHaveLength(11);
+    expect(figure.getByText("Firewall, not reached")).toBeInTheDocument();
+    expect(figure.getByText("No new model")).toBeInTheDocument();
+    expect(versions().getByText("no verdicts")).toBeInTheDocument();
+    expect(screen.queryByText(/judged only|The firewall judged/)).not.toBeInTheDocument();
+  });
+
+  it("says of a stopped round without a node that nobody had trained", async () => {
+    show({ ...recorded("lineage-abandoned"), nodes: [], expected: null });
+    expect(
+      await screen.findByText(
+        "This round ended before the firewall judged it. No node had trained.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("sends a reader from an open live round without updates to its nodes", async () => {
+    const l = recorded("lineage-under-way");
+    show(l);
+    expect(
+      await screen.findByText(
+        "This round is under way. 0 of 25 nodes have sent an update. The firewall judges the updates when the round is closed.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Watch its nodes" })).toHaveAttribute(
+      "href",
+      `/live?live=${l.experiment_id.replace("live--", "")}`,
+    );
+    expect(screen.getAllByText(/0 of 25/)).toHaveLength(1);
+  });
+
+  it("does not lead to itself while the first node of a session trains", async () => {
+    const l = { ...recorded("lineage-abandoned"), nodes: [], abandoned: false, under_way: true };
+    show(l);
+    expect(
+      await screen.findByText(/^This round is under way\. 0 of 20 nodes have trained\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Watch its nodes" })).not.toBeInTheDocument();
+  });
+
+  it("speaks of another round that is under way, and not twice of the one on screen", async () => {
+    const { steps, ...l } = recorded("lineage-under-way");
+    const before = steps[0]?.round_id ?? "";
+    show({ ...l, steps });
+    const rounds = body("rounds-session") as Schemas["RoundList"];
+    const [round] = rounds.items;
+    if (round === undefined) throw new Error("nothing recorded");
+    server.use(
+      http.get(`${EXPERIMENTS}/${l.experiment_id}/rounds`, () =>
+        HttpResponse.json({
+          ...rounds,
+          items: steps.map((s) => ({
+            ...round,
+            round_id: s.round_id,
+            result_available: s.round_id !== l.round_id,
+          })),
+        }),
+      ),
+    );
+    const banner = () => screen.queryByText(`${l.round_id} is under way.`);
+    await screen.findByText(/^This round is under way/);
+    expect(banner()).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Previous round" }));
+    expect(before).not.toBe("");
+    await waitFor(() => {
+      expect(banner()).toBeInTheDocument();
+    });
   });
 
   it("keeps a place for the nodes that are still training", async () => {

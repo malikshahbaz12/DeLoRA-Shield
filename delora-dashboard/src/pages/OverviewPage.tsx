@@ -20,16 +20,12 @@ import { RoundTrace } from "../components/charts/RoundTrace";
 import { ScreePreview } from "../components/charts/ScreePreview";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
-import { MissingRunPage } from "../components/round/MissingRunPage";
 import { LiveEventList } from "../components/round/LiveEventList";
 import { ProbePanel } from "../components/round/ProbePanel";
 import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStepper";
 import { RoundNotice, NotCompared, ranStage1 } from "../components/round/RoundNotice";
-import { RoundStrip } from "../components/round/RoundStrip";
-import { RoundFacts } from "../components/round/RoundFacts";
 import { RoundUnderWay } from "../components/model/RoundUnderWay";
-import { RunBanners } from "../components/round/RunBanners";
-import { PageHeader } from "../components/shell/PageHeader";
+import { RunPage } from "../components/round/RunPage";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState, StaleNote } from "../components/shared/QueryState";
 import { firstReason, ReasonText } from "../components/shared/ReasonText";
@@ -144,9 +140,6 @@ export default function OverviewPage() {
     void navigate({ pathname: "/clients", search: `?${params.toString()}` });
   };
 
-  if (missing !== null)
-    return <MissingRunPage title="Overview" description={ANSWERS} missing={missing} sel={sel} />;
-
   const loading = round.isPending;
   // A refresh that failed leaves the last answer on screen, marked as stale.
   const failed = round.isError && round.data === undefined;
@@ -205,15 +198,7 @@ export default function OverviewPage() {
     </>
   );
   return (
-    <>
-      <PageHeader
-        title="Overview"
-        scope="round"
-        description={ANSWERS}
-        actions={<RoundStrip sel={sel} />}
-        facts={<RoundFacts round={sel.roundSummary} />}
-      />
-      <RunBanners experiment={sel.experiment} />
+    <RunPage title="Overview" description={ANSWERS} strip missing={missing} sel={sel}>
       <RoundUnderWay sel={sel} />
       <RoundNotice result={round.data?.result} />
 
@@ -328,6 +313,6 @@ export default function OverviewPage() {
       >
         <ClientEvidence exp={sel.exp} clientId={clientId} round={sel.round} />
       </ClientDrawer>
-    </>
+    </RunPage>
   );
 }

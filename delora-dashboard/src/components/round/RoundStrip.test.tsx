@@ -29,12 +29,12 @@ const columns = () =>
   within(screen.getByRole("group", { name: "Rounds of this run" })).getAllByRole("button");
 
 describe("roundName", () => {
-  it("says how a round divided, or that it has no result yet", () => {
+  it("says how a round divided, or that it has no verdicts", () => {
     const counts = first.verdict_counts ?? {};
     expect(roundName(round(3))).toBe(
       `round-003: ${String(counts.ALLOW)} allowed, ${String(counts.QUARANTINE)} quarantined`,
     );
-    expect(roundName(round(4, false))).toBe("round-004: no result yet");
+    expect(roundName(round(4, false))).toBe("round-004: no verdicts");
   });
 });
 

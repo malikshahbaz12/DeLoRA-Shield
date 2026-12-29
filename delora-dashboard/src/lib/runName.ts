@@ -17,7 +17,7 @@ export interface RunName {
   group: string;
   /** False when `group` is a phrase of the console rather than a folder name. */
   folder: boolean;
-  /** The attack, the way of merging, or the session. Empty when the name does not say. */
+  /** The attack, the way of merging, the session or the live run. Empty when nothing says it. */
   what: string;
   /** True when `what` is an attack: the attackers' share can then stand beside it. */
   attack: boolean;
@@ -31,6 +31,7 @@ export interface RunName {
 }
 
 export const STUDIO_GROUP = "Studio sessions";
+export const LIVE_GROUP = "Live runs";
 export const QUICK_RUN_GROUP = "Quick runs";
 /** Generated updates that show the way to a slash (`delora-bridge rehearse`). */
 const REHEARSAL = "rehearsal-";
@@ -45,7 +46,8 @@ const SETTING = {
 /** A training run keeps its rounds directly in its folder: p2_07_v3_fw_r0.2-s14. */
 const TRAINING_RUN = new RegExp(`^(.+?)(?:_r${NUMBER})?-s(\\d+)$`);
 
-export function runName(e: NamedRun, session?: string): RunName {
+/** `given`: the name of the session or the live run behind it (app/useRunNames.ts). */
+export function runName(e: NamedRun, given?: string): RunName {
   const name: RunName = {
     group: e.experiment,
     folder: true,
@@ -67,14 +69,13 @@ export function runName(e: NamedRun, session?: string): RunName {
       seed: Number(m[3]),
     };
   }
-  if (e.lab && e.experiment === "studio")
-    return {
-      ...name,
-      group: STUDIO_GROUP,
-      folder: false,
-      what: session ?? `Session ${e.variant.slice(0, 8)}`,
-    };
-  if (e.lab) {
+  // By the folder: `lab` is not known before the first round has a manifest.
+  if (e.experiment === "studio" || e.experiment === "live") {
+    const [group, word] =
+      e.experiment === "live" ? [LIVE_GROUP, "Live run"] : [STUDIO_GROUP, "Session"];
+    return { ...name, group, folder: false, what: given ?? `${word} ${e.variant.slice(0, 8)}` };
+  }
+  if (e.lab || e.experiment === "lab") {
     const seed = /-s(\d+)$/.exec(e.variant)?.[1];
     return {
       ...name,

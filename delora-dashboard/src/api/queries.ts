@@ -310,7 +310,11 @@ export function useRounds(exp: string | null | undefined) {
   });
 }
 
-export function useRound(exp: string | null | undefined, round: string | null | undefined) {
+export function useRound(
+  exp: string | null | undefined,
+  round: string | null | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: keys.round(exp ?? "", round ?? ""),
     queryFn: ({ signal }) =>
@@ -321,12 +325,16 @@ export function useRound(exp: string | null | undefined, round: string | null | 
         }),
       ),
     staleTime: STALE.rounds,
-    enabled: enabledFor(exp, round),
+    enabled: enabledFor(exp, round) && enabled,
     placeholderData: sameRun(exp),
   });
 }
 
-export function useClients(exp: string | null | undefined, round: string | null | undefined) {
+export function useClients(
+  exp: string | null | undefined,
+  round: string | null | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: keys.clients(exp ?? "", round ?? ""),
     queryFn: ({ signal }) =>
@@ -337,7 +345,7 @@ export function useClients(exp: string | null | undefined, round: string | null 
         }),
       ),
     staleTime: STALE.clients,
-    enabled: enabledFor(exp, round),
+    enabled: enabledFor(exp, round) && enabled,
     placeholderData: sameRun(exp),
   });
 }

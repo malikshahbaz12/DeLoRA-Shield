@@ -22,17 +22,24 @@ const liveKeys = {
   run: (id: string) => ["live", "runs", id] as const,
 };
 
-export function useLiveRuns() {
+interface Reading {
+  enabled?: boolean;
+  /** False for a page that only needs the names. */
+  poll?: boolean;
+}
+
+export function useLiveRuns({ enabled = true, poll = true }: Reading = {}) {
   return useQuery({
     queryKey: liveKeys.runs(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/live/runs", { signal })),
     staleTime: POLL_MS,
+    enabled,
     refetchInterval: (query) =>
-      query.state.data?.items.some(isRunning) === true ? pollEvery(POLL_MS)() : false,
+      poll && query.state.data?.items.some(isRunning) === true ? pollEvery(POLL_MS)() : false,
   });
 }
 
-export function useLiveRun(id: string | null) {
+export function useLiveRun(id: string | null, { poll = true }: Pick<Reading, "poll"> = {}) {
   return useQuery({
     queryKey: liveKeys.run(id ?? ""),
     queryFn: ({ signal }) =>
@@ -42,7 +49,9 @@ export function useLiveRun(id: string | null) {
     staleTime: POLL_MS,
     enabled: id !== null,
     refetchInterval: (query) =>
-      query.state.data !== undefined && isRunning(query.state.data) ? pollEvery(POLL_MS)() : false,
+      poll && query.state.data !== undefined && isRunning(query.state.data)
+        ? pollEvery(POLL_MS)()
+        : false,
   });
 }
 

@@ -221,7 +221,7 @@ export function TapeRound({
 }) {
   const { round, score, width, places } = trace;
   if (round.score_key !== score.key) {
-    const why = round.clients.length === 0 ? "No verdict yet" : "Stage 1 did not run";
+    const why = round.clients.length === 0 ? "No verdicts" : "Stage 1 did not run";
     return (
       <span
         title={why}

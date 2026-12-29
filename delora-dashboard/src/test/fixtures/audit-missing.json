@@ -1,0 +1,21 @@
+{
+  "name": "audit-missing",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--6d1f82f14f344f12/audit",
+    "query": {}
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "700bc9a70faf4f348fe771bf5304f2d5"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:audit-missing",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "'studio--6d1f82f14f344f12' has no audit log",
+    "instance": "/api/v1/experiments/studio--6d1f82f14f344f12/audit",
+    "request_id": "700bc9a70faf4f348fe771bf5304f2d5"
+  }
+}

@@ -67,8 +67,10 @@ export function MergeFigure({
   const { nodes } = l;
   const judged = nodes.some((n) => n.verdict !== null);
   const waiting = l.under_way;
-  /** Nodes of a round under way that have not trained yet: they have a place but no name. */
-  const missing = waiting ? Math.max(0, (l.expected ?? 0) - nodes.length) : 0;
+  /** The strands end before the firewall: it has not judged this round, or never came to it. */
+  const open = waiting || l.abandoned;
+  /** Nodes of such a round that have not trained: they have a place but no name. */
+  const missing = open ? Math.max(0, (l.expected ?? 0) - nodes.length) : 0;
   const places = nodes.length + missing;
 
   const row = rowPx(places);
@@ -146,7 +148,7 @@ export function MergeFigure({
             <circle cx={LEFT} cy={middle} r={4} className="fill-ink" />
           </g>
           {/* the firewall */}
-          {(judged || waiting) && (
+          {(judged || open) && (
             <g>
               <line
                 x1={xLine}
@@ -154,11 +156,11 @@ export function MergeFigure({
                 y1={TOP - 14}
                 y2={height}
                 strokeWidth={2}
-                strokeDasharray={waiting ? "4 3" : undefined}
+                strokeDasharray={open ? "4 3" : undefined}
                 className="stroke-ink"
               />
               <text x={xLine} y={12} textAnchor="middle" className="fill-ink text-xs font-medium">
-                {waiting ? "Firewall, waiting" : "Firewall"}
+                {waiting ? "Firewall, waiting" : l.abandoned ? "Firewall, not reached" : "Firewall"}
               </text>
             </g>
           )}
@@ -238,7 +240,7 @@ export function MergeFigure({
                   <g fill="none" strokeWidth={wide} className={strandClass}>
                     <path d={strand(LEFT, middle, xNode, y)} />
                     <path
-                      d={`M${String(xStrand)} ${String(y)}H${String(waiting ? xLine - 28 : xLine)}`}
+                      d={`M${String(xStrand)} ${String(y)}H${String(open ? xLine - 28 : xLine)}`}
                     />
                     {n.merged === true && (
                       <path

@@ -177,6 +177,47 @@ test("a link to a round that the run does not have leads to its newest round", a
   await expect(rows(page, "Clients").first()).toBeVisible();
 });
 
+/** Recorded runs without verdicts: one was stopped at once, one measured what no firewall means. */
+const UNJUDGED = [
+  {
+    asks: "was stopped",
+    run: "exp=lab--20261217-153319-real-s0&round=round-000",
+    round: "This round ended before the firewall judged it. No node had trained.",
+    log: "This run ended before the firewall judged it, so there is no audit log.",
+    goesOn: async (page: Page) => {
+      await page.getByRole("button", { name: "Show the newest run" }).click();
+      await expect(page).not.toHaveURL(/20261217-153319/);
+      await expect(page.getByRole("grid", { name: "Audit records" })).toBeVisible();
+    },
+  },
+  {
+    asks: "no firewall judged",
+    run: "exp=m2_vulnerability--fedavg-r0_4&round=round-002",
+    round: "No firewall judged this round: all 10 updates were merged, whatever they held.",
+    log: "No firewall judged this run, so there is no audit log.",
+    goesOn: async (page: Page) => {
+      await page.getByRole("link", { name: "See how its model was made" }).click();
+      await expect(page).toHaveURL(/\/model\?exp=m2_vulnerability--fedavg-r0_4&round=round-002$/);
+      await expect(
+        page.getByRole("heading", { name: "All 10 updates were merged without a firewall" }),
+      ).toBeVisible();
+    },
+  },
+] as const;
+
+for (const { asks, run, round, log, goesOn } of UNJUDGED)
+  test(`a link to a round that ${asks} says so on every page, and leads on`, async ({ page }) => {
+    for (const path of ["/", "/spectral", "/clients", "/audit"]) {
+      await page.goto(`${path}?${run}`);
+      await expect(page.getByText(path === "/audit" ? log : round)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+    }
+    await expectNoAxeViolations(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await goesOn(page);
+  });
+
 test("a link to one line of the audit log, and to a later page of it", async ({
   page,
   request,

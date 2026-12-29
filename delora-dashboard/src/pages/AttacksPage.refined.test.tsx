@@ -29,9 +29,12 @@ const roundOf = (run: RunAttacks, i: number): AttackRound => {
 const only = roundOf(recorded, 0);
 
 /** The pinned address answers with another recorded run. */
-function shows(attacks: RunAttacks, rounds?: string) {
+function shows(attacks: RunAttacks, rounds?: string, lineage = "lineage-abandoned") {
   server.use(
     http.get("*/api/v1/runs/:run/attacks", () => HttpResponse.json(attacks as never)),
+    http.get("*/api/v1/experiments/:exp/rounds/:round/lineage", ({ params }) =>
+      HttpResponse.json({ ...(body(lineage) as object), round_id: params.round }),
+    ),
     ...(rounds === undefined
       ? []
       : [
@@ -322,7 +325,7 @@ describe("the matrix at different numbers of rounds", () => {
 
 describe("a run no firewall judged", () => {
   it("still shows what the attack did to the model, round by round", async () => {
-    shows(unscreened, "rounds-unscreened");
+    shows(unscreened, "rounds-unscreened", "lineage-unscreened");
     renderRoute("/attacks" + at("round-002"));
     const grid = await matrix();
     for (const rate of ["12.6%", "75.0%", "99.8%"])
@@ -334,8 +337,10 @@ describe("a run no firewall judged", () => {
     const strip = await readings();
     expect(strip).toHaveTextContent("AttackBackdoor");
     expect(strip).toHaveTextContent("Attackers this round4of 10 clients");
-    expect(strip).toHaveTextContent("Attackers caught this round—No firewall judged this round");
-    expect(strip).toHaveTextContent("First detectionNoneNo firewall judged this run");
+    // The headline says why these are missing; the tiles do not say it again.
+    expect(strip).toHaveTextContent(
+      "Attackers caught this round—Honest clients flagged—First detection—",
+    );
     expect(screen.getByText(/No firewall judged this run, so/)).toBeInTheDocument();
     expect(screen.queryByText(/has no ground truth/)).not.toBeInTheDocument();
     expect(screen.queryByText(/No client was flagged/)).not.toBeInTheDocument();
@@ -462,22 +467,85 @@ describe("a round Stage 1 did not judge (N-9)", () => {
   });
 });
 
+describe("a run whose only round was stopped", () => {
+  const stopped = body("lineage-abandoned") as Schemas["RoundLineage"];
+  const url = `/attacks?exp=${stopped.experiment_id}&round=${stopped.round_id}`;
+
+  it("says so once, and leads to its nodes: there is nothing to put into tiles or a table", async () => {
+    renderRoute(url);
+    expect(
+      await screen.findByText(
+        "This run ended before the firewall judged it, so it has no verdicts to show.",
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "See its nodes" })).toBeInTheDocument();
+    expect(screen.getAllByText(/before the firewall judged it/)).toHaveLength(1);
+    expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
+    expect(screen.queryByText("Flagged this round")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No firewall judged/)).not.toBeInTheDocument();
+  });
+
+  it("while its nodes still train, says that the verdicts are to come", async () => {
+    server.use(
+      http.get("*/api/v1/experiments/:exp/rounds/:round/lineage", () =>
+        HttpResponse.json({ ...stopped, abandoned: false, under_way: true }),
+      ),
+    );
+    renderRoute(url);
+    expect(
+      await screen.findByText(
+        "The firewall has not judged this run yet, so it has no verdicts to show.",
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Watch its nodes" })).toBeInTheDocument();
+    expect(screen.queryByText(/No firewall judged/)).not.toBeInTheDocument();
+  });
+});
+
 describe("a round under way", () => {
-  it("has no verdict yet, which is not the same as not taking part", async () => {
-    const running: AttackRound = {
-      ...roundOf(session, 2),
-      clients: [],
-      threshold: null,
-      score_key: null,
-      recall: null,
-      honest_fpr: null,
-      recall_count: null,
-      honest_fpr_count: null,
-    };
-    shows({ ...session, rounds: [roundOf(session, 0), roundOf(session, 1), running] });
+  const running: AttackRound = {
+    ...roundOf(session, 2),
+    clients: [],
+    threshold: null,
+    score_key: null,
+    recall: null,
+    honest_fpr: null,
+    recall_count: null,
+    honest_fpr_count: null,
+  };
+  const open = { ...session, rounds: [roundOf(session, 0), roundOf(session, 1), running] };
+
+  it("says so in its headline, and the tiles do not repeat it", async () => {
+    shows({ ...open, truth: "none" });
+    server.use(
+      http.get("*/api/v1/experiments/:exp/rounds/:round/lineage", ({ params }) =>
+        HttpResponse.json({
+          ...(body("lineage-abandoned") as object),
+          round_id: params.round,
+          abandoned: false,
+          under_way: true,
+        }),
+      ),
+    );
+    renderRoute("/attacks" + at(running.round_id));
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "The firewall has not judged this round yet",
+      }),
+    ).toBeInTheDocument();
+    const strip = await readings("What the firewall saw");
+    expect(strip).toHaveTextContent("Flagged this round—Highest score—First flagged round");
+    expect(
+      screen.getByText("The firewall has not judged this round yet, so nothing was flagged."),
+    ).toBeInTheDocument();
+  });
+
+  it("has no verdict, which is not the same as not taking part", async () => {
+    shows(open);
     renderRoute("/attacks" + RUN);
     const cells = within(row(await matrix(), /^ring-01/)).getAllByRole("cell");
     expect(within(nth(cells, 0)).getByTitle("Did not take part")).toBeInTheDocument();
-    expect(within(nth(cells, 2)).getByTitle("No verdict yet")).toBeInTheDocument();
+    expect(within(nth(cells, 2)).getByTitle("No verdict")).toBeInTheDocument();
   });
 });

@@ -389,7 +389,7 @@ const Row = memo(function Row({
             {cell === undefined ? (
               <span
                 className={cn("block px-2 text-ink-muted", form === "icon" && "px-0 text-center")}
-                title={r.clients.length === 0 ? "No verdict yet" : "Did not take part"}
+                title={r.clients.length === 0 ? "No verdict" : "Did not take part"}
               >
                 —
               </span>

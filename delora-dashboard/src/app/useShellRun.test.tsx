@@ -119,6 +119,32 @@ describe("the frame on Studio pages without a run", () => {
   });
 });
 
+describe("the frame on a run that people gave a name", () => {
+  const live = body("live-run-open") as Schemas["LiveRunDetail"];
+  const nothingYet = http.get(`${apiBaseUrl()}/api/v1/experiments/:exp/rounds`, () =>
+    HttpResponse.json(null, { status: 404 }),
+  );
+
+  it("names a live run, also before the list of runs knows it", async () => {
+    server.use(
+      nothingYet,
+      http.get(`${apiBaseUrl()}/api/v1/live/runs/${live.id}`, () => HttpResponse.json(live)),
+    );
+    renderRoute(`/settings?exp=live--${live.id}`);
+    await waitFor(() => {
+      expect(runControl()).toHaveTextContent(`${live.name}Live run`);
+    });
+  });
+
+  it("names a Studio session, also before its first round", async () => {
+    server.use(nothingYet);
+    renderRoute(`/settings?exp=studio--${session.id}`);
+    await waitFor(() => {
+      expect(runControl()).toHaveTextContent(`${session.name}Studio session`);
+    });
+  });
+});
+
 describe("the frame on every other page", () => {
   it("takes every press of the round buttons, up to the last round", async () => {
     const recorded = body("rounds") as Schemas["RoundList"];

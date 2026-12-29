@@ -3229,19 +3229,28 @@ export interface components {
              * @description Clean test accuracy of the model the round made.
              */
             cta: number | null;
+            /**
+             * Judged
+             * @description The round has the firewall's verdicts.
+             * @default false
+             */
+            judged: boolean;
             /** @description null when nothing was merged, or when the merge was recorded but not saved. */
             made: components["schemas"]["AdapterVersion"] | null;
             /**
              * Merge
-             * @description allowed: the updates the firewall allowed. unscreened: every update, no firewall ran. none: the round only judges updates, or is still running.
+             * @description allowed: the updates the firewall allowed. unscreened: every update, no firewall ran. none: nothing was merged, so the model stays what it was; `judged` says whether there are verdicts.
              * @enum {string}
              */
             merge: "allowed" | "unscreened" | "none";
-            /** Merged */
+            /**
+             * Merged
+             * @description Updates in the new model. 0: none was let in. null: the round was not to be merged, or the number is not recorded.
+             */
             merged: number | null;
             /**
              * Method
-             * @description Aggregation method, as recorded.
+             * @description Aggregation method as recorded, or the recorded reason why nothing was merged.
              */
             method: string | null;
             /**
@@ -4418,10 +4427,16 @@ export interface components {
          * @description How the model after one round was made (IF-API-22).
          */
         RoundLineage: {
+            /**
+             * Abandoned
+             * @description The round ended before the firewall judged it: its session, live run or quick run is over, or, for a run from the command line, nothing was written for an hour.
+             * @default false
+             */
+            abandoned: boolean;
             dataset: components["schemas"]["DatasetSource"] | null;
             /**
              * Expected
-             * @description While the round is under way: how many nodes take part, if known.
+             * @description Of a round that is under way or was abandoned: how many nodes take part, if known.
              */
             expected?: number | null;
             /** Experiment Id */
@@ -4445,7 +4460,7 @@ export interface components {
             model: components["schemas"]["ModelSource"] | null;
             /**
              * Nodes
-             * @description The nodes of this round, by id. While the round is under way: those that have trained so far, without a verdict.
+             * @description The nodes of this round, by id. Of a round that is under way or was abandoned: those that have trained, without a verdict.
              */
             nodes: components["schemas"]["LineageNode"][];
             /** Round Id */
@@ -4467,7 +4482,7 @@ export interface components {
             steps: components["schemas"]["LineageStep"][];
             /**
              * Under Way
-             * @description The nodes are still training; the firewall has not judged the round yet.
+             * @description The nodes are still training, or the firewall is at work: its verdicts are still to come.
              * @default false
              */
             under_way: boolean;

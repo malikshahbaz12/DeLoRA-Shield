@@ -20,18 +20,12 @@ import {
 } from "react";
 
 import type { ApiError, Schemas } from "../../api/client";
-import {
-  useClients,
-  useExperiments,
-  useRetryFailed,
-  useRound,
-  useRounds,
-  useStudioSessions,
-  useSystem,
-} from "../../api/queries";
+import { useClients, useExperiments, useRetryFailed, useRound, useRounds } from "../../api/queries";
+import { useRunNames } from "../../app/useRunNames";
 import type { ShellRound, ShellRun } from "../../app/useShellRun";
 import { cn } from "../../lib/cn";
 import { formatCount, formatDate, formatMoment, formatShare, plural } from "../../lib/format";
+import { LIVE_GROUP } from "../../lib/runName";
 import { findRuns, groupRuns, runRows, type RunGroup, type RunRow } from "../../lib/runSearch";
 import { VERDICTS } from "../../lib/verdicts";
 import { TraceThumb } from "../charts/TraceThumb";
@@ -53,7 +47,13 @@ const PAGE_STEP = 10;
 type Column = "experiments" | "runs" | "rounds";
 const COLUMNS: readonly Column[] = ["experiments", "runs", "rounds"];
 
-const modeText = (r: RunRow) => (r.run.lab_mode === "synthetic" ? "Fast preview" : "Real training");
+/** How the updates of a session, a live run or a quick run were made; "" while it is not known. */
+function modeText({ run, name }: RunRow): string {
+  if (name.folder) return "";
+  if (name.group === LIVE_GROUP) return "Live nodes";
+  if (run.last_run_utc === null) return "";
+  return run.lab_mode === "synthetic" ? "Fast preview" : "Real training";
+}
 const when = (r: RunRow) =>
   r.name.folder ? formatDate(r.run.last_run_utc) : formatMoment(r.run.last_run_utc);
 const title = (r: RunRow) => (r.text === "" ? r.name.group : r.text);
@@ -85,8 +85,7 @@ export function RunPicker({
   onDone: () => void;
 }) {
   const experiments = useExperiments();
-  const studioOn = useSystem().data?.lab_enabled === true;
-  const sessions = useStudioSessions(studioOn);
+  const names = useRunNames(experiments.data?.items ?? []);
   const [query, setQuery] = useState("");
   const [column, setColumn] = useState<Column>("runs");
   const [activeId, setActiveId] = useState(shell.exp);
@@ -95,12 +94,8 @@ export function RunPicker({
   const input = useRef<HTMLInputElement>(null);
 
   const rows = useMemo(
-    () =>
-      runRows(
-        experiments.data?.items ?? [],
-        new Map(sessions.data?.items.map((s) => [s.id, s.name])),
-      ),
-    [experiments.data, sessions.data],
+    () => runRows(experiments.data?.items ?? [], names),
+    [experiments.data, names],
   );
   const groups = useMemo(() => groupRuns(findRuns(rows, query)), [rows, query]);
   const searching = query.trim() !== "";
@@ -588,8 +583,8 @@ function Runs({
         )}
         {!pending && error === null && shown.length === 0 && (
           <p className="px-2 py-6 text-base text-ink-muted">
-            No run matches “{query}”. Search by attack, share of attackers, α, seed, session name,
-            day or id.
+            No run matches “{query}”. Search by attack, share of attackers, α, seed, the name of a
+            session or a live run, day or id.
           </p>
         )}
       </div>
@@ -636,7 +631,7 @@ function Rounds({
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
           {row.run.source === "imported" && <ReplayTag />}
           {row.run.simulated && <SimulatedTag />}
-          {row.run.lab && <span>{modeText(row)}</span>}
+          {modeText(row) !== "" && <span>{modeText(row)}</span>}
           {row.run.model != null && <span>Model {row.run.model}</span>}
         </p>
         {/* The heights are kept, so the rounds below do not move while the trace loads. */}
@@ -699,7 +694,7 @@ function Rounds({
             {r.verdict_counts ? (
               <VerdictBar counts={r.verdict_counts} className="min-w-0 flex-1 bg-transparent" />
             ) : (
-              <span className="flex-1 text-ink-muted">no result yet</span>
+              <span className="flex-1 text-ink-muted">no verdicts</span>
             )}
             <span className="w-8 shrink-0 text-right text-ink-muted tabular">
               <Say>, </Say>

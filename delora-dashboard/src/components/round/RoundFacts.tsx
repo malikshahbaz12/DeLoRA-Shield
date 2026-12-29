@@ -61,7 +61,7 @@ export function RoundFacts({ round }: { round: Schemas["RoundSummary"] | undefin
         </span>
       )}
       {round.decision_rule != null && `Rule ${round.decision_rule}`}
-      {!round.result_available && "Not scored yet"}
+      {!round.result_available && "No verdicts"}
     </FactLine>
   );
 }
@@ -78,7 +78,7 @@ export function RunFacts({
       {plural(e.round_count, "round")}
       {e.model != null && <ModelLink name={e.model} />}
       {e.rounds_with_result < e.round_count &&
-        `${formatCount(e.round_count - e.rounds_with_result)} not scored yet`}
+        `${formatCount(e.round_count - e.rounds_with_result)} without verdicts`}
       {e.last_run_utc != null && (
         <span>
           Last round <When iso={e.last_run_utc} />

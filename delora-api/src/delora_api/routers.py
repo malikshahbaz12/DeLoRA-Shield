@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket, WebSocketDisconnect
@@ -19,6 +20,7 @@ from delora_api import (
     settlement,
 )
 from delora_api import results as results_mod
+from delora_api.at_work import at_work
 from delora_api.auth.audit import created
 from delora_api.events.broadcaster import Broadcaster, Event
 from delora_api.index import RunIndex
@@ -121,8 +123,14 @@ def get_round(request: Request, experiment_id: str, round_id: str) -> RoundDetai
     summary="How the round's model was made: open-source model, nodes, new adapter (IF-API-22)",
 )
 def get_round_lineage(request: Request, experiment_id: str, round_id: str) -> RoundLineage:
-    studio = request.app.state.studio.measured(experiment_id)
-    return lineage.round_lineage(_index(request), experiment_id, round_id, studio)
+    state = request.app.state
+    return lineage.round_lineage(
+        _index(request),
+        experiment_id,
+        round_id,
+        state.studio.measured(experiment_id),
+        partial(at_work, state.lab),
+    )
 
 
 @clients.get(

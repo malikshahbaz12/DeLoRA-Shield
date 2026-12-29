@@ -2,8 +2,8 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.8.0
-last_updated: 2026-12-28
+version: 1.8.1
+last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
 
@@ -243,7 +243,7 @@ The rest of the console works as before; only what was being written is missing.
 
 - Start the same command again. A training run goes on at its last finished round, and inside the
   interrupted round only the missing nodes are trained again.
-- A round listed as "Not scored yet" although the firewall ran, or the error `unreadable-artifact`:
+- A round listed as "No verdicts" although the firewall ran, or the error `unreadable-artifact`:
   the API's log line `unreadable artifact` names the file and the reason. For a
   `round_result.json`, delete that one file and write it again from the round's verdicts with
   `uv run python -m delora_engine.firewall.round_result --backfill runs/ --primary-policy
@@ -254,6 +254,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.8.1 (2026-12-29): the words "No verdicts" in the list of rounds.
 - 1.8.0 (2026-12-28): why the alerts have these limits; each of them on a running server (P6-10).
 - 1.7.0 (2026-12-27): what a bundle may hold; what the API answers while the database is away (P6-08).
 - 1.6.0 (2026-12-27): a test fires each alert (P6-10).

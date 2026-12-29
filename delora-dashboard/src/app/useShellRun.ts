@@ -14,6 +14,7 @@ import {
 } from "react-router";
 
 import type { Schemas } from "../api/client";
+import { useLiveRun } from "../api/live";
 import {
   useComparison,
   useExperiments,
@@ -23,7 +24,8 @@ import {
   useSystem,
 } from "../api/queries";
 import { formatMoment } from "../lib/format";
-import { runName, runText, STUDIO_GROUP } from "../lib/runName";
+import { LIVE_GROUP, runName, runText, STUDIO_GROUP } from "../lib/runName";
+import { runOwner } from "./missingRun";
 import { studioPage, viewedRound, type StudioPageKind } from "./studioPage";
 import { useRunSelection } from "./useRunSelection";
 
@@ -36,7 +38,7 @@ export type ShellRound = Pick<
 >;
 
 export interface ShellLabel {
-  /** The experiment, the session or the scenario. */
+  /** The experiment, the session, the live run or the scenario. */
   name: string;
   /** True when `name` is the name of a folder. */
   folder: boolean;
@@ -74,17 +76,26 @@ export interface ShellRun {
 }
 
 const NONE: readonly ShellRound[] = [];
-const WHAT: Record<StudioPageKind, string> = {
+const WHAT: Record<StudioPageKind | "live", string> = {
   scenario: "Scenario",
   session: "Studio session",
+  live: "Live run",
   comparison: "Comparison",
 };
 
-/** What the run control says about a run; `session` is the name of the Studio session behind it. */
-export function runLabel(e: Experiment, session?: string): ShellLabel {
-  const n = runName(e, session);
-  if (n.group === STUDIO_GROUP)
-    return { name: n.what, folder: false, detail: WHAT.session, title: `${n.what}\n${e.id}` };
+/** Something that people gave a name. */
+const given = (name: string, what: keyof typeof WHAT, id: string): ShellLabel => ({
+  name,
+  folder: false,
+  detail: WHAT[what],
+  title: `${name}\n${id}`,
+});
+
+/** What the run control says about a run; `name`: that of the session or the live run behind it. */
+export function runLabel(e: Experiment, name?: string): ShellLabel {
+  const n = runName(e, name);
+  if (n.group === STUDIO_GROUP) return given(n.what, "session", e.id);
+  if (n.group === LIVE_GROUP) return given(n.what, "live", e.id);
   if (!n.folder) {
     const at = formatMoment(e.last_run_utc);
     return { name: n.what, folder: false, detail: at, title: `${n.what}, ${at}\n${e.id}` };
@@ -131,9 +142,12 @@ function useStep(
 function useSelectedRun(active: boolean): ShellRun {
   const { search } = useLocation();
   const sel = useRunSelection();
-  const system = useSystem();
-  const studioRun = active && sel.experiment?.experiment === "studio" ? sel.experiment : undefined;
-  const session = useStudioSession(system.data?.lab_enabled === true ? studioRun?.variant : null);
+  const studioOn = useSystem().data?.lab_enabled === true;
+  // Its owner has a name before the list of runs has the run.
+  const owner = active ? runOwner(sel.exp) : null;
+  const session = useStudioSession(studioOn && owner?.kind === "session" ? owner.id : null);
+  const live = useLiveRun(owner?.kind === "live" ? owner.id : null, { poll: false });
+  const name = session.data?.name ?? live.data?.name;
   const step = useStep(sel.rounds, (params) => params.get("round") ?? sel.round, sel.setRound);
   return {
     page: null,
@@ -142,10 +156,12 @@ function useSelectedRun(active: boolean): ShellRun {
     experiment: sel.experiment,
     label:
       sel.experiment !== undefined
-        ? runLabel(sel.experiment, session.data?.name)
-        : sel.exp !== null
-          ? { name: sel.exp, folder: true, detail: "", title: sel.exp }
-          : null,
+        ? runLabel(sel.experiment, name)
+        : sel.exp === null
+          ? null
+          : owner !== null && name !== undefined
+            ? given(name, owner.kind, sel.exp)
+            : { name: sel.exp, folder: true, detail: "", title: sel.exp },
     round: sel.round,
     rounds: sel.rounds,
     ready: sel.roundsQuery.isSuccess,
@@ -222,14 +238,7 @@ function useStudioRun(page: ReturnType<typeof studioPage>): ShellRun {
     recorded: rounds.some((r) => r.result_available) ? exp : null,
     experiment: experiments.data?.items.find((e) => e.id === exp),
     label:
-      page === null || shown === undefined
-        ? null
-        : {
-            name: shown.name,
-            folder: false,
-            detail: WHAT[page.kind],
-            title: `${shown.name}\n${exp ?? page.id}`,
-          },
+      page === null || shown === undefined ? null : given(shown.name, page.kind, exp ?? page.id),
     round,
     rounds,
     ready: sessionRounds.isSuccess,

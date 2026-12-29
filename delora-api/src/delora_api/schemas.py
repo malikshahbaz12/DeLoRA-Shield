@@ -254,11 +254,18 @@ class LineageStep(_Out):
     )
     merge: Literal["allowed", "unscreened", "none"] = Field(
         description="allowed: the updates the firewall allowed. unscreened: every update, no "
-        "firewall ran. none: the round only judges updates, or is still running."
+        "firewall ran. none: nothing was merged, so the model stays what it was; `judged` says "
+        "whether there are verdicts."
     )
-    method: str | None = Field(description="Aggregation method, as recorded.")
+    judged: bool = Field(default=False, description="The round has the firewall's verdicts.")
+    method: str | None = Field(
+        description="Aggregation method as recorded, or the recorded reason why nothing was merged."
+    )
     nodes: int = Field(description="Nodes that sent an update.")
-    merged: int | None
+    merged: int | None = Field(
+        description="Updates in the new model. 0: none was let in. null: the round was not to be "
+        "merged, or the number is not recorded."
+    )
     cta: float | None = Field(description="Clean test accuracy of the model the round made.")
     asr: float | None = Field(description="Attack success rate of the model the round made.")
 
@@ -295,16 +302,23 @@ class RoundLineage(_Out):
     start_asr: float | None = Field(description="Attack success rate before the first round.")
     steps: list[LineageStep] = Field(description="Every round of the run so far, in order.")
     nodes: list[LineageNode] = Field(
-        description="The nodes of this round, by id. While the round is under way: those that have "
-        "trained so far, without a verdict."
+        description="The nodes of this round, by id. Of a round that is under way or was abandoned: "
+        "those that have trained, without a verdict."
     )
     under_way: bool = Field(
         default=False,
-        description="The nodes are still training; the firewall has not judged the round yet.",
+        description="The nodes are still training, or the firewall is at work: its verdicts are "
+        "still to come.",
+    )
+    abandoned: bool = Field(
+        default=False,
+        description="The round ended before the firewall judged it: its session, live run or quick "
+        "run is over, or, for a run from the command line, nothing was written for an hour.",
     )
     expected: int | None = Field(
         default=None,
-        description="While the round is under way: how many nodes take part, if known.",
+        description="Of a round that is under way or was abandoned: how many nodes take part, if "
+        "known.",
     )
     live: bool = Field(
         default=False,

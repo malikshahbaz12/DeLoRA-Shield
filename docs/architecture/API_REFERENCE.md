@@ -2,8 +2,8 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-28
+version: 1.4.0
+last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
 
@@ -279,7 +279,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-labjobrequest"></a>**LabJobRequest**: `attack` `backdoor` or `noise` or `sign_flip`; `attacker_ratio` number; `dirichlet_alpha` number; `mode` `synthetic` or `real`; `n_clients` integer; `rounds` integer; `seed` integer
 - <a id="type-lablimits"></a>**LabLimits**: `attacker_ratio` [Range](#type-range); `dirichlet_alpha` list of number; `n_clients` [Range](#type-range); `rounds` [Range](#type-range); `seed` [Range](#type-range)
 - <a id="type-lineagenode"></a>**LineageNode**: `client_id` string; `merged` boolean or null; `n_samples` integer or null; `reasons` list of string; `stage` `stage0` or `stage1` or `stage2` or null; `train_seconds` number or null; `update_sha256` string or null; `verdict` [Verdict](#type-verdict) or null
-- <a id="type-lineagestep"></a>**LineageStep**: `asr` number or null; `continues` boolean or null; `created_utc` string or null; `cta` number or null; `made` [AdapterVersion](#type-adapterversion) or null; `merge` `allowed` or `unscreened` or `none`; `merged` integer or null; `method` string or null; `nodes` integer; `round_id` string; `started_from` [AdapterVersion](#type-adapterversion) or null
+- <a id="type-lineagestep"></a>**LineageStep**: `asr` number or null; `continues` boolean or null; `created_utc` string or null; `cta` number or null; `judged`? boolean; `made` [AdapterVersion](#type-adapterversion) or null; `merge` `allowed` or `unscreened` or `none`; `merged` integer or null; `method` string or null; `nodes` integer; `round_id` string; `started_from` [AdapterVersion](#type-adapterversion) or null
 - <a id="type-livechain"></a>**LiveChain**: `chain_id` integer; `commit_deadline_utc` string or null; `committed` integer; `coordinator` string; `minimum_stake` string; `number` integer or null; `ready` integer; `reveal_deadline_utc` string or null; `revealed` integer
 - <a id="type-livenodein"></a>**LiveNodeIn**: `node_id` string
 - <a id="type-livenodekey"></a>**LiveNodeKey**: `id` string; `key` string; `run_id` string
@@ -333,7 +333,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-rosternode"></a>**RosterNode**: `designated_role` `honest` or `malicious`; `join_round`? integer; `leave_round`? integer or null; `node_id` string; `profile`? [NodeProfile](#type-nodeprofile)
 - <a id="type-rounddetail"></a>**RoundDetail**: `aggregate`? [AggregateInfo](#type-aggregateinfo) or null; `experiment_id` string; `manifest_sha256` string; `result` [RoundResult](#type-roundresult); `round_id` string
 - <a id="type-roundevaluation"></a>**RoundEvaluation**: `clients` list of [ClientTruth](#type-clienttruth); `experiment_id` string; `f1` number or null; `fn` integer; `fp` integer; `honest_fpr` number or null; `overlay` `simulation_ground_truth`; `precision` number or null; `recall` number or null; `rejected` integer; `round_id` string; `run_tag` string or null; `tn` integer; `tp` integer
-- <a id="type-roundlineage"></a>**RoundLineage**: `dataset` [DatasetSource](#type-datasetsource) or null; `expected`? integer or null; `experiment_id` string; `generator` string or null; `live`? boolean; `lora_alpha` number or null; `lora_r` integer or null; `model` [ModelSource](#type-modelsource) or null; `nodes` list of [LineageNode](#type-lineagenode); `round_id` string; `start_asr` number or null; `start_cta` number or null; `steps` list of [LineageStep](#type-lineagestep); `under_way`? boolean
+- <a id="type-roundlineage"></a>**RoundLineage**: `abandoned`? boolean; `dataset` [DatasetSource](#type-datasetsource) or null; `expected`? integer or null; `experiment_id` string; `generator` string or null; `live`? boolean; `lora_alpha` number or null; `lora_r` integer or null; `model` [ModelSource](#type-modelsource) or null; `nodes` list of [LineageNode](#type-lineagenode); `round_id` string; `start_asr` number or null; `start_cta` number or null; `steps` list of [LineageStep](#type-lineagestep); `under_way`? boolean
 - <a id="type-roundlist"></a>**RoundList**: `experiment_id` string; `items` list of [RoundSummary](#type-roundsummary)
 - <a id="type-roundnode"></a>**RoundNode**: `attacking` boolean; `designated_role` `honest` or `malicious`; `merged` boolean; `node_id` string; `reasons` list of string; `stage` string or null; `submitted_id` string; `verdict` string or null
 - <a id="type-roundresult"></a>**RoundResult**: `centring` string or null; `created_utc` string; `decision_rule` string or null; `eigenvalues` list of number or null; `experiment` string; `gap` number or null; `measured_only`? string or null; `n_clients` integer; `policy_hash` string; `policy_version` string; `representation` string or null; `round_id` string; `run_tag`? string or null; `schema_version`? string; `simulated` boolean; `simulated_source` `manifest` or `legacy_simulator_manifest` or `absent`; `source` `pipeline` or `backfill`; `spectral_ratio` number or null; `stage1_ms` number or null; `threshold` [Threshold](#type-threshold) or null; `verdict_counts` map to integer
@@ -397,6 +397,7 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.4.0 (2026-12-29): `abandoned` of a round's lineage and `judged` of its steps.
 - 1.3.0 (2026-12-28): the hash under which a round was sealed (ADR-028).
 - 1.2.0 (2026-12-27): nodes' wallets, validators and the second factor (ADR-025 to ADR-027).
 - 1.1.0 (2026-12-24): the rounds on the chain (IF-API-25).

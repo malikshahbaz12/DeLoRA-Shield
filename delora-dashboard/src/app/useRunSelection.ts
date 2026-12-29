@@ -9,6 +9,7 @@ import { useLocation, useSearchParams, type NavigateOptions } from "react-router
 
 import type { Schemas } from "../api/client";
 import { useExperiments, useRounds } from "../api/queries";
+import { useAskAgain } from "./askAgain";
 import { studioPage } from "./studioPage";
 import { useRouterAtRest } from "./useRouterAtRest";
 
@@ -29,6 +30,8 @@ export function defaultRound(items: readonly RoundSummary[]): RoundSummary | und
   const withResult = items.filter((r) => r.result_available);
   return withResult.at(-1) ?? items.at(-1);
 }
+
+const NO_ROUNDS: readonly RoundSummary[] = [];
 
 export const UNLISTED_RETRY_MS = 2_000;
 const UNLISTED_RETRIES = 15;
@@ -96,6 +99,8 @@ export function useRunSelection() {
   useEffect(() => {
     if (appeared) void refetchRounds();
   }, [appeared, refetchRounds]);
+  const roundItems = rounds.data?.items ?? NO_ROUNDS;
+  useAskAgain(exp, roundItems, rounds.dataUpdatedAt);
 
   // Write chosen defaults into the URL (replace, so Back does not bounce).
   useEffect(() => {
@@ -141,7 +146,6 @@ export function useRunSelection() {
   );
 
   const experiment = experiments.data?.items.find((e) => e.id === exp);
-  const roundItems = rounds.data?.items ?? [];
   const roundIndex = roundItems.findIndex((r) => r.round_id === round);
   const roundSummary = roundIndex >= 0 ? roundItems[roundIndex] : undefined;
 
@@ -176,11 +180,15 @@ export function useSelectionSearch(): string {
   return s === "" ? "" : `?${s}`;
 }
 
-/** How the updates were made, for the top bar: Trained (real LoRA training, simulator included), Synthetic (lab generator), Lab (lab, real mode). */
+/**
+ * How the updates were made, for the top bar: Trained (real LoRA training, simulator included),
+ * Synthetic (lab generator), Lab (lab, real mode). The manifest of a round says it, so before the
+ * first one it is not known.
+ */
 export function runModeOf(
   experiment: Experiment | undefined,
 ): "Trained" | "Synthetic" | "Lab" | null {
-  if (!experiment) return null;
+  if (experiment?.last_run_utc == null) return null;
   if (experiment.lab) return experiment.lab_mode === "synthetic" ? "Synthetic" : "Lab";
   return "Trained";
 }

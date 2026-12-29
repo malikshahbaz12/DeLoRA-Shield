@@ -12,7 +12,8 @@ const error = (status: number, slug = "x") =>
     requestId: "r",
     instance: null,
   });
-const some = { data: { items: [{}] }, error: null };
+const listed = (round_id: string, result_available = true) => ({ round_id, result_available });
+const some = { data: { items: [listed("round-000")] }, error: null };
 const empty = { data: { items: [] }, error: null };
 const pending = { data: undefined, error: null };
 const refused = (status: number) => ({ data: undefined, error: error(status) });
@@ -22,6 +23,8 @@ const look = (part: Partial<RunLook>): RunLook => ({
   runs: some,
   rounds: some,
   asked: null,
+  outdated: false,
+  verdicts: false,
   ...part,
 });
 
@@ -93,8 +96,63 @@ describe("what is missing for a page about a run", () => {
       round: "round-900",
     });
     // Another fault of the round is said where the round would be.
-    expect(missingRun(look({ asked: error(500) }))).toBeNull();
-    expect(missingRun(look({ asked: error(404, "round-result-missing") }))).toBeNull();
+    expect(missingRun(look({ asked: error(500), verdicts: true }))).toBeNull();
+  });
+
+  it("the verdicts, on a page that shows them: the list of rounds knows it first", () => {
+    const rounds = {
+      data: { items: [listed("round-000"), listed("round-001", false)] },
+      error: null,
+    };
+    const none = { kind: "no-verdicts", of: "round", run: "e2", round: "round-001" };
+    expect(missingRun(look({ rounds, round: "round-001", verdicts: true }))).toEqual(none);
+    expect(missingRun(look({ rounds, round: "round-000", verdicts: true }))).toBeNull();
+    // How a round's model was made can be shown without them.
+    expect(missingRun(look({ rounds, round: "round-001" }))).toBeNull();
+    // Without the list the round's own answer says it.
+    const asked = error(404, "round-result-missing");
+    for (const unknown of [pending, refused(500)])
+      expect(
+        missingRun(look({ rounds: unknown, round: "round-001", verdicts: true, asked })),
+      ).toEqual(none);
+  });
+
+  it("the audit log: no round of the run was judged, and the newest one says why", () => {
+    const rounds = { data: { items: [listed("round-000"), listed("round-001")] }, error: null };
+    const asked = error(404, "audit-missing");
+    const none = { kind: "no-verdicts", of: "run", run: "e2" };
+    expect(missingRun(look({ rounds, asked }))).toEqual({ ...none, round: "round-001" });
+    expect(missingRun(look({ rounds: pending, asked }))).toEqual({ ...none, round: null });
+    expect(missingRun(look({ round: null, rounds: empty, asked }))).toEqual({
+      kind: "no-rounds",
+      run: "e2",
+    });
+    expect(missingRun(look({ rounds: refused(404), asked }))).toEqual({
+      kind: "unknown",
+      run: "e2",
+    });
+  });
+
+  it("only the answer, when it was asked for before the run was written", () => {
+    const asked = error(404, "unknown-experiment");
+    // The list of rounds has the last word on what there is, and it is on its way.
+    expect(missingRun(look({ rounds: pending, round: null, asked }))).toEqual({ kind: "reading" });
+    // It names the run by now, so the old answer is asked for again.
+    expect(missingRun(look({ asked, outdated: true }))).toEqual({ kind: "reading" });
+    // Asked again, and still "not there": the page shows the fault with its Retry.
+    expect(missingRun(look({ asked }))).toBeNull();
+  });
+
+  it("only the answer, when the round has been judged since, and not the verdicts", () => {
+    const asked = error(404, "audit-missing");
+    expect(missingRun(look({ asked, outdated: true }))).toEqual({ kind: "reading" });
+    const waits = { data: { items: [listed("round-000", false)] }, error: null };
+    expect(missingRun(look({ rounds: waits, asked, outdated: true, verdicts: true }))).toEqual({
+      kind: "no-verdicts",
+      of: "round",
+      run: "e2",
+      round: "round-000",
+    });
   });
 
   it("nothing, when a refresh failed and the last answer is still there", () => {

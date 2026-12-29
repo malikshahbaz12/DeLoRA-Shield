@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { apiBaseUrl, type Schemas } from "../../api/client";
 import { RUN } from "../../app/router.test";
 import { body } from "../../test/fixtures";
+import { fixtureHandler } from "../../test/msw/handlers";
 import { server } from "../../test/msw/server";
 import { renderRoute } from "../../test/render";
 
@@ -181,6 +182,34 @@ describe("the run picker", () => {
     await waitFor(() => {
       expect(at().get("round")).toBe("round-000");
     });
+  });
+
+  it("lists a live run by the name it was given, also while its first round is open", async () => {
+    const [named] = (body("live-runs-two") as Schemas["LiveRunList"]).items;
+    const [recorded] = runs;
+    if (named === undefined || recorded === undefined) throw new Error("nothing was recorded");
+    const live = {
+      ...recorded,
+      id: named.experiment_id,
+      experiment: "live",
+      variant: named.id,
+      model: null,
+      round_count: 1,
+      rounds_with_result: 0,
+      last_run_utc: null,
+    };
+    server.use(
+      http.get(V1, () => HttpResponse.json({ items: [...runs, live] })),
+      fixtureHandler("live-runs-two"),
+    );
+    const { user } = await open();
+    await user.type(search(), named.name);
+    await waitFor(() => {
+      expect(active()).toHaveAccessibleName(said(`${named.name}, Live nodes, 1 round, —`));
+    });
+    expect(within(list("Experiments")).getByRole("option")).toHaveAccessibleName(
+      said("Live runs, 1 run$"),
+    );
   });
 
   it("opens with r from anywhere", async () => {

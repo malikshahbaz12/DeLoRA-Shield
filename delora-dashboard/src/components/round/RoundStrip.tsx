@@ -1,8 +1,8 @@
 /**
  * RoundStrip: the rounds of the selected run side by side, each a column that shows how its
  * clients divided. It is also the way through the run: a column opens its round, and Left and
- * Right step. A round that is still running is a dashed outline, and a finished one joins the
- * strip as soon as the API reports it.
+ * Right step. A round without verdicts is a dashed outline; one that is still running fills up as
+ * soon as the API reports its verdicts.
  *
  * Shown for runs of two rounds or more; the latest SHOWN rounds of a longer run.
  */
@@ -17,9 +17,9 @@ import { verdictParts, verdictWords } from "../shared/VerdictBar";
 
 const SHOWN = 56;
 
-/** "round-003: 6 allowed, 2 quarantined", or that it has no result yet. */
+/** "round-003: 6 allowed, 2 quarantined", or that it has no verdicts. */
 export function roundName(r: ShellRound): string {
-  if (!r.result_available || !r.verdict_counts) return `${r.round_id}: no result yet`;
+  if (!r.result_available || !r.verdict_counts) return `${r.round_id}: no verdicts`;
   // An arm of a comparison without the firewall has clients but no verdicts.
   return `${r.round_id}: ${verdictWords(r.verdict_counts) || `${formatCount(r.n_clients)} clients`}`;
 }

@@ -3,11 +3,9 @@
  * Studio, which works in every set-up; `make demo` writes to the project's own runs folder, which an
  * installation in containers does not read.
  */
-import { Link } from "react-router";
-
 import { useCan } from "../../api/account";
 import { useSystem } from "../../api/queries";
-import { buttonClass } from "../../design/primitives/Button";
+import { ButtonLink } from "../shared/ButtonLink";
 import { EmptyState } from "../shared/EmptyState";
 
 export function NoRunsYet() {
@@ -17,14 +15,7 @@ export function NoRunsYet() {
     return (
       <EmptyState
         message="No runs yet; start a scenario in the Studio and its rounds appear here."
-        action={
-          <Link
-            to="/studio"
-            className={`${buttonClass("primary")} no-underline hover:text-surface`}
-          >
-            Open the Studio
-          </Link>
-        }
+        action={<ButtonLink to="/studio">Open the Studio</ButtonLink>}
       />
     );
   return (

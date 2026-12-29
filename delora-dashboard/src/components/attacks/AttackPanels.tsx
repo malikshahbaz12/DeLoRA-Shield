@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { coordinationText, payloadInfo } from "../../lib/attribution";
 import { formatToken, plural, tokenUnits } from "../../lib/format";
 import { Cross } from "../chain/marks";
+import { notJudged, type NoVerdicts } from "../model/lineageText";
 import {
   attackLabel,
   flaggedIn,
@@ -54,8 +55,8 @@ export function AttackConfigList({ data }: { data: RunAttacks }) {
 }
 
 /** Why a round names no suspected attack. */
-function whyNone(round: AttackRound): string {
-  if (round.clients.length === 0) return "No firewall judged this round, so nothing was flagged.";
+function whyNone(round: AttackRound, why: NoVerdicts | null): string {
+  if (round.clients.length === 0) return `${notJudged(why, "round")}, so nothing was flagged.`;
   return flaggedIn(round).length > 0
     ? "This round's policy has no attribution rules, so it names no suspected attack."
     : "No client was flagged in this round.";
@@ -64,13 +65,16 @@ function whyNone(round: AttackRound): string {
 /** One round's flagged clients: the engine's suspicion next to the attack they really ran. */
 export function SuspectedVersusActual({
   round,
+  why,
   showTruth,
 }: {
   round: AttackRound;
+  /** Why the round has no verdicts, if it has none. */
+  why: NoVerdicts | null;
   showTruth: boolean;
 }) {
   const flagged = round.clients.filter((c) => c.attribution !== null);
-  if (flagged.length === 0) return <p className="text-sm text-ink-muted">{whyNone(round)}</p>;
+  if (flagged.length === 0) return <p className="text-sm text-ink-muted">{whyNone(round, why)}</p>;
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full text-sm">

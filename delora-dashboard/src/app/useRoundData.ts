@@ -6,8 +6,10 @@ import { useRunSelection } from "./useRunSelection";
 
 export function useRoundData() {
   const sel = useRunSelection();
-  const round = useRound(sel.exp, sel.round);
-  const clients = useClients(sel.exp, sel.round);
+  // Of a round that the list knows without a result there is nothing to ask for.
+  const available = sel.roundSummary?.result_available !== false;
+  const round = useRound(sel.exp, sel.round, { enabled: available });
+  const clients = useClients(sel.exp, sel.round, { enabled: available });
   const exp = sel.exp ?? "";
   const rid = sel.round ?? "";
   const stamp = round.data && {
@@ -18,8 +20,10 @@ export function useRoundData() {
     sel,
     round,
     clients,
-    /** What there is instead of a round (MissingRunPage), or null. */
-    missing: missingFor(sel, round),
+    /** False when the round is known to have no verdicts; true also while it is not known. */
+    available,
+    /** What there is instead of the round's verdicts (RunPage), or null. */
+    missing: missingFor(sel, round, { verdicts: true }),
     source: { round: prov.round(exp, rid, stamp), clients: prov.clients(exp, rid, stamp) },
   };
 }

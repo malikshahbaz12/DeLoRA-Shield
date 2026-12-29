@@ -1,0 +1,29 @@
+{
+  "name": "rounds-abandoned",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/studio--6d1f82f14f344f12/rounds",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "ff7c4c3b0bc347efac4700633923a3d3"
+  },
+  "body": {
+    "experiment_id": "studio--6d1f82f14f344f12",
+    "items": [
+      {
+        "round_id": "round-000",
+        "created_utc": null,
+        "n_clients": null,
+        "result_available": false,
+        "decision_rule": null,
+        "policy_version": null,
+        "verdict_counts": null,
+        "simulated": false,
+        "simulated_source": "absent"
+      }
+    ]
+  }
+}

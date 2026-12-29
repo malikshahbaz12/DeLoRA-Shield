@@ -73,6 +73,24 @@ describe("what a run is, in words", () => {
     expect(runName(studio).what).toBe("Session 4eaf3c42");
   });
 
+  it("calls a live run by the name it was given", () => {
+    const live = run("live", "a3661589e3a6478f");
+    expect(runName(live, "Campus laptops")).toMatchObject({
+      group: "Live runs",
+      folder: false,
+      what: "Campus laptops",
+    });
+    expect(runName(live).what).toBe("Live run a3661589");
+  });
+
+  it("knows a session and a quick run before their first round has a manifest", () => {
+    expect(runName(run("studio", "4eaf3c4221a64e0f"), "Late-joining ring")).toMatchObject({
+      group: "Studio sessions",
+      what: "Late-joining ring",
+    });
+    expect(runText(runName(run("lab", "20261217-153319-real-s0")))).toBe("Quick run, seed 0");
+  });
+
   it("calls a Detection Lab run a quick run", () => {
     const n = runName(run("lab", "20261222-163417-synthetic-s0", { lab: true }));
     expect(n.group).toBe("Quick runs");

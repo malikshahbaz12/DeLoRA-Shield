@@ -1,0 +1,72 @@
+{
+  "name": "lineage-under-way",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/experiments/live--9469703dd1244bfa/rounds/round-001/lineage",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "534fd63d9047445b877a72b4d316c257"
+  },
+  "body": {
+    "experiment_id": "live--9469703dd1244bfa",
+    "round_id": "round-001",
+    "model": {
+      "name": "distilbert",
+      "hf_id": "distilbert-base-uncased",
+      "revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+      "weights_sha256": "5e3f1108e3cb34ee048634875d8482665b65ac713291a7e32396fb18f6ff0063"
+    },
+    "generator": null,
+    "dataset": null,
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "start_cta": 0.869,
+    "start_asr": null,
+    "steps": [
+      {
+        "round_id": "round-000",
+        "created_utc": "2026-12-29T13:00:49Z",
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "bd588cc57b15d4539bfc104fecfd5c681245ca7a4af065ed0fafd3eae1080da1",
+          "intact": true
+        },
+        "made": null,
+        "continues": null,
+        "merge": "allowed",
+        "judged": true,
+        "method": "nothing merged: a robust merge needs 3 allowed updates",
+        "nodes": 10,
+        "merged": 0,
+        "cta": 0.869,
+        "asr": null
+      },
+      {
+        "round_id": "round-001",
+        "created_utc": null,
+        "started_from": {
+          "artifact": "global_in.safetensors",
+          "content_sha256": "bd588cc57b15d4539bfc104fecfd5c681245ca7a4af065ed0fafd3eae1080da1",
+          "intact": true
+        },
+        "made": null,
+        "continues": true,
+        "merge": "none",
+        "judged": false,
+        "method": null,
+        "nodes": 0,
+        "merged": null,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "nodes": [],
+    "under_way": true,
+    "abandoned": false,
+    "expected": 25,
+    "live": true
+  }
+}

@@ -16,7 +16,7 @@ What "merged" means depends on who made the run:
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -40,6 +40,7 @@ from delora_api.schemas import (
     LineageStep,
     RoundLineage,
 )
+from delora_engine.firewall.round_result import FILE_NAME
 
 STARTED_FROM = "global_in.safetensors"
 MADE = "global_out.safetensors"
@@ -51,9 +52,15 @@ LIVE_PROGRESS, SIM_PROGRESS = "live_progress.json", "sim_progress.json"
 class _Merge:
     kind: Literal["allowed", "unscreened", "none"]
     method: str | None = None
-    #: The clients in the new adapter; None when nothing was merged, or nobody has written it yet.
+    #: The clients in the new adapter; None without a merge, or when nobody has written it yet.
     clients: frozenset[str] | None = None
     saved: bool = True
+
+
+def _allowed(clients: list[Any], method: str | None, *, saved: bool = True) -> _Merge:
+    """A merge that let nobody in made no model: it is recorded, and the model stays what it was."""
+    merged = frozenset(str(c) for c in clients)
+    return _Merge("allowed" if merged else "none", method, merged, saved)
 
 
 def _ids(manifest: Mapping[str, Any]) -> list[str]:
@@ -74,10 +81,9 @@ def _merge(entry: RunEntry, rdir: Path, manifest: Mapping[str, Any]) -> _Merge:
     if isinstance(record, dict) and isinstance(record.get("included"), list):
         # Beside the record of an older quick run, global_out is the simulator's own average of
         # every update, which the next round of that simulation started from: not this merge.
-        return _Merge(
-            "allowed",
+        return _allowed(
+            record["included"],
             text(record.get("method")),
-            frozenset(str(c) for c in record["included"]),
             saved=manifest.get("studio") is True or record.get("saved") is True,
         )
     if not (rdir / MADE).is_file():
@@ -85,7 +91,7 @@ def _merge(entry: RunEntry, rdir: Path, manifest: Mapping[str, Any]) -> _Merge:
     method = service.recorded_aggregator(manifest)
     allowed = federated_rounds(entry.path).get(rdir.name, {}).get("allowed")
     if isinstance(allowed, list):
-        return _Merge("allowed", method, frozenset(str(c) for c in allowed))
+        return _allowed(allowed, method)
     if manifest.get("federated") is True:  # merged and saved; the run is still measuring it
         return _Merge("allowed", method)
     return _Merge("unscreened", method, frozenset(_ids(manifest)))
@@ -111,6 +117,7 @@ def _steps(entry: RunEntry) -> list[LineageStep]:
                 if start is None or left_behind is None
                 else start.content_sha256 == left_behind.content_sha256,
                 merge=merge.kind,
+                judged=(rdir / FILE_NAME).is_file(),
                 method=merge.method,
                 nodes=len(_ids(manifest)),
                 merged=None if merge.clients is None else len(merge.clients),
@@ -118,8 +125,7 @@ def _steps(entry: RunEntry) -> list[LineageStep]:
                 asr=None,
             )
         )
-        # With nothing to merge the model stays what it was.
-        left_behind = start if merge.clients == frozenset() and made is None else made
+        left_behind = start if merge.clients == frozenset() else made
     return steps
 
 
@@ -184,7 +190,7 @@ def _nodes(
     index: RunIndex, entry: RunEntry, rdir: Path, manifest: Mapping[str, Any]
 ) -> list[LineageNode]:
     rows = _verdicts(index, entry, rdir.name)
-    merged = _merge(entry, rdir, manifest).clients
+    merged = _merge(entry, rdir, manifest).clients or None
     declared, samples = (
         mapping(manifest.get("declared_sha256")),
         mapping(manifest.get("n_samples")),
@@ -222,15 +228,21 @@ def _made_by(entry: RunEntry, rdir: Path) -> Mapping[str, Any]:
 
 
 def round_lineage(
-    index: RunIndex, run_id: str, round_id: str, studio: Mapping[str, Metrics]
+    index: RunIndex,
+    run_id: str,
+    round_id: str,
+    studio: Mapping[str, Metrics],
+    at_work: Callable[[RunEntry, Path], bool],
 ) -> RoundLineage:
-    """``studio``: what a Studio session measured, by round id (its database, not a run file)."""
+    """``studio``: what a Studio session measured, by round id (its database, not a run file).
+    ``at_work``: whether somebody still works on a round without verdicts."""
     entry = service._entry(index, run_id, round_id)
     rdir = service._round_dir(entry, round_id)
     manifest = service._manifest(rdir)
     metrics = {**measured(entry), **studio}
     # The manifest names the nodes only when all of them have trained.
-    live = None if _ids(manifest) else _live(entry, rdir)
+    ids = _ids(manifest)
+    live = None if ids else _live(entry, rdir)
     if live is not None:
         manifest = dict(_made_by(entry, rdir))
     lora = mapping(mapping(manifest.get("config")).get("lora"))
@@ -238,8 +250,11 @@ def round_lineage(
     def after(step: str) -> Metrics:
         return metrics.get(step, (None, None))
 
-    steps = index.shared(f"steps of {entry.id}", lambda _: _steps(entry))
+    # Of the scan it is kept for: this request may have found the run in an older one.
+    steps = index.shared(f"steps of {entry.id}", lambda runs: _steps(runs.get(entry.id, entry)))
     start_cta, start_asr = after(START)
+    settled = any(s.round_id == rdir.name and (s.judged or s.merge != "none") for s in steps)
+    working = not settled and at_work(entry, rdir)
     return RoundLineage(
         experiment_id=entry.id,
         round_id=rdir.name,
@@ -255,7 +270,8 @@ def round_lineage(
             for s in steps
         ],
         nodes=_nodes(index, entry, rdir, manifest) if live is None else _live_nodes(live),
-        under_way=live is not None,
-        expected=None if live is None else live.expected,
+        under_way=working,
+        abandoned=not settled and not working,
+        expected=None if settled else len(ids) if live is None else live.expected,
         live=entry.experiment == "live",
     )

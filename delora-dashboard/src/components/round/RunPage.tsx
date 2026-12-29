@@ -1,49 +1,84 @@
 /**
- * A page about a run that has nothing to show: its title, one sentence that says why, and one way on
+ * The frame of a page about a run: its title, the rounds and facts, where the run comes from, and
+ * then the page; or, when there is nothing to show, one sentence that says why and one way on
  * (app/missingRun.ts finds out what is missing). A session or a live run without a round is asked
  * for its name; when it is gone too, the address is as good as unknown.
+ *
+ * The header stays where it is when a round without verdicts is chosen, and so does the focus.
  */
 import { Hourglass, SearchX } from "lucide-react";
-import { Link } from "react-router";
+import type { ReactNode } from "react";
 
 import type { ApiError } from "../../api/client";
 import { useLiveRun } from "../../api/live";
 import { useRetryFailed, useStudioSession } from "../../api/queries";
 import type { MissingRun } from "../../app/missingRun";
-import { defaultExperiment, type RunSelection } from "../../app/useRunSelection";
-import { Button, buttonClass } from "../../design/primitives/Button";
+import type { RunSelection } from "../../app/useRunSelection";
+import { Button } from "../../design/primitives/Button";
 import { Panel } from "../../design/primitives/Panel";
 import { TextSkeleton } from "../../design/primitives/Skeleton";
+import { ButtonLink } from "../shared/ButtonLink";
 import { EmptyState } from "../shared/EmptyState";
 import { ErrorState } from "../shared/ErrorState";
 import { PageHeader, type CrumbScope } from "../shell/PageHeader";
 import { NoRunsYet } from "./NoRunsYet";
+import { NewestRun, NoVerdicts } from "./NoVerdicts";
+import { RoundFacts, RunFacts } from "./RoundFacts";
+import { RoundStrip } from "./RoundStrip";
+import { RunBanners } from "./RunBanners";
 
-export function MissingRunPage({
+export function RunPage({
   title,
   description,
   scope = "round",
+  strip = false,
   missing,
   sel,
+  children,
 }: {
   title: string;
   description: string;
+  /** What the page is about: the round, or the run as a whole ("experiment"). */
   scope?: CrumbScope;
-  missing: MissingRun;
+  /** The rounds of the run stand beside the title. */
+  strip?: boolean;
+  missing: MissingRun | null;
   sel: RunSelection;
+  children: ReactNode;
 }) {
+  /** The run is there, also when nobody has judged it. */
+  const there = missing === null || missing.kind === "no-verdicts";
   return (
     <>
-      <PageHeader title={title} scope={scope} description={description} />
-      <Panel>
-        <Reason missing={missing} sel={sel} />
-      </Panel>
+      <PageHeader
+        title={title}
+        scope={scope}
+        description={description}
+        actions={there && strip ? <RoundStrip sel={sel} /> : undefined}
+        facts={
+          !there ? undefined : scope === "round" ? (
+            <RoundFacts round={sel.roundSummary} />
+          ) : (
+            <RunFacts experiment={sel.experiment} />
+          )
+        }
+      />
+      {there && <RunBanners experiment={sel.experiment} />}
+      {missing === null ? (
+        children
+      ) : (
+        <Panel>
+          <Reason missing={missing} sel={sel} />
+        </Panel>
+      )}
     </>
   );
 }
 
 function Reason({ missing, sel }: { missing: MissingRun; sel: RunSelection }) {
   switch (missing.kind) {
+    case "reading":
+      return <TextSkeleton />;
     case "none":
       return <NoRunsYet />;
     case "unjudged":
@@ -68,6 +103,8 @@ function Reason({ missing, sel }: { missing: MissingRun; sel: RunSelection }) {
       );
     case "unknown":
       return <Unknown run={missing.run} sel={sel} />;
+    case "no-verdicts":
+      return <NoVerdicts missing={missing} sel={sel} />;
     case "unknown-round":
       return (
         <EmptyState
@@ -93,23 +130,11 @@ function Failed({ error }: { error: ApiError }) {
 }
 
 function Unknown({ run, sel }: { run: string; sel: RunSelection }) {
-  const newest = defaultExperiment(sel.experiments.data?.items ?? []);
   return (
     <EmptyState
       icon={SearchX}
       message={`No run is named “${run}”. It may have been removed, or the link is incomplete.`}
-      action={
-        newest && (
-          <Button
-            variant="primary"
-            onClick={() => {
-              sel.open(newest.id);
-            }}
-          >
-            Show the newest run
-          </Button>
-        )
-      }
+      action={<NewestRun sel={sel} />}
     />
   );
 }
@@ -130,7 +155,7 @@ function SessionWithoutRound({ id, run, sel }: Owned) {
       <EmptyState
         icon={Hourglass}
         message={`“${session.data.name}” has not run a round yet.`}
-        action={<WayOn to={`/studio/sessions/${id}`}>Open the session</WayOn>}
+        action={<ButtonLink to={`/studio/sessions/${id}`}>Open the session</ButtonLink>}
       />
     );
   if (session.error === null) return <TextSkeleton />;
@@ -148,17 +173,9 @@ function LiveRunWithoutRound({ id, run, sel }: Owned) {
       <EmptyState
         icon={Hourglass}
         message={`“${live.data.name}” has no judged round yet.`}
-        action={<WayOn to={`/live?live=${id}`}>Open the live run</WayOn>}
+        action={<ButtonLink to={`/live?live=${id}`}>Open the live run</ButtonLink>}
       />
     );
   if (live.error === null) return <TextSkeleton />;
   return nobodyKnows(live.error) ? <Unknown run={run} sel={sel} /> : <Failed error={live.error} />;
-}
-
-function WayOn({ to, children }: { to: string; children: string }) {
-  return (
-    <Link to={to} className={`${buttonClass("primary")} no-underline hover:text-surface`}>
-      {children}
-    </Link>
-  );
 }

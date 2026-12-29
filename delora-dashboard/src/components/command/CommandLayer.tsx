@@ -35,6 +35,7 @@ import {
   TABLE_SEARCH_SELECTOR,
 } from "../../app/shortcuts";
 import { studioPage } from "../../app/studioPage";
+import { useRunNames } from "../../app/useRunNames";
 import { runLabel, useShellRun } from "../../app/useShellRun";
 import { cn } from "../../lib/cn";
 import { formatCount, formatShare, plural } from "../../lib/format";
@@ -156,6 +157,7 @@ export function CommandLayer() {
   const can = useCan();
   const mayRun = can("createLabJob");
   const sessions = useStudioSessions(paletteOpen && studioOn);
+  const names = useRunNames(experiments.data?.items ?? [], paletteOpen);
   const shortcuts = useMemo(() => shortcutTable(hasStudio()), []);
 
   const go = useCallback(
@@ -267,7 +269,6 @@ export function CommandLayer() {
   const commands = useMemo<Command[]>(() => {
     if (!paletteOpen) return [];
     const runs = experiments.data?.items ?? [];
-    const names = new Map(sessions.data?.items.map((s) => [s.id, s.name]));
     const openClientOf = (exp: string | null, roundId: string | null, client: string) => () => {
       const params = new URLSearchParams();
       if (exp !== null) params.set("exp", exp);
@@ -344,7 +345,7 @@ export function CommandLayer() {
     });
 
     const experiment = (e: Schemas["ExperimentSummary"]): Command => {
-      const { name, folder, detail, title } = runLabel(e, names.get(e.variant ?? ""));
+      const { name, folder, detail, title } = runLabel(e, names.get(e.id));
       return {
         id: `exp:${e.id}`,
         group: "Experiments",
@@ -404,11 +405,12 @@ export function CommandLayer() {
       const id = `recent:${recentKey(r)}`;
       if (r.kind === "session") {
         if (!studioOn || r.session === session) return [];
+        const now = sessions.data?.items.find((s) => s.id === r.session)?.name;
         return [
           {
             id,
             group: RECENT_GROUP,
-            label: `Open Studio session ${names.get(r.session) ?? r.name}`,
+            label: `Open Studio session ${now ?? r.name}`,
             icon: FlaskConical,
             detail: "Studio session",
             run: () => {
@@ -435,7 +437,7 @@ export function CommandLayer() {
           },
         ];
       }
-      const { name, folder, detail } = runLabel(e, names.get(e.variant ?? ""));
+      const { name, folder, detail } = runLabel(e, names.get(e.id));
       return [
         {
           id,
@@ -466,6 +468,7 @@ export function CommandLayer() {
     navigate,
     quickRun,
     sessions.data,
+    names,
     studioOn,
     allowed,
     mayRun,

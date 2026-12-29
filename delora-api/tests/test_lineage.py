@@ -261,6 +261,37 @@ def test_a_run_without_a_firewall_merges_every_update(tmp_path: Path) -> None:
     assert {(n["verdict"], n["merged"]) for n in body["nodes"]} == {(None, True)}
 
 
+def test_a_round_that_merged_nothing_made_no_model(tmp_path: Path) -> None:
+    """Too few allowed updates for a robust merge: the model stays what it was."""
+    run = tmp_path / "live" / "a1"
+    first = synth.write_round(run, "round-000", seed=1, simulated=False)
+    why = "nothing merged: a robust merge needs 3 allowed updates"
+    record = {"method": why, "included": [], "excluded": sorted(_verdicts(first)), "saved": True}
+    (first / "lab_aggregate.json").write_text(json.dumps(record))
+    second = synth.write_round(run, "round-001", seed=2, simulated=False)
+    for rdir in (first, second):
+        _save(rdir, "global_in.safetensors", _adapter(1))
+    body = _lineage(tmp_path, "live--a1", "round-000")
+    step, after = body["steps"]
+    assert (step["merge"], step["merged"], step["made"], step["method"]) == ("none", 0, None, why)
+    assert step["judged"] is True and after["continues"] is True
+    assert {n["merged"] for n in body["nodes"]} == {None}
+
+
+def test_a_trained_run_that_allowed_nobody_saves_the_same_model_again(tmp_path: Path) -> None:
+    first, second = _federated(tmp_path)
+    for rdir, name in ((first, "global_out"), (second, "global_in")):
+        _save(rdir, f"{name}.safetensors", _adapter(100))
+    path = tmp_path / "fed" / "federated_state.json"
+    state = json.loads(path.read_text())
+    state["rounds"][0]["allowed"] = []
+    path.write_text(json.dumps(state))
+    body = _lineage(tmp_path, "fed", "round-000")
+    step, after = body["steps"]
+    assert (step["merge"], step["merged"], step["made"]) == ("none", 0, None)
+    assert after["continues"] is True
+
+
 def test_a_quick_run_records_the_merge_but_keeps_no_adapter(tmp_path: Path) -> None:
     rdir = synth.write_round(tmp_path / "lab" / "job-1", "round-000", seed=1, simulated=True)
     _save(rdir, "global_in.safetensors", _adapter(1))

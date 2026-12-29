@@ -1,0 +1,37 @@
+{
+  "name": "attacks-abandoned",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/runs/studio--6d1f82f14f344f12/attacks",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-request-id": "9f23c6ded0d9410098482ba1922262e8"
+  },
+  "body": {
+    "experiment_id": "studio--6d1f82f14f344f12",
+    "truth": "none",
+    "definition": null,
+    "attacks": [],
+    "rounds": [
+      {
+        "round_id": "round-000",
+        "clients": [],
+        "threshold": null,
+        "score_key": null,
+        "attackers": null,
+        "recall": null,
+        "honest_fpr": null,
+        "recall_count": null,
+        "honest_fpr_count": null,
+        "cta": null,
+        "asr": null
+      }
+    ],
+    "first_detection_round": null,
+    "rounds_to_detection": null,
+    "stake": null
+  }
+}
