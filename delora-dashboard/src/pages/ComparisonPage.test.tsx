@@ -4,7 +4,7 @@
  * (no firewall: no verdicts, no projection, no roster edits), scenario files (export link, import
  * with a dry-run preview, re-import with the API's diff) and the report and export links.
  */
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

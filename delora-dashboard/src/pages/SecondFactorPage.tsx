@@ -5,11 +5,13 @@
 import { useState } from "react";
 
 import { useLogout } from "../api/account";
+import { usePageTitle } from "../app/usePageTitle";
 import { SecondFactorDialog } from "../components/account/SecondFactorDialog";
 import { Wordmark } from "../design/brand/Mark";
 import { Button } from "../design/primitives/Button";
 
 export default function SecondFactorPage() {
+  usePageTitle("Second factor");
   const logout = useLogout();
   const [open, setOpen] = useState(false);
   return (

@@ -182,6 +182,11 @@
     line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
     font-variant-numeric: tabular-nums;
+    /* What the browser scrolls to, for the keyboard above all, must not end under the top bar. */
+    scroll-padding-block: 12px;
+    @media (width >= 48rem) {
+      scroll-padding-top: calc(var(--spacing-topbar) + 12px);
+    }
   }
 
   /* 2 px focus ring in the accent colour with a 2 px offset, on every focusable element. */

@@ -10,7 +10,7 @@ import {
   labOptions,
   steps,
 } from "../components/lab/labForm";
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { formatRate } from "../lib/format";
 import { body, fixture } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";

@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 
 import { apiBaseUrl, type ClientRow, type Schemas } from "../api/client";
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { statisticData, statisticFor } from "../components/spectral/ClientStatisticChart";
 import { attackerIds, axisLabels, instancesByVerdict } from "../components/spectral/projection";
 import { reasonSentence } from "../lib/reasons";

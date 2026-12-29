@@ -308,7 +308,7 @@ export function StrandTable({
     PHASES.map(({ phase }) => [phase, phaseState(round, phase, now)]),
   ) as Record<LedgerPhase, ReturnType<typeof phaseState>>;
   return (
-    <div className="relative max-h-[720px] overflow-auto border-y border-border">
+    <div className="relative max-h-[720px] scroll-pt-10 overflow-auto border-y border-border">
       <table className="w-full min-w-[740px] table-fixed border-collapse text-base">
         <caption className="sr-only">
           The clients of the round, from their commitment to their stake

@@ -3,7 +3,7 @@
  * presets, quick run, disabled), and the scenario builder (bulk add: n nodes in one ring, warnings).
  * Every response is a recorded fixture (scripts/record-fixtures.ts --studio).
  */
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";

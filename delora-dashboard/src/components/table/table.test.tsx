@@ -9,7 +9,7 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { RUN } from "../../app/router.test";
+import { RUN } from "../../test/run";
 import { readLastViewed, rememberView, restoreTarget, searchFor } from "../../app/lastViewed";
 import {
   DataTable,
@@ -107,6 +107,40 @@ describe("toasts", () => {
     expect(screen.queryByText("Export ready.")).toBeNull();
   });
 
+  it("do not wait for a pointer that only rests where they appear", () => {
+    vi.useFakeTimers();
+    render(<Toaster />);
+    act(() => {
+      toast("Job finished.");
+    });
+    // The browser says "entered" when a notice comes up under a pointer that did not move.
+    fireEvent.mouseEnter(screen.getByRole("status"));
+    act(() => {
+      vi.advanceTimersByTime(TOAST_MS + 100);
+    });
+    expect(screen.queryByText("Job finished.")).toBeNull();
+  });
+
+  it("go on after one of them was dismissed with its own button", () => {
+    vi.useFakeTimers();
+    render(<Toaster />);
+    act(() => {
+      toast("First.");
+      toast("Second.");
+    });
+    const [dismiss] = screen.getAllByRole("button", { name: "Dismiss notification" });
+    if (!dismiss) throw new Error("no notice");
+    act(() => {
+      dismiss.focus();
+    });
+    fireEvent.click(dismiss);
+    expect(screen.queryByText("First.")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(TOAST_MS + 100);
+    });
+    expect(screen.queryByText("Second.")).toBeNull();
+  });
+
   it("pause while hovered and resume after", () => {
     vi.useFakeTimers();
     render(<Toaster />);
@@ -115,6 +149,7 @@ describe("toasts", () => {
     });
     const region = screen.getByRole("status");
     fireEvent.mouseEnter(region);
+    fireEvent.mouseMove(region);
     act(() => {
       vi.advanceTimersByTime(TOAST_MS * 3);
     });

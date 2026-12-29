@@ -717,7 +717,7 @@ const SECTIONS = [
 /** A place the index leads to; the margin keeps its title clear of the top bar. */
 function Section({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <section id={`design-${id}`} tabIndex={-1} className="scroll-mt-16 space-y-6 outline-none">
+    <section id={`design-${id}`} tabIndex={-1} className="space-y-6 outline-none">
       {children}
     </section>
   );

@@ -200,3 +200,110 @@ test("a Studio session names its own run, and its rounds are stepped with [ and 
   await expect(page.getByRole("grid", { name: "Clients" }).getByRole("row")).toHaveCount(21);
   expect(errors).toEqual([]);
 });
+
+const scrolled = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+test("a link opens a page at its top, and Back returns to the place", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(`/policy?${PINNED}`, { waitUntil: "networkidle" });
+  await expect(page).toHaveTitle("Policy | DeLoRA-Shield");
+  await page.mouse.move(700, 300);
+  await page.mouse.wheel(0, 700);
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(500);
+  await page.waitForTimeout(300); // the wheel moves smoothly
+  const place = await scrolled(page);
+  const open = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
+    name: "Settings",
+  });
+  await open.click();
+  await expect(page).toHaveTitle("Settings | DeLoRA-Shield");
+  expect(await scrolled(page)).toBe(0);
+  await expect(open).toBeFocused();
+  await expect(page.getByTestId("page-announcer")).toHaveText("Settings");
+  const near = async () => Math.abs((await scrolled(page)) - place);
+  await page.goBack();
+  await expect(page).toHaveTitle("Policy | DeLoRA-Shield");
+  await expect.poll(near).toBeLessThanOrEqual(40);
+  // and forward again, and back when the whole console had to load once more
+  await page.goForward();
+  await expect(page).toHaveTitle("Settings | DeLoRA-Shield");
+  await expect.poll(() => scrolled(page)).toBe(0);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.goBack();
+  await expect(page).toHaveTitle("Policy | DeLoRA-Shield");
+  await expect.poll(near).toBeLessThanOrEqual(40);
+  // a reload keeps the place too
+  await page.reload();
+  await expect.poll(near).toBeLessThanOrEqual(40);
+});
+
+test("a reader who scrolls is not pulled back", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(`/policy?${PINNED}`, { waitUntil: "networkidle" });
+  await page.evaluate(() => {
+    window.scrollTo(0, 700);
+  });
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Model" }).click();
+  await expect(page).toHaveTitle("Model | DeLoRA-Shield");
+  await page.reload({ waitUntil: "networkidle" });
+  // the policy comes late: by then the reader has gone back to the top
+  let answer: () => void = () => undefined;
+  const late = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/v1/policies**", async (route) => {
+    await late;
+    await route.continue();
+  });
+  await page.goBack();
+  await expect(page).toHaveTitle("Policy | DeLoRA-Shield");
+  await page.mouse.move(700, 300);
+  await page.mouse.wheel(0, -2000);
+  await expect.poll(() => scrolled(page)).toBe(0);
+  answer();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(300);
+  expect(await scrolled(page)).toBe(0);
+});
+
+test("another round or an open client leaves the page where it is", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(`/clients?${PINNED}`, { waitUntil: "networkidle" });
+  await page.evaluate(() => {
+    window.scrollTo(0, 260);
+  });
+  const place = await scrolled(page);
+  expect(place).toBeGreaterThan(100);
+  await page.getByRole("grid", { name: "Clients" }).getByRole("row").nth(5).click();
+  await expect(page).toHaveURL(/client=/);
+  expect(await scrolled(page)).toBe(place);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/client=/);
+  expect(await scrolled(page)).toBe(place);
+});
+
+/** The design reference has a button that raises a notice. */
+const NOTICE = { name: "Toast", exact: true };
+
+test("a notice that comes up under a resting pointer goes away by itself", async ({ page }) => {
+  await page.goto("/settings?view=design");
+  const raise = page.getByRole("button", NOTICE);
+  await raise.focus();
+  const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
+  await page.mouse.move(width - 120, height - 40);
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("toast")).toBeVisible();
+  await expect(page.getByTestId("toast")).toHaveCount(0, { timeout: 7_000 });
+});
+
+test("a dismissed notice does not make the next one stay", async ({ page }) => {
+  await page.goto("/settings?view=design");
+  const raise = page.getByRole("button", NOTICE);
+  await raise.click();
+  await page.getByRole("button", { name: "Dismiss notification" }).click();
+  await expect(page.getByTestId("toast")).toHaveCount(0);
+  await raise.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("toast")).toBeVisible();
+  await expect(page.getByTestId("toast")).toHaveCount(0, { timeout: 7_000 });
+});

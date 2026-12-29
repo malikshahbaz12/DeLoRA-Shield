@@ -548,6 +548,7 @@ export default function ScenarioBuilderPage() {
   return (
     <>
       <PageHeader
+        kind="Scenario"
         title={title}
         description="Build the network: who takes part, which nodes you designate malicious, and how they attack."
         trail={[{ label: "Studio", to: "/studio" }]}

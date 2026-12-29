@@ -13,9 +13,11 @@ import { NavDrawer, SideNav } from "../components/shell/SideNav";
 import { TopTelemetryBar } from "../components/shell/TopTelemetryBar";
 import { ApiOfflineBanner } from "../components/shell/ApiOfflineBanner";
 import { CommandLayer } from "../components/command/CommandLayer";
+import { PageAnnouncer } from "../components/shell/PageAnnouncer";
 import { readSetting, writeSetting } from "../lib/storage";
 import { GridOverlay } from "./GridOverlay";
 import { useLastViewedMemory } from "./lastViewed";
+import { useScrollMemory } from "./useScrollMemory";
 import { useShellRun } from "./useShellRun";
 
 /**
@@ -36,6 +38,7 @@ export function Layout() {
   // Remembered so the sign-in page can say the session ended (adjusting state during render).
   if (signedIn && !wasSignedIn) setWasSignedIn(true);
   const restore = useLastViewedMemory();
+  useScrollMemory();
   const [collapsed, setCollapsed] = useState(() => readSetting("nav.collapsed") === "1");
   const [navOpen, setNavOpen] = useState(false);
   const signedOut = me.data?.auth === "session" && me.data.user === null;
@@ -91,6 +94,7 @@ export function Layout() {
           </div>
         </Main>
       </div>
+      <PageAnnouncer />
       <CommandLayer />
       {import.meta.env.DEV && <GridOverlay />}
     </div>

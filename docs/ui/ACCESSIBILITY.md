@@ -2,8 +2,8 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.5.2
-last_updated: 2026-12-27
+version: 1.6.0
+last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
 
@@ -21,6 +21,8 @@ checked by hand, and the known limits.
 | Token contrast (text 4.5:1, graphics 3:1) | `src/design/tokens.test.ts`, the single theme | any pair below its ratio |
 | Skip link is the first Tab stop and moves focus to `<main>` | `e2e/keyboard.spec.ts` | focus elsewhere |
 | Nothing moves when the system asks for reduced motion: no transition, no endless animation, no glide of the 3D view | `e2e/flows.spec.ts`, `src/lib/motion.test.ts` | an animation that runs, or a view that moves on after the drag |
+| No focused control completely covered by the top bar, a fixed table head or column (2.4.11), 12 pages at 1440 and 1024 px, forwards and backwards | `e2e/keyboard.spec.ts` | a control that nobody can see |
+| Every page has its own title (2.4.2), and a screen reader hears it when a link opens another page (4.1.3) | `usePageTitle.test.tsx`, `router.test.tsx`, `e2e/frame.spec.ts` | a missing or old name |
 | Every navigation item reachable with Tab, focus ring visible on every stop | `e2e/keyboard.spec.ts` | an unreachable item, or a stop with no outline |
 | Drawer closes with Escape and the URL is cleaned | `e2e/keyboard.spec.ts` | dialog stays open |
 | axe with the command palette open (and with an option active), with the shortcuts help open and with the run picker open | `e2e/command.spec.ts`, `e2e/frame.spec.ts` | any violation |
@@ -60,7 +62,8 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
   Shift+arrows and Ctrl+A select without a mouse. Column resize handles are focusable separators
   (`role="separator"` with value, Left/Right to resize, Enter to reset).
 - **Notifications (4.1.3).** Toasts sit in a polite live region, never take focus, pause while
-  hovered or focused, and each has a dismiss button. Errors that need action stay inline.
+  the pointer is moved onto them or they hold focus, and each has a dismiss button. Dismissing one never
+  makes the others stay. Errors that need action stay inline.
 - **Focus visible (2.4.7, 2.4.11).** A 2 px accent outline with a 2 px offset on every focusable
   element, checked on every Tab stop by the keyboard test.
 - **Status messages (4.1.3).** Live events, the filtered row count and form errors use live
@@ -128,6 +131,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.6.0 (2026-12-29): Hidden focus, page titles and the announcement of a new page
 - 1.5.2 (2026-12-27): the tests of the pages Model and Live nodes have run.
 - 1.5.1 (2026-12-24): `ink-subtle` measured with the new colours.
 - 1.5.0 (2026-12-24): pages Model and Live nodes; what has not been checked yet (refinement Phases 3 and 4).

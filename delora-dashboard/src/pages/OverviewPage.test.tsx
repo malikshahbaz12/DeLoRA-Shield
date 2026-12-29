@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 
 import { apiBaseUrl, type ClientRow, type Schemas } from "../api/client";
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { phasesFor, ranStage2 } from "../components/round/RoundPhaseStepper";
 import { body } from "../test/fixtures";
 import { server } from "../test/msw/server";

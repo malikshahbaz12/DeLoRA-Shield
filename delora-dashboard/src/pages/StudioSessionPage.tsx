@@ -823,6 +823,7 @@ export default function StudioSessionPage() {
   return (
     <>
       <PageHeader
+        kind="Session"
         title={s?.name ?? "Session"}
         description={
           s ? (

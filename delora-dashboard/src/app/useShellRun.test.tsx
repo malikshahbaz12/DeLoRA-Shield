@@ -11,7 +11,7 @@ import { apiBaseUrl, type Schemas } from "../api/client";
 import { body } from "../test/fixtures";
 import { server } from "../test/msw/server";
 import { renderRoute } from "../test/render";
-import { RUN } from "./router.test";
+import { RUN } from "../test/run";
 
 const session = body("studio-session") as Schemas["Session"];
 const baseline = body("studio-session-baseline") as Schemas["Session"];

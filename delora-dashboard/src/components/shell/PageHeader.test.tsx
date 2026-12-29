@@ -6,7 +6,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../../api/client";
-import { RUN } from "../../app/router.test";
+import { RUN } from "../../test/run";
 import { ROUTES } from "../../app/routes";
 import { formatTime } from "../../lib/format";
 import { body } from "../../test/fixtures";

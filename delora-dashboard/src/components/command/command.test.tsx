@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { apiBaseUrl, type Schemas } from "../../api/client";
 import type { DeloraEvent } from "../../api/events";
-import { RUN } from "../../app/router.test";
+import { RUN } from "../../test/run";
 import {
   createShortcutMatcher,
   isTypingTarget,

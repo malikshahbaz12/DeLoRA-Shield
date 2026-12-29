@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.23.0
+version: 1.24.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -93,6 +93,9 @@ hidden button is a convenience, not the protection.
   so a link opens exactly the same view.
 - **Every number has a source.** Hover or focus a number to see the endpoint and artifact it came
   from. Every chart has a source line and a "Table view".
+- **Names and places.** The browser's tab and history show the name of the open page ("Clients | DeLoRA-Shield",
+  "Session Late ring | DeLoRA-Shield"). A link opens a page at its top; Back, Forward and a reload return to where you
+  were. Another round or an open client does not move the page.
 - **Page header.** Every page starts with a breadcrumb (Console / page), the title, one sentence on
   what the page answers and the page's actions on the right. On Overview, Spectral, Clients and
   Attack monitor the breadcrumb continues into the run (experiment / round / open client) and the
@@ -119,8 +122,8 @@ hidden button is a convenience, not the protection.
   Enter lead back to the one before. The list belongs to this browser tab and ends with it or when
   you sign out.
 - **Notifications.** Short notices appear bottom right for a few seconds: a lab job finished, a
-  value copied, a view saved, a quick run that could not start. At most three show; hovering or
-  focusing them pauses the timer. Problems that need you to act stay on the page.
+  value copied, a view saved, a quick run that could not start. At most three show. Moving the
+  pointer onto them or focusing them pauses the timer; a pointer that only rests where one comes up does not. Problems that need you to act stay on the page.
 - **Banners.** Banners marked **Simulated** (dashed outline, no colour) say how a run was produced:
   "Simulator run", "Fast preview (synthetic lab run)" or "Lab run". Lab runs never appear in Benchmarks.
 - **Panel states.** A panel shows a skeleton while loading, an empty state (an icon, one sentence
@@ -541,6 +544,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.24.0 (2026-12-29): Names of pages, and the place on a page
 - 1.23.0 (2026-12-29): a round without verdicts says which of three reasons it has; live runs by name; a round that
   merged nothing.
 - 1.22.0 (2026-12-29): what a page says when its run or round is not there; one Retry for the page.

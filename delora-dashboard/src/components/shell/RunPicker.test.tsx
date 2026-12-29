@@ -8,7 +8,7 @@ import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { apiBaseUrl, type Schemas } from "../../api/client";
-import { RUN } from "../../app/router.test";
+import { RUN } from "../../test/run";
 import { body } from "../../test/fixtures";
 import { fixtureHandler } from "../../test/msw/handlers";
 import { server } from "../../test/msw/server";

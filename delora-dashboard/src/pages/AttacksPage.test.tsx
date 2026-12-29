@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { matrixRows, OUTCOMES } from "../components/attacks/attackModel";
 import { formatRate } from "../lib/format";
 import { VERDICTS } from "../lib/verdicts";

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "../api/client";
 import { findContract } from "../components/chain/abi";
 import { rpcUrlFor } from "../components/chain/useChainReads";
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { body } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";

@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { usePageTitle } from "../../app/usePageTitle";
 import { Mark } from "../../design/brand/Mark";
 import { buttonClass } from "../../design/primitives/Button";
 
@@ -18,6 +19,7 @@ export function PageNotice({
   alert?: boolean;
   children: ReactNode;
 }) {
+  usePageTitle(title);
   return (
     <section
       aria-labelledby="page-title"

@@ -11,6 +11,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 
+import { usePageTitle } from "../../app/usePageTitle";
 import { useSelectionSearch } from "../../app/useRunSelection";
 
 export interface Crumb {
@@ -41,6 +42,7 @@ export function scopeCrumbs(
 
 export function PageHeader({
   title,
+  kind,
   description,
   actions,
   trail = [],
@@ -48,6 +50,8 @@ export function PageHeader({
   facts,
 }: {
   title: string;
+  /** What the title names, when people chose it: "Session" for a session called "Late ring". */
+  kind?: string;
   /** One line: what the page answers. */
   description?: ReactNode;
   actions?: ReactNode;
@@ -58,6 +62,7 @@ export function PageHeader({
   /** A FactLine about the run or the round on screen. */
   facts?: ReactNode;
 }) {
+  usePageTitle(kind === undefined || kind === title ? title : `${kind} ${title}`);
   const search = useSelectionSearch();
   const { pathname } = useLocation();
   const [params] = useSearchParams();

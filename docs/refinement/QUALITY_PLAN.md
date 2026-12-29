@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.7.0
+version: 1.8.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -98,6 +98,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F10 | With "reduce motion" on, a page is too wide for a moment | the rule shortens movements instead of removing them | C | Q-13 |
 | F24 | The handle that makes a column wider is 6 px wide (WCAG 2.5.8 asks for 24) | | B | Q-14 |
 | F52 | At 1440 px the list of scenarios cuts its last column, the date | | B | Q-14 |
+| F53 | A notice that comes up under a resting pointer stays for good and covers what lies below, such as "Next" in the audit log. Once one was dismissed with its button, every later one stays | | B | Q-6 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -136,7 +137,7 @@ These hold for every package.
 | Q-4 Copying without HTTPS | F32 | done |
 | Q-5 Lists that stay quick | F35 | done |
 | **Second: what is wrong or unclear** | | |
-| Q-6 Name, position and focus of a page | F23, F29, F30, F31 | open |
+| Q-6 Name, position and focus of a page | F23, F29, F30, F31, F53 | done |
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | open |
 | Q-8 Changing and deleting a scenario | F21, F41 | open |
 | Q-9 The API describes its errors | F4 | open |
@@ -364,20 +365,29 @@ Found on the way: the program that records the API's answers for the console's t
 
 **Decision.**
 
-- The browser's title is "Clients | DeLoRA-Shield": what the page is called, then the project. `PageHeader` sets it; the
-  sign-in and second-factor pages set their own.
-- A page opened from a link starts at the top. Back and Forward return to where the reader was, once the content is tall
-  enough, and never against a reader who already scrolls. A change of the query (another round, an open client) leaves the
-  position alone.
-- A hidden status line tells screen readers the name of the new page. The focus stays on the link, so the keyboard user
-  can go on in the menu.
-- `scroll-padding` tells the browser how much the top bar and the fixed heads of tables cover (technique C43).
+- The browser's title is "Clients | DeLoRA-Shield": what the page is called, then the project. What people named says what
+  it is: "Session Late ring", "Scenario Late ring". `PageHeader` and `PageNotice` set it; the sign-in and second-factor
+  pages set their own.
+- A page opened from a link starts at the top. Back, Forward and a reload return to where the reader was. The place is held
+  while the page still grows, and let go at once when the reader scrolls, presses or types. A change of the query
+  (another round, an open client) leaves the position alone.
+- A hidden line tells screen readers the name of the new page. The focus stays on the link, so the keyboard user can go on
+  in the menu.
+- `scroll-padding` tells the browser how much the top bar, the fixed heads of tables and their fixed first column cover
+  (technique C43).
 - Files: new `src/app/usePageTitle.ts`, `src/app/useScrollMemory.ts`, `src/components/shell/PageAnnouncer.tsx`;
-  `Layout.tsx`, `PageHeader.tsx`, `tokens.css`, `DataTable.tsx`, `ChartTable.tsx`.
-- [ ] `keyboard.spec.ts`: Shift+Tab through every page at 1440 and 1024 px: no focused control is completely covered
-- [ ] `frame.spec.ts`: title, start at the top, Back returns to within 40 px (also when the page has to load its data
-  again), another round does not move the page
-- [ ] `usePageTitle.test.tsx`: every route has its own title
+  `Layout.tsx`, `PageHeader.tsx`, `PageNotice.tsx`, `tokens.css`, `DataTable.tsx`, `ChartTable.tsx`, `StrandTable.tsx`.
+- [x] `keyboard.spec.ts`: Tab and Shift+Tab through twelve pages at 1440 and 1024 px: no focused control is completely
+  covered (before: 18 at 1024 px and 7 at 1440 px)
+- [x] `frame.spec.ts`: title, start at the top, Back returns to within 40 px, also after the whole console was loaded again;
+  a reader who scrolls is not pulled back; an open client does not move the page
+- [x] `usePageTitle.test.tsx` and `router.test.tsx`: every route has its own title; the new page is said once
+
+- [x] `frame.spec.ts` and `table.test.tsx`: a notice that comes up under a resting pointer goes away by itself, and a
+  dismissed notice does not make the next one stay (F53, found by the browser tests of this package: `Toaster.tsx`)
+
+Found on the way: 20 test files took one constant from `router.test.tsx`, and so each of them ran its 19 tests again. They
+take it from `src/test/run.ts` now. The console's suite counts 380 tests less, and none is lost.
 
 ### Q-7 Lines, times and words
 
@@ -588,6 +598,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.8.0 (2026-12-29): Q-6 done; F53 found and repaired with it
 - 1.7.0 (2026-12-29): Q-5 done; F52 found
 - 1.6.0 (2026-12-29): Q-4 done: copying works on every address.
 - 1.5.0 (2026-12-29): Q-3 done; its text says what was decided while it was carried out (one limit of 1 MiB for a

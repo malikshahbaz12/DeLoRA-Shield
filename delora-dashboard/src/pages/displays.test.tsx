@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
 import type { LiveNode, LiveRun } from "../api/live";
-import { RUN } from "../app/router.test";
+import { RUN } from "../test/run";
 import { ledgerAnswer, type LedgerDetail } from "../components/chain/ledger";
 import { ArrivalWall } from "../components/live/ArrivalWall";
 import { liveAnswer } from "../components/live/liveText";

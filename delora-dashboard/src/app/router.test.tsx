@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { body } from "../test/fixtures";
 import { renderRoute } from "../test/render";
+import { RUN } from "../test/run";
 import { ROUTES } from "./routes";
 
-/** The recorded run (scripts/record-fixtures.ts); every page is opened on it. */
-export const RUN = "?exp=e2_detection--backdoor-r0_4-a0_5-s0&round=round-000";
 const apiVersion = (body("system") as { api_version: string }).api_version;
 
 describe("routes", () => {
@@ -41,6 +40,7 @@ describe("routes", () => {
         "href",
         "#main",
       );
+      expect(document.title).toBe(`${title} | DeLoRA-Shield`);
     },
   );
 

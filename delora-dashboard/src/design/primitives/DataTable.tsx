@@ -336,6 +336,19 @@ export function DataTable<T>({
   };
   const firstColumnId = table.getVisibleLeafColumns()[0]?.id;
   const sticky = (columnId: string) => stickyFirstColumn && columnId === firstColumnId;
+  // A control that gets the focus is scrolled out from under the fixed column, not only into the box.
+  useEffect(() => {
+    const box = scrollRef.current;
+    const fixed = box?.querySelector<HTMLElement>("th");
+    if (!stickyFirstColumn || !box || !fixed || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      box.style.scrollPaddingLeft = `${String(fixed.offsetWidth)}px`;
+    });
+    observer.observe(fixed);
+    return () => {
+      observer.disconnect();
+    };
+  }, [stickyFirstColumn, firstColumnId]);
 
   const renderRow = (row: Row<T>, index: number, style?: React.CSSProperties) => {
     const selected = row.id === selectedId;
@@ -457,7 +470,7 @@ export function DataTable<T>({
     <div
       ref={scrollRef}
       // Positioned, so the words for screen readers inside it scroll with it and never widen the page.
-      className={cn("relative overflow-auto", !multiSelect && className)}
+      className={cn("relative scroll-pt-10 overflow-auto", !multiSelect && className)}
       style={virtual ? { height: virtualHeight } : { maxHeight }}
     >
       <table

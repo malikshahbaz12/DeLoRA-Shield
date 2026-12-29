@@ -13,7 +13,7 @@ import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
 import { renderRoute, testQueryClient } from "../test/render";
 import { routeObjects } from "./router";
-import { RUN } from "./router.test";
+import { RUN } from "../test/run";
 
 const crumbs = () => screen.getByRole("navigation", { name: "Breadcrumb" });
 const back = () => screen.getByRole("link", { name: "Back to Overview" });

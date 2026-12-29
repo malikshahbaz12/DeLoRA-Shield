@@ -1,5 +1,5 @@
 /** Keyboard: skip link first, every nav item reachable by Tab, focus visible, nothing traps focus. */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { PAGES, PINNED } from "./helpers.js";
 
@@ -52,3 +52,52 @@ test("the client drawer closes with Escape and returns focus", async ({ page }) 
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).not.toHaveURL(/client=/);
 });
+
+/** How much of the focused control can be seen: 0 when something else lies over all of it. */
+const focusSeen = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    if (el === null || el === document.body) return null;
+    const box = el.getBoundingClientRect();
+    const name = (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40);
+    if (box.width === 0 || box.height === 0) return { name, seen: 1 };
+    let seen = 0;
+    for (let i = 1; i < 6; i++)
+      for (let j = 1; j < 6; j++) {
+        const x = box.left + (box.width * i) / 6;
+        const y = box.top + (box.height * j) / 6;
+        const top = document.elementFromPoint(x, y); // null outside the window
+        if (top === null) continue;
+        // In a drawing a transparent layer over the marks catches the pointer: it hides nothing.
+        const sameDrawing = top.closest("svg") !== null && top.closest("svg") === el.closest("svg");
+        if (el.contains(top) || top.contains(el) || sameDrawing) seen += 1;
+      }
+    return { name, seen };
+  });
+
+for (const width of [1440, 1024]) {
+  test(`no focused control is hidden at ${String(width)} px, forwards or backwards`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 800 });
+    const hidden: string[] = [];
+    for (const [path, title] of PAGES) {
+      await page.goto(`${path}?${PINNED}`);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      for (const key of ["Tab", "Shift+Tab"])
+        for (let i = 0; i < 60; i++) {
+          await page.keyboard.press(key);
+          let focus = await focusSeen(page);
+          if (focus?.seen === 0) {
+            await page.waitForTimeout(250); // the tooltip of the control before is still closing
+            focus = await focusSeen(page);
+          }
+          if (focus === null) break; // out of the page, into the browser's own controls
+          if (focus.seen === 0) hidden.push(`${title}, ${key}: ${focus.name}`);
+        }
+    }
+    expect(hidden).toEqual([]);
+  });
+}

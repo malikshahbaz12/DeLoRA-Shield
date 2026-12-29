@@ -6,11 +6,13 @@
 import { useState, type FormEvent } from "react";
 
 import { useLogin } from "../api/account";
+import { usePageTitle } from "../app/usePageTitle";
 import { LabeledInput } from "../components/account/LabeledInput";
 import { MARK_CUT, MARK_REST, Wordmark } from "../design/brand/Mark";
 import { Button } from "../design/primitives/Button";
 
 export default function LoginPage({ expired = false }: { expired?: boolean }) {
+  usePageTitle("Sign in");
   const login = useLogin();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
