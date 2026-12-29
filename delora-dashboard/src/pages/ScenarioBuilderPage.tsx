@@ -128,7 +128,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
   const [name, setName] = useState(scenario.name);
   const [rounds, setRounds] = useState<number | null>(scenario.rounds);
   const [seed, setSeed] = useState<number | null>(scenario.seed);
-  const maxRounds = caps.studio.limits.rounds;
+  const { rounds: maxRounds, seed: seeds, name_chars: maxName } = caps.studio.limits;
   const roundsError =
     rounds === null || Number.isNaN(rounds) || !Number.isInteger(rounds)
       ? "Enter a whole number"
@@ -136,8 +136,8 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
         ? `1 to ${String(maxRounds)}`
         : undefined;
   const seedError =
-    seed === null || Number.isNaN(seed) || !Number.isInteger(seed) || seed < 0
-      ? "A whole number, 0 or more"
+    seed === null || !Number.isInteger(seed) || seed < seeds.min || seed > seeds.max
+      ? `A whole number, ${String(seeds.min)} to ${String(seeds.max)}`
       : undefined;
   const dirty = name !== scenario.name || rounds !== scenario.rounds || seed !== scenario.seed;
   const err: ApiError | null =
@@ -158,6 +158,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
           <TextField
             label="Name"
             mono={false}
+            maxLength={maxName}
             value={name}
             onChange={setName}
             error={name.trim() === "" ? "Required" : undefined}
@@ -189,7 +190,8 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
               label="Seed"
               value={seed}
               onChange={setSeed}
-              min={0}
+              min={seeds.min}
+              max={seeds.max}
               step={1}
               error={seedError}
             />

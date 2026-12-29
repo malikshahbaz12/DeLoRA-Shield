@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -131,7 +131,7 @@ These hold for every package.
 | Q-2a A round without verdicts | F42 to F46 | done |
 | Q-2b No request ends the API | F47 | done |
 | Q-2c No update file stops a round | F51 | done |
-| Q-3 A limit for every input | F2, F28, F34, F48, F49, F50 | open |
+| Q-3 A limit for every input | F2, F28, F34, F48, F49, F50 | done |
 | Q-4 Copying without HTTPS | F32 | open |
 | Q-5 Lists that stay quick | F35 | open |
 | **Second: what is wrong or unclear** | | |
@@ -282,25 +282,38 @@ Before, 2,938 of 21,376 random files stopped the round; afterwards none of 48,27
 ### Q-3 A limit for every input
 
 **Decision.** Every number that comes from outside has a smallest and a largest value, every text a longest length, every
-list a most. The limits live in one file and are part of the API's description. A test reads that description and fails
-for any input without a limit; the few exceptions (free-form preferences, attack parameters) are named in the test with
-their reason and are limited by their size.
+list a most. The limits live in one file, `delora-api/src/delora_api/inputs.py`, and are part of the API's description. A
+test reads that description and fails for any input without a limit; the few exceptions (free-form preferences, attack
+parameters) are named in the test with their reason and have limits of their own.
 
 - Row numbers, offsets, cursors, case numbers: 0 to 2,147,483,647 (what both databases hold). Rounds of a node: 0 to the
-  most rounds of a session. Names of runs, rounds and clients in an address: at most 200 characters.
-- What an update says about itself: at most 1,000,000,000 samples and seven days of training; more is 422 `wrong-update`.
-- Names typed by people (scenario, node, run, account): no control characters and no characters that change the reading
-  direction (Unicode categories Cc and the bidirectional controls); 422 with a plain sentence.
+  most rounds of a session. Names of runs, rounds and clients in an address: at most 255 characters, as long as a folder's
+  name can be.
+- A request holds at most 1 MiB, whether it says so before or not; more is 413 `too-large`. A node's update keeps its own
+  limit. A page can send 4 KiB through the event socket, which it only listens to.
+- A scenario file has at most 256,000 characters, and at most as many when everything it repeats is written out. This is
+  measured before anything is built from the file. Every other fault of a file is 422 with a short sentence.
+- Preferences: at most 64 KiB, 32 levels deep, no NaN and no half characters, since they could not be read again.
+- Attack parameters: each has a most, for example 20 local epochs and 64 characters for a trigger. The capabilities name
+  them, and the console's form keeps to them.
+- What an update says about itself: at most 1,000,000,000 samples; more is 422 `wrong-update`. The training time that a
+  node reports keeps its limit of one year: it is only shown.
+- Names typed by people (scenario, live run): no control characters and no characters that change the reading direction;
+  422 with a sentence that names the character and its place. Names of accounts follow one rule at the console and at
+  `delora-admin`. Old names stay readable, and an old account can still sign in.
 - `%` and `_` in the filter of the user activity are letters, not wildcards.
-- Files: new `delora-api/src/delora_api/inputs.py` with `RunName`, `RoundName`, `ClientName`, `RowNumber`, `PlainName`;
-  `routers.py`, `studio/`, `live/`, `auth/`, `validation.py`, `settlement` routes.
-- [ ] `test_every_input_has_a_limit` over the OpenAPI description
-- [ ] `test_numbers_beyond_the_limit_are_refused`: the five requests that gave 500 now give 422, on SQLite and PostgreSQL
-- [ ] `test_a_name_may_not_turn_the_text_around`; names in Urdu, Arabic, Chinese and with accents stay allowed
-- [ ] `test_old_names_can_still_be_read_and_deleted`
-- [ ] `test_a_file_cannot_claim_more_samples_than_exist`
+- A refusal names the field and the reason, five faults at most, and never repeats what was sent.
+- [x] `test_every_input_has_a_limit` over the OpenAPI description: 103 inputs had none
+- [x] `test_no_value_in_a_body_ends_in_a_server_error`, `test_no_value_in_an_address_ends_in_a_server_error`: every field
+      of all 99 operations with strange values, on SQLite and PostgreSQL
+- [x] `test_numbers_beyond_the_limit_are_refused`
+- [x] names that hide something are refused; names in Urdu, Arabic, Chinese and with accents stay allowed
+- [x] old names can still be read, exported and deleted
+- [x] `test_a_file_cannot_claim_more_samples_than_exist`
+- [x] the console does not send a name, a number or a file that is too long
 
-Done when 5,000 random requests on each database give no 500.
+Done when 5,000 random requests on each database give no 500. Measured on the final code: 6,494 on SQLite and 5,805 on
+PostgreSQL, none.
 
 ### Q-4 Copying without HTTPS
 
@@ -366,6 +379,8 @@ Done when 440 sessions cost under 100 kB and 100 ms on this laptop for a page th
   without holes.
 - A stopped session without a round says "This session was stopped before its first round". Quick runs use the words of
   the form.
+- Error messages begin with words for people: "Not accepted" or "Too large" in place of "Unprocessable Entity" or
+  "Content Too Large". The API's answers stay as they are.
 - Small truths: the size of the sample behind the baseline's attack success where the run's own config names it; the date
   of a generated report in UTC; a wallet that waits for the chain says what the provider answered last.
 - [ ] `format.test.ts` with the browser languages `en-US`, `de-DE` and `ur-PK`: same text
@@ -560,6 +575,8 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.5.0 (2026-12-29): Q-3 done; its text says what was decided while it was carried out (one limit of 1 MiB for a
+  request, 255 characters for names in an address, files measured with their repetitions).
 - 1.4.0 (2026-12-29): F51 and Q-2c: an update file that stopped the judging of a round; repaired.
 - 1.3.0 (2026-12-29): Q-2b done; findings F47 to F50 from requests that no program expects.
 - 1.2.0 (2026-12-29): Q-2a done; new findings F44 to F46, repaired with it.

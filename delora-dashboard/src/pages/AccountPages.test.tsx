@@ -50,6 +50,30 @@ describe("signing in (server mode)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Wrong username or password.");
   });
 
+  it("a name that no account can have is a wrong name, not a technical error", async () => {
+    server.use(
+      fixtureHandler("auth-me-signed-out"),
+      http.post(`${apiBaseUrl()}/api/v1/auth/login`, () =>
+        HttpResponse.json(
+          {
+            type: "urn:delora-shield:problem:validation",
+            title: "Unprocessable Entity",
+            status: 422,
+            detail: "username: String should have at most 64 characters",
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderRoute("/" + RUN);
+    const form = await screen.findByRole("form", { name: "Sign in" });
+    await user.type(within(form).getByLabelText("Username"), "a".repeat(65));
+    await user.type(within(form).getByLabelText("Password"), "not-the-password");
+    await user.click(within(form).getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Wrong username or password\.$/);
+  });
+
   it("a 401 from any request brings the sign-in page back", async () => {
     as("viewer");
     const { client } = renderRoute("/" + RUN);

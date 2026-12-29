@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.27.0
+version: 1.28.0
 last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
@@ -71,10 +71,15 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
   `type`, `title`, `status`, `detail`, `instance` and `request_id`. `type` is a URN
   (`urn:delora-shield:problem:<slug>`). Slugs: `unknown-experiment`, `unknown-round`,
   `round-result-missing`, `audit-missing`, `audit-mismatch` (409), `not-found`, `validation`
-  (422), `removed` (404: the run was removed while the answer was being read),
+  (422), `too-large` (413), `removed` (404: the run was removed while the answer was being read),
   `unreadable-artifact` (500), `internal` (500), `database-unreachable` (503 with `Retry-After`: the
   database is away, starting or has no connection free; the log names only the kind of error). Error
   bodies never contain stack traces, file system paths or addresses.
+- **Limits.** Every number, text and list has a limit, and the OpenAPI description names it
+  (`delora_api.inputs`). A request holds at most 1 MiB, a node's update `LIVE_MAX_UPDATE_BYTES`; more is
+  413 `too-large`. A value outside its limits is 422 `validation`: `detail` names the first five fields
+  and the reason for each, and never repeats what was sent. Names that people type hold no control
+  characters and none that change the reading direction.
 - **Files that cannot be read.** A run that was cut off (a power failure, a full disk) can leave
   half a file or half a line. Lists leave it out and go on, so one bad file never hides the other
   runs: a round whose `round_result.json` cannot be read is listed with `result_available: false`,
@@ -502,7 +507,7 @@ hardcoding it (I-27):
 | `run_modes` | `synthetic`, `real` |
 | `models` | the registry's base models (test-only models omitted): `id`, `hf_id`, `task`, `gpu_required`, `live` (Lab and Studio can train it here) and `imported_only` (on this host its runs exist only as imports) (P1-07) |
 | `lab` | `enabled`, `worker_online`, modes, `real_model` and `real_available` (false when the real-mode model needs a GPU this host lacks), the attack ids a lab job accepts, and `limits` derived from `LabJobRequest` validation |
-| `studio` | `enabled` (the lab switch, `DELORA_LAB_ENABLED`), `milestone: null`, modes, `limits` (60 synthetic nodes, 20 real nodes, 20 rounds, local `sample_count` 10 to 2000, `dirichlet_alpha` 0.1, 0.5, 1.0), the preset ids (I-29) and `comparison_arms` (id, label, aggregator, firewall, trimmed-mean β; I-32) |
+| `studio` | `enabled` (the lab switch, `DELORA_LAB_ENABLED`), `milestone: null`, modes, `limits` (60 synthetic nodes, 20 real nodes, 20 rounds, local `sample_count` 10 to 2000, `dirichlet_alpha` 0.1, 0.5, 1.0, `seed`, 120 characters for a name, 256,000 for a file), the preset ids (I-29) and `comparison_arms` (id, label, aggregator, firewall, trimmed-mean β; I-32) |
 | `auth` | `mode`: `none` in local mode (loopback, no sign-in), `password` in server mode; `roles` (viewer, analyst, operator, admin); `idle_timeout_s` (server mode) (I-33) |
 | `chain` | `available`, `mode` and `network` from IF-API-15 |
 
@@ -550,7 +555,7 @@ IF-API-12 has no evaluation for it; the scoreboard below is the Studio's ground-
 | `GET /studio/sessions/{id}/scoreboard` | confusion matrix of designated role × merged/excluded over node-rounds, precision, recall, honest false-positive rate, per round and in total, and wall time per round. `precision_count`, `recall_count` and `honest_fpr_count` hold the k of n behind each total and its 95% Wilson interval. The interval treats every update as independent; updates of one node in several rounds are not, so the real uncertainty is larger |
 | `GET /studio/sessions/{id}/timeline` | per round: added, removed and changed nodes; per node: one cell per round (verdict, submitted id, merged) |
 | `GET /studio/scenarios/{id}/export` | the scenario as YAML (`application/yaml`, attachment): `schema_version: 1`, `kind: delora-studio-scenario`, every setting and every node with its defaults (I-32) |
-| `POST /studio/scenarios/import`, `POST /studio/scenarios/{id}/import` | `{"yaml": "...", "dry_run": bool}`: create a scenario from a file (201), or replace a scenario's settings and roster (200). The answer holds `diff` (settings changed before → after, nodes added, removed and changed field by field) and, unless `dry_run`, the scenario. Unsafe YAML, unknown keys or a failing node: 422 `invalid-scenario-file`; another schema version: 422 `unsupported-schema-version` |
+| `POST /studio/scenarios/import`, `POST /studio/scenarios/{id}/import` | `{"yaml": "...", "dry_run": bool}`: create a scenario from a file (201), or replace a scenario's settings and roster (200). The answer holds `diff` (settings changed before → after, nodes added, removed and changed field by field) and, unless `dry_run`, the scenario. A file has at most 256,000 characters, also when everything it repeats with anchors is written out. Unsafe YAML, unknown keys or a failing node: 422 `invalid-scenario-file`; more nodes than the mode allows: 422 `limit-exceeded`; another schema version: 422 `unsupported-schema-version` |
 | `POST /studio/comparisons`, `GET /studio/comparisons`, `GET /studio/comparisons/{id}`, `POST .../stop` | run one scenario snapshot through several arms (`{"scenario_id", "arms": [...]}`, at least 2 of `capabilities.studio.comparison_arms`; otherwise 422 `invalid-arms`). `Comparison`: status, `identical` (every arm's scenario, seed and roster equal the snapshot), `metrics` (`detection`, or `detection, cta, asr` in real mode), a note, and per arm its session, status and rounds (malicious, malicious merged, honest, honest excluded, CTA, ASR) ([ADR-015](adr/ADR-015-aggregator-comparison.md)) |
 | `GET /studio/sessions/{id}/report` | a printable HTML report (`text/html`, no scripts, nothing loaded from elsewhere: the typeface IBM Plex is inside the page; A4 print stylesheet with repeated table heads and page numbers): scenario, roster, scoreboard and charts, comparison, gates touched (indicative), verdicts per round, every manifest, result, aggregate and policy hash, software versions, and the Simulated statement |
 | `GET /studio/sessions/{id}/export?table=scoreboard\|verdicts&format=csv\|jsonl` | the scoreboard per round plus a total row, or one row per node and round (`text/csv` or `application/x-ndjson`) |
@@ -605,7 +610,7 @@ lockouts, user and password changes, and every successful mutating or export req
 separate from the firewall's `audit.jsonl` and never holds designated roles.
 
 New problem slugs: `unauthenticated` (401), `forbidden`, `csrf-failed`, `origin-not-allowed`
-(403), `invalid-credentials` (401), `account-locked` (423), `rate-limited` (429), `weak-password`
+(403), `invalid-username` (422), `invalid-credentials` (401), `account-locked` (423), `rate-limited` (429), `weak-password`
 (422), `last-admin`, `self-disable`, `local-mode`, `no-account` (409), `preferences-too-large`
 (413).
 
@@ -667,7 +672,7 @@ Admin's session):
 Refused before the firewall sees anything: a key that is wrong or withdrawn, an update for a round
 that is not open, a second update for the same round, a body over `LIVE_MAX_UPDATE_BYTES`, a body
 whose sha256 is not the announced one, a file that is not safetensors, and a header that names another
-node, round, model or LoRA size. Stage 0 checks the file again when the round is judged.
+node, round, model or LoRA size, or claims more than 1,000,000,000 samples. Stage 0 checks the file again when the round is judged.
 
 Problem slugs: `live-disabled`, `wrong-node` (403), `unknown-node-key` (401), `unknown-live-run`,
 `unknown-node`, `no-such-file` (404), `no-policy-for-model`, `node-exists`, `too-many-nodes`,
@@ -733,6 +738,8 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.28.0 (2026-12-29): Limits of every input, 413 `too-large`, words of a 422, `invalid-username`;
+  `capabilities.studio.limits` has `seed`, `name_chars` and `file_chars`.
 - 1.27.0 (2026-12-29): IF-API-22: `abandoned` and `steps[].judged`; `merge` is `none` when a merge let nobody in; when
   a round counts as under way.
 - 1.26.1 (2026-12-29): the runs folder is looked at again before an unknown run is answered with 404.

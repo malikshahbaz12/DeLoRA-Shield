@@ -32,8 +32,9 @@ from delora_api.db.engine import utcnow
 from delora_api.db.models import Comparison, Job, Node, Scenario, SessionRound, StudioSession
 from delora_api.events.broadcaster import Broadcaster
 from delora_api.hostcheck import require_live_model
+from delora_api.inputs import tidy, tidy_lines
 from delora_api.measured import Metrics
-from delora_api.problems import ProblemError
+from delora_api.problems import ProblemError, in_words
 from delora_api.settings import Settings
 from delora_api.studio import models as sm
 from delora_api.studio import portable
@@ -69,13 +70,8 @@ def _ratio(num: int, den: int) -> float | None:
 
 
 def _invalid(exc: Exception) -> ProblemError:
-    if isinstance(exc, ValidationError):
-        msg = "; ".join(
-            f"{'.'.join(str(p) for p in e['loc']) or 'roster'}: {e['msg']}" for e in exc.errors()
-        )
-    else:
-        msg = str(exc)
-    return ProblemError(422, "invalid-roster", msg)
+    said = in_words(exc.errors(), whole="roster") if isinstance(exc, ValidationError) else str(exc)
+    return ProblemError(422, "invalid-roster", said)
 
 
 def validate_roster(mode: str, nodes: list[dict[str, Any]]) -> None:
@@ -255,8 +251,8 @@ class StudioService:
         with self.db.session() as s:
             sc = self._scenario(s, sid)
             body = sm.ScenarioIn(
-                name=f"{sc.name} (copy)"[:120],
-                description=sc.description,
+                name=f"{tidy(sc.name)[:113]} (copy)",
+                description=tidy_lines(sc.description),
                 mode=sc.mode,  # type: ignore[arg-type]
                 seed=sc.seed,
                 rounds=sc.rounds,

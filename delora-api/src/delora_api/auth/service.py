@@ -11,6 +11,7 @@ import datetime as dt
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import uuid
 from collections.abc import Callable, Collection, Iterable
@@ -80,6 +81,10 @@ _WHO = (
     .outerjoin(User, User.id == AuthSession.user_id)
     .where(AuthSession.id.in_(bindparam("keys", expanding=True)))
 )
+
+
+#: the same for the console and for `delora-admin create-user`
+USERNAME = r"^[A-Za-z0-9._@-]+$"
 
 
 class AuthService:
@@ -300,6 +305,10 @@ class AuthService:
     ) -> dict[str, Any]:
         if role not in ROLE_NAMES:
             raise ProblemError(422, "invalid-role", f"role must be one of {', '.join(ROLE_NAMES)}")
+        if len(username) > 64 or not re.fullmatch(USERNAME, username):
+            raise ProblemError(
+                422, "invalid-username", "a username has 1 to 64 letters, digits, or . _ @ -"
+            )
         self._check_password(password, username)
         with self.db.session() as s:
             if s.scalar(select(User).where(User.username == username)) is not None:
@@ -631,7 +640,7 @@ class AuthService:
             if user:
                 q = q.where(User.username == user)
             if action:
-                q = q.where(UserAction.action.startswith(action))
+                q = q.where(UserAction.action.startswith(action, autoescape=True))
             total = int(s.scalar(select(func.count()).select_from(q.subquery())) or 0)
             rows = s.execute(q.order_by(UserAction.id.desc()).limit(limit).offset(offset)).all()
             return total, [self._action_dict(a, name) for a, name in rows]

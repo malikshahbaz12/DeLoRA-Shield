@@ -164,6 +164,26 @@ describe("scenario files", () => {
     expect(screen.getByRole("button", { name: "Create scenario" })).toBeDisabled();
   });
 
+  it("a file that is too long is not sent", async () => {
+    let sent = 0;
+    server.use(
+      http.post(`${apiBaseUrl()}/api/v1/studio/scenarios/import`, () => {
+        sent += 1;
+        return HttpResponse.json({});
+      }),
+    );
+    const { file_chars } = (body("capabilities") as Schemas["Capabilities"]).studio.limits;
+    const user = userEvent.setup();
+    renderRoute(`/studio${RUN}`);
+    await user.click(await screen.findByRole("button", { name: "Import scenario" }));
+    await chooseFile("#".repeat(file_chars + 1));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This file has 256,001 characters. A scenario file has at most 256,000.",
+    );
+    expect(sent).toBe(0);
+    expect(screen.getByRole("button", { name: "Create scenario" })).toBeDisabled();
+  });
+
   it("re-import shows the API's diff before changing anything", async () => {
     const user = userEvent.setup();
     renderRoute(`/studio/scenarios/${warnings.id}${RUN}`);

@@ -3102,8 +3102,11 @@
       "anyOf": [
        {
         "items": {
+         "maxLength": 64,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
+        "maxItems": 10,
         "minItems": 2,
         "type": "array"
        },
@@ -3115,6 +3118,8 @@
       "title": "Arms"
      },
      "scenario_id": {
+      "maxLength": 64,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
       "title": "Scenario Id",
       "type": "string"
      }
@@ -4073,6 +4078,8 @@
      },
      "dirichlet_alpha": {
       "description": "One of 0.1 (high skew), 0.5, 1.0 (near IID).",
+      "maximum": 1.0,
+      "minimum": 0.1,
       "title": "Dirichlet Alpha",
       "type": "number"
      },
@@ -5022,6 +5029,7 @@
      "username": {
       "maxLength": 64,
       "minLength": 1,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
       "title": "Username",
       "type": "string"
      }
@@ -5286,6 +5294,7 @@
      },
      "join_round": {
       "default": 0,
+      "maximum": 20.0,
       "minimum": 0.0,
       "title": "Join Round",
       "type": "integer"
@@ -5293,6 +5302,7 @@
      "leave_round": {
       "anyOf": [
        {
+        "maximum": 20.0,
         "minimum": 1.0,
         "type": "integer"
        },
@@ -5303,7 +5313,7 @@
       "title": "Leave Round"
      },
      "profile": {
-      "$ref": "#/components/schemas/NodeProfile"
+      "$ref": "#/components/schemas/NodeProfileIn"
      }
     },
     "required": [
@@ -5444,6 +5454,7 @@
      "join_round": {
       "anyOf": [
        {
+        "maximum": 20.0,
         "minimum": 0.0,
         "type": "integer"
        },
@@ -5456,6 +5467,7 @@
      "leave_round": {
       "anyOf": [
        {
+        "maximum": 20.0,
         "minimum": 1.0,
         "type": "integer"
        },
@@ -5468,7 +5480,7 @@
      "profile": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/NodeProfile"
+        "$ref": "#/components/schemas/NodeProfileIn"
        },
        {
         "type": "null"
@@ -5540,6 +5552,72 @@
      }
     },
     "title": "NodeProfile",
+    "type": "object"
+   },
+   "NodeProfileIn": {
+    "additionalProperties": false,
+    "description": "A node's profile as it comes in: what the simulator accepts, within a session's limits.",
+    "properties": {
+     "attack": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Registry attack id (malicious only).",
+      "title": "Attack"
+     },
+     "attack_params": {
+      "additionalProperties": true,
+      "description": "AttackSettings fields the attack reads; their limits are in the capabilities.",
+      "title": "Attack Params",
+      "type": "object"
+     },
+     "data_profile": {
+      "$ref": "#/components/schemas/DataProfile"
+     },
+     "identity_rotation": {
+      "default": false,
+      "description": "Fresh id every attacking round.",
+      "title": "Identity Rotation",
+      "type": "boolean"
+     },
+     "ring_id": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Za-z0-9_-]{1,32}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Sybil ring.",
+      "title": "Ring Id"
+     },
+     "sample_count": {
+      "default": 200,
+      "description": "Local training samples.",
+      "maximum": 2000.0,
+      "minimum": 10.0,
+      "title": "Sample Count",
+      "type": "integer"
+     },
+     "start_round": {
+      "default": 0,
+      "description": "Sleeper: first round it attacks.",
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "title": "Start Round",
+      "type": "integer"
+     }
+    },
+    "title": "NodeProfileIn",
     "type": "object"
    },
    "NodeReceipt": {
@@ -6027,6 +6105,19 @@
      }
     },
     "title": "Preferences",
+    "type": "object"
+   },
+   "PreferencesIn": {
+    "additionalProperties": true,
+    "description": "At most 64 KiB and 32 levels deep.",
+    "properties": {
+     "views": {
+      "additionalProperties": true,
+      "title": "Views",
+      "type": "object"
+     }
+    },
+    "title": "PreferencesIn",
     "type": "object"
    },
    "Preset": {
@@ -6912,6 +7003,55 @@
      "designated_role"
     ],
     "title": "RosterNode",
+    "type": "object"
+   },
+   "RosterNodeIn": {
+    "additionalProperties": false,
+    "description": "A node as it comes in. One that was stored before there were limits is a RosterNode.",
+    "properties": {
+     "designated_role": {
+      "enum": [
+       "honest",
+       "malicious"
+      ],
+      "title": "Designated Role",
+      "type": "string"
+     },
+     "join_round": {
+      "default": 0,
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "title": "Join Round",
+      "type": "integer"
+     },
+     "leave_round": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "First round it no longer takes part.",
+      "title": "Leave Round"
+     },
+     "node_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,32}$",
+      "title": "Node Id",
+      "type": "string"
+     },
+     "profile": {
+      "$ref": "#/components/schemas/NodeProfileIn"
+     }
+    },
+    "required": [
+     "node_id",
+     "designated_role"
+    ],
+    "title": "RosterNodeIn",
     "type": "object"
    },
    "RoundDetail": {
@@ -8003,8 +8143,8 @@
       "type": "boolean"
      },
      "yaml": {
-      "description": "A scenario file (schema_version 1).",
-      "maxLength": 2000000,
+      "description": "A scenario file (schema_version 1). The limit also holds for what the file says when everything it repeats with anchors is written out.",
+      "maxLength": 256000,
       "title": "Yaml",
       "type": "string"
      }
@@ -8720,6 +8860,8 @@
     "additionalProperties": false,
     "properties": {
      "scenario_id": {
+      "maxLength": 64,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
       "title": "Scenario Id",
       "type": "string"
      }
@@ -9073,6 +9215,16 @@
       "title": "Dirichlet Alpha",
       "type": "array"
      },
+     "file_chars": {
+      "description": "Most characters in a scenario file.",
+      "title": "File Chars",
+      "type": "integer"
+     },
+     "name_chars": {
+      "description": "Most characters in a scenario's name.",
+      "title": "Name Chars",
+      "type": "integer"
+     },
      "real_nodes": {
       "description": "Most nodes in a real (LoRA training) scenario.",
       "title": "Real Nodes",
@@ -9087,6 +9239,10 @@
       "$ref": "#/components/schemas/Range",
       "description": "A node's local training samples."
      },
+     "seed": {
+      "$ref": "#/components/schemas/Range",
+      "description": "A scenario's seed."
+     },
      "synthetic_nodes": {
       "description": "Most nodes in a synthetic scenario.",
       "title": "Synthetic Nodes",
@@ -9098,7 +9254,10 @@
      "real_nodes",
      "rounds",
      "sample_count",
-     "dirichlet_alpha"
+     "dirichlet_alpha",
+     "seed",
+     "name_chars",
+     "file_chars"
     ],
     "title": "StudioLimits",
     "type": "object"
@@ -10218,6 +10377,7 @@
       "required": false,
       "schema": {
        "default": 0,
+       "maximum": 2147483647,
        "minimum": 0,
        "title": "Offset",
        "type": "integer"
@@ -10231,6 +10391,7 @@
        "anyOf": [
         {
          "maxLength": 64,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -10248,6 +10409,7 @@
        "anyOf": [
         {
          "maxLength": 64,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -10312,6 +10474,7 @@
        "anyOf": [
         {
          "maxLength": 64,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -10329,6 +10492,7 @@
        "anyOf": [
         {
          "maxLength": 64,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -10418,6 +10582,16 @@
      "409": {
       "description": "Conflict"
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "description": "Unprocessable Entity"
      }
@@ -10437,6 +10611,8 @@
       "name": "user_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "User Id",
        "type": "string"
       }
@@ -10468,6 +10644,16 @@
      },
      "409": {
       "description": "Conflict"
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "description": "Unprocessable Entity"
@@ -10508,6 +10694,16 @@
      },
      "409": {
       "description": "Conflict"
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {
@@ -10590,6 +10786,16 @@
      "409": {
       "description": "Conflict"
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "description": "Unprocessable Entity"
      }
@@ -10629,6 +10835,16 @@
      },
      "409": {
       "description": "Conflict"
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {
@@ -10672,6 +10888,16 @@
      },
      "409": {
       "description": "Conflict"
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {
@@ -10722,6 +10948,16 @@
      },
      "409": {
       "description": "Conflict"
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {
@@ -10777,6 +11013,8 @@
       "schema": {
        "anyOf": [
         {
+         "maxLength": 255,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -10792,6 +11030,7 @@
       "required": false,
       "schema": {
        "default": 0,
+       "maximum": 2147483647,
        "minimum": 0,
        "title": "Cursor",
        "type": "integer"
@@ -10848,6 +11087,8 @@
       "name": "run_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Run Id",
        "type": "string"
       }
@@ -10857,6 +11098,8 @@
       "name": "round_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Round Id",
        "type": "string"
       }
@@ -10912,6 +11155,8 @@
       "schema": {
        "anyOf": [
         {
+         "maxLength": 255,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11002,6 +11247,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11014,6 +11260,7 @@
       "schema": {
        "default": 0,
        "description": "Line offset; use next_cursor of the last page.",
+       "maximum": 2147483647,
        "minimum": 0,
        "title": "Cursor",
        "type": "integer"
@@ -11070,7 +11317,8 @@
       "schema": {
        "anyOf": [
         {
-         "maxLength": 64,
+         "maxLength": 255,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11087,7 +11335,8 @@
       "schema": {
        "anyOf": [
         {
-         "maxLength": 64,
+         "maxLength": 255,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11106,6 +11355,7 @@
        "anyOf": [
         {
          "maxLength": 64,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11125,6 +11375,7 @@
        "anyOf": [
         {
          "maxLength": 32,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11199,6 +11450,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11277,7 +11529,8 @@
       "schema": {
        "anyOf": [
         {
-         "maxLength": 64,
+         "maxLength": 255,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11294,7 +11547,8 @@
       "schema": {
        "anyOf": [
         {
-         "maxLength": 64,
+         "maxLength": 255,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11313,6 +11567,7 @@
        "anyOf": [
         {
          "maxLength": 64,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11332,6 +11587,7 @@
        "anyOf": [
         {
          "maxLength": 32,
+         "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
          "type": "string"
         },
         {
@@ -11411,6 +11667,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11420,6 +11677,7 @@
       "name": "client_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Client Id",
        "type": "string"
       }
@@ -11472,6 +11730,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11532,6 +11791,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11588,6 +11848,16 @@
       },
       "description": "A probe is already queued or running."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -11614,6 +11884,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11666,6 +11937,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11675,6 +11947,7 @@
       "name": "round_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Round Id",
        "type": "string"
       }
@@ -11727,6 +12000,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11736,6 +12010,7 @@
       "name": "round_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Round Id",
        "type": "string"
       }
@@ -11798,6 +12073,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11807,6 +12083,7 @@
       "name": "round_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Round Id",
        "type": "string"
       }
@@ -11859,6 +12136,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11868,6 +12146,7 @@
       "name": "round_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Round Id",
        "type": "string"
       }
@@ -11920,6 +12199,7 @@
       "name": "experiment_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Experiment Id",
        "type": "string"
       }
@@ -11929,6 +12209,7 @@
       "name": "round_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Round Id",
        "type": "string"
       }
@@ -12107,6 +12388,16 @@
       },
       "description": "A lab run is already in progress (detail names it)."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -12133,6 +12424,8 @@
       "name": "job_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Job Id",
        "type": "string"
       }
@@ -12193,6 +12486,8 @@
       "name": "job_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Job Id",
        "type": "string"
       }
@@ -12256,6 +12551,8 @@
       "name": "job_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Job Id",
        "type": "string"
       }
@@ -12644,6 +12941,16 @@
       },
       "description": "This run uses no wallets, or the node or the address is taken."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -12734,6 +13041,16 @@
        }
       },
       "description": "No policy is for this model (no-policy-for-model)."
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {
@@ -12955,6 +13272,16 @@
       },
       "description": "The name is taken, or the run has ended."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -13135,7 +13462,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/Preferences"
+        "$ref": "#/components/schemas/PreferencesIn"
        }
       }
      },
@@ -13205,6 +13532,8 @@
       "name": "version",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Version",
        "type": "string"
       }
@@ -13257,6 +13586,8 @@
       "name": "job_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Job Id",
        "type": "string"
       }
@@ -13372,6 +13703,7 @@
       "name": "run_id",
       "required": true,
       "schema": {
+       "maxLength": 255,
        "title": "Run Id",
        "type": "string"
       }
@@ -13499,6 +13831,16 @@
       },
       "description": "No worker or the database is not ready (unchanged from sessions)."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -13526,6 +13868,8 @@
       "name": "comparison_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Comparison Id",
        "type": "string"
       }
@@ -13588,6 +13932,8 @@
       "name": "comparison_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Comparison Id",
        "type": "string"
       }
@@ -13682,6 +14028,8 @@
       "name": "preset_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Preset Id",
        "type": "string"
       }
@@ -13737,6 +14085,16 @@
        }
       },
       "description": "The preset needs a stage this engine lacks (preset-unavailable)."
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {
@@ -13828,6 +14186,16 @@
       },
       "description": "Unknown scenario."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -13880,6 +14248,16 @@
       },
       "description": "Studio disabled; the detail says how to enable it."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -13907,6 +14285,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -13960,6 +14340,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14020,6 +14402,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14066,6 +14450,16 @@
       },
       "description": "Unknown scenario."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -14092,6 +14486,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14155,6 +14551,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14218,6 +14616,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14264,6 +14664,16 @@
       },
       "description": "Unknown scenario."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -14290,6 +14700,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14350,6 +14762,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14359,7 +14773,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/RosterNode"
+        "$ref": "#/components/schemas/RosterNodeIn"
        }
       }
      },
@@ -14406,6 +14820,16 @@
       },
       "description": "A node id is already in use (node-exists)."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -14433,6 +14857,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14489,6 +14915,16 @@
       },
       "description": "A node id is already in use (node-exists)."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -14515,6 +14951,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14524,6 +14962,8 @@
       "name": "node_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Node Id",
        "type": "string"
       }
@@ -14594,6 +15034,8 @@
       "name": "scenario_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Scenario Id",
        "type": "string"
       }
@@ -14603,6 +15045,8 @@
       "name": "node_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Node Id",
        "type": "string"
       }
@@ -14658,6 +15102,16 @@
        }
       },
       "description": "A node id is already in use (node-exists)."
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {
@@ -14750,6 +15204,16 @@
       },
       "description": "Unknown scenario."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -14776,6 +15240,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -14838,6 +15304,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -14937,6 +15405,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -14946,7 +15416,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/RosterNode"
+        "$ref": "#/components/schemas/RosterNodeIn"
        }
       }
      },
@@ -14993,6 +15463,16 @@
       },
       "description": "Node id in use, or the session has ended."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -15019,6 +15499,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15075,6 +15557,16 @@
       },
       "description": "Node id in use, or the session has ended."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -15101,6 +15593,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15110,6 +15604,8 @@
       "name": "node_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Node Id",
        "type": "string"
       }
@@ -15180,6 +15676,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15189,6 +15687,8 @@
       "name": "node_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Node Id",
        "type": "string"
       }
@@ -15245,6 +15745,16 @@
       },
       "description": "Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm)."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -15272,6 +15782,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15335,6 +15847,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15398,6 +15912,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15470,6 +15986,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15533,6 +16051,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15589,6 +16109,16 @@
       },
       "description": "The session is busy (session-busy) or has ended (session-ended)."
      },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
+     },
      "422": {
       "content": {
        "application/json": {
@@ -15616,6 +16146,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15679,6 +16211,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15752,6 +16286,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15814,6 +16350,8 @@
       "name": "session_id",
       "required": true,
       "schema": {
+       "maxLength": 64,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Session Id",
        "type": "string"
       }
@@ -15929,6 +16467,7 @@
       "name": "case_id",
       "required": true,
       "schema": {
+       "maximum": 2147483647,
        "minimum": 1,
        "title": "Case Id",
        "type": "integer"
@@ -15939,6 +16478,8 @@
       "name": "path",
       "required": true,
       "schema": {
+       "maxLength": 600,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
        "title": "Path",
        "type": "string"
       }
@@ -16003,6 +16544,7 @@
       "name": "case_id",
       "required": true,
       "schema": {
+       "maximum": 2147483647,
        "minimum": 1,
        "title": "Case Id",
        "type": "integer"
@@ -16059,6 +16601,16 @@
        }
       },
       "description": "The case is closed, or this validator has voted."
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too large: a request holds at most 1 MiB (too-large)."
      },
      "422": {
       "content": {

@@ -8,7 +8,7 @@ import { FileUp } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { Schemas } from "../../api/client";
-import { useImportScenario, useReimportScenario } from "../../api/queries";
+import { useCapabilities, useImportScenario, useReimportScenario } from "../../api/queries";
 import { Button, buttonClass } from "../../design/primitives/Button";
 import { Dialog } from "../../design/primitives/Dialog";
 import { cn } from "../../lib/cn";
@@ -98,12 +98,16 @@ export function ImportDialog({
   const create = useImportScenario();
   const reimport = useReimportScenario(scenarioId ?? "");
   const m = fresh ? create : reimport;
+  const most = useCapabilities().data?.studio.limits.file_chars;
   const [text, setText] = useState<string | null>(null);
+  /** The characters of a file that is too long to be sent. */
+  const [tooLong, setTooLong] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [diff, setDiff] = useState<Diff | null>(null);
   const inputId = useId();
   const reset = () => {
     setText(null);
+    setTooLong(null);
     setDiff(null);
     setName("");
     m.reset();
@@ -177,9 +181,15 @@ export function ImportDialog({
                 const file = e.target.files?.[0];
                 if (!file) return;
                 setName(file.name);
+                setText(null);
+                setTooLong(null);
                 setDiff(null);
                 m.reset();
                 void file.text().then((t) => {
+                  if (most !== undefined && t.length > most) {
+                    setTooLong(t.length);
+                    return;
+                  }
                   setText(t);
                   m.mutate(
                     { yaml: t, dry_run: true },
@@ -195,6 +205,12 @@ export function ImportDialog({
           </label>
           <span className="font-mono text-xs text-ink-muted">{name || "No file chosen"}</span>
         </div>
+        {tooLong !== null && most !== undefined && (
+          <p role="alert" className="text-sm text-block">
+            This file has {formatCount(tooLong)} characters. A scenario file has at most{" "}
+            {formatCount(most)}.
+          </p>
+        )}
         {m.error !== null && <ErrorState error={m.error} />}
         {diff !== null && <DiffView diff={diff} fresh={fresh} />}
       </div>

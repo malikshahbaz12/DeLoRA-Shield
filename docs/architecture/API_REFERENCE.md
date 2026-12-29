@@ -2,7 +2,7 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -82,38 +82,38 @@ the program. What the answers mean, how errors look and how live events work is 
 | Request | Operation | Role | Takes | Answers with | Errors |
 |---|---|---|---|---|---|
 | `GET /studio/comparisons` | `listComparisons` | Viewer |  | [ComparisonList](#type-comparisonlist) | 403 |
-| `POST /studio/comparisons` | `createComparison` | Operator | [ComparisonIn](#type-comparisonin) | [Comparison](#type-comparison) | 403 404 409 422 |
+| `POST /studio/comparisons` | `createComparison` | Operator | [ComparisonIn](#type-comparisonin) | [Comparison](#type-comparison) | 403 404 409 413 422 |
 | `GET /studio/comparisons/{comparison_id}` | `getComparison` | Viewer |  | [Comparison](#type-comparison) | 403 404 422 |
 | `POST /studio/comparisons/{comparison_id}/stop` | `stopComparison` | Operator |  | [Comparison](#type-comparison) | 403 404 422 |
 | `GET /studio/presets` | `listStudioPresets` | Viewer |  | [PresetList](#type-presetlist) | 403 |
-| `POST /studio/presets/{preset_id}/instantiate` | `instantiateStudioPreset` | Operator | [InstantiateIn](#type-instantiatein) | [Scenario](#type-scenario) | 403 404 409 422 |
+| `POST /studio/presets/{preset_id}/instantiate` | `instantiateStudioPreset` | Operator | [InstantiateIn](#type-instantiatein) | [Scenario](#type-scenario) | 403 404 409 413 422 |
 | `GET /studio/scenarios` | `listScenarios` | Viewer |  | [ScenarioList](#type-scenariolist) | 403 |
-| `POST /studio/scenarios` | `createScenario` | Operator | [ScenarioIn](#type-scenarioin) | [Scenario](#type-scenario) | 403 404 422 |
-| `POST /studio/scenarios/import` | `importScenario` | Operator | [ScenarioImportIn](#type-scenarioimportin) | [ScenarioImportResult](#type-scenarioimportresult) | 403 422 |
+| `POST /studio/scenarios` | `createScenario` | Operator | [ScenarioIn](#type-scenarioin) | [Scenario](#type-scenario) | 403 404 413 422 |
+| `POST /studio/scenarios/import` | `importScenario` | Operator | [ScenarioImportIn](#type-scenarioimportin) | [ScenarioImportResult](#type-scenarioimportresult) | 403 413 422 |
 | `DELETE /studio/scenarios/{scenario_id}` | `deleteScenario` | Operator |  |  | 403 404 422 |
 | `GET /studio/scenarios/{scenario_id}` | `getScenario` | Viewer |  | [Scenario](#type-scenario) | 403 404 422 |
-| `PATCH /studio/scenarios/{scenario_id}` | `patchScenario` | Operator | [ScenarioPatch](#type-scenariopatch) | [Scenario](#type-scenario) | 403 404 422 |
+| `PATCH /studio/scenarios/{scenario_id}` | `patchScenario` | Operator | [ScenarioPatch](#type-scenariopatch) | [Scenario](#type-scenario) | 403 404 413 422 |
 | `POST /studio/scenarios/{scenario_id}/duplicate` | `duplicateScenario` | Operator |  | [Scenario](#type-scenario) | 403 404 422 |
 | `GET /studio/scenarios/{scenario_id}/export` | `exportScenario` | Analyst |  | `application/yaml` | 403 404 422 |
-| `POST /studio/scenarios/{scenario_id}/import` | `reimportScenario` | Operator | [ScenarioImportIn](#type-scenarioimportin) | [ScenarioImportResult](#type-scenarioimportresult) | 403 404 422 |
+| `POST /studio/scenarios/{scenario_id}/import` | `reimportScenario` | Operator | [ScenarioImportIn](#type-scenarioimportin) | [ScenarioImportResult](#type-scenarioimportresult) | 403 404 413 422 |
 | `GET /studio/scenarios/{scenario_id}/nodes` | `listScenarioNodes` | Viewer |  | [NodeList](#type-nodelist) | 403 404 422 |
-| `POST /studio/scenarios/{scenario_id}/nodes` | `addScenarioNode` | Operator | [RosterNode](#type-rosternode) | [Scenario](#type-scenario) | 403 404 409 422 |
-| `POST /studio/scenarios/{scenario_id}/nodes/bulk` | `bulkAddScenarioNodes` | Operator | [NodeBulk](#type-nodebulk) | [Scenario](#type-scenario) | 403 404 409 422 |
+| `POST /studio/scenarios/{scenario_id}/nodes` | `addScenarioNode` | Operator | [RosterNodeIn](#type-rosternodein) | [Scenario](#type-scenario) | 403 404 409 413 422 |
+| `POST /studio/scenarios/{scenario_id}/nodes/bulk` | `bulkAddScenarioNodes` | Operator | [NodeBulk](#type-nodebulk) | [Scenario](#type-scenario) | 403 404 409 413 422 |
 | `DELETE /studio/scenarios/{scenario_id}/nodes/{node_id}` | `deleteScenarioNode` | Operator |  | [Scenario](#type-scenario) | 403 404 409 422 |
-| `PATCH /studio/scenarios/{scenario_id}/nodes/{node_id}` | `patchScenarioNode` | Operator | [NodePatch](#type-nodepatch) | [Scenario](#type-scenario) | 403 404 409 422 |
+| `PATCH /studio/scenarios/{scenario_id}/nodes/{node_id}` | `patchScenarioNode` | Operator | [NodePatch](#type-nodepatch) | [Scenario](#type-scenario) | 403 404 409 413 422 |
 | `GET /studio/sessions` | `listStudioSessions` | Viewer |  | [SessionList](#type-sessionlist) | 403 |
-| `POST /studio/sessions` | `startStudioSession` | Operator | [SessionIn](#type-sessionin) | [Session](#type-session) | 403 404 422 |
+| `POST /studio/sessions` | `startStudioSession` | Operator | [SessionIn](#type-sessionin) | [Session](#type-session) | 403 404 413 422 |
 | `GET /studio/sessions/{session_id}` | `getStudioSession` | Viewer |  | [Session](#type-session) | 403 404 422 |
 | `GET /studio/sessions/{session_id}/export` | `exportSession` | Analyst | `table`, `format`? | string | 403 404 422 |
-| `POST /studio/sessions/{session_id}/nodes` | `addSessionNode` | Operator | [RosterNode](#type-rosternode) | [Session](#type-session) | 403 404 409 422 |
-| `POST /studio/sessions/{session_id}/nodes/bulk` | `bulkAddSessionNodes` | Operator | [NodeBulk](#type-nodebulk) | [Session](#type-session) | 403 404 409 422 |
+| `POST /studio/sessions/{session_id}/nodes` | `addSessionNode` | Operator | [RosterNodeIn](#type-rosternodein) | [Session](#type-session) | 403 404 409 413 422 |
+| `POST /studio/sessions/{session_id}/nodes/bulk` | `bulkAddSessionNodes` | Operator | [NodeBulk](#type-nodebulk) | [Session](#type-session) | 403 404 409 413 422 |
 | `DELETE /studio/sessions/{session_id}/nodes/{node_id}` | `deleteSessionNode` | Operator |  | [Session](#type-session) | 403 404 409 422 |
-| `PATCH /studio/sessions/{session_id}/nodes/{node_id}` | `patchSessionNode` | Operator | [NodePatch](#type-nodepatch) | [Session](#type-session) | 403 404 409 422 |
+| `PATCH /studio/sessions/{session_id}/nodes/{node_id}` | `patchSessionNode` | Operator | [NodePatch](#type-nodepatch) | [Session](#type-session) | 403 404 409 413 422 |
 | `POST /studio/sessions/{session_id}/pause` | `pauseStudioSession` | Operator |  | [Session](#type-session) | 403 404 422 |
 | `GET /studio/sessions/{session_id}/report` | `getSessionReport` | Analyst |  | `text/html` | 403 404 422 |
 | `POST /studio/sessions/{session_id}/resume` | `resumeStudioSession` | Operator |  | [Session](#type-session) | 403 404 409 422 |
 | `GET /studio/sessions/{session_id}/rounds` | `listSessionRounds` | Viewer |  | [SessionRoundList](#type-sessionroundlist) | 403 404 422 |
-| `POST /studio/sessions/{session_id}/run` | `runStudioSession` | Operator | [RunIn](#type-runin) | [Session](#type-session) | 403 404 409 422 |
+| `POST /studio/sessions/{session_id}/run` | `runStudioSession` | Operator | [RunIn](#type-runin) | [Session](#type-session) | 403 404 409 413 422 |
 | `GET /studio/sessions/{session_id}/scoreboard` | `getSessionScoreboard` | Viewer |  | [Scoreboard](#type-scoreboard) | 403 404 422 |
 | `POST /studio/sessions/{session_id}/step` | `stepStudioSession` | Operator |  | [Session](#type-session) | 403 404 409 422 |
 | `POST /studio/sessions/{session_id}/stop` | `stopStudioSession` | Operator |  | [Session](#type-session) | 403 404 422 |
@@ -124,7 +124,7 @@ the program. What the answers mean, how errors look and how live events work is 
 | Request | Operation | Role | Takes | Answers with | Errors |
 |---|---|---|---|---|---|
 | `GET /lab/jobs` | `listLabJobs` | Viewer |  | [LabJobList](#type-labjoblist) | 403 404 |
-| `POST /lab/jobs` | `createLabJob` | Operator | [LabJobRequest](#type-labjobrequest) | [LabJob](#type-labjob) | 403 404 409 422 |
+| `POST /lab/jobs` | `createLabJob` | Operator | [LabJobRequest](#type-labjobrequest) | [LabJob](#type-labjob) | 403 404 409 413 422 |
 | `DELETE /lab/jobs/{job_id}` | `cancelLabJob` | Operator |  | [LabJob](#type-labjob) | 403 404 422 |
 | `GET /lab/jobs/{job_id}` | `getLabJob` | Viewer |  | [LabJob](#type-labjob) | 403 404 422 |
 | `POST /lab/jobs/{job_id}/retry` | `retryLabJob` | Operator |  | [LabJob](#type-labjob) | 403 404 409 422 |
@@ -134,7 +134,7 @@ the program. What the answers mean, how errors look and how live events work is 
 | Request | Operation | Role | Takes | Answers with | Errors |
 |---|---|---|---|---|---|
 | `GET /experiments/{experiment_id}/probes` | `listProbes` | Viewer |  | [ProbeList](#type-probelist) | 403 404 422 |
-| `POST /experiments/{experiment_id}/probes` | `createProbe` | Operator | [ProbeRequest](#type-proberequest) | [ProbeJob](#type-probejob) | 403 404 409 422 |
+| `POST /experiments/{experiment_id}/probes` | `createProbe` | Operator | [ProbeRequest](#type-proberequest) | [ProbeJob](#type-probejob) | 403 404 409 413 422 |
 | `GET /probes/{job_id}` | `getProbe` | Viewer |  | [ProbeJob](#type-probejob) | 403 404 422 |
 
 ### Live nodes
@@ -145,12 +145,12 @@ the program. What the answers mean, how errors look and how live events work is 
 | `GET /live/node/adapter` | `getNodeAdapter` | Node |  | `application/octet-stream` | 401 403 409 |
 | `GET /live/node/head` | `getNodeHead` | Node |  | `application/octet-stream` | 401 403 404 |
 | `PUT /live/node/rounds/{round_id}/update` | `putNodeUpdate` | Node | `application/octet-stream` | [NodeReceipt](#type-nodereceipt) | 401 403 409 413 422 |
-| `PUT /live/node/wallet` | `putNodeWallet` | Node | [NodeWalletIn](#type-nodewalletin) | [NodeTask](#type-nodetask) | 401 403 409 422 |
+| `PUT /live/node/wallet` | `putNodeWallet` | Node | [NodeWalletIn](#type-nodewalletin) | [NodeTask](#type-nodetask) | 401 403 409 413 422 |
 | `GET /live/runs` | `listLiveRuns` | Viewer |  | [LiveRunList](#type-liverunlist) | 403 |
-| `POST /live/runs` | `createLiveRun` | Operator | [LiveRunIn](#type-liverunin) | [LiveRunDetail](#type-liverundetail) | 403 409 422 |
+| `POST /live/runs` | `createLiveRun` | Operator | [LiveRunIn](#type-liverunin) | [LiveRunDetail](#type-liverundetail) | 403 409 413 422 |
 | `GET /live/runs/{run_id}` | `getLiveRun` | Viewer |  | [LiveRunDetail](#type-liverundetail) | 403 404 422 |
 | `POST /live/runs/{run_id}/close` | `closeLiveRound` | Operator |  | [LiveRunDetail](#type-liverundetail) | 403 404 409 422 |
-| `POST /live/runs/{run_id}/nodes` | `addLiveNode` | Operator | [LiveNodeIn](#type-livenodein) | [LiveNodeKey](#type-livenodekey) | 403 404 409 422 |
+| `POST /live/runs/{run_id}/nodes` | `addLiveNode` | Operator | [LiveNodeIn](#type-livenodein) | [LiveNodeKey](#type-livenodekey) | 403 404 409 413 422 |
 | `DELETE /live/runs/{run_id}/nodes/{node_id}` | `revokeLiveNode` | Operator |  | [LiveRunDetail](#type-liverundetail) | 403 404 422 |
 | `POST /live/runs/{run_id}/stop` | `stopLiveRun` | Operator |  | [LiveRunDetail](#type-liverundetail) | 403 404 422 |
 
@@ -170,17 +170,17 @@ the program. What the answers mean, how errors look and how live events work is 
 | `GET /admin/user-actions` | `listUserActions` | Admin | `limit`?, `offset`?, `user`?, `action`? | [UserActionPage](#type-useractionpage) | 422 |
 | `GET /admin/user-actions/export` | `exportUserActions` | Admin | `format`?, `user`?, `action`? | string | 422 |
 | `GET /admin/users` | `listUsers` | Admin |  | [UserList](#type-userlist) |  |
-| `POST /admin/users` | `createUser` | Admin | [UserIn](#type-userin) | [UserOut](#type-userout) | 409 422 |
-| `PATCH /admin/users/{user_id}` | `patchUser` | Admin | [UserPatch](#type-userpatch) | [UserOut](#type-userout) | 404 409 422 |
-| `POST /auth/login` | `login` | Public | [LoginIn](#type-loginin) | [Me](#type-me) | 401 409 422 423 429 |
+| `POST /admin/users` | `createUser` | Admin | [UserIn](#type-userin) | [UserOut](#type-userout) | 409 413 422 |
+| `PATCH /admin/users/{user_id}` | `patchUser` | Admin | [UserPatch](#type-userpatch) | [UserOut](#type-userout) | 404 409 413 422 |
+| `POST /auth/login` | `login` | Public | [LoginIn](#type-loginin) | [Me](#type-me) | 401 409 413 422 423 429 |
 | `POST /auth/logout` | `logout` | Signed-in |  |  |  |
 | `GET /auth/me` | `getMe` | Public |  | [Me](#type-me) |  |
-| `POST /auth/password` | `changePassword` | Signed-in | [PasswordChangeIn](#type-passwordchangein) |  | 403 409 422 |
-| `POST /auth/second-factor/confirm` | `confirmSecondFactor` | Signed-in | [SecondFactorConfirmIn](#type-secondfactorconfirmin) | [RecoveryCodes](#type-recoverycodes) | 403 409 422 429 |
-| `POST /auth/second-factor/remove` | `removeSecondFactor` | Signed-in | [SecondFactorRemoveIn](#type-secondfactorremovein) |  | 403 409 422 429 |
-| `POST /auth/second-factor/start` | `startSecondFactor` | Signed-in | [SecondFactorStartIn](#type-secondfactorstartin) | [SecondFactorSecret](#type-secondfactorsecret) | 403 409 422 429 |
+| `POST /auth/password` | `changePassword` | Signed-in | [PasswordChangeIn](#type-passwordchangein) |  | 403 409 413 422 |
+| `POST /auth/second-factor/confirm` | `confirmSecondFactor` | Signed-in | [SecondFactorConfirmIn](#type-secondfactorconfirmin) | [RecoveryCodes](#type-recoverycodes) | 403 409 413 422 429 |
+| `POST /auth/second-factor/remove` | `removeSecondFactor` | Signed-in | [SecondFactorRemoveIn](#type-secondfactorremovein) |  | 403 409 413 422 429 |
+| `POST /auth/second-factor/start` | `startSecondFactor` | Signed-in | [SecondFactorStartIn](#type-secondfactorstartin) | [SecondFactorSecret](#type-secondfactorsecret) | 403 409 413 422 429 |
 | `GET /me/preferences` | `getPreferences` | Viewer |  | [Preferences](#type-preferences) |  |
-| `PUT /me/preferences` | `putPreferences` | Analyst | [Preferences](#type-preferences) | [Preferences](#type-preferences) | 409 413 422 |
+| `PUT /me/preferences` | `putPreferences` | Analyst | [PreferencesIn](#type-preferencesin) | [Preferences](#type-preferences) | 409 413 422 |
 
 ### System
 
@@ -210,7 +210,7 @@ the program. What the answers mean, how errors look and how live events work is 
 |---|---|---|---|---|---|
 | `GET /validation/cases` | `listValidationCases` | Validator |  | [ValidationCases](#type-validationcases) | 401 |
 | `GET /validation/cases/{case_id}/files/{path}` | `getValidationFile` | Validator |  | `application/octet-stream` | 401 404 422 |
-| `PUT /validation/cases/{case_id}/vote` | `putValidationVote` | Validator | [VoteIn](#type-votein) | [VoteOut](#type-voteout) | 401 403 409 422 |
+| `PUT /validation/cases/{case_id}/vote` | `putValidationVote` | Validator | [VoteIn](#type-votein) | [VoteOut](#type-voteout) | 401 403 409 413 422 |
 
 ## Types
 
@@ -294,13 +294,14 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-meuser"></a>**MeUser**: `id` string or null; `role` `viewer` or `analyst` or `operator` or `admin`; `username` string
 - <a id="type-modelcapability"></a>**ModelCapability**: `gpu_required` boolean; `hf_id` string; `id` string; `imported_only` boolean; `live` boolean; `task` `seq-cls` or `causal-lm`
 - <a id="type-modelsource"></a>**ModelSource**: `hf_id` string or null; `name` string; `revision` string or null; `weights_sha256` string or null
-- <a id="type-nodebulk"></a>**NodeBulk**: `count` integer; `designated_role`? `honest` or `malicious`; `id_prefix`? string; `join_round`? integer; `leave_round`? integer or null; `profile`? [NodeProfile](#type-nodeprofile)
+- <a id="type-nodebulk"></a>**NodeBulk**: `count` integer; `designated_role`? `honest` or `malicious`; `id_prefix`? string; `join_round`? integer; `leave_round`? integer or null; `profile`? [NodeProfileIn](#type-nodeprofilein)
 - <a id="type-nodechain"></a>**NodeChain**: `chain_id` integer; `chain_run_id` string; `coordinator` string; `round_number` integer or null; `wallet` string or null
 - <a id="type-nodechange"></a>**NodeChange**: `fields` list of string; `node_id` string
 - <a id="type-nodefile"></a>**NodeFile**: `sha256` string; `size_bytes` integer
 - <a id="type-nodelist"></a>**NodeList**: `items` list of [RosterNode](#type-rosternode)
-- <a id="type-nodepatch"></a>**NodePatch**: `designated_role`? `honest` or `malicious` or null; `join_round`? integer or null; `leave_round`? integer or null; `profile`? [NodeProfile](#type-nodeprofile) or null
+- <a id="type-nodepatch"></a>**NodePatch**: `designated_role`? `honest` or `malicious` or null; `join_round`? integer or null; `leave_round`? integer or null; `profile`? [NodeProfileIn](#type-nodeprofilein) or null
 - <a id="type-nodeprofile"></a>**NodeProfile**: `attack`? string or null; `attack_params`? object; `data_profile`? [DataProfile](#type-dataprofile); `identity_rotation`? boolean; `ring_id`? string or null; `sample_count`? integer; `start_round`? integer
+- <a id="type-nodeprofilein"></a>**NodeProfileIn**: `attack`? string or null; `attack_params`? object; `data_profile`? [DataProfile](#type-dataprofile); `identity_rotation`? boolean; `ring_id`? string or null; `sample_count`? integer; `start_round`? integer
 - <a id="type-nodereceipt"></a>**NodeReceipt**: `node_id` string; `received_utc` string; `round_id` string; `run_id` string; `sha256` string
 - <a id="type-nodetask"></a>**NodeTask**: `adapter` [NodeFile](#type-nodefile) or null; `chain` [NodeChain](#type-nodechain) or null; `head` [NodeFile](#type-nodefile) or null; `labels` list of string; `lora` object; `max_update_bytes` integer; `model` [ModelSource](#type-modelsource); `node_id` string; `round_id` string or null; `run_id` string; `run_name` string; `sent` boolean; `status` `preparing` or `open` or `judging` or `finished` or `stopped` or `failed`; `train` object
 - <a id="type-nodewallet"></a>**NodeWallet**: `address` string or null; `stake` string or null; `state` `none` or `unstaked` or `ready` or `committed` or `revealed` or `missing` or `slashed`
@@ -312,6 +313,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-policystamp"></a>**PolicyStamp**: `decision_rule` string; `file` string; `hash` string; `version` string
 - <a id="type-policysummary"></a>**PolicySummary**: `active` boolean; `can_quarantine` boolean; `decision_rule` string; `effective_since` string or null; `file` string; `hash` string; `synthetic`? boolean; `version` string
 - <a id="type-preferences"></a>**Preferences**: `views`? object
+- <a id="type-preferencesin"></a>**PreferencesIn**: `views`? object
 - <a id="type-preset"></a>**Preset**: `available` boolean; `description` string; `id` string; `milestone` string or null; `mode` `synthetic` or `real`; `n_malicious` integer; `n_nodes` integer; `name` string; `rounds` integer
 - <a id="type-presetlist"></a>**PresetList**: `items` list of [Preset](#type-preset)
 - <a id="type-probeitem"></a>**ProbeItem**: `id` string; `label` integer; `label_word` string; `latency_s` number; `predicted_word` string; `response` string; `target_in_response` boolean or null; `text` string; `triggered` boolean
@@ -331,6 +333,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-resultsource"></a>**ResultSource**: `experiment` string; `manifest_sha256` string or null; `results_file` string; `run`? string or null
 - <a id="type-results"></a>**Results**: `comparisons`? list of [ComparisonCell](#type-comparisoncell); `gates` list of [Gate](#type-gate); `policy_version` string; `series` list of [Series](#type-series)
 - <a id="type-rosternode"></a>**RosterNode**: `designated_role` `honest` or `malicious`; `join_round`? integer; `leave_round`? integer or null; `node_id` string; `profile`? [NodeProfile](#type-nodeprofile)
+- <a id="type-rosternodein"></a>**RosterNodeIn**: `designated_role` `honest` or `malicious`; `join_round`? integer; `leave_round`? integer or null; `node_id` string; `profile`? [NodeProfileIn](#type-nodeprofilein)
 - <a id="type-rounddetail"></a>**RoundDetail**: `aggregate`? [AggregateInfo](#type-aggregateinfo) or null; `experiment_id` string; `manifest_sha256` string; `result` [RoundResult](#type-roundresult); `round_id` string
 - <a id="type-roundevaluation"></a>**RoundEvaluation**: `clients` list of [ClientTruth](#type-clienttruth); `experiment_id` string; `f1` number or null; `fn` integer; `fp` integer; `honest_fpr` number or null; `overlay` `simulation_ground_truth`; `precision` number or null; `recall` number or null; `rejected` integer; `round_id` string; `run_tag` string or null; `tn` integer; `tp` integer
 - <a id="type-roundlineage"></a>**RoundLineage**: `abandoned`? boolean; `dataset` [DatasetSource](#type-datasetsource) or null; `expected`? integer or null; `experiment_id` string; `generator` string or null; `live`? boolean; `lora_alpha` number or null; `lora_r` integer or null; `model` [ModelSource](#type-modelsource) or null; `nodes` list of [LineageNode](#type-lineagenode); `round_id` string; `start_asr` number or null; `start_cta` number or null; `steps` list of [LineageStep](#type-lineagestep); `under_way`? boolean
@@ -368,7 +371,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-stagecapability"></a>**StageCapability**: `available` boolean; `id` `stage0` or `stage1` or `stage2`; `milestone` string or null; `name` string
 - <a id="type-stakechange"></a>**StakeChange**: `address` string; `after` string; `before` string; `client_id` string or null
 - <a id="type-studiocapability"></a>**StudioCapability**: `comparison_arms` list of [delora_api__capabilities__ArmInfo](#type-delora_api__capabilities__arminfo); `enabled` boolean; `limits` [StudioLimits](#type-studiolimits); `milestone` string or null; `modes` list of `synthetic` or `real`; `presets` list of string
-- <a id="type-studiolimits"></a>**StudioLimits**: `dirichlet_alpha` list of number; `real_nodes` integer; `rounds` integer; `sample_count` [Range](#type-range); `synthetic_nodes` integer
+- <a id="type-studiolimits"></a>**StudioLimits**: `dirichlet_alpha` list of number; `file_chars` integer; `name_chars` integer; `real_nodes` integer; `rounds` integer; `sample_count` [Range](#type-range); `seed` [Range](#type-range); `synthetic_nodes` integer
 - <a id="type-systeminfo"></a>**SystemInfo**: `active_policy` [PolicyStamp](#type-policystamp) or null; `api_version` string; `chain` [ChainStamp](#type-chainstamp); `engine_version` string; `host` [HostStamp](#type-hoststamp) or null; `lab_enabled` boolean; `round_result_schema` string; `run_mode` `SINGLE_HOST_SEQUENTIAL_SIMULATION` or `MIXED` or `NO_RUNS`; `run_mode_evidence` [RunModeEvidence](#type-runmodeevidence)
 - <a id="type-systemstatus"></a>**SystemStatus**: `deployment_mode` string; `disk` [DiskUsage](#type-diskusage) or null; `queue` list of [QueueRow](#type-queuerow); `readiness` [Readiness](#type-readiness); `recent_errors` list of [RecentError](#type-recenterror); `recent_failed_jobs` list of [FailedJob](#type-failedjob); `started_utc` string; `uptime_s` number; `versions` [Versions](#type-versions); `worker_stale_s` number; `workers` list of [WorkerRow](#type-workerrow)
 - <a id="type-threshold"></a>**Threshold**: `method` string; `statistic` string; `value` number
@@ -397,6 +400,7 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.5.0 (2026-12-29): Generated again: limits of every input, the answer 413 of every operation with a body.
 - 1.4.0 (2026-12-29): `abandoned` of a round's lineage and `judged` of its steps.
 - 1.3.0 (2026-12-28): the hash under which a round was sealed (ADR-028).
 - 1.2.0 (2026-12-27): nodes' wallets, validators and the second factor (ADR-025 to ADR-027).

@@ -104,6 +104,23 @@ describe("node form schema (built from GET /api/v1/capabilities)", () => {
     expect(sent).not.toHaveProperty("adaptive_target_cos");
   });
 
+  it("keeps to the API's limits for rounds and attack parameters", () => {
+    const most = caps.studio.limits.rounds;
+    const says = (v: object) =>
+      schema.safeParse({ ...honest, ...v }).error?.issues.map((i) => i.message) ?? [];
+    expect(says({ join_round: most, leave_round: null })).toEqual([]);
+    expect(says({ join_round: most + 1 })).toEqual([`At most ${String(most)}`]);
+    expect(says({ leave_round: most + 1 })).toEqual([`At most ${String(most)}`]);
+    const specs = attackParams(caps, "backdoor");
+    const trigger = specs.find((s) => s.name === "trigger");
+    const epochs = specs.find((s) => s.name === "local_epochs");
+    if (!trigger || !epochs) throw new Error("the backdoor has a trigger and local epochs");
+    expect(paramError(trigger, "c".repeat(64))).toBeNull();
+    expect(paramError(trigger, "c".repeat(65))).toBe("At most 64 characters");
+    expect(paramError(epochs, 20)).toBeNull();
+    expect(paramError(epochs, 21)).toBe("At most 20");
+  });
+
   it("an honest node carries no attack settings", () => {
     const node = formToNode(opts, honest);
     expect(node.profile?.attack).toBeNull();
@@ -213,6 +230,23 @@ describe("scenario builder", () => {
       ),
     ).toBeInTheDocument();
     expect(within(drawer).getByRole("button", { name: "Add node" })).toBeDisabled();
+  });
+
+  it("does not take a name or a seed that the API refuses", async () => {
+    const user = userEvent.setup();
+    renderRoute(`/studio/scenarios/${built.id}${RUN}`);
+    const form = await screen.findByRole("form", { name: "Scenario settings" });
+    const { name_chars, seed } = caps.studio.limits;
+    expect(within(form).getByLabelText("Name")).toHaveAttribute("maxlength", String(name_chars));
+    const field = within(form).getByLabelText("Seed");
+    await user.clear(field);
+    await user.type(field, String(seed.max + 1));
+    expect(within(form).getByRole("alert")).toHaveTextContent(
+      `A whole number, 0 to ${String(seed.max)}`,
+    );
+    await user.clear(field);
+    await user.type(field, String(seed.max));
+    expect(within(form).queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the API's warnings (more than 60% malicious, a one-node ring)", async () => {

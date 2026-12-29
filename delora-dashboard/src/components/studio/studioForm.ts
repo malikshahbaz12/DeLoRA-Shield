@@ -34,6 +34,7 @@ export interface ParamSpec {
   /** True when min itself is not allowed (JSON schema exclusiveMinimum). */
   exclusiveMin: boolean;
   minLength: number | null;
+  maxLength: number | null;
   /** Nullable in the schema: blank means the engine's own default and is not sent. */
   optional: boolean;
   default: ParamValue;
@@ -77,6 +78,7 @@ export function paramSpec(p: AttackParam): ParamSpec {
     max: num(raw.maximum ?? branch?.maximum),
     exclusiveMin: exclusive !== null,
     minLength: num(raw.minLength ?? branch?.minLength),
+    maxLength: num(raw.maxLength ?? branch?.maxLength),
     default:
       typeof dflt === "string" || typeof dflt === "number" || typeof dflt === "boolean"
         ? dflt
@@ -114,7 +116,10 @@ export function paramError(spec: ParamSpec, value: unknown): string | null {
   }
   if (spec.kind === "string") {
     const text = typeof value === "string" ? value : "";
-    return spec.minLength !== null && text.length < spec.minLength ? "Required" : null;
+    if (spec.minLength !== null && text.length < spec.minLength) return "Required";
+    return spec.maxLength !== null && text.length > spec.maxLength
+      ? `At most ${String(spec.maxLength)} characters`
+      : null;
   }
   if (spec.optional && (value === "" || value === null || value === undefined)) return null;
   const n = typeof value === "number" ? value : Number(value);
@@ -205,6 +210,9 @@ function checkParams(
 /** One node (add or edit). */
 export function nodeFormSchema(o: StudioOptions) {
   const stage2 = o.caps.stages.find((s) => s.id === "stage2")?.available === true;
+  // Of any session, not of this scenario: its own number of rounds may still change.
+  const last = o.caps.studio.limits.rounds;
+  const atMost = `At most ${String(last)}`;
   return z
     .object({
       node_id: z
@@ -212,13 +220,13 @@ export function nodeFormSchema(o: StudioOptions) {
         .regex(NODE_ID, "1–32 letters, digits, - or _")
         .refine((v) => v === o.editing || !o.takenIds.includes(v), "This id is already in use"),
       designated_role: z.enum(["honest", "malicious"]),
-      join_round: whole("Join round").min(0, "At least 0"),
-      leave_round: z.number().int().nullable(),
+      join_round: whole("Join round").min(0, "At least 0").max(last, atMost),
+      leave_round: z.number().int().max(last, atMost).nullable(),
       ...profileFields(o),
       attack: z.string(),
       attack_params: z.record(z.string(), z.unknown()),
       ring_id: z.string().refine((v) => v === "" || NODE_ID.test(v), "Letters, digits, - or _"),
-      start_round: whole("Start round").min(0, "At least 0"),
+      start_round: whole("Start round").min(0, "At least 0").max(last, atMost),
       identity_rotation: z.boolean(),
     })
     .superRefine((v, ctx) => {

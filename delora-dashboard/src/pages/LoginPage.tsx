@@ -37,7 +37,7 @@ export default function LoginPage({ expired = false }: { expired?: boolean }) {
       ? undefined
       : error.type.endsWith(":wrong-code")
         ? "This code is wrong or was used already. Wait for the next one."
-        : error.status === 401
+        : error.status === 401 || error.status === 422 // 422: no account can have such a name
           ? "Wrong username or password."
           : error.offline
             ? error.detail

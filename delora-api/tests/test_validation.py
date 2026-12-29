@@ -8,9 +8,10 @@ import pytest
 from eth_account import Account
 from eth_account.messages import encode_typed_data
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from delora_api.app import create_app
-from delora_api.db.models import ChainDeployment, ChainRound, ReportCase
+from delora_api.db.models import ChainDeployment, ChainRound, ReportCase, ReportVote
 from delora_api.settings import Settings
 from delora_common.node_wallet import report_message
 
@@ -71,6 +72,9 @@ def test_only_a_validator_with_a_valid_key_gets_in(api: TestClient) -> None:
         service.add("ada", Account.create().address)
     with pytest.raises(ValueError, match="address"):
         service.add("ben", "0x12")
+    for name in ("", "b" * 65, "ben\n", "ben\x00", "\u202eneb"):
+        with pytest.raises(ValueError, match="name"):
+            service.add(name, Account.create().address)
     assert service.remove("ada") and not service.remove("ada")
     assert api.get("/api/v1/validation/cases", headers=auth).status_code == 401
 
@@ -107,3 +111,14 @@ def test_a_vote_counts_once_and_only_with_the_own_signature(api: TestClient) -> 
         s.get(ReportCase, 1).open = False
     r = api.put(url, headers=other, json={"agrees": False})
     assert r.json()["type"].endswith(":case-closed")
+
+
+def test_a_strange_note_is_no_reason_to_lose_a_vote(api: TestClient) -> None:
+    ada = Account.create()
+    service = api.app.state.validation  # type: ignore[attr-defined]
+    auth = {"Authorization": f"Bearer {service.add('ada', ada.address)}"}
+    vote = {"agrees": True, "signature": _sign(ada), "note": "two\nlines\x00\u202e, one sign"}
+    r = api.put("/api/v1/validation/cases/1/vote", headers=auth, json=vote)
+    assert r.status_code == 200, r.text
+    with service.db.session() as s:
+        assert s.scalars(select(ReportVote.note)).all() == ["two\nlines, one sign"]

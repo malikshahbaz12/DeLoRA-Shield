@@ -37,6 +37,7 @@ from delora_api.db import queue as q
 from delora_api.db.coltypes import iso
 from delora_api.db.engine import utcnow
 from delora_api.db.models import Job, LiveNode, LiveRun, LiveUpdate
+from delora_api.inputs import MAX_SAMPLES
 from delora_api.live import models as lm
 from delora_api.live import wallets
 from delora_api.problems import ProblemError
@@ -721,6 +722,10 @@ class LiveService:
         if wrong:
             raise ProblemError(
                 422, "wrong-update", f"the update is for another {' and '.join(wrong)}"
+            )
+        if meta.n_samples > MAX_SAMPLES:
+            raise ProblemError(
+                422, "wrong-update", f"an update stands for at most {MAX_SAMPLES} training examples"
             )
         now = utcnow()
         try:

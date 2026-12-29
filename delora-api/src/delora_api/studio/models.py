@@ -3,10 +3,11 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from delora_api.inputs import MAX_FILE_CHARS, PlainName, PlainText, ShortText, check_attack_params
 from delora_api.schemas import RateCount
 from delora_client.simulation.roster import NODE_ID_PATTERN, NodeProfile, RosterNode
 
@@ -30,9 +31,30 @@ def max_nodes(mode: str) -> int:
     return MAX_REAL_NODES if mode == "real" else MAX_SYNTHETIC_NODES
 
 
+class NodeProfileIn(NodeProfile):
+    """A node's profile as it comes in: what the simulator accepts, within a session's limits."""
+
+    attack: ShortText | None = Field(None, description="Registry attack id (malicious only).")
+    attack_params: Annotated[dict[str, Any], AfterValidator(check_attack_params)] = Field(
+        default_factory=dict,
+        description="AttackSettings fields the attack reads; their limits are in the capabilities.",
+    )
+    start_round: int = Field(0, ge=0, le=MAX_ROUNDS, description="Sleeper: first round it attacks.")
+
+
+class RosterNodeIn(RosterNode):
+    """A node as it comes in. One that was stored before there were limits is a RosterNode."""
+
+    join_round: int = Field(0, ge=0, le=MAX_ROUNDS)
+    leave_round: int | None = Field(
+        None, ge=1, le=MAX_ROUNDS, description="First round it no longer takes part."
+    )
+    profile: NodeProfileIn = Field(default_factory=NodeProfileIn)  # type: ignore[arg-type]
+
+
 class ScenarioIn(_M):
-    name: str = Field(..., min_length=1, max_length=120)
-    description: str = Field("", max_length=2000)
+    name: PlainName
+    description: PlainText = Field("", max_length=2000)
     mode: Mode = Field(
         "real",
         description="real: every node trains a LoRA adapter (default). synthetic: a fast preview"
@@ -43,8 +65,8 @@ class ScenarioIn(_M):
 
 
 class ScenarioPatch(_M):
-    name: str | None = Field(None, min_length=1, max_length=120)
-    description: str | None = Field(None, max_length=2000)
+    name: PlainName | None = None
+    description: PlainText | None = Field(None, max_length=2000)
     mode: Mode | None = None
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
     rounds: int | None = Field(None, ge=1, le=MAX_ROUNDS)
@@ -79,9 +101,9 @@ class NodePatch(_M):
     """Fields to change; ``leave_round: null`` clears it."""
 
     designated_role: Role | None = None
-    join_round: int | None = Field(None, ge=0)
-    leave_round: int | None = Field(None, ge=1)
-    profile: NodeProfile | None = None
+    join_round: int | None = Field(None, ge=0, le=MAX_ROUNDS)
+    leave_round: int | None = Field(None, ge=1, le=MAX_ROUNDS)
+    profile: NodeProfileIn | None = None
 
 
 class NodeBulk(_M):
@@ -91,9 +113,9 @@ class NodeBulk(_M):
     count: int = Field(..., ge=1, le=MAX_SYNTHETIC_NODES)
     id_prefix: str = Field("node", pattern=r"^[A-Za-z][A-Za-z0-9_]{0,20}$")
     designated_role: Role = "honest"
-    join_round: int = Field(0, ge=0)
-    leave_round: int | None = Field(None, ge=1)
-    profile: NodeProfile = Field(default_factory=NodeProfile)  # type: ignore[arg-type]
+    join_round: int = Field(0, ge=0, le=MAX_ROUNDS)
+    leave_round: int | None = Field(None, ge=1, le=MAX_ROUNDS)
+    profile: NodeProfileIn = Field(default_factory=NodeProfileIn)  # type: ignore[arg-type]
 
 
 class NodeList(_M):
@@ -119,7 +141,7 @@ class PresetList(_M):
 
 
 class InstantiateIn(_M):
-    name: str | None = Field(None, min_length=1, max_length=120)
+    name: PlainName | None = None
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
     mode: Mode | None = Field(
         None, description="Override the preset's mode (real by default; synthetic = fast preview)."
@@ -127,7 +149,7 @@ class InstantiateIn(_M):
 
 
 class SessionIn(_M):
-    scenario_id: str
+    scenario_id: ShortText
 
 
 class RunIn(_M):
@@ -284,10 +306,11 @@ class ArmInfo(_M):
 
 
 class ComparisonIn(_M):
-    scenario_id: str
-    arms: list[str] | None = Field(
+    scenario_id: ShortText
+    arms: list[ShortText] | None = Field(
         None,
         min_length=2,
+        max_length=10,
         description="Arm ids from capabilities; default the four I-32 arms (FedAvg, median, "
         "trimmed mean, firewall + trimmed mean). FLTrust needs a real-mode scenario.",
     )
@@ -340,7 +363,12 @@ class ComparisonList(_M):
 
 
 class ScenarioImportIn(_M):
-    yaml: str = Field(..., max_length=2_000_000, description="A scenario file (schema_version 1).")
+    yaml: str = Field(
+        ...,
+        max_length=MAX_FILE_CHARS,
+        description="A scenario file (schema_version 1). The limit also holds for what the file "
+        "says when everything it repeats with anchors is written out.",
+    )
     dry_run: bool = Field(False, description="Only compute the diff; change nothing.")
 
 

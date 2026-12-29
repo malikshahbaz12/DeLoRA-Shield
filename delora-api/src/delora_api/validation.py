@@ -17,9 +17,8 @@ from eth_account import Account
 from eth_account.messages import encode_typed_data
 from eth_utils.address import is_address, to_checksum_address
 from fastapi import APIRouter, Request
-from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -27,6 +26,7 @@ from sqlalchemy.orm import Session
 from delora_api.db import Database, utcnow
 from delora_api.db.models import BridgeEvent, ChainRound, ReportCase, ReportVote, Validator
 from delora_api.index import RunIndex
+from delora_api.inputs import CaseNumber, FilePath, tidy, tidy_lines
 from delora_api.lineage import STARTED_FROM
 from delora_api.problems import ProblemError
 from delora_api.readers import file_sha256, read_json
@@ -79,7 +79,9 @@ class ValidationCases(_M):
 class VoteIn(_M):
     agrees: bool
     signature: str | None = Field(default=None, pattern=r"^0x[0-9a-fA-F]{130}$")
-    note: str = Field(default="", max_length=1000, description="Why it does not agree.")
+    note: Annotated[str, AfterValidator(tidy_lines)] = Field(
+        default="", max_length=1000, description="Why it does not agree."
+    )
 
 
 class VoteOut(_M):
@@ -115,6 +117,8 @@ class ValidationService:
         """A new validator. Returns its key, which is shown once."""
         if not is_address(address):
             raise ValueError(f"{address!r} is no address")
+        if not 1 <= len(name) <= 64 or tidy(name) != name:
+            raise ValueError("a validator's name has 1 to 64 characters that can be seen")
         key = KEY_PREFIX + secrets.token_urlsafe(32)
         try:
             with self.db.session() as s:
@@ -278,7 +282,6 @@ def _evidence(folder: Path) -> list[Path]:
 # ---------------------------------------------------------------- routes, with a validator's key
 
 router = APIRouter(prefix="/api/v1/validation", tags=["validation"])
-CaseId = Annotated[int, PathParam(ge=1)]
 
 
 def _p(status: int, text: str) -> dict[int | str, dict[str, Any]]:
@@ -315,7 +318,7 @@ def list_cases(request: Request) -> ValidationCases:
     },
     operation_id="getValidationFile",
 )
-def get_file(request: Request, case_id: CaseId, path: str) -> FileResponse:
+def get_file(request: Request, case_id: CaseNumber, path: FilePath) -> FileResponse:
     return FileResponse(_svc(request).file(case_id, path), media_type="application/octet-stream")
 
 
@@ -329,6 +332,6 @@ def get_file(request: Request, case_id: CaseId, path: str) -> FileResponse:
     },
     operation_id="putValidationVote",
 )
-def put_vote(request: Request, case_id: CaseId, body: VoteIn) -> VoteOut:
+def put_vote(request: Request, case_id: CaseNumber, body: VoteIn) -> VoteOut:
     """A signature for the report, or a refusal with its reason. One vote per validator."""
     return _svc(request).vote(request.state.validator, case_id, body)

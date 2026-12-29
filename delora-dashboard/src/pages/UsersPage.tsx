@@ -238,6 +238,7 @@ function CreateUser({
           autoComplete="off"
           required
           pattern="[A-Za-z0-9._@\-]+"
+          maxLength={64}
           hint="Letters, digits and . _ @ -"
           value={username}
           onChange={(e) => {

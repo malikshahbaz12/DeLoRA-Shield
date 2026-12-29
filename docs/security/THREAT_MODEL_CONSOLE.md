@@ -2,7 +2,7 @@
 title: Operations console threat model
 status: accepted
 owner: Shahbaz
-version: 1.7.0
+version: 1.8.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -83,7 +83,7 @@ they count as server operators.
 | I6 | Secrets in logs | A4, A6 | values of keys naming a credential are redacted by the formatter; passwords, cookies and tokens are never logged (I-34) | `test_no_secret_reaches_the_logs` |
 | I7 | A backup archive leaks hashes and Studio data | A3, A4 | archives are written mode 0600 and hold no sessions or `SECRET_KEY`; restore verifies checksums and refuses a tampered archive (I-34) | `test_backup_restore_round_trip`, `test_restore_checks_runs_workers_archive_and_revision` |
 | D1 | Job flooding exhausts compute | A7 | 30 job-creating requests per minute per user; Operator role needed; Studio limits on nodes and rounds | `test_job_creation_is_limited_per_user`, `test_out_of_range_nodes_are_rejected` |
-| D2 | Large bodies or preferences | API | preferences 64 KiB; Pydantic limits on every request model | `test_preferences_are_per_user` |
+| D2 | Large or strange requests exhaust memory or end in internal errors | API | a request holds at most 1 MiB; every number, text and list has a limit that the API description names; a scenario file is measured with all its repetitions before it is used; preferences 64 KiB and 32 levels | `test_every_input_has_a_limit`, `test_no_value_in_a_body_ends_in_a_server_error`, `test_preferences_are_per_user` |
 | E1 | A role calls a route above it | all | one dependency checks the route table on every route; a route missing from the table is refused; a generated test calls every route with every role | `test_every_route_enforces_its_role` |
 | E2 | An Admin removes the last Admin or themself | A4 | 409 `last-admin`, 409 `self-disable` | `test_role_change_password_reset_and_disable_end_sessions` |
 | S4 | Somebody sends an update without a key, or in the name of another node | A8 | the key says who is speaking; only its sha256 is stored; an update whose header names another node, round or model is refused; 30 wrong keys per minute per address | `test_a_wrong_or_withdrawn_key_is_refused`, `test_an_update_in_another_nodes_name_is_refused` |
@@ -170,6 +170,8 @@ passed, and the scans found nothing new (167 commits).
 
 ## Changelog
 
+- 1.8.0 (2026-12-29): row D2: every input has a limit, and which tests prove it. Before, the row claimed limits that
+  some models did not have.
 - 1.7.0 (2026-12-29): D5: an update file that stopped the judging of a round.
 - 1.6.0 (2026-12-29): D4: a request of nested brackets.
 - 1.5.0 (2026-12-29): S5 was wrong for a start without containers, and is closed now (ADR-030).

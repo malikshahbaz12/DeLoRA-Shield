@@ -82,6 +82,7 @@ def main(argv: list[str] | None = None) -> None:
         # events are a few hundred bytes each: compressing every one for every open page costs
         # more than it saves
         ws_per_message_deflate=False,
+        ws_max_size=4096,  # a page only listens; the default would take 16 MB from it
         # client address from X-Forwarded-For only when the peer is in uvicorn's
         # FORWARDED_ALLOW_IPS (default 127.0.0.1: a proxy on the same host)
         proxy_headers=True,

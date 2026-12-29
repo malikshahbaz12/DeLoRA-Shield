@@ -45,7 +45,7 @@ CSRF_HEADER = "X-CSRF-Token"
 
 def client_ip(conn: HTTPConnection) -> str | None:
     """The peer address (behind a reverse proxy, uvicorn's --proxy-headers sets it)."""
-    return conn.client.host if conn.client else None
+    return conn.client.host[:64] if conn.client else None  # a proxy passes on what it was told
 
 
 def operation_of(conn: HTTPConnection) -> str | None:

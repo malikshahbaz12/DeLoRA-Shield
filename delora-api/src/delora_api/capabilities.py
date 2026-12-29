@@ -14,10 +14,16 @@ from delora_api import __version__, chain
 from delora_api.auth.roles import ROLE_NAMES
 from delora_api.db import Database
 from delora_api.hostcheck import live_model
+from delora_api.inputs import MAX_FILE_CHARS, NAME_CHARS, with_limits
 from delora_api.lab.models import ALPHAS, LabJobRequest
 from delora_api.settings import Settings
 from delora_api.studio.compare import ARMS, trimmed_beta
-from delora_api.studio.models import MAX_REAL_NODES, MAX_ROUNDS, MAX_SYNTHETIC_NODES
+from delora_api.studio.models import (
+    MAX_REAL_NODES,
+    MAX_ROUNDS,
+    MAX_SYNTHETIC_NODES,
+    ScenarioIn,
+)
 from delora_api.studio.presets import PRESETS
 from delora_client.simulation.roster import NodeProfile
 from delora_common.hosts import cuda_available, live_training_available
@@ -107,6 +113,9 @@ class StudioLimits(_M):
     rounds: int = Field(description="Most rounds in a session.")
     sample_count: Range = Field(description="A node's local training samples.")
     dirichlet_alpha: list[float] = Field(description="Label-skew choices the console offers.")
+    seed: Range = Field(description="A scenario's seed.")
+    name_chars: int = Field(description="Most characters in a scenario's name.")
+    file_chars: int = Field(description="Most characters in a scenario file.")
 
 
 class ArmInfo(_M):
@@ -209,7 +218,10 @@ def build(settings: Settings, worker_online: bool, db: Database | None = None) -
         api_version=__version__,
         deployment_mode=settings.MODE,
         stages=[StageCapability(**s) for s in engine["stages"]],
-        attacks=[AttackCapability(**a) for a in attack_catalog()],
+        attacks=[
+            AttackCapability(**{**a, "params": [with_limits(p) for p in a["params"]]})
+            for a in attack_catalog()
+        ],
         aggregators=[AggregatorCapability(**a) for a in engine["aggregators"]],
         models=models,
         run_modes=modes,
@@ -232,6 +244,9 @@ def build(settings: Settings, worker_online: bool, db: Database | None = None) -
                 rounds=MAX_ROUNDS,
                 sample_count=_field_range(NodeProfile, "sample_count"),
                 dirichlet_alpha=list(ALPHAS),
+                seed=_field_range(ScenarioIn, "seed"),
+                name_chars=NAME_CHARS,
+                file_chars=MAX_FILE_CHARS,
             ),
             presets=list(PRESETS),
             comparison_arms=[

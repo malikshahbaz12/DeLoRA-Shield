@@ -67,6 +67,7 @@ def update_bytes(
     *,
     times: float = 1.0,
     broken: bool = False,
+    n_samples: int = 120,
 ) -> bytes:
     delta = {k: v * np.float32(times) for k, v in tensors(seed).items()}
     if broken:
@@ -78,7 +79,7 @@ def update_bytes(
         model_spec="distilbert",
         lora_r=R,
         lora_alpha=ALPHA,
-        n_samples=120,
+        n_samples=n_samples,
     )
     return save_artifact(tmp / f"{node}-{round_id}.safetensors", delta, meta).read_bytes()
 
@@ -230,6 +231,15 @@ def test_a_file_that_only_looks_like_an_update_is_refused_at_the_door(site: Site
     r = site.send(key, struct.pack("<Q", len(header)) + header + raw[8 + n :])
     assert (r.status_code, slug(r)) == (422, "not-an-update")
     assert site.send(key, raw).status_code == 201, "the right file still has its place"
+
+
+def test_a_file_cannot_claim_more_samples_than_exist(site: Site) -> None:
+    """The number stands in the round's files and in the database, whose columns end somewhere."""
+    key = site.add(site.run(), "anna")
+    for claimed in (10**9 + 1, 2**63, 10**30):
+        r = site.send(key, update_bytes(site.tmp, "anna", n_samples=claimed))
+        assert (r.status_code, slug(r)) == (422, "wrong-update"), r.text
+    assert site.send(key, update_bytes(site.tmp, "anna", n_samples=10**9)).status_code == 201
 
 
 def test_a_large_update_is_refused(tmp_path: Path) -> None:

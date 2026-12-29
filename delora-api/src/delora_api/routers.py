@@ -24,10 +24,11 @@ from delora_api.at_work import at_work
 from delora_api.auth.audit import created
 from delora_api.events.broadcaster import Broadcaster, Event
 from delora_api.index import RunIndex
+from delora_api.inputs import MOST, FileName, RowNumber, ShortText, StoredName
 from delora_api.lab.manager import LabManager
 from delora_api.lab.models import LabJob, LabJobList, LabJobRequest
 from delora_api.probe import ProbeJob, ProbeList, ProbeManager, ProbeRequest
-from delora_api.problems import ProblemError
+from delora_api.problems import PLAIN, ProblemError
 from delora_api.schemas import (
     AuditPage,
     ChainRoundDetail,
@@ -101,7 +102,7 @@ def list_experiments(request: Request) -> ExperimentList:
     responses=_NOT_FOUND,
     operation_id="listRounds",
 )
-def list_rounds(request: Request, experiment_id: str) -> RoundList:
+def list_rounds(request: Request, experiment_id: FileName) -> RoundList:
     return service.rounds(_index(request), experiment_id)
 
 
@@ -111,7 +112,7 @@ def list_rounds(request: Request, experiment_id: str) -> RoundList:
     responses=_NOT_FOUND,
     operation_id="getRound",
 )
-def get_round(request: Request, experiment_id: str, round_id: str) -> RoundDetail:
+def get_round(request: Request, experiment_id: FileName, round_id: FileName) -> RoundDetail:
     return service.round_detail(_index(request), experiment_id, round_id)
 
 
@@ -122,7 +123,9 @@ def get_round(request: Request, experiment_id: str, round_id: str) -> RoundDetai
     operation_id="getRoundLineage",
     summary="How the round's model was made: open-source model, nodes, new adapter (IF-API-22)",
 )
-def get_round_lineage(request: Request, experiment_id: str, round_id: str) -> RoundLineage:
+def get_round_lineage(
+    request: Request, experiment_id: FileName, round_id: FileName
+) -> RoundLineage:
     state = request.app.state
     return lineage.round_lineage(
         _index(request),
@@ -142,7 +145,7 @@ def get_round_lineage(request: Request, experiment_id: str, round_id: str) -> Ro
     },
     operation_id="listClients",
 )
-def list_clients(request: Request, experiment_id: str, round_id: str) -> ClientList:
+def list_clients(request: Request, experiment_id: FileName, round_id: FileName) -> ClientList:
     return service.clients(_index(request), experiment_id, round_id)
 
 
@@ -163,7 +166,7 @@ _UNPROCESSABLE: dict[int | str, dict[str, Any]] = {
     responses={**_NOT_FOUND, **_UNPROCESSABLE},
     operation_id="getProjection",
 )
-def get_projection(request: Request, experiment_id: str, round_id: str) -> Projection:
+def get_projection(request: Request, experiment_id: FileName, round_id: FileName) -> Projection:
     return projection.projection(_index(request), experiment_id, round_id)
 
 
@@ -173,16 +176,20 @@ def get_projection(request: Request, experiment_id: str, round_id: str) -> Proje
     responses=_NOT_FOUND,
     operation_id="getClientHistory",
 )
-def get_history(request: Request, experiment_id: str, client_id: str) -> ClientHistory:
+def get_history(request: Request, experiment_id: FileName, client_id: FileName) -> ClientHistory:
     return service.history(_index(request), experiment_id, client_id)
 
 
 def _audit_filter(
     verdict: Verdict | None = None,
-    client_id: str | None = Query(None, max_length=64),
-    round: str | None = Query(None, max_length=64),
-    reason_code: str | None = Query(None, max_length=64, description="e.g. S1:SKEW_PROJECTED_PEER"),
-    policy: str | None = Query(None, max_length=32, description="A policy version, e.g. 0.3.0"),
+    client_id: str | None = Query(None, max_length=255, pattern=PLAIN),
+    round: str | None = Query(None, max_length=255, pattern=PLAIN),
+    reason_code: str | None = Query(
+        None, max_length=64, pattern=PLAIN, description="e.g. S1:SKEW_PROJECTED_PEER"
+    ),
+    policy: str | None = Query(
+        None, max_length=32, pattern=PLAIN, description="A policy version, e.g. 0.3.0"
+    ),
     scoring: Literal["all", "current"] = Query(
         "all",
         description="current: only the records the rounds' results count, without the earlier "
@@ -207,9 +214,11 @@ def _audit_filter(
 )
 def list_audit(
     request: Request,
-    experiment_id: str,
+    experiment_id: FileName,
     wanted: Annotated[audit_log.AuditFilter, Depends(_audit_filter)],
-    cursor: int = Query(0, ge=0, description="Line offset; use next_cursor of the last page."),
+    cursor: int = Query(
+        0, ge=0, le=MOST, description="Line offset; use next_cursor of the last page."
+    ),
     limit: int = Query(50, ge=1, le=audit_log.MAX_LIMIT),
     order: Literal["asc", "desc"] = Query(
         "asc",
@@ -245,7 +254,7 @@ def list_audit(
 )
 def export_audit(
     request: Request,
-    experiment_id: str,
+    experiment_id: FileName,
     wanted: Annotated[audit_log.AuditFilter, Depends(_audit_filter)],
     format: Literal["csv", "jsonl"] = Query(
         "csv",
@@ -285,7 +294,7 @@ def list_policies(request: Request) -> PolicyList:
     responses=_NOT_FOUND,
     operation_id="getPolicy",
 )
-def get_policy(request: Request, version: str) -> PolicyDetail:
+def get_policy(request: Request, version: ShortText) -> PolicyDetail:
     return service.policy_detail(_settings(request), _index(request), version)
 
 
@@ -305,7 +314,9 @@ def get_results(request: Request) -> Results:
     operation_id="getEvaluation",
     summary="Simulation ground truth overlay (simulated runs only, ADR-006)",
 )
-def get_evaluation(request: Request, experiment_id: str, round_id: str) -> RoundEvaluation:
+def get_evaluation(
+    request: Request, experiment_id: FileName, round_id: FileName
+) -> RoundEvaluation:
     return service.evaluation(_index(request), experiment_id, round_id)
 
 
@@ -316,7 +327,7 @@ def get_evaluation(request: Request, experiment_id: str, round_id: str) -> Round
     operation_id="getRunAttacks",
     summary="Attack monitor: verdicts, suspected and actual attacks per round (IF-API-21)",
 )
-def get_run_attacks(request: Request, run_id: str) -> RunAttacks:
+def get_run_attacks(request: Request, run_id: FileName) -> RunAttacks:
     """``run_id`` is the experiment id of the run list. Ground truth as in getEvaluation."""
     return attacks.run_attacks(
         _index(request),
@@ -395,7 +406,7 @@ def list_lab_jobs(request: Request) -> LabJobList:
 @lab.get(
     "/lab/jobs/{job_id}", response_model=LabJob, responses=_LAB_RESPONSES, operation_id="getLabJob"
 )
-def get_lab_job(request: Request, job_id: str) -> LabJob:
+def get_lab_job(request: Request, job_id: ShortText) -> LabJob:
     return _lab(request).get(job_id)
 
 
@@ -405,7 +416,7 @@ def get_lab_job(request: Request, job_id: str) -> LabJob:
     responses=_LAB_RESPONSES,
     operation_id="cancelLabJob",
 )
-async def cancel_lab_job(request: Request, job_id: str) -> LabJob:
+async def cancel_lab_job(request: Request, job_id: ShortText) -> LabJob:
     return await _lab(request).cancel(job_id)
 
 
@@ -423,7 +434,7 @@ async def cancel_lab_job(request: Request, job_id: str) -> LabJob:
     },
     operation_id="retryLabJob",
 )
-def retry_lab_job(request: Request, job_id: str) -> LabJob:
+def retry_lab_job(request: Request, job_id: ShortText) -> LabJob:
     """Queue an interrupted job again (its worker died or stopped). Attempt counts up."""
     return _lab(request).retry(job_id)
 
@@ -456,8 +467,8 @@ def get_chain_status(request: Request) -> ChainStatus:
 )
 def list_chain_rounds(
     request: Request,
-    run_id: str | None = None,
-    cursor: Annotated[int, Query(ge=0)] = 0,
+    run_id: StoredName | None = None,
+    cursor: RowNumber = 0,
     limit: Annotated[int, Query(ge=1, le=settlement.MAX_LIMIT)] = 50,
 ) -> ChainRoundPage:
     """Only of the contracts that were seen last. Phases, counts and deadlines come from confirmed
@@ -472,7 +483,7 @@ def list_chain_rounds(
     operation_id="getChainRound",
     summary="One round on the chain: clients, evidence, events and transactions (IF-API-25)",
 )
-def get_chain_round(request: Request, run_id: str, round_id: str) -> ChainRoundDetail:
+def get_chain_round(request: Request, run_id: StoredName, round_id: StoredName) -> ChainRoundDetail:
     """``evidence.table`` is the text whose keccak256 the reporter put on the chain."""
     return settlement.round_detail(request.app.state.db, run_id, round_id)
 
@@ -483,7 +494,7 @@ def get_chain_round(request: Request, run_id: str, round_id: str) -> ChainRoundD
     operation_id="listChainSlashes",
     summary="Slashed stake: who lost what, what was burned and who got the rest (IF-API-25)",
 )
-def list_chain_slashes(request: Request, run_id: str | None = None) -> ChainSlashes:
+def list_chain_slashes(request: Request, run_id: StoredName | None = None) -> ChainSlashes:
     """Stakes before and after each slash, from the vault's own events. Amounts are DLORA."""
     return settlement.slashes(request.app.state.db, run_id)
 
@@ -556,7 +567,7 @@ def _probes(request: Request) -> ProbeManager:
     },
     operation_id="createProbe",
 )
-def create_probe(request: Request, experiment_id: str, body: ProbeRequest) -> ProbeJob:
+def create_probe(request: Request, experiment_id: FileName, body: ProbeRequest) -> ProbeJob:
     return created(request, _probes(request).submit(experiment_id, body))
 
 
@@ -566,14 +577,14 @@ def create_probe(request: Request, experiment_id: str, body: ProbeRequest) -> Pr
     responses=_PROBE_RESPONSES,
     operation_id="listProbes",
 )
-def list_probes(request: Request, experiment_id: str) -> ProbeList:
+def list_probes(request: Request, experiment_id: FileName) -> ProbeList:
     return _probes(request).list_for(experiment_id)
 
 
 @probes.get(
     "/probes/{job_id}", response_model=ProbeJob, responses=_PROBE_RESPONSES, operation_id="getProbe"
 )
-def get_probe(request: Request, job_id: str) -> ProbeJob:
+def get_probe(request: Request, job_id: ShortText) -> ProbeJob:
     return _probes(request).get(job_id)
 
 

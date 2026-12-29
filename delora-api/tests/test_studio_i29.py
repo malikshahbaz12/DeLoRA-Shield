@@ -101,6 +101,9 @@ def test_capabilities_studio(client: TestClient) -> None:
         "rounds": studio_models.MAX_ROUNDS,
         "sample_count": {"min": 10, "max": 2000, "step": None},
         "dirichlet_alpha": [0.1, 0.5, 1.0],
+        "seed": {"min": 0, "max": 2**31 - 1, "step": None},
+        "name_chars": 120,
+        "file_chars": 256_000,
     }
     assert st["presets"] == list(PRESETS)
 

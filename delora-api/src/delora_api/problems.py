@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Sequence
 from http import HTTPStatus
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -68,7 +70,47 @@ _SLUGS = {
     400: "bad-request",
     401: "unauthenticated",
     403: "forbidden",
+    413: "too-large",
 }
+
+SAID_PROBLEMS = 5
+#: a text without control characters. It stands here because the sentence about it does
+PLAIN = r"^[^\x00-\x1f\x7f-\x9f]*$"
+
+
+def shown(value: Any, most: int = 80) -> str:
+    """Something a caller sent, short enough and safe to be repeated in a sentence."""
+    try:
+        text = value if isinstance(value, str) else repr(value)
+    except ValueError:  # a number of more digits than Python writes
+        return "a very long number"
+    text = text[: most + 1]
+    text = "".join(c if c.isprintable() else ascii(c)[1:-1] for c in text)
+    return text if len(text) <= most else f"{text[:most]}…"
+
+
+def in_words(errors: Sequence[Any], prefix: str = "", whole: str = "the request") -> str:
+    """The first problems that pydantic found, each with its place and never with the value."""
+    said = []
+    for e in errors[:SAID_PROBLEMS]:
+        place = ".".join(shown(p) for p in e["loc"])
+        if e["type"] == "string_pattern_mismatch" and e["ctx"]["pattern"] == PLAIN:
+            what = "holds a character that cannot be seen"
+        else:
+            what = shown(e["msg"].removeprefix("Value error, "), 300)
+        said.append(f"{prefix}{place}: {what}" if place else f"{whole}: {what}")
+    more = len(errors) - SAID_PROBLEMS
+    return "; ".join(said) + (f"; and {more} more" if more > 0 else "")
+
+
+def _place(error: Any) -> tuple[Any, ...]:
+    """Where a value stands, as its sender knows it: the name of the field."""
+    part, *rest = error.get("loc") or ("body",)
+    if error.get("type") == "json_invalid":
+        return ()
+    if part == "body":
+        return tuple(rest)
+    return (f"{'.'.join(map(str, rest))} (in the {'header' if part == 'header' else 'address'})",)
 
 
 def removed() -> ProblemError:
@@ -104,8 +146,8 @@ def install(app: FastAPI, runs_root: Path) -> None:
 
     async def on_validation(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, RequestValidationError)
-        fields = ", ".join(".".join(str(p) for p in e.get("loc", ())) for e in exc.errors())
-        return problem_response(request, 422, "validation", f"invalid request: {fields}")
+        errors: list[Any] = [{**e, "loc": _place(e)} for e in exc.errors()]
+        return problem_response(request, 422, "validation", in_words(errors))
 
     async def on_unhandled(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled error", extra={"request_id": request_id(request)})

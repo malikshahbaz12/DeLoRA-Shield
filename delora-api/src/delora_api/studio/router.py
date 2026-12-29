@@ -11,12 +11,12 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import HTMLResponse
 
 from delora_api.auth.audit import created
+from delora_api.inputs import ShortText
 from delora_api.problems import ProblemError
 from delora_api.schemas import Problem
 from delora_api.studio import models as sm
 from delora_api.studio import report
 from delora_api.studio.service import StudioService
-from delora_client.simulation.roster import RosterNode
 
 PREFIX = "/api/v1/studio"
 STUDIO_DISABLED = (
@@ -92,7 +92,9 @@ def list_presets(request: Request) -> sm.PresetList:
     },
     operation_id="instantiateStudioPreset",
 )
-def instantiate_preset(request: Request, preset_id: str, body: sm.InstantiateIn) -> sm.Scenario:
+def instantiate_preset(
+    request: Request, preset_id: ShortText, body: sm.InstantiateIn
+) -> sm.Scenario:
     """Create a scenario from a preset; ``seed`` picks which positions are malicious."""
     return created(request, _svc(request).instantiate(preset_id, body))
 
@@ -122,7 +124,7 @@ def create_scenario(request: Request, body: sm.ScenarioIn) -> sm.Scenario:
     responses=SCENARIO,
     operation_id="getScenario",
 )
-def get_scenario(request: Request, scenario_id: str) -> sm.Scenario:
+def get_scenario(request: Request, scenario_id: ShortText) -> sm.Scenario:
     return _svc(request).get_scenario(scenario_id)
 
 
@@ -132,7 +134,7 @@ def get_scenario(request: Request, scenario_id: str) -> sm.Scenario:
     responses=SCENARIO_EDIT,
     operation_id="patchScenario",
 )
-def patch_scenario(request: Request, scenario_id: str, body: sm.ScenarioPatch) -> sm.Scenario:
+def patch_scenario(request: Request, scenario_id: ShortText, body: sm.ScenarioPatch) -> sm.Scenario:
     return _svc(request).patch_scenario(scenario_id, body)
 
 
@@ -143,7 +145,7 @@ def patch_scenario(request: Request, scenario_id: str, body: sm.ScenarioPatch) -
     responses=SCENARIO,
     operation_id="deleteScenario",
 )
-def delete_scenario(request: Request, scenario_id: str) -> Response:
+def delete_scenario(request: Request, scenario_id: ShortText) -> Response:
     """Delete a scenario and its nodes. Sessions keep their frozen snapshot."""
     _svc(request).delete_scenario(scenario_id)
     return Response(status_code=204)
@@ -156,7 +158,7 @@ def delete_scenario(request: Request, scenario_id: str) -> Response:
     responses=SCENARIO,
     operation_id="duplicateScenario",
 )
-def duplicate_scenario(request: Request, scenario_id: str) -> sm.Scenario:
+def duplicate_scenario(request: Request, scenario_id: ShortText) -> sm.Scenario:
     return created(request, _svc(request).duplicate_scenario(scenario_id))
 
 
@@ -167,7 +169,7 @@ def duplicate_scenario(request: Request, scenario_id: str) -> sm.Scenario:
     responses=SCENARIO,
     operation_id="listScenarioNodes",
 )
-def list_nodes(request: Request, scenario_id: str) -> sm.NodeList:
+def list_nodes(request: Request, scenario_id: ShortText) -> sm.NodeList:
     return _svc(request).list_nodes(scenario_id)
 
 
@@ -178,7 +180,7 @@ def list_nodes(request: Request, scenario_id: str) -> sm.NodeList:
     responses=NODE_EDIT,
     operation_id="addScenarioNode",
 )
-def add_node(request: Request, scenario_id: str, body: RosterNode) -> sm.Scenario:
+def add_node(request: Request, scenario_id: ShortText, body: sm.RosterNodeIn) -> sm.Scenario:
     return _svc(request).add_nodes(scenario_id, [body])
 
 
@@ -189,7 +191,7 @@ def add_node(request: Request, scenario_id: str, body: RosterNode) -> sm.Scenari
     responses=NODE_EDIT,
     operation_id="bulkAddScenarioNodes",
 )
-def bulk_nodes(request: Request, scenario_id: str, body: sm.NodeBulk) -> sm.Scenario:
+def bulk_nodes(request: Request, scenario_id: ShortText, body: sm.NodeBulk) -> sm.Scenario:
     """Add ``count`` nodes with one role and profile (with ``profile.ring_id``: one ring)."""
     return _svc(request).bulk_nodes(scenario_id, body)
 
@@ -200,7 +202,9 @@ def bulk_nodes(request: Request, scenario_id: str, body: sm.NodeBulk) -> sm.Scen
     responses=NODE_EDIT,
     operation_id="patchScenarioNode",
 )
-def patch_node(request: Request, scenario_id: str, node_id: str, body: sm.NodePatch) -> sm.Scenario:
+def patch_node(
+    request: Request, scenario_id: ShortText, node_id: ShortText, body: sm.NodePatch
+) -> sm.Scenario:
     return _svc(request).patch_node(scenario_id, node_id, body)
 
 
@@ -210,7 +214,7 @@ def patch_node(request: Request, scenario_id: str, node_id: str, body: sm.NodePa
     responses=NODE_EDIT,
     operation_id="deleteScenarioNode",
 )
-def delete_node(request: Request, scenario_id: str, node_id: str) -> sm.Scenario:
+def delete_node(request: Request, scenario_id: ShortText, node_id: ShortText) -> sm.Scenario:
     return _svc(request).delete_node(scenario_id, node_id)
 
 
@@ -247,7 +251,7 @@ def start_session(request: Request, body: sm.SessionIn) -> sm.Session:
     responses=SESSION,
     operation_id="getStudioSession",
 )
-def get_session(request: Request, session_id: str) -> sm.Session:
+def get_session(request: Request, session_id: ShortText) -> sm.Session:
     return _svc(request).get_session(session_id)
 
 
@@ -258,7 +262,7 @@ def get_session(request: Request, session_id: str) -> sm.Session:
     responses=SESSION_CONTROL,
     operation_id="stepStudioSession",
 )
-def step_session(request: Request, session_id: str) -> sm.Session:
+def step_session(request: Request, session_id: ShortText) -> sm.Session:
     """Queue one round."""
     return _svc(request).run(session_id, 1)
 
@@ -270,7 +274,7 @@ def step_session(request: Request, session_id: str) -> sm.Session:
     responses=SESSION_CONTROL,
     operation_id="runStudioSession",
 )
-def run_session(request: Request, session_id: str, body: sm.RunIn) -> sm.Session:
+def run_session(request: Request, session_id: ShortText, body: sm.RunIn) -> sm.Session:
     """Queue ``rounds`` more rounds (capped at the session's last round)."""
     return _svc(request).run(session_id, body.rounds)
 
@@ -282,7 +286,7 @@ def run_session(request: Request, session_id: str, body: sm.RunIn) -> sm.Session
     responses=SESSION_CONTROL,
     operation_id="resumeStudioSession",
 )
-def resume_session(request: Request, session_id: str) -> sm.Session:
+def resume_session(request: Request, session_id: ShortText) -> sm.Session:
     """Queue every remaining round."""
     return _svc(request).run(session_id, None)
 
@@ -293,7 +297,7 @@ def resume_session(request: Request, session_id: str) -> sm.Session:
     responses=SESSION,
     operation_id="pauseStudioSession",
 )
-def pause_session(request: Request, session_id: str) -> sm.Session:
+def pause_session(request: Request, session_id: ShortText) -> sm.Session:
     """Pause after the current round (``pausing``), or at once when nothing is running."""
     return _svc(request).pause(session_id)
 
@@ -304,7 +308,7 @@ def pause_session(request: Request, session_id: str) -> sm.Session:
     responses=SESSION,
     operation_id="stopStudioSession",
 )
-def stop_session(request: Request, session_id: str) -> sm.Session:
+def stop_session(request: Request, session_id: ShortText) -> sm.Session:
     """End the session after the current round (``stopping``), or at once."""
     return _svc(request).stop(session_id)
 
@@ -317,7 +321,7 @@ def stop_session(request: Request, session_id: str) -> sm.Session:
     responses={**SESSION_EDIT, **_p(409, "Node id in use, or the session has ended.")},
     operation_id="addSessionNode",
 )
-def add_session_node(request: Request, session_id: str, body: RosterNode) -> sm.Session:
+def add_session_node(request: Request, session_id: ShortText, body: sm.RosterNodeIn) -> sm.Session:
     """Add a node to the live roster; it takes part from the next round."""
     return _svc(request).add_session_nodes(session_id, [body])
 
@@ -329,7 +333,7 @@ def add_session_node(request: Request, session_id: str, body: RosterNode) -> sm.
     responses={**SESSION_EDIT, **_p(409, "Node id in use, or the session has ended.")},
     operation_id="bulkAddSessionNodes",
 )
-def bulk_session_nodes(request: Request, session_id: str, body: sm.NodeBulk) -> sm.Session:
+def bulk_session_nodes(request: Request, session_id: ShortText, body: sm.NodeBulk) -> sm.Session:
     return _svc(request).bulk_session_nodes(session_id, body)
 
 
@@ -340,7 +344,7 @@ def bulk_session_nodes(request: Request, session_id: str, body: sm.NodeBulk) -> 
     operation_id="patchSessionNode",
 )
 def patch_session_node(
-    request: Request, session_id: str, node_id: str, body: sm.NodePatch
+    request: Request, session_id: ShortText, node_id: ShortText, body: sm.NodePatch
 ) -> sm.Session:
     return _svc(request).patch_session_node(session_id, node_id, body)
 
@@ -351,7 +355,7 @@ def patch_session_node(
     responses=SESSION_EDIT,
     operation_id="deleteSessionNode",
 )
-def delete_session_node(request: Request, session_id: str, node_id: str) -> sm.Session:
+def delete_session_node(request: Request, session_id: ShortText, node_id: ShortText) -> sm.Session:
     return _svc(request).delete_session_node(session_id, node_id)
 
 
@@ -362,7 +366,7 @@ def delete_session_node(request: Request, session_id: str, node_id: str) -> sm.S
     responses=SESSION,
     operation_id="listSessionRounds",
 )
-def session_rounds(request: Request, session_id: str) -> sm.SessionRoundList:
+def session_rounds(request: Request, session_id: ShortText) -> sm.SessionRoundList:
     return _svc(request).rounds(session_id)
 
 
@@ -372,7 +376,7 @@ def session_rounds(request: Request, session_id: str) -> sm.SessionRoundList:
     responses=SESSION,
     operation_id="getSessionScoreboard",
 )
-def session_scoreboard(request: Request, session_id: str) -> sm.Scoreboard:
+def session_scoreboard(request: Request, session_id: ShortText) -> sm.Scoreboard:
     """Designated role x merged/excluded over the completed rounds, with precision, recall,
     honest false-positive rate and time per round."""
     return _svc(request).scoreboard(session_id)
@@ -384,7 +388,7 @@ def session_scoreboard(request: Request, session_id: str) -> sm.Scoreboard:
     responses=SESSION,
     operation_id="getSessionTimeline",
 )
-def session_timeline(request: Request, session_id: str) -> sm.Timeline:
+def session_timeline(request: Request, session_id: ShortText) -> sm.Timeline:
     return _svc(request).timeline(session_id)
 
 
@@ -401,7 +405,7 @@ def session_timeline(request: Request, session_id: str) -> sm.Timeline:
     },
     operation_id="exportScenario",
 )
-def export_scenario(request: Request, scenario_id: str) -> Response:
+def export_scenario(request: Request, scenario_id: ShortText) -> Response:
     """The scenario as a YAML file: settings and every node with every field."""
     name, text = _svc(request).export_scenario(scenario_id)
     return Response(
@@ -438,7 +442,7 @@ def import_scenario(
     operation_id="reimportScenario",
 )
 def reimport_scenario(
-    request: Request, scenario_id: str, body: sm.ScenarioImportIn
+    request: Request, scenario_id: ShortText, body: sm.ScenarioImportIn
 ) -> sm.ScenarioImportResult:
     """Replace the scenario's settings and nodes with a file's. ``dry_run`` returns the diff
     (settings changed; nodes added, removed and changed, field by field) and changes nothing."""
@@ -484,7 +488,7 @@ def list_comparisons(request: Request) -> sm.ComparisonList:
     responses=COMPARISON,
     operation_id="getComparison",
 )
-def get_comparison(request: Request, comparison_id: str) -> sm.Comparison:
+def get_comparison(request: Request, comparison_id: ShortText) -> sm.Comparison:
     """Every arm's session, scoreboard and per-round series (detection; CTA and ASR in real
     mode), and whether every arm still holds the identical roster and seed."""
     return _svc(request).get_comparison(comparison_id)
@@ -496,7 +500,7 @@ def get_comparison(request: Request, comparison_id: str) -> sm.Comparison:
     responses=COMPARISON,
     operation_id="stopComparison",
 )
-def stop_comparison(request: Request, comparison_id: str) -> sm.Comparison:
+def stop_comparison(request: Request, comparison_id: ShortText) -> sm.Comparison:
     return _svc(request).stop_comparison(comparison_id)
 
 
@@ -513,7 +517,7 @@ def stop_comparison(request: Request, comparison_id: str) -> sm.Comparison:
     },
     operation_id="getSessionReport",
 )
-def session_report(request: Request, session_id: str) -> HTMLResponse:
+def session_report(request: Request, session_id: ShortText) -> HTMLResponse:
     """Scenario, roster, scoreboard with charts, verdicts per round, the comparison (for an
     arm), gates touched, every manifest, result and policy hash, and the software versions."""
     return HTMLResponse(
@@ -539,7 +543,7 @@ def session_report(request: Request, session_id: str) -> HTMLResponse:
 )
 def export_session(
     request: Request,
-    session_id: str,
+    session_id: ShortText,
     table: Literal["scoreboard", "verdicts"] = Query(..., description="What to export."),
     format: Literal["csv", "jsonl"] = Query("csv", description="csv or jsonl (one JSON per line)."),
 ) -> Response:

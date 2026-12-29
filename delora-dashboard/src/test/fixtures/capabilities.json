@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "34cb4d7416b0426d91a1108c250e778f"
+    "x-request-id": "6e3572658bfd4f72a9f6e9592b1ffa89"
   },
   "body": {
     "api_version": "0.5.0.dev0",
@@ -47,7 +47,8 @@
             "description": "Backdoor trigger token.",
             "type": "string",
             "default": "cf",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 64
           },
           {
             "name": "trigger_placement",
@@ -75,7 +76,8 @@
             "description": "Backdoor target class (0 = World).",
             "type": "integer",
             "default": 0,
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 3
           },
           {
             "name": "sybil_mode",
@@ -113,7 +115,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "maximum": 20
           },
           {
             "name": "local_batch_size",
@@ -129,7 +132,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "maximum": 256
           }
         ]
       },
@@ -146,7 +150,8 @@
             "description": "Gaussian noise std (noise attack).",
             "type": "number",
             "default": 0.01,
-            "exclusiveMinimum": 0
+            "exclusiveMinimum": 0,
+            "maximum": 100
           }
         ]
       },
@@ -163,7 +168,8 @@
             "description": "k in -k * delta (sign_flip attack).",
             "type": "number",
             "default": 1,
-            "exclusiveMinimum": 0
+            "exclusiveMinimum": 0,
+            "maximum": 1000
           }
         ]
       },
@@ -180,7 +186,8 @@
             "description": "Backdoor trigger token.",
             "type": "string",
             "default": "cf",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 64
           },
           {
             "name": "trigger_placement",
@@ -208,7 +215,8 @@
             "description": "Backdoor target class (0 = World).",
             "type": "integer",
             "default": 0,
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 3
           },
           {
             "name": "sybil_mode",
@@ -246,7 +254,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "maximum": 20
           },
           {
             "name": "local_batch_size",
@@ -262,7 +271,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "maximum": 256
           },
           {
             "name": "adaptive_budget",
@@ -270,7 +280,8 @@
             "description": "Largest move of an update by decorrelation and norm matching, relative to the plain backdoor update's norm (0 = plain backdoor).",
             "type": "number",
             "default": 0,
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10
           },
           {
             "name": "adaptive_target_cos",
@@ -302,7 +313,8 @@
             "description": "Spreading: attack every n-th round, train honestly otherwise.",
             "type": "integer",
             "default": 1,
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 20
           },
           {
             "name": "adaptive_strength",
@@ -319,7 +331,8 @@
             "description": "Sleepers: train honestly in the first n rounds.",
             "type": "integer",
             "default": 0,
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 20
           }
         ]
       }
@@ -452,7 +465,14 @@
           0.1,
           0.5,
           1
-        ]
+        ],
+        "seed": {
+          "min": 0,
+          "max": 2147483647,
+          "step": null
+        },
+        "name_chars": 120,
+        "file_chars": 256000
       },
       "presets": [
         "clean-20",

@@ -25,7 +25,9 @@ from delora_api.auth.ratelimit import (
 )
 from delora_api.auth.router import router as auth_router
 from delora_api.auth.service import AuthService, local_principal
+from delora_api.bodies import BodyLimit
 from delora_api.db import Database, utcnow
+from delora_api.describe import describe_refusals
 from delora_api.events import tailer
 from delora_api.events.broadcaster import Broadcaster
 from delora_api.hot import HotAnswers
@@ -155,6 +157,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         )
 
+    app.add_middleware(BodyLimit)  # the first one added stands behind the others
+
     @app.middleware("http")
     async def request_id_and_log(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -218,6 +222,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(validation_router)
     app.include_router(auth_router)
     app.include_router(ops_router)
+    describe_refusals(app)
     return app
 
 

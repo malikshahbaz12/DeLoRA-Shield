@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from delora_api.inputs import PlainName
 from delora_api.schemas import ModelSource
 
 LiveStatus = Literal["preparing", "open", "judging", "finished", "stopped", "failed"]
@@ -25,7 +26,7 @@ class _M(BaseModel):
 
 
 class LiveRunIn(_M):
-    name: str = Field(min_length=1, max_length=120)
+    name: PlainName
     model: LiveModel = "distilbert"
     rounds: int = Field(default=5, ge=1, le=MAX_ROUNDS)
     min_nodes: int | None = Field(

@@ -7,14 +7,15 @@ import datetime as dt
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from delora_api.auth import passwords
 from delora_api.auth.deps import client_ip
 from delora_api.auth.ratelimit import RateLimiter
 from delora_api.auth.roles import Role, permissions
-from delora_api.auth.service import AuthService, Principal
-from delora_api.problems import ProblemError, request_id
+from delora_api.auth.service import USERNAME, AuthService, Principal
+from delora_api.inputs import RowNumber, ShortText, free_form
+from delora_api.problems import PLAIN, ProblemError, request_id
 
 router = APIRouter(prefix="/api/v1", tags=["accounts"])
 
@@ -26,7 +27,7 @@ class _Strict(BaseModel):
 
 
 class LoginIn(_Strict):
-    username: str = Field(min_length=1, max_length=64)
+    username: str = Field(min_length=1, max_length=64, pattern=PLAIN)
     password: str = Field(min_length=1, max_length=passwords.MAX_LENGTH)
     code: str | None = Field(
         default=None,
@@ -103,6 +104,15 @@ class Preferences(BaseModel):
     views: dict[str, Any] = Field(default_factory=dict)
 
 
+class PreferencesIn(Preferences):
+    """At most 64 KiB and 32 levels deep."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _readable(cls, sent: Any) -> Any:
+        return free_form(sent)
+
+
 class UserOut(BaseModel):
     id: str
     username: str
@@ -119,7 +129,7 @@ class UserList(BaseModel):
 
 
 class UserIn(_Strict):
-    username: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._@-]+$")
+    username: str = Field(min_length=1, max_length=64, pattern=USERNAME)
     password: str = Field(min_length=1, max_length=passwords.MAX_LENGTH)
     role: RoleName
 
@@ -380,7 +390,7 @@ async def get_preferences(request: Request) -> Preferences:
     summary="Replace your saved views and console preferences (at most 64 KiB)",
     responses={409: {}, 413: {}},
 )
-async def put_preferences(body: Preferences, request: Request) -> Preferences:
+async def put_preferences(body: PreferencesIn, request: Request) -> Preferences:
     prefs = await asyncio.to_thread(
         _auth(request).put_preferences, _principal(request), body.model_dump()
     )
@@ -423,7 +433,7 @@ async def create_user(body: UserIn, request: Request) -> UserOut:
     summary="Change a user's role or status, reset the password or lift a lockout",
     responses={404: {}, 409: {}, 422: {}},
 )
-async def patch_user(user_id: str, body: UserPatch, request: Request) -> UserOut:
+async def patch_user(user_id: ShortText, body: UserPatch, request: Request) -> UserOut:
     principal = _principal(request)
     if principal.mode == "local":
         raise ProblemError(409, "local-mode", "local mode has no accounts")
@@ -452,9 +462,9 @@ async def patch_user(user_id: str, body: UserPatch, request: Request) -> UserOut
 async def list_user_actions(
     request: Request,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
-    offset: Annotated[int, Query(ge=0)] = 0,
-    user: Annotated[str | None, Query(max_length=64)] = None,
-    action: Annotated[str | None, Query(max_length=64)] = None,
+    offset: RowNumber = 0,
+    user: ShortText | None = None,
+    action: ShortText | None = None,
 ) -> UserActionPage:
     auth = _auth(request)
 
@@ -483,8 +493,8 @@ async def list_user_actions(
 async def export_user_actions(
     request: Request,
     format: Annotated[Literal["csv", "jsonl"], Query()] = "csv",
-    user: Annotated[str | None, Query(max_length=64)] = None,
-    action: Annotated[str | None, Query(max_length=64)] = None,
+    user: ShortText | None = None,
+    action: ShortText | None = None,
 ) -> Response:
     text = await asyncio.to_thread(
         lambda: _auth(request).export_actions(format, user=user, action=action)

@@ -34,6 +34,7 @@ from delora_api.auth.deps import CSRF_HEADER
 from delora_api.auth.ratelimit import JOBS_PER_MINUTE, LOGIN_PER_MINUTE
 from delora_api.auth.roles import JOB_CREATING, NODE, PUBLIC, ROUTES, SIGNED_IN, VALIDATOR, Role
 from delora_api.db import AuthSession, User, UserAction, migrate
+from delora_api.problems import ProblemError
 from delora_api.settings import Settings
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -499,6 +500,42 @@ def test_user_actions_are_audited_without_designated_roles(app: Any) -> None:
             select(UserAction).where(UserAction.action == "export.user_actions")
         ).all()
     assert op.get(f"{V1}/admin/user-actions").status_code == 401  # signed out above
+
+
+def test_a_search_for_an_action_is_taken_literally(app: Any) -> None:
+    admin = sign_in(app, "root", "admin")
+    url = f"{V1}/admin/user-actions?action="
+    assert admin.get(url + "auth.").json()["total"] >= 1
+    for sign in ("%25", "_uth", "auth%25"):
+        assert admin.get(url + sign).json()["total"] == 0, sign
+
+
+def test_the_command_and_the_console_take_the_same_names(app: Any) -> None:
+    admin = sign_in(app, "root", "admin")
+    for name in ("two words", "line\nbreak", "zwei\x00", "\u0639\u0644\u06cc", "", "a" * 65):
+        body = {"username": name, "password": PASSWORD, "role": "viewer"}
+        assert admin.post(f"{V1}/admin/users", json=body).status_code == 422, ascii(name)
+        with pytest.raises(ProblemError, match="letters, digits"):
+            app.state.auth.create_user(name, PASSWORD, "viewer")
+    assert [u["username"] for u in admin.get(f"{V1}/admin/users").json()["users"]] == ["root"]
+
+
+def test_an_account_with_an_older_name_still_signs_in(app: Any) -> None:
+    """Once the command took every name."""
+    app.state.auth.create_user("first", PASSWORD, "viewer")
+    with app.state.db.session() as s:
+        s.execute(update(User).where(User.username == "first").values(username="Zo\u00eb M"))
+    sign_in(app, "Zo\u00eb M")
+
+
+def test_a_long_address_of_the_caller_does_not_stop_the_sign_in(app: Any) -> None:
+    """Behind a proxy the address is what the proxy passes on; the column holds 64 characters."""
+    app.state.auth.create_user("nia", PASSWORD, "admin")
+    c = TestClient(app, client=("x" * 300, 1))
+    body = {"username": "nia", "password": PASSWORD}
+    assert c.post(f"{V1}/auth/login", json=body).status_code == 200
+    acts = c.get(f"{V1}/admin/user-actions").json()["actions"]
+    assert {a["ip"] for a in acts if a["action"] == "auth.login"} == {"x" * 64}
 
 
 def test_preferences_are_per_user(app: Any, tmp_path: Path) -> None:

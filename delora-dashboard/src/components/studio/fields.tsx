@@ -101,6 +101,7 @@ export function TextField({
   list,
   placeholder,
   mono = true,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -110,6 +111,7 @@ export function TextField({
   list?: string;
   placeholder?: string;
   mono?: boolean;
+  maxLength?: number | undefined;
 }) {
   const id = useId();
   return (
@@ -122,6 +124,7 @@ export function TextField({
           spellCheck={false}
           list={list}
           placeholder={placeholder}
+          maxLength={maxLength}
           className={inputClass({ invalid: error !== undefined, mono })}
           aria-invalid={error !== undefined}
           aria-describedby={describedBy(id, hint, error)}
@@ -256,6 +259,7 @@ export function AttackParamFields({
                 key={s.name}
                 label={s.label}
                 hint={s.description}
+                maxLength={s.maxLength ?? undefined}
                 value={typeof v === "string" ? v : ""}
                 onChange={(x) => {
                   set(s.name, x);

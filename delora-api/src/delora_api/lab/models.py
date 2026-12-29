@@ -19,7 +19,9 @@ class LabJobRequest(BaseModel):
     mode: LabMode
     n_clients: int = Field(ge=5, le=20)
     attacker_ratio: float = Field(ge=0.1, le=0.6, description="0.1 to 0.6 in steps of 0.1.")
-    dirichlet_alpha: float = Field(description="One of 0.1 (high skew), 0.5, 1.0 (near IID).")
+    dirichlet_alpha: float = Field(
+        ge=0.1, le=1.0, description="One of 0.1 (high skew), 0.5, 1.0 (near IID)."
+    )
     attack: Literal["backdoor", "noise", "sign_flip"]
     rounds: int = Field(ge=1, le=5)
     seed: int = Field(ge=0, le=2**31 - 1)

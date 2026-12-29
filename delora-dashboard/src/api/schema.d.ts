@@ -3695,7 +3695,7 @@ export interface components {
             join_round: number;
             /** Leave Round */
             leave_round?: number | null;
-            profile?: components["schemas"]["NodeProfile"];
+            profile?: components["schemas"]["NodeProfileIn"];
         };
         /**
          * NodeChain
@@ -3753,7 +3753,7 @@ export interface components {
             join_round?: number | null;
             /** Leave Round */
             leave_round?: number | null;
-            profile?: components["schemas"]["NodeProfile"] | null;
+            profile?: components["schemas"]["NodeProfileIn"] | null;
         };
         /**
          * NodeProfile
@@ -3768,6 +3768,48 @@ export interface components {
             /**
              * Attack Params
              * @description AttackSettings fields the attack reads.
+             */
+            attack_params?: {
+                [key: string]: unknown;
+            };
+            data_profile?: components["schemas"]["DataProfile"];
+            /**
+             * Identity Rotation
+             * @description Fresh id every attacking round.
+             * @default false
+             */
+            identity_rotation: boolean;
+            /**
+             * Ring Id
+             * @description Sybil ring.
+             */
+            ring_id?: string | null;
+            /**
+             * Sample Count
+             * @description Local training samples.
+             * @default 200
+             */
+            sample_count: number;
+            /**
+             * Start Round
+             * @description Sleeper: first round it attacks.
+             * @default 0
+             */
+            start_round: number;
+        };
+        /**
+         * NodeProfileIn
+         * @description A node's profile as it comes in: what the simulator accepts, within a session's limits.
+         */
+        NodeProfileIn: {
+            /**
+             * Attack
+             * @description Registry attack id (malicious only).
+             */
+            attack?: string | null;
+            /**
+             * Attack Params
+             * @description AttackSettings fields the attack reads; their limits are in the capabilities.
              */
             attack_params?: {
                 [key: string]: unknown;
@@ -4012,6 +4054,18 @@ export interface components {
          *     console's ``delora.table.<page>`` entries); other keys are kept as sent.
          */
         Preferences: {
+            /** Views */
+            views?: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PreferencesIn
+         * @description At most 64 KiB and 32 levels deep.
+         */
+        PreferencesIn: {
             /** Views */
             views?: {
                 [key: string]: unknown;
@@ -4372,6 +4426,30 @@ export interface components {
             /** Node Id */
             node_id: string;
             profile?: components["schemas"]["NodeProfile"];
+        };
+        /**
+         * RosterNodeIn
+         * @description A node as it comes in. One that was stored before there were limits is a RosterNode.
+         */
+        RosterNodeIn: {
+            /**
+             * Designated Role
+             * @enum {string}
+             */
+            designated_role: "honest" | "malicious";
+            /**
+             * Join Round
+             * @default 0
+             */
+            join_round: number;
+            /**
+             * Leave Round
+             * @description First round it no longer takes part.
+             */
+            leave_round?: number | null;
+            /** Node Id */
+            node_id: string;
+            profile?: components["schemas"]["NodeProfileIn"];
         };
         /** RoundDetail */
         RoundDetail: {
@@ -4776,7 +4854,7 @@ export interface components {
             dry_run: boolean;
             /**
              * Yaml
-             * @description A scenario file (schema_version 1).
+             * @description A scenario file (schema_version 1). The limit also holds for what the file says when everything it repeats with anchors is written out.
              */
             yaml: string;
         };
@@ -5167,6 +5245,16 @@ export interface components {
              */
             dirichlet_alpha: number[];
             /**
+             * File Chars
+             * @description Most characters in a scenario file.
+             */
+            file_chars: number;
+            /**
+             * Name Chars
+             * @description Most characters in a scenario's name.
+             */
+            name_chars: number;
+            /**
              * Real Nodes
              * @description Most nodes in a real (LoRA training) scenario.
              */
@@ -5178,6 +5266,8 @@ export interface components {
             rounds: number;
             /** @description A node's local training samples. */
             sample_count: components["schemas"]["Range"];
+            /** @description A scenario's seed. */
+            seed: components["schemas"]["Range"];
             /**
              * Synthetic Nodes
              * @description Most nodes in a synthetic scenario.
@@ -5724,6 +5814,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -5771,6 +5870,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -5815,6 +5923,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -5913,6 +6030,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -5957,6 +6083,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6009,6 +6144,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6063,6 +6207,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6500,6 +6653,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The run cannot be probed: not a causal-LM run (probe-unsupported), no saved global adapter for that round (probe-no-adapter), or the model's weights are not on this host (model-not-available). */
             422: {
                 headers: {
@@ -6890,6 +7052,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid request, or a real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are imported, ADR-018). */
@@ -7314,6 +7485,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -7392,6 +7572,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The model needs a GPU here, or fewer nodes than Stage 1 needs. */
@@ -7563,6 +7752,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -7702,7 +7900,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Preferences"];
+                "application/json": components["schemas"]["PreferencesIn"];
             };
         };
         responses: {
@@ -8016,6 +8214,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Unknown or repeated arm (invalid-arms), an invalid roster, or a real scenario whose model needs a GPU this host lacks (model-needs-gpu). */
             422: {
                 headers: {
@@ -8205,6 +8412,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -8285,6 +8501,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
             422: {
                 headers: {
@@ -8325,6 +8550,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). */
@@ -8474,6 +8708,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
@@ -8627,6 +8870,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). */
             422: {
                 headers: {
@@ -8698,7 +8950,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RosterNode"];
+                "application/json": components["schemas"]["RosterNodeIn"];
             };
         };
         responses: {
@@ -8736,6 +8988,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
@@ -8798,6 +9059,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
@@ -8922,6 +9192,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
             422: {
                 headers: {
@@ -9000,6 +9279,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The scenario has no nodes or an invalid roster, or it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu). */
@@ -9128,7 +9416,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RosterNode"];
+                "application/json": components["schemas"]["RosterNodeIn"];
             };
         };
         responses: {
@@ -9166,6 +9454,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
@@ -9228,6 +9525,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
@@ -9350,6 +9656,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
@@ -9617,6 +9932,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -9983,6 +10307,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too large: a request holds at most 1 MiB (too-large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */

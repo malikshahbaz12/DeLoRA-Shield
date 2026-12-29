@@ -159,6 +159,7 @@ function NodeFormBody({
           name="join_round"
           label="Joins at round"
           min={0}
+          max={caps.studio.limits.rounds}
           step={1}
         />
         <NumberControl
@@ -167,6 +168,7 @@ function NodeFormBody({
           label="Leaves at round"
           hint="Empty: stays to the end."
           min={1}
+          max={caps.studio.limits.rounds}
           step={1}
           allowEmpty
         />
@@ -263,6 +265,7 @@ function NodeFormBody({
               label="Starts attacking at round"
               hint="A sleeper behaves honestly before this round."
               min={0}
+              max={options.rounds - 1}
               step={1}
             />
           </div>
