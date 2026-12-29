@@ -11,7 +11,7 @@ import type { Schemas } from "../../api/client";
 import { useAudit, useClientHistory } from "../../api/queries";
 import { prov } from "../../app/provenance";
 import { useLinkWith } from "../../app/useLinkWith";
-import { formatHash, formatScore, formatTime } from "../../lib/format";
+import { formatHash, formatScore, formatTime, lineNumber } from "../../lib/format";
 import { reasonCode } from "../../lib/reasons";
 import { scoreField } from "../../lib/scoreFields";
 import { HistoryTrace, historyScore } from "../charts/HistoryTrace";
@@ -131,7 +131,7 @@ function RecordList({ page, records }: { page: Page; records: Page["items"] }) {
                   to={{ pathname: "/audit", search: `?${at.toString()}` }}
                   className="text-accent underline-offset-2 hover:underline"
                 >
-                  {page.audit_log}:{a.line}
+                  {page.audit_log}:{lineNumber(a.line)}
                 </Link>
               </dd>
               <dt className="font-sans text-ink-muted">Run</dt>

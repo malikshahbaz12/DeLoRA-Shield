@@ -39,11 +39,19 @@ const COUNTED: Record<string, string> = {
   recall: "attacker",
   precision: "flagged client",
   honest_fpr: "honest client",
+  asr: "triggered text",
 };
+
+/** One end of a range: 99.96% is not all, so it does not become "100.0%" by rounding. */
+function formatEnd(rate: number): string {
+  const text = formatRate(rate);
+  if (rate < 1 && text === formatRate(1)) return "over 99.9%";
+  return rate > 0 && text === formatRate(0) ? "under 0.1%" : text;
+}
 
 /** The two ends of a range of rates: "39.1% to 86.2%". */
 export function formatRange(range: { low: number; high: number }): string {
-  return `${formatRate(range.low)} to ${formatRate(range.high)}`;
+  return `${formatEnd(range.low)} to ${formatEnd(range.high)}`;
 }
 
 /** The sample behind a measurement: "8 of 12 attackers"; null while nobody has measured it. */

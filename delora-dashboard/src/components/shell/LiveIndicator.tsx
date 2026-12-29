@@ -13,7 +13,8 @@ import { cn } from "../../lib/cn";
 import { formatClock, formatCount, formatDurationMs } from "../../lib/format";
 import { barField } from "./barField";
 
-const LABEL = {
+/** The state of the live connection in words. */
+export const LIVE_LABEL = {
   live: "Live",
   connecting: "Connecting",
   reconnecting: "Reconnecting",
@@ -36,7 +37,7 @@ export function useLiveState() {
   const clock = answered === 0 ? "" : formatClock(answered);
   return {
     clock,
-    label: paused ? "Paused" : LABEL[status],
+    label: paused ? "Paused" : LIVE_LABEL[status],
     sentence: paused
       ? `The page stands still since ${clock}. ${formatCount(waiting)} events have arrived.`
       : status === "live"

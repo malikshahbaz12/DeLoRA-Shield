@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.29.0
+version: 1.30.0
 last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
@@ -276,7 +276,8 @@ and single BLAS threads.
 
 ### IF-API-9: audit pagination
 
-`cursor` is a 0-based line offset into the append-only audit log. `limit` defaults to 50
+`cursor` and `line` are positions in the append-only audit log, counted from 0. The console and the CSV
+file show line numbers for people, counted from 1: position 0 is line 1. `limit` defaults to 50
 (maximum 200). `next_cursor` is the line of the first record of the next page, or null at the
 end. Lines are never rewritten, so following `next_cursor` never skips or repeats a record,
 even while new lines are appended. Filters: `verdict`, `client_id`, `round`, and `reason_code`
@@ -301,7 +302,7 @@ The same filters and `order` as IF-API-9, without pages: every record that match
 the export is written to the user activity (`export.audit_log`).
 
 - `format=csv` holds the columns named in `columns` (all when left out), in that order, under the
-  headings of the console's table. Hashes and scores are complete, times are UTC. Text that a
+  headings of the console's table. `Line` counts from 1, as an editor does. Hashes and scores are complete, times are UTC. Text that a
   spreadsheet would run as a formula starts with an apostrophe.
 - `format=jsonl` holds each record byte for byte as the firewall wrote it.
 
@@ -740,6 +741,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.30.0 (2026-12-29): audit log: positions count from 0, the Line column of the CSV file from 1
 - 1.29.0 (2026-12-29): Lists of the Studio take a limit and say their total; GET /studio/session-names
 - 1.28.0 (2026-12-29): Limits of every input, 413 `too-large`, words of a 422, `invalid-username`;
   `capabilities.studio.limits` has `seed`, `name_chars` and `file_chars`.

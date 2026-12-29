@@ -79,10 +79,10 @@ test("Studio Quick run runs a fast-preview job end to end, or explains how to en
 test("Audit log pages forward and back", async ({ page }) => {
   await page.goto(`/audit?${PINNED}`);
   const status = page.getByText(/records from line/);
-  await expect(status).toContainText("from line 0");
+  await expect(status).toContainText(/from line 1$/);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page).toHaveURL(/cursor=\d+/);
-  await expect(status).not.toContainText("from line 0 ");
+  await expect(status).not.toContainText(/from line 1$/);
   await page.getByRole("button", { name: "Previous", exact: true }).click();
   await expect(page).not.toHaveURL(/cursor=/);
 });

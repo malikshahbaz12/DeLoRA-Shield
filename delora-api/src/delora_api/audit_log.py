@@ -197,7 +197,7 @@ def _key_score(r: AuditRecord) -> float | None:
 #: Column name -> (heading in the console's table, value). The console asks for the columns it
 #: shows, in its order; a test there compares the file with the table.
 COLUMNS: Final[dict[str, tuple[str, Callable[[AuditRecord], Cell]]]] = {
-    "line": ("Line", lambda r: r.line),
+    "line": ("Line", lambda r: r.line + 1),  # from 1, as the console and every editor count
     "timestamp": ("Time", lambda r: r.timestamp),
     "round_id": ("Round", lambda r: r.round_id),
     "client_id": ("Client", lambda r: r.client_id),

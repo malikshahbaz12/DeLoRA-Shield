@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "b78a68b8816443ffbb8d382036702b02"
+    "x-request-id": "3d1c9e9522524c3d989c6e3adaa206e5"
   },
   "body": {
     "policy_version": "0.3.0",
@@ -43,7 +43,12 @@
         "status": "pass",
         "target_origin": "Proposal evaluation plan, Baseline Poisoning: 40% Sybils under FedAvg, ASR > 90%",
         "metric": "asr",
-        "count": null,
+        "count": {
+          "k": 499,
+          "n": 500,
+          "low": 0.9887592932948532,
+          "high": 0.9996468636054407
+        },
         "rounds": null,
         "ratio": 0.4,
         "source": {

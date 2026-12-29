@@ -208,6 +208,18 @@ describe.each([
     );
   });
 
+  it("names a run's mode and attack as the form does", async () => {
+    renderRoute(`${base}&job=${done.id}`);
+    const attack = caps.attacks.find((a) => a.id === done.request.attack)?.label ?? "";
+    const facts = await screen.findByLabelText("Run parameters");
+    await waitFor(() => {
+      expect(facts).toHaveTextContent(`Attack${attack}`);
+    });
+    expect(facts).toHaveTextContent("ModeFast preview (synthetic)");
+    const row = (await screen.findAllByRole("row")).find((r) => r.textContent.includes(done.id));
+    expect(row).toHaveTextContent(attack);
+  });
+
   it("says when no worker is running, with the command to start one", async () => {
     server.use(fixtureHandler("capabilities-no-worker"));
     renderRoute(`${base}&job=${done.id}`);

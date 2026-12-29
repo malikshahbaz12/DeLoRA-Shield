@@ -175,12 +175,25 @@ describe("Studio session", () => {
   });
 
   it("keeps the grammar for one node, and counts what was stopped", () => {
-    expect(networkAnswer([tile("a", null)], null)).toBe("1 node is waiting for the first round");
-    expect(networkAnswer([tile("a", true)], 0)).toBe("The one update was merged");
-    expect(networkAnswer([tile("a", null)], 0)).toBe("No node sent an update in this round");
-    expect(networkAnswer([tile("a", true), tile("b", false)], 0)).toBe(
+    expect(networkAnswer([tile("a", null)], null, "running")).toBe(
+      "1 node is waiting for the first round",
+    );
+    expect(networkAnswer([tile("a", true)], 0, "running")).toBe("The one update was merged");
+    expect(networkAnswer([tile("a", null)], 0, "running")).toBe(
+      "No node sent an update in this round",
+    );
+    expect(networkAnswer([tile("a", true), tile("b", false)], 0, "finished")).toBe(
       "1 of 2 updates stopped at the firewall",
     );
+  });
+
+  it("nobody waits in a session that ended before its first round", () => {
+    const nodes = [tile("a", null), tile("b", null)];
+    expect(networkAnswer(nodes, null, "stopped")).toBe(
+      "This session was stopped before its first round",
+    );
+    expect(networkAnswer(nodes, null, "failed")).toBe("This session failed before its first round");
+    expect(networkAnswer(nodes, null, "paused")).toBe("2 nodes are waiting for the first round");
   });
 });
 

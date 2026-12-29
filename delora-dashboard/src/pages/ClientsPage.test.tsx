@@ -82,7 +82,9 @@ describe("Clients page", () => {
     expect(within(historyTable).getAllByRole("row").slice(1)).toHaveLength(history.items.length);
     await waitFor(() => {
       expect(
-        within(dialog).getByText(`${auditClient.audit_log}:${String(auditClient.items[0]?.line)}`),
+        within(dialog).getByText(
+          `${auditClient.audit_log}:${String((auditClient.items[0]?.line ?? 0) + 1)}`,
+        ),
       ).toBeInTheDocument();
     });
   });

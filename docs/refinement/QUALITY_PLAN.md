@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.8.0
+version: 1.9.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -138,7 +138,7 @@ These hold for every package.
 | Q-5 Lists that stay quick | F35 | done |
 | **Second: what is wrong or unclear** | | |
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31, F53 | done |
-| Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | open |
+| Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | done |
 | Q-8 Changing and deleting a scenario | F21, F41 | open |
 | Q-9 The API describes its errors | F4 | open |
 | Q-10 Every command explains itself | F5 | open |
@@ -146,7 +146,7 @@ These hold for every package.
 | Q-12 One version | F12 | open |
 | **Third: finish** | | |
 | Q-13 Loading without jumps | F7, F9, F10 | open |
-| Q-14 Small windows and long names | F16, F24 to F27, F33, F39, F52 | open |
+| Q-14 Small windows and long names | F16, F24 to F27, F33, F39, F52; on a phone the button of a warning squeezes its text, and a run id breaks at its hyphens | open |
 | Q-15 High contrast | F36 | open |
 | Q-16 A quiet browser log | F8, F11 | open |
 | **Fourth: proof** | | |
@@ -405,9 +405,13 @@ take it from `src/test/run.ts` now. The console's suite counts 380 tests less, a
   "Content Too Large". The API's answers stay as they are.
 - Small truths: the size of the sample behind the baseline's attack success where the run's own config names it; the date
   of a generated report in UTC; a wallet that waits for the chain says what the provider answered last.
-- [ ] `format.test.ts` with the browser languages `en-US`, `de-DE` and `ur-PK`: same text
-- [ ] `AuditPage.test.tsx`: the first record is line 1, and the link still opens position 0
-- [ ] `SettingsPage.test.tsx`, `SessionWall.test.tsx`, `StudioPage.test.tsx`: the words above
+- [x] `format.test.ts` with the browser languages `en-US`, `de-DE`, `ur-PK` and `ar-EG`: same text
+- [x] `AuditPage.test.tsx`, `I22Pages.test.tsx`, `test_audit_scorings.py`: the first record is line 1, and the link still
+  opens position 0
+- [x] `SettingsPage.test.tsx`, `displays.test.tsx`, `LabPage.test.tsx`, `client.test.ts`: the words above
+- [x] `test_rate_counts.py`: the baseline is 499 of 500 triggered texts, interval 98.9% to over 99.9%; `test_wallet_waits.py`
+
+Changed on the way: an end of an interval that is nearly all or nearly none is no longer rounded to 100.0% or 0.0%.
 
 ### Q-8 Changing and deleting a scenario
 
@@ -598,6 +602,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.9.0 (2026-12-29): Q-7 done
 - 1.8.0 (2026-12-29): Q-6 done; F53 found and repaired with it
 - 1.7.0 (2026-12-29): Q-5 done; F52 found
 - 1.6.0 (2026-12-29): Q-4 done: copying works on every address.

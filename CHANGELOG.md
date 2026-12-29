@@ -25,6 +25,11 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - A new page opened half-way down, and Back did not return to the place. Pages open at their top now; Back, Forward and a reload return to where the reader was.
 - With the keyboard, 18 controls got the focus while they were completely behind the top bar or the fixed part of a table. The browser now scrolls them into view.
 - A notice that came up where the pointer rested never went away and covered the buttons below it, and once one notice was dismissed, all later ones stayed. Both go away by themselves after five seconds now.
+- Lines of the audit log were counted from 0 on the screen and in the CSV file. They count from 1 now, as an editor does; links and the API keep their positions.
+- Dates followed the language of the browser, in the middle of English pages. Every time has one form now: "Dec 11, 2026, 13:01:12", in the reader's own time zone.
+- A session that was stopped before its first round said that its nodes were waiting. Settings showed raw words such as `not_deployed`, and an empty address behind a reverse proxy. Refusals began with "Unprocessable Entity". All of these say what they mean now.
+- The baseline's attack success stood without its sample. Benchmarks names it: 499 of 500 triggered texts, 95% interval 98.9% to over 99.9%.
+- A wallet that waited in vain for the chain kept the provider's error to itself. It names the last answer now, without the provider's address.
 - Every page of the Studio loaded all sessions with all their nodes: 2.4 MB for 440 sessions, again and again. The lists now begin with the 50 newest, say how many there are, and show more on request. The run control and the command palette ask for the names only (82 kB, 15 ms).
 - `%` and `_` in the search of the user activity stood for any text. They are letters now.
 - A link to a run or a round that is not there kept Overview, Spectral, Clients and Model at "Reading the round" for ever, and so did a session before its first round. These pages, the Attack monitor and the Audit log now say what is missing and offer the way on, and they move on by themselves when the first round arrives. When the list of runs cannot be read, the run control says so in place of "Loading runs…". One Retry asks again for everything on a page that failed.

@@ -5,7 +5,7 @@
  */
 import { createColumnHelper } from "@tanstack/react-table";
 
-import { formatCount, formatHash, formatScore, formatTime } from "../../lib/format";
+import { formatCount, formatHash, formatScore, formatTime, lineNumber } from "../../lib/format";
 import { isDiagnostic, reasonLabel } from "../../lib/reasons";
 import { scoreField } from "../../lib/scoreFields";
 import { VerdictBadge } from "../shared/VerdictBadge";
@@ -15,7 +15,11 @@ const col = createColumnHelper<AuditRecord>();
 
 export function auditColumns(variant: string | null | undefined) {
   return [
-    col.accessor("line", { id: "line", header: "Line", meta: { numeric: true } }),
+    col.accessor((r) => lineNumber(r.line), {
+      id: "line",
+      header: "Line",
+      meta: { numeric: true },
+    }),
     col.accessor("timestamp", {
       id: "timestamp",
       header: "Time",

@@ -180,7 +180,7 @@ describe("the drawer", () => {
     const dialog = await screen.findByRole("dialog");
     const newest = auditClient.items.find((a) => a.current === true);
     const link = await within(dialog).findByRole("link", {
-      name: `${auditClient.audit_log}:${String(newest?.line)}`,
+      name: `${auditClient.audit_log}:${String((newest?.line ?? 0) + 1)}`,
     });
     expect(link).toHaveAttribute("href", `/audit${RUN}&line=${String(newest?.line)}`);
     expect(

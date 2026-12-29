@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { fixture } from "../test/fixtures";
 import { fixtureHandler } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
-import { api, ApiError, unwrap } from "./client";
+import { api, apiAddress, ApiError, offlineError, toApiError, unwrap } from "./client";
 
 describe("unwrap", () => {
   it("returns the recorded body for a 200", async () => {
@@ -30,11 +30,29 @@ describe("unwrap", () => {
     const apiError = error as ApiError;
     expect(apiError.status).toBe(recorded.status);
     expect(apiError.type).toBe(problem.type);
-    expect(apiError.title).toBe(problem.title);
+    expect(apiError.title).toBe("Not found");
     expect(apiError.detail).toBe(problem.detail);
     expect(apiError.requestId).toBe(problem.request_id);
     expect(apiError.slug).toBe(problem.type.replace("urn:delora-shield:problem:", ""));
     expect(apiError.offline).toBe(false);
+  });
+
+  it.each([
+    [413, "Content Too Large", "Too large"],
+    [422, "Unprocessable Entity", "Not accepted"],
+    [409, "Conflict", "Not possible"],
+    [418, "I'm a Teapot", "I'm a Teapot"],
+  ])("says what a %i means, not the standard's name for it", (status, title, words) => {
+    const error = toApiError({ title, detail: "why" }, new Response(null, { status }));
+    expect(error.title).toBe(words);
+    expect(error.detail).toBe("why");
+  });
+
+  it("names the address that the browser asks, also where the API is behind the console", () => {
+    expect(offlineError(null).detail).toContain(`No response from ${apiAddress()}.`);
+    vi.stubEnv("VITE_API_URL", "/");
+    expect(apiAddress()).toBe(window.location.origin);
+    vi.unstubAllEnvs();
   });
 
   it("parses the recorded 403 lab-disabled problem", async () => {

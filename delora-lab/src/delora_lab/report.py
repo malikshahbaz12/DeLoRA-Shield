@@ -737,7 +737,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", default="docs/results/RESULTS.md")
     ap.add_argument("--version", default="0.5.0")
     args = ap.parse_args(argv)
-    text = build(Path(args.runs_dir), args.version, dt.date.today().isoformat())
+    text = build(Path(args.runs_dir), args.version, dt.datetime.now(dt.UTC).date().isoformat())
     Path(args.out).write_text(text, encoding="utf-8")
     print(f"wrote {args.out}")
 

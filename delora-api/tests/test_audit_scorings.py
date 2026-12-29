@@ -155,6 +155,8 @@ SCORING = {True: "current", False: "earlier", None: ""}
 
 
 def _expected(record: dict[str, Any], column: str) -> str:
+    if column == "line":
+        return str(record["line"] + 1)  # people and editors count lines from 1
     if column == "reasons":
         return "; ".join(record["reasons"])
     if column == "score":
@@ -214,7 +216,7 @@ def test_a_cell_never_starts_a_spreadsheet_formula(runs: Path, tmp_path: Path) -
     with log.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps({**last, "client_id": '=HYPERLINK("x")'}) + "\n")
     text = _client(copy).get(f"{AUDIT}/export?columns=line,client_id&order=desc").text
-    assert list(csv.reader(io.StringIO(text)))[1] == ["40", '\'=HYPERLINK("x")']
+    assert list(csv.reader(io.StringIO(text)))[1] == ["41", '\'=HYPERLINK("x")']
 
 
 def test_who_may_export_and_that_it_is_written_down() -> None:

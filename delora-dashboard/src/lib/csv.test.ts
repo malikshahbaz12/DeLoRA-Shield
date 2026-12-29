@@ -4,6 +4,7 @@ import type { Schemas } from "../api/client";
 import { keyScore } from "../components/audit/scoring";
 import { body, fixture } from "../test/fixtures";
 import { downloadText, toCsv } from "./csv";
+import { lineNumber } from "./format";
 
 describe("toCsv", () => {
   it("quotes commas, quotes and line breaks, and keeps every other character", () => {
@@ -46,7 +47,7 @@ describe("toCsv", () => {
       "Run",
     ];
     const rows = page.items.map((r) => [
-      r.line,
+      lineNumber(r.line),
       r.timestamp,
       r.round_id,
       r.client_id,

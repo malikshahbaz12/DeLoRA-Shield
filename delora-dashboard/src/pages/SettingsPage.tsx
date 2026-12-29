@@ -7,7 +7,7 @@ import { Copy } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { apiBaseUrl, type Schemas } from "../api/client";
+import { apiAddress, type Schemas } from "../api/client";
 import { useChainStatus, useSystem } from "../api/queries";
 import { useLiveEvents } from "../app/EventsProvider";
 import { prov } from "../app/provenance";
@@ -21,6 +21,8 @@ import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
 import { useCopy } from "../components/shared/useCopy";
+import { chainText } from "../components/shell/chainText";
+import { LIVE_LABEL } from "../components/shell/LiveIndicator";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Button } from "../design/primitives/Button";
 import type { Density } from "../design/primitives/DataTable";
@@ -39,6 +41,9 @@ const RUN_MODE: Record<System["run_mode"], string> = {
   MIXED: "Some runs were made on one computer, others were not.",
   NO_RUNS: "No run is recorded yet.",
 };
+
+/** The setting of the API that switches the Studio and the quick runs on. */
+const LAB_SWITCH = "DELORA_LAB_ENABLED=1";
 
 /** Name and value of everything whose version decides what this console shows. */
 function versions(s: System): [string, string][] {
@@ -65,23 +70,25 @@ function Connection({ system: s }: { system: System }) {
   return (
     <>
       <Facts>
-        <Fact name="Base URL" mono>
-          {apiBaseUrl()}
+        <Fact name="Address" mono>
+          {apiAddress()}
         </Fact>
-        <Fact name="Live events" mono>
-          {paused ? "paused" : status}
-        </Fact>
+        <Fact name="Live updates">{paused ? "Paused" : LIVE_LABEL[status]}</Fact>
         <Fact name="Active policy" mono>
           {s.active_policy
             ? `${s.active_policy.file} ${s.active_policy.version} (${s.active_policy.decision_rule})`
-            : "none"}
+            : "None"}
         </Fact>
-        <Fact name="Detection Lab" mono>
-          {s.lab_enabled ? "enabled" : "disabled (DELORA_LAB_ENABLED=1)"}
+        <Fact name="Studio and quick runs">
+          {s.lab_enabled ? (
+            "On"
+          ) : (
+            <>
+              Off; <code className="text-sm">{LAB_SWITCH}</code> switches them on
+            </>
+          )}
         </Fact>
-        <Fact name="Chain" mono>
-          {chain.data?.mode ?? s.chain.status}
-        </Fact>
+        <Fact name="Chain">{chainText(chain.data?.mode ?? s.chain.status).long}</Fact>
         <Fact name="Run mode" mono>
           {s.run_mode}
         </Fact>
@@ -134,50 +141,55 @@ function ThisConsole() {
   const [singleKey, setSingleKey] = useState(singleKeyShortcutsEnabled);
   const [height, setHeight] = useState<Density>(() => rowHeight());
   return (
+    // Two columns of their own: a short panel leaves no hole beside a long one.
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-      <Panel title="API connection" description="What this console is connected to right now.">
-        <QueryState query={system}>{(s) => <Connection system={s} />}</QueryState>
-      </Panel>
-      <Panel title="Software" description="Quote these versions with a result or a problem.">
-        <QueryState query={system}>{(s) => <Software system={s} />}</QueryState>
-      </Panel>
-      <Panel title="Tables" description="Kept in this browser. Each table can still be changed.">
-        <SegmentedControl
-          label="Row height"
-          value={height}
-          onChange={(next: Density) => {
-            setRowHeight(next);
-            setHeight(next);
-          }}
-          segments={[
-            { value: "comfortable", label: "Comfortable" },
-            { value: "compact", label: "Compact" },
-          ]}
-        />
-      </Panel>
-      <Panel title="Keyboard" description="Press ? anywhere for the list of shortcuts.">
-        <Switch
-          label="Single-key shortcuts"
-          description="g then a letter to change page, [ and ] for rounds, / for search, ? for help. Ctrl+K (⌘K) always opens the command palette."
-          checked={singleKey}
-          onCheckedChange={(on) => {
-            setSingleKeyShortcuts(on);
-            setSingleKey(on);
-          }}
-        />
-        <Button size="sm" className="mt-3" onClick={showShortcutsHelp}>
-          List of shortcuts
-        </Button>
-      </Panel>
-      <Panel title="Guides" description="Files in the folder this console was installed from.">
-        <Facts>
-          {GUIDES.map(([about, file]) => (
-            <Fact key={file} name={about} mono>
-              {file}
-            </Fact>
-          ))}
-        </Facts>
-      </Panel>
+      <div className="min-w-0 space-y-5">
+        <Panel title="API connection" description="What this console is connected to right now.">
+          <QueryState query={system}>{(s) => <Connection system={s} />}</QueryState>
+        </Panel>
+        <Panel title="Tables" description="Kept in this browser. Each table can still be changed.">
+          <SegmentedControl
+            label="Row height"
+            value={height}
+            onChange={(next: Density) => {
+              setRowHeight(next);
+              setHeight(next);
+            }}
+            segments={[
+              { value: "comfortable", label: "Comfortable" },
+              { value: "compact", label: "Compact" },
+            ]}
+          />
+        </Panel>
+        <Panel title="Keyboard" description="Press ? anywhere for the list of shortcuts.">
+          <Switch
+            label="Single-key shortcuts"
+            description="g then a letter to change page, [ and ] for rounds, / for search, ? for help. Ctrl+K (⌘K) always opens the command palette."
+            checked={singleKey}
+            onCheckedChange={(on) => {
+              setSingleKeyShortcuts(on);
+              setSingleKey(on);
+            }}
+          />
+          <Button size="sm" className="mt-3" onClick={showShortcutsHelp}>
+            List of shortcuts
+          </Button>
+        </Panel>
+      </div>
+      <div className="min-w-0 space-y-5">
+        <Panel title="Software" description="Quote these versions with a result or a problem.">
+          <QueryState query={system}>{(s) => <Software system={s} />}</QueryState>
+        </Panel>
+        <Panel title="Guides" description="Files in the folder this console was installed from.">
+          <Facts>
+            {GUIDES.map(([about, file]) => (
+              <Fact key={file} name={about} mono>
+                {file}
+              </Fact>
+            ))}
+          </Facts>
+        </Panel>
+      </div>
     </div>
   );
 }

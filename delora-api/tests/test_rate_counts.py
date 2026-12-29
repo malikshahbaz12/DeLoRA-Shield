@@ -129,6 +129,29 @@ def test_a_gate_without_a_countable_rate_does_not_invent_one(results: dict[str, 
     assert (missing["count"], missing["rounds"], missing["ratio"]) == (None, None, None)
 
 
+@pytest.mark.parametrize(
+    ("asr", "config", "count"),
+    [
+        (0.998, {"simulation": {"eval_trigger_samples": 500}}, (499, 500)),
+        (0.998, {"simulation": {"eval_trigger_samples": 300}}, None),  # 299.4 texts: another sample
+        (0.998, {"simulation": {}}, None),
+        (0.998, {"simulation": None}, None),
+        (0.998, {"simulation": {"eval_trigger_samples": "500"}}, None),
+        (0.0, {"simulation": {"eval_trigger_samples": 500}}, (0, 500)),
+    ],
+)
+def test_the_sample_behind_the_baseline_is_the_one_its_own_config_names(
+    tmp_path: Path, asr: float, config: dict[str, Any], count: tuple[int, int] | None
+) -> None:
+    row = {"aggregator": "fedavg", "ratio": 0.4, "round": 3, "cta": 0.892, "asr": asr}
+    _write(tmp_path, "m2_vulnerability", [row])
+    manifest = tmp_path / "m2_vulnerability" / "manifest.json"
+    manifest.write_text(json.dumps({"config": config}))
+    gates = _client(tmp_path).get(f"{V1}/results").json()["gates"]
+    got = next(g["count"] for g in gates if g["id"] == "baseline_fedavg_asr_40")
+    assert (None if got is None else (got["k"], got["n"])) == count
+
+
 def test_a_gate_says_what_it_measures_and_the_results_say_by_which_policy(
     results: dict[str, Any],
 ) -> None:

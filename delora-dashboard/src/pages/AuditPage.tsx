@@ -42,7 +42,7 @@ import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
-import { formatCount, plural } from "../lib/format";
+import { formatCount, lineNumber, plural } from "../lib/format";
 import { KNOWN_REASON_CODES, reasonLabel } from "../lib/reasons";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
@@ -60,8 +60,8 @@ type AuditParam = (typeof FILTER_KEYS)[number] | "cursor" | "line";
 /** What narrows the log; the order does not. */
 const NARROWING = FILTER_KEYS.filter((k) => k !== "order");
 
-/** A line or a cursor from the address: null unless it is a whole number from 0. */
-function lineNumber(value: string | null): number | null {
+/** A position in the log from the address: null unless it is a whole number from 0. */
+function position(value: string | null): number | null {
   if (value === null || !/^\d+$/.test(value)) return null;
   return Number(value);
 }
@@ -121,7 +121,8 @@ function UnreadableLines({ lines }: { lines: readonly number[] }) {
   if (lines.length === 0) return null;
   const more = lines.length - NAMED;
   const named =
-    lines.slice(0, NAMED).join(", ") + (more > 0 ? ` and ${formatCount(more)} more` : "");
+    lines.slice(0, NAMED).map(lineNumber).join(", ") +
+    (more > 0 ? ` and ${formatCount(more)} more` : "");
   return (
     <p className="border-b border-border px-4 py-2 text-sm">
       <CircleAlert aria-hidden className="mr-2 inline size-4 align-text-bottom text-quarantine" />
@@ -176,7 +177,7 @@ export default function AuditPage() {
   };
 
   // A link to one line opens it, whatever page and filters it arrives with.
-  const line = lineNumber(params.get("line"));
+  const line = position(params.get("line"));
   const onPage = audit.data?.items.find((r) => r.line === line);
   const single = useAudit(
     sel.exp,
@@ -383,10 +384,10 @@ export default function AuditPage() {
                   <p className="text-ink-muted">
                     <ProvenanceTooltip source={prov.audit(d.experiment_id)}>
                       {!newestFirst
-                        ? `${formatCount(d.items.length)} records from line ${formatCount(d.cursor)}`
+                        ? `${formatCount(d.items.length)} records from line ${formatCount(lineNumber(d.cursor))}`
                         : d.cursor === 0
                           ? `${formatCount(d.items.length)} newest records`
-                          : `${formatCount(d.items.length)} records before line ${formatCount(d.cursor)}`}
+                          : `${formatCount(d.items.length)} records before line ${formatCount(lineNumber(d.cursor))}`}
                     </ProvenanceTooltip>{" "}
                     of <span className="font-mono">{d.audit_log}</span>
                     {newestFirst && d.cursor === 0 && (

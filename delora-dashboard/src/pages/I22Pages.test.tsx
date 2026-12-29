@@ -105,7 +105,9 @@ describe("Audit page", () => {
       expect(within(grid).getAllByRole("row").length).toBeGreaterThan(1);
     });
     expect(
-      screen.getByText(`${String(audit.items.length)} records from line ${String(audit.cursor)}`),
+      screen.getByText(
+        `${String(audit.items.length)} records from line ${String(audit.cursor + 1)}`,
+      ),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => {
@@ -113,7 +115,7 @@ describe("Audit page", () => {
     });
     expect(
       await screen.findByText(
-        `${String(audit2.items.length)} records from line ${String(audit2.cursor)}`,
+        `${String(audit2.items.length)} records from line ${String(audit2.cursor + 1)}`,
       ),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Previous" }));
@@ -128,7 +130,7 @@ describe("Audit page", () => {
     const grid = await screen.findByRole("grid", { name: "Audit records" });
     const top = () => within(grid).getAllByRole("row")[1];
     await waitFor(() => {
-      expect(top()).toHaveTextContent(new RegExp(`^${String(audit.items[0]?.line)}`));
+      expect(top()).toHaveTextContent(new RegExp(`^${String((audit.items[0]?.line ?? 0) + 1)}`));
     });
 
     await user.click(screen.getByRole("switch", { name: "Newest first" }));
@@ -139,12 +141,12 @@ describe("Audit page", () => {
     const first = newest.items[0];
     expect(
       within(screen.getByRole("grid", { name: "Audit records" })).getAllByRole("row")[1],
-    ).toHaveTextContent(String(first?.line));
+    ).toHaveTextContent(String((first?.line ?? 0) + 1));
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(
       await screen.findByText(
-        `${String(newest2.items.length)} records before line ${formatCount(newest2.cursor)}`,
+        `${String(newest2.items.length)} records before line ${formatCount(newest2.cursor + 1)}`,
       ),
     ).toBeInTheDocument();
     // An older page is history: it does not promise that new records will appear on it.
@@ -165,7 +167,7 @@ describe("Audit page", () => {
     renderRoute(`/audit${RUN}&verdict=QUARANTINE`);
     expect(
       await screen.findByText(
-        `${String(auditQ.items.length)} records from line ${String(auditQ.cursor)}`,
+        `${String(auditQ.items.length)} records from line ${String(auditQ.cursor + 1)}`,
       ),
     ).toBeInTheDocument();
   });

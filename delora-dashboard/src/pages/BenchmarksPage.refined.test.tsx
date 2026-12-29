@@ -49,11 +49,18 @@ describe("a gate names its sample (N-3)", () => {
 
   it("does not invent a sample: a time names its rounds, an uncounted rate says so", () => {
     expect(gateNote(gate("stage1_time"))).toBe("slowest of 50 rounds");
-    expect(gateNote(gate("baseline_fedavg_asr_40"))).toBe("sample size not recorded");
+    expect(gateNote(gate("baseline_fedavg_asr_40"))).toBe("499 of 500 triggered texts");
+    expect(gateNote({ ...gate("baseline_fedavg_asr_40"), count: null })).toBe(
+      "sample size not recorded",
+    );
     expect(gateScope(gate("baseline_fedavg_asr_40"))).toBe("40% attackers");
     expect(gateNote(gate("firewall_asr_40"))).toBeNull();
     expect(gateScope(gate("firewall_asr_40"))).toBeNull();
     expect(formatRange({ low: 0.3906, high: 0.8619 })).toBe("39.1% to 86.2%");
+    // An end that is nearly none or nearly all is not written as if it were.
+    expect(formatRange({ low: 0.98876, high: 0.99965 })).toBe("98.9% to over 99.9%");
+    expect(formatRange({ low: 0.00035, high: 0.0112 })).toBe("under 0.1% to 1.1%");
+    expect(formatRange({ low: 0, high: 1 })).toBe("0.0% to 100.0%");
   });
 
   it("draws the interval on the gate's own scale, from the API's numbers", async () => {

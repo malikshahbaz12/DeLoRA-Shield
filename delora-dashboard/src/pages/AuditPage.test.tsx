@@ -97,10 +97,10 @@ describe("which scoring of a round counts", () => {
 it("goes back to the start from a link to a later page", async () => {
   const user = userEvent.setup();
   const { router } = renderRoute(`/audit${RUN}&cursor=${String(all.next_cursor)}`);
-  await screen.findByText(new RegExp(`records from line ${String(all.next_cursor)}`));
+  await screen.findByText(new RegExp(`records from line ${String((all.next_cursor ?? 0) + 1)}`));
   await user.click(screen.getByRole("button", { name: "First page" }));
   expect(router.state.location.search).not.toContain("cursor=");
-  expect(await screen.findByText(/records from line 0/)).toBeInTheDocument();
+  expect(await screen.findByText(/records from line 1$/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
 });
 
@@ -114,7 +114,7 @@ describe("lines of the log that are no record", () => {
   it("are named above the records: an evidence log leaves nothing out in silence", async () => {
     broken([1583]);
     renderRoute("/audit" + RUN);
-    const note = await screen.findByText(/^1 line of this log cannot be read: 1583\./);
+    const note = await screen.findByText(/^1 line of this log cannot be read: 1584\./);
     expect(note).toHaveTextContent("A run that is cut off can leave half a line");
   });
 
@@ -123,7 +123,7 @@ describe("lines of the log that are no record", () => {
     renderRoute("/audit" + RUN);
     expect(
       await screen.findByText(
-        /^7 lines of this log cannot be read: 3, 10, 12, 20, 21 and 2 more\./,
+        /^7 lines of this log cannot be read: 4, 11, 13, 21, 22 and 2 more\./,
       ),
     ).toBeInTheDocument();
   });
@@ -245,7 +245,7 @@ describe("one record", () => {
     renderRoute(`/audit${RUN}&line=${String(only.line)}`);
     expect(all.items.some((r) => r.line === only.line)).toBe(false);
     const drawer = await screen.findByRole("dialog", {
-      name: `${line.audit_log}:${String(only.line)}`,
+      name: `${line.audit_log}:${String(only.line + 1)}`,
     });
     expect(await within(drawer).findByTitle(only.evidence_hash)).toBeInTheDocument();
   });
@@ -260,14 +260,14 @@ describe("one record", () => {
     const listed = within(table).getAllByRole("row").slice(1);
     expect(listed).toHaveLength(scorings.items.length);
     scorings.items.forEach((r, i) => {
-      expect(listed[i]).toHaveTextContent(String(r.line));
+      expect(listed[i]).toHaveTextContent(String(r.line + 1));
       expect(listed[i]).toHaveTextContent(r.policy_version);
       expect(listed[i]).toHaveTextContent(VERDICTS[r.verdict].label);
       expect(listed[i]).toHaveTextContent(r.current === true ? "Current" : "Earlier");
     });
     expect(within(drawer).getByText(/earlier scoring/i)).toBeInTheDocument();
     const next = scorings.items[1];
-    await user.click(within(table).getByRole("link", { name: String(next?.line) }));
+    await user.click(within(table).getByRole("link", { name: String((next?.line ?? 0) + 1) }));
     expect(router.state.location.search).toContain(`line=${String(next?.line)}`);
   });
 });

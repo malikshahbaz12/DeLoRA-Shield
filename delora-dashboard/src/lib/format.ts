@@ -64,27 +64,26 @@ export function formatClock(ms: number): string {
   return new Date(ms).toLocaleTimeString("en-GB");
 }
 
-/** Times: local time for display, UTC (ISO) for the hover title. Invalid input gives a dash. */
+/**
+ * Times to the second, "Dec 11, 2026, 13:01:12": the reader's own zone for display, UTC (ISO) for
+ * the hover title. The console speaks English, so its times do too, in every browser. Invalid input
+ * gives a dash.
+ */
 export function formatTime(iso: string | null | undefined): { local: string; utc: string } {
   if (typeof iso !== "string" || iso === "") return { local: DASH, utc: "" };
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return { local: iso, utc: iso };
-  const local = date.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-  return { local, utc: date.toISOString().replace(".000Z", "Z") };
+  return {
+    local: `${formatDate(iso)}, ${formatClock(date.getTime())}`,
+    utc: date.toISOString().replace(".000Z", "Z"),
+  };
 }
 
 /** The local date alone, for narrow columns; put formatTime(...) in the hover title. */
 export function formatDate(iso: string | null | undefined): string {
   const date = new Date(iso ?? "");
   if (Number.isNaN(date.getTime())) return DASH;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "2-digit" });
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit" });
 }
 
 /** The local date and time to the minute, for lists of runs; "—" without one. */
@@ -94,6 +93,12 @@ export function formatMoment(iso: string | null | undefined): string {
   const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return `${formatDate(iso)}, ${time}`;
 }
+
+/**
+ * The line of a file as people and editors count it, from 1. The API and the address (?line=) count
+ * positions, from 0.
+ */
+export const lineNumber = (position: number): number => position + 1;
 
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 

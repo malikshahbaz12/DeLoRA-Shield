@@ -13,6 +13,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createColumnHelper } from "@tanstack/react-table";
 import { ChevronRight, Play, RotateCcw, Square } from "lucide-react";
+import { useMemo } from "react";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { Link, useSearchParams } from "react-router";
 
@@ -53,6 +54,7 @@ import { inputClass } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
 import { TableSkeleton } from "../design/primitives/Skeleton";
+import { attackLabel } from "../lib/attackNames";
 import { cn } from "../lib/cn";
 import { formatCount, formatRate, formatTime } from "../lib/format";
 import { VERDICT_ORDER, type Verdict } from "../lib/verdicts";
@@ -340,6 +342,7 @@ function Progress({ value, label }: { value: number; label: string }) {
 }
 
 function JobPanel({ id }: { id: string }) {
+  const caps = useCapabilities();
   const job = useLabJob(id);
   const cancel = useCancelLabJob();
   const retry = useRetryLabJob();
@@ -385,14 +388,11 @@ function JobPanel({ id }: { id: string }) {
                   </p>
                 )}
               </div>
-              <dl
-                className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm sm:grid-cols-[repeat(auto-fit,minmax(80px,1fr))]"
-                aria-label="Run parameters"
-              >
+              <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm" aria-label="Run parameters">
                 {(
                   [
-                    ["Mode", j.request.mode],
-                    ["Attack", j.request.attack],
+                    ["Mode", MODE_LABEL[j.request.mode]],
+                    ["Attack", attackWord(caps.data, j.request.attack)],
                     ["Clients", formatCount(j.request.n_clients)],
                     ["Attackers", formatRate(j.request.attacker_ratio)],
                     ["Alpha", String(j.request.dirichlet_alpha)],
@@ -402,7 +402,7 @@ function JobPanel({ id }: { id: string }) {
                 ).map(([k, v]) => (
                   <div key={k}>
                     <dt className="text-xs text-ink-muted">{k}</dt>
-                    <dd className="font-mono">{v}</dd>
+                    <dd className={/^\d/.test(v) ? "font-mono" : undefined}>{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -491,8 +491,12 @@ function JobPanel({ id }: { id: string }) {
   );
 }
 
+/** An attack in the words of the form above the list. */
+const attackWord = (caps: Schemas["Capabilities"] | undefined, id: string) =>
+  caps?.attacks.find((a) => a.id === id)?.label ?? attackLabel(id);
+
 const col = createColumnHelper<LabJob>();
-const jobColumns = [
+const jobColumns = (caps: Schemas["Capabilities"] | undefined) => [
   col.accessor("id", { header: "Job", meta: { mono: true } }),
   col.accessor("status", { header: "Status", cell: (c) => STATUS_LABEL[c.getValue()] }),
   col.accessor((j) => j.request.mode, {
@@ -500,7 +504,7 @@ const jobColumns = [
     header: "Mode",
     cell: (c) => MODE_LABEL[c.getValue()],
   }),
-  col.accessor((j) => j.request.attack, { id: "attack", header: "Attack", meta: { mono: true } }),
+  col.accessor((j) => attackWord(caps, j.request.attack), { id: "attack", header: "Attack" }),
   col.accessor((j) => j.request.n_clients, { id: "n", header: "Clients", meta: { numeric: true } }),
   col.accessor((j) => j.request.attacker_ratio, {
     id: "ratio",
@@ -527,6 +531,7 @@ export function QuickRun() {
   const jobs = useLabJobs();
   const caps = useCapabilities();
   const [params, setParams] = useSearchParams();
+  const columns = useMemo(() => jobColumns(caps.data), [caps.data]);
   const selected = params.get("job") ?? jobs.data?.running ?? jobs.data?.items[0]?.id ?? null;
   const setJob = (id: string) => {
     setParams((prev) => {
@@ -615,7 +620,7 @@ export function QuickRun() {
                 className="-mx-4"
                 label="Lab runs"
                 data={d.items}
-                columns={jobColumns}
+                columns={columns}
                 getRowId={(j) => j.id}
                 selectedId={selected}
                 onRowActivate={(j) => {

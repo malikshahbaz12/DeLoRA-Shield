@@ -230,11 +230,11 @@ test("a link to one line of the audit log, and to a later page of it", async ({
       items: { line: number }[];
     };
   const { audit_log, next_cursor, items } = await log("limit=5");
-  const line = String(items[2]?.line);
-  await page.goto(`/audit?${PINNED}&line=${line}`, { waitUntil: "networkidle" });
-  await expect(drawer(page)).toContainText(`${audit_log}:${line}`);
+  const at = items[2]?.line ?? 0; // the address counts from 0, people from 1
+  await page.goto(`/audit?${PINNED}&line=${String(at)}`, { waitUntil: "networkidle" });
+  await expect(drawer(page)).toContainText(`${audit_log}:${String(at + 1)}`);
   await page.goto(`/audit?${PINNED}&cursor=${String(next_cursor)}`, { waitUntil: "networkidle" });
-  await expect(page.getByText(`records from line ${String(next_cursor)}`)).toBeVisible();
+  await expect(page.getByText(`records from line ${String(next_cursor + 1)}`)).toBeVisible();
 });
 
 test("links to a scenario, a comparison and a round of a session", async ({ page, request }) => {

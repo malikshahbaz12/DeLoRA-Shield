@@ -73,6 +73,22 @@ class _Runs:
         )
 
 
+def _triggered_texts(runs: _Runs, experiment: str, rows: Iterable[dict[str, Any]]) -> int | None:
+    """How many texts the attack success of an experiment was measured on, as its own config says.
+
+    A test set can hold fewer than that. Then the rates are not whole counts of it, and nobody
+    knows the sample: None."""
+    try:
+        manifest: Any = read_json(runs.root / experiment / "manifest.json")
+        n = manifest["config"]["simulation"]["eval_trigger_samples"]
+    except (UnreadableError, KeyError, TypeError):
+        return None
+    if type(n) is not int or n < 1:
+        return None
+    hits = [asr * n for r in rows if (asr := _finite(r.get("asr"))) is not None]
+    return n if all(math.isclose(k, round(k), abs_tol=1e-6) for k in hits) else None
+
+
 def _finite(v: Any) -> float | None:
     try:
         f = float(v)
@@ -199,10 +215,11 @@ def _measure(spec: dict[str, Any], runs: _Runs, phash: str) -> _Measured:
         ]
         if not sel:
             return _Measured(source=src)
-        last = max(sel, key=lambda r: int(r["round"]))
-        return _Measured(
-            _finite(last.get(str(spec.get("metric")))), src, ratio=float(spec["ratio"])
-        )
+        metric = str(spec.get("metric"))
+        value = _finite(max(sel, key=lambda r: int(r["round"])).get(metric))
+        n = _triggered_texts(runs, src.experiment, rows) if metric == "asr" else None
+        count = None if value is None or n is None else counted(round(value * n), n)
+        return _Measured(value, src, count, ratio=float(spec["ratio"]))
     return _Measured()  # kind none: not measured by any run
 
 

@@ -142,12 +142,15 @@ function Key() {
 export function NetworkView({
   tiles,
   firewall,
+  ended = false,
   selectedId,
   onSelect,
 }: {
   tiles: readonly Tile[];
   /** False for the baseline arm of a comparison: no firewall ran, so no wall is drawn. */
   firewall: boolean;
+  /** The session is over: whoever has not taken part by now never will. */
+  ended?: boolean;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
@@ -160,15 +163,12 @@ export function NetworkView({
     if (list.length === 0) return null;
     const v = g in VERDICTS ? VERDICTS[g as keyof typeof VERDICTS] : null;
     const Icon = v?.icon;
+    const label = ended && g === "waiting" ? "Never took part" : GROUP_LABEL[g];
     return (
-      <section
-        key={g}
-        aria-label={`${GROUP_LABEL[g]}: ${String(list.length)}`}
-        data-group-section={g}
-      >
+      <section key={g} aria-label={`${label}: ${String(list.length)}`} data-group-section={g}>
         <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
           {Icon && <Icon aria-hidden className={cn("size-4", v.text)} />}
-          {GROUP_LABEL[g]}
+          {label}
           <span className="font-normal text-ink-muted">{list.length}</span>
         </h3>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
@@ -206,7 +206,9 @@ export function NetworkView({
                 <p className="text-sm text-ink-muted">
                   {tiles.some((t) => t.result !== null)
                     ? "No update was stopped in this round."
-                    : "Updates that the firewall stops will stand here."}
+                    : ended
+                      ? "The firewall had nothing to judge."
+                      : "Updates that the firewall stops will stand here."}
                 </p>
               )}
             </div>

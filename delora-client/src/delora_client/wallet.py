@@ -271,20 +271,31 @@ class Wallet:
         except Exception as err:
             kind = NeedsFundsError if "insufficient funds" in str(err).lower() else WalletError
             raise kind(f"{what} was refused: {self._why(err)}") from None
+        return self._confirmed(sent, what)
+
+    def _confirmed(self, sent: Any, what: str) -> str:
+        """Wait until the chain has kept the transaction; its hash."""
+        from web3.exceptions import TransactionNotFound
+
+        name = "0x" + bytes(sent).hex()
+        failed = ""
         end = time.monotonic() + WAIT_S
         while time.monotonic() < end:
             try:
                 receipt = self.w3.eth.get_transaction_receipt(sent)
                 if self.w3.eth.block_number - receipt["blockNumber"] + 1 >= self.confirmations:
                     if receipt["status"] != 1:
-                        raise WalletError(f"{what} failed on the chain: 0x{bytes(sent).hex()}")
-                    return "0x" + bytes(sent).hex()
+                        raise WalletError(f"{what} failed on the chain: {name}")
+                    return name
+                failed = ""
             except WalletError:
                 raise
-            except Exception:
-                pass
+            except TransactionNotFound:
+                failed = ""  # no block has it yet: this is what waiting is for
+            except Exception as err:
+                failed = f"; the provider's last answer: {self._why(err)}"
             time.sleep(0.2 if self.chain_id == 31337 else 1.0)
-        raise WalletError(f"{what} was sent, but is not confirmed yet: 0x{bytes(sent).hex()}")
+        raise WalletError(f"{what} was sent, but is not confirmed yet: {name}{failed}")
 
     def _why(self, err: Exception) -> str:
         """The error without the provider's address, which may hold a key."""

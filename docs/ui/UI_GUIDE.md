@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.24.0
+version: 1.25.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -537,13 +537,14 @@ In local mode you are the Admin, so the page is in the navigation. See
 
 ![Settings](screenshots/settings.png)
 
-**This console**: the API connection (base URL, live events, active policy, lab and chain state, run
+**This console**: the API connection (address, live updates, active policy, Studio and chain, run
 mode and what it rests on), the software versions to quote with a result or a problem (**Copy all**), the
 row height of all tables, the switch for single-key shortcuts, and where the guides are. **Design reference**: every component
 in every state, using live data. In a development build, Shift+G shows the 4 px layout grid on any page.
 
 ## Changelog
 
+- 1.25.0 (2026-12-29): line numbers from 1, one form for every time, words in Settings
 - 1.24.0 (2026-12-29): Names of pages, and the place on a page
 - 1.23.0 (2026-12-29): a round without verdicts says which of three reasons it has; live runs by name; a round that
   merged nothing.

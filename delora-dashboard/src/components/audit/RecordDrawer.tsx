@@ -11,7 +11,7 @@ import type { Schemas } from "../../api/client";
 import { prov } from "../../app/provenance";
 import { useLinkWith } from "../../app/useLinkWith";
 import { Drawer } from "../../design/primitives/Drawer";
-import { formatNumber, formatScore, formatTime } from "../../lib/format";
+import { formatNumber, formatScore, formatTime, lineNumber } from "../../lib/format";
 import { reasonSentence } from "../../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../../lib/scoreFields";
 import { decidedBy } from "../../lib/stages";
@@ -73,7 +73,7 @@ function Scorings({ exp, record }: { exp: string; record: AuditRecord }) {
                       to={linkWith({ line: r.line })}
                       className="text-accent underline-offset-2 hover:underline"
                     >
-                      {r.line}
+                      {lineNumber(r.line)}
                     </Link>
                   </td>
                   <td className="py-1 font-mono">{r.policy_version}</td>
@@ -243,7 +243,7 @@ export function RecordDrawer({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={<span className="font-mono">{`${log}:${String(line)}`}</span>}
+      title={<span className="font-mono">{`${log}:${String(lineNumber(line ?? 0))}`}</span>}
       description={record ? `${record.client_id} in ${record.round_id}` : undefined}
     >
       {record ? (
@@ -252,7 +252,7 @@ export function RecordDrawer({
         <QueryState query={query}>
           {() => (
             <p className="text-base text-ink-muted">
-              This run has no record on line {line} of the log.
+              This run has no record on line {lineNumber(line ?? 0)} of the log.
             </p>
           )}
         </QueryState>

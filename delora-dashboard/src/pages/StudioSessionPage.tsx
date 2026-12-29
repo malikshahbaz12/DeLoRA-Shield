@@ -586,7 +586,13 @@ const TABS = [
 ] as const;
 
 /** What the session's display says first. */
-export function networkAnswer(tiles: readonly Tile[], view: number | null): string {
+export function networkAnswer(
+  tiles: readonly Tile[],
+  view: number | null,
+  status: Session["status"],
+): string {
+  if (view === null && ENDED.has(status))
+    return `This session ${status === "failed" ? "failed" : "was stopped"} before its first round`;
   if (view === null)
     return `${plural(tiles.length, "node")} ${tiles.length === 1 ? "is" : "are"} waiting for the first round`;
   const took = tiles.filter((t) => t.result !== null);
@@ -646,13 +652,15 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
   const firewall = session.experiment_id !== null;
   const headline =
     rounds.data !== undefined
-      ? networkAnswer(tiles, view)
+      ? networkAnswer(tiles, view, session.status)
       : rounds.isError
         ? "The rounds of this session could not be read"
         : "Reading the session";
   const lede =
     view === null
-      ? "Before the first round: every node in the roster is waiting."
+      ? ENDED.has(session.status)
+        ? "No node sent an update, so there is nothing to judge or to merge."
+        : "Before the first round: every node in the roster is waiting."
       : `${roundId(view)}${view === latest ? " (latest)" : ""}, ${firewall ? "left of the wall: merged; right of it: stopped." : "no firewall in this arm: every update is merged."}`;
   const malicious = session.nodes.filter((n) => n.designated_role === "malicious").length;
   const honest = session.nodes.length - malicious;
@@ -685,6 +693,7 @@ function Console({ session, caps }: { session: Session; caps: Capabilities }) {
           <NetworkView
             tiles={tiles}
             firewall={firewall}
+            ended={ENDED.has(session.status)}
             selectedId={selected}
             onSelect={setSelected}
           />

@@ -25,6 +25,25 @@ export function apiBaseUrl(): string {
   return raw.trim().replace(/\/+$/, "");
 }
 
+/** The address that the browser really asks: the console's own where the API is behind it. */
+export const apiAddress = (): string => apiBaseUrl() || window.location.origin;
+
+/** What a refusal means to a reader. The API writes the standard's names, such as "Unprocessable Entity". */
+const MEANS: Readonly<Record<number, string>> = {
+  400: "Not accepted",
+  401: "Not signed in",
+  403: "Not allowed",
+  404: "Not found",
+  409: "Not possible",
+  413: "Too large",
+  422: "Not accepted",
+  429: "Too many requests",
+  500: "The API failed",
+  502: "The API is not reachable",
+  503: "Not available right now",
+  504: "The API did not answer in time",
+};
+
 /**
  * A failed request, parsed from RFC 9457 problem+json when the API sent one.
  *
@@ -82,7 +101,8 @@ export function toApiError(body: unknown, response: Response | undefined): ApiEr
   return new ApiError({
     status,
     type: str(record.type) ?? "about:blank",
-    title: str(record.title) ?? (statusText !== "" ? statusText : "Request failed"),
+    title:
+      MEANS[status] ?? str(record.title) ?? (statusText !== "" ? statusText : "Request failed"),
     detail: str(record.detail) ?? (typeof body === "string" ? body : "The API returned an error."),
     requestId: str(record.request_id) ?? response?.headers.get("x-request-id") ?? null,
     instance: str(record.instance),
@@ -95,7 +115,7 @@ export function offlineError(cause: unknown): ApiError {
     status: 0,
     type: "urn:delora-shield:problem:offline",
     title: "API unreachable",
-    detail: `No response from ${apiBaseUrl()}. Start it with make api.`,
+    detail: `No response from ${apiAddress()}. Start it with make api.`,
     requestId: null,
     instance: null,
   });

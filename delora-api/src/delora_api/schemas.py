@@ -372,7 +372,10 @@ class ClientHistory(_Out):
 
 
 class AuditRecord(_Out):
-    line: int = Field(description="0-based line number in the audit log (the cursor unit).")
+    line: int = Field(
+        description="Position of the line in the audit log, from 0 (the cursor unit). The console "
+        "and the CSV file count lines from 1, as an editor does."
+    )
     timestamp: str | None
     run_tag: str | None
     round_id: str
