@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import json
 import pickle
+import struct
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 from helpers import DIM, policy, redeclare, vec_to_tensors, write_round
 from safetensors.numpy import save_file
 
-from delora_common.artifacts import build_metadata, save_artifact
+from delora_common.artifacts import build_metadata, read_header, save_artifact
 from delora_common.schemas import Verdict
 from delora_engine.firewall.pipeline import run
 from delora_engine.firewall.stage0_validate import validate_update
@@ -162,3 +164,39 @@ def test_pipeline_rejects_and_logs(rdir: Path) -> None:
     assert len(lines) == 6
     rec = json.loads(lines[0])
     assert {"policy_version", "policy_hash", "evidence_hash", "timestamp", "verdict"} <= set(rec)
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        b"[" * 50_000,
+        b'{"a": ' + b"1" * 5000 + b"}",
+        {"__metadata__": 5},
+        {"another": 5},
+        {"first": {"dtype": "F32", "shape": None}},
+        {"first": {"dtype": "F" * 10_000, "shape": [1]}},
+    ],
+    ids=["nested", "long number", "metadata", "entry", "shape", "type"],
+)
+def test_a_hostile_header_is_rejected_and_does_not_stop_the_round(
+    rdir: Path, header: bytes | dict[str, Any]
+) -> None:
+    """One node could stop the judging of everybody's updates with a file that no program writes."""
+    p = rdir / "updates" / "client-02.safetensors"
+    raw = p.read_bytes()
+    (n,) = struct.unpack("<Q", raw[:8])
+    if isinstance(header, dict):
+        full = read_header(p)
+        first = next(k for k in full if k != "__metadata__")
+        header = json.dumps(
+            {**full, **{first if k == "first" else k: v for k, v in header.items()}}
+        ).encode()
+    p.write_bytes(struct.pack("<Q", len(header)) + header + raw[8 + n :])
+    redeclare(rdir)
+    by = {r.client_id: r for r in run(rdir, policy()).records}
+    assert by["client-02"].verdict == Verdict.REJECT
+    assert by["client-02"].reasons[0].startswith("S0-03:PARSE_ERROR ")
+    assert len(by["client-02"].reasons[0]) < 500
+    assert {c for c, r in by.items() if r.verdict == Verdict.ALLOW} == {
+        f"client-0{i}" for i in (0, 1, 3, 4)
+    }

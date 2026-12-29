@@ -10,6 +10,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
 ### Security
+- One node of a live round could stop the judging for all the others. A file with right metadata and an odd entry in its header was accepted, and then the firewall's first stage ended with an error in place of REJECT. The reader of update files now refuses every header that safetensors would not write: the server answers 422 when the file is sent, and Stage 0 says REJECT. The operator had one way out before: withdraw that node's key and judge the round again.
 - One request of 100 KB, for which nobody has to sign in, ended the API: thousands of nested brackets overflowed the stack (segmentation fault). `py_ecc`, a part of eth-account, had switched off Python's own guard against this for the whole program, since nodes and validators sign with wallets (2026-12-27). The API, the bridge, the validator and the wallet program keep the guard now, and such a request is answered with 400. Rebuild the containers to get this repair.
 - Without containers, a web page on the internet could read the local console and start runs in it, by pointing its own name at 127.0.0.1 (DNS rebinding). In local mode the API now answers only to `localhost`, loopback addresses and the names in the new setting `DELORA_API_LOCAL_NAMES` ([ADR-030](docs/architecture/adr/ADR-030-own-names.md)). Installations in containers and in server mode were not affected.
 

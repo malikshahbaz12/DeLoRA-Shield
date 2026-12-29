@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import struct
 import sys
 import threading
 from pathlib import Path
@@ -217,6 +218,18 @@ def test_a_changed_file_is_refused(site: Site) -> None:
     assert (r.status_code, slug(r)) == (422, "not-an-update")
     left = [p for p in site.settings.runs_root().rglob("*") if p.is_file() and "updates" in p.parts]
     assert left == [], "nothing of a refused file is kept"
+
+
+def test_a_file_that_only_looks_like_an_update_is_refused_at_the_door(site: Site) -> None:
+    """Its metadata is right and one of its other entries is not. In the round it would have
+    stopped the judging for every node."""
+    key = site.add(site.run(), "anna")
+    raw = update_bytes(site.tmp, "anna")
+    (n,) = struct.unpack("<Q", raw[:8])
+    header = json.dumps({**json.loads(raw[8 : 8 + n]), "another": 5}).encode()
+    r = site.send(key, struct.pack("<Q", len(header)) + header + raw[8 + n :])
+    assert (r.status_code, slug(r)) == (422, "not-an-update")
+    assert site.send(key, raw).status_code == 201, "the right file still has its place"
 
 
 def test_a_large_update_is_refused(tmp_path: Path) -> None:

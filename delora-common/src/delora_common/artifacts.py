@@ -24,6 +24,14 @@ TensorDict = dict[str, npt.NDArray[np.float32]]
 # safetensors refuses headers above 100 MB; we cap far lower to bound parsing work.
 MAX_HEADER_BYTES = 16 * 1024 * 1024
 
+# What a stranger's header may say. The largest adapter of the registry has 88 tensors with names
+# of 60 characters; without limits the header's own words would fill the audit log.
+MAX_TENSORS = 1024
+MAX_NAME_CHARS = 256
+MAX_DTYPE_CHARS = 16
+MAX_DIMENSIONS = 8
+MAX_ERROR_CHARS = 300
+
 
 class ArtifactError(ValueError):
     """Raised when an artifact cannot be read as a DeLoRA safetensors file."""
@@ -67,8 +75,22 @@ def save_artifact(path: str | Path, tensors: TensorDict, meta: UpdateMetadata) -
     return p
 
 
+def _check_tensor(entry: dict[str, Any]) -> bool:
+    dtype, shape = entry.get("dtype"), entry.get("shape")
+    return (
+        isinstance(dtype, str)
+        and len(dtype) <= MAX_DTYPE_CHARS
+        and isinstance(shape, list)
+        and len(shape) <= MAX_DIMENSIONS
+        and all(type(n) is int and 0 <= n < 2**63 for n in shape)
+    )
+
+
 def read_header(path: str | Path) -> dict[str, Any]:
     """Parse only the safetensors JSON header (no tensor data is read).
+
+    The file may come from a stranger, so every way in which a header can be wrong ends in the one
+    error that callers expect. Any other error would stop the judging of a whole round.
 
     Raises:
         ArtifactError: if the file is not a well-formed safetensors file.
@@ -86,10 +108,17 @@ def read_header(path: str | Path) -> dict[str, Any]:
         raise ArtifactError("truncated safetensors header")
     try:
         header = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ArtifactError(f"header is not valid JSON: {exc}") from exc
+    except (ValueError, RecursionError) as exc:  # also no text, too long a number, too deep a nest
+        raise ArtifactError(f"header is not valid JSON: {exc}"[:MAX_ERROR_CHARS]) from exc
     if not isinstance(header, dict):
         raise ArtifactError("header is not a JSON object")
+    if len(header) > MAX_TENSORS + 1:
+        raise ArtifactError(f"header names {len(header)} tensors, more than {MAX_TENSORS}")
+    for name, entry in header.items():
+        if len(name) > MAX_NAME_CHARS:
+            raise ArtifactError(f"a tensor's name has {len(name)} characters")
+        if not isinstance(entry, dict) or not (name == "__metadata__" or _check_tensor(entry)):
+            raise ArtifactError(f"header entry {name!r} is not one of safetensors")
     return header
 
 
@@ -108,6 +137,6 @@ def load_artifact(path: str | Path) -> tuple[TensorDict, UpdateMetadata]:
     try:
         raw = load_file(str(path))
     except Exception as exc:  # safetensors raises its own error types
-        raise ArtifactError(f"cannot load tensors: {exc}") from exc
+        raise ArtifactError(f"cannot load tensors: {exc}"[:MAX_ERROR_CHARS]) from exc
     tensors: TensorDict = {k: np.asarray(v, dtype=np.float32) for k, v in raw.items()}
     return tensors, meta

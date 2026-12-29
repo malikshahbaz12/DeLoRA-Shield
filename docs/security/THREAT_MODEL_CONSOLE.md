@@ -2,7 +2,7 @@
 title: Operations console threat model
 status: accepted
 owner: Shahbaz
-version: 1.6.0
+version: 1.7.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -92,6 +92,7 @@ they count as server operators.
 | I8 | A node learns how near it is to a threshold, or reads another node's update | A8 | a node is told only that its update arrived; its key opens the round's adapter, the frozen head and its own upload, nothing else | `test_a_node_is_not_told_its_verdict` |
 | D3 | Very large or endless uploads | API | body read in parts and cut off at `LIVE_MAX_UPDATE_BYTES`; the header of the file is bounded; nothing is kept from a refused upload | `test_a_large_update_is_refused` |
 | D4 | One small request ends the program: thousands of nested brackets overflow the stack | API, bridge | every program keeps Python's limit of 1000 calls, which `py_ecc`, a part of eth-account, raises to 100,000 when it is imported (`delora_common/recursion.py`). Until 2026-12-29 the API and the bridge ran without it, and an anonymous request of 100 KB ended the API | `test_deep_nesting_is_stopped_and_does_not_end_the_program`, `test_nested_brackets_are_refused_and_the_api_goes_on` |
+| D5 | One node's file stops the judging of a round for everybody | A8 | the reader of update files accepts only a header as safetensors writes it and turns everything else into the one error its callers expect: the route answers 422, Stage 0 gives REJECT. Until 2026-12-29 one odd entry in a header ended the judging with an error | `test_a_file_that_only_looks_like_an_update_is_refused_at_the_door`, `test_a_hostile_header_is_rejected_and_does_not_stop_the_round`, `test_update_reader.py` |
 | S5 | A web page elsewhere points its own name at 127.0.0.1 and speaks to the console in local mode (DNS rebinding) | A1, A3, A7 | in local mode the API answers only to this computer's names, every other one gets 421 before anything else is looked at ([ADR-030](../architecture/adr/ADR-030-own-names.md)); the web server of the containers does the same. Until 2026-12-29 the API without containers did not, and such a page could read **and change** everything: its `Origin` and `Host` agree | `test_local_names.py`, `scripts/check_containers.sh local` |
 | T7 | A changed or vulnerable part gets into an image | all | bases pinned by digest, libraries by the lock files; the build context is an allow-list; CI scans images, libraries and the git history; the release workflow lists the contents (SBOM) | CI jobs `containers`, `supply-chain` |
 | I9 | A secret ends up in an image or in the repository | A6 | `.dockerignore` lets only named folders in; secrets come from `deploy/.env` (mode 600, never in git); gitleaks reads every commit | `make scan-secrets` |
@@ -169,6 +170,7 @@ passed, and the scans found nothing new (167 commits).
 
 ## Changelog
 
+- 1.7.0 (2026-12-29): D5: an update file that stopped the judging of a round.
 - 1.6.0 (2026-12-29): D4: a request of nested brackets.
 - 1.5.0 (2026-12-29): S5 was wrong for a start without containers, and is closed now (ADR-030).
 - 1.4.0 (2026-12-27): second factor at sign-in (ADR-027) and the keys of validators (ADR-026).

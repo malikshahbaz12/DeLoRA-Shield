@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -27,6 +27,7 @@ commit on `main`. Their state is kept in [section 4](#4-order-and-state).
 | Wrong, odd and huge input | 35,378 requests, on SQLite and PostgreSQL | four ways to a 500 answer (F2) |
 | A live round under attack: wrong hash, another node's file, a cut connection, eight files at once | about 340 requests | nothing false was accepted; NaN and missing layers rejected, copied updates quarantined, the real one allowed; one way to a 500 answer (F28) |
 | Requests that no program expects: nested brackets, NUL characters, 60 MB for a sign-in, a scenario file that repeats itself | about 60 requests | one request ended the API (F47); no limit on the size (F48); internal errors (F49, F50) |
+| Update files that no program writes: damaged bytes, odd headers and metadata; then whole rounds with numbers at the edge of what a file can hold | 21,376 files; 6,140 rounds | one file in seven stopped the judging of its round (F51); no number did, and nothing that is not finite was merged |
 | Every control of a page pressed once | 16 pages; 21 visits more with the four roles of a signed-in server; six pages in Firefox | none dead, none without a name |
 | Every page while the API is slow, failing or empty | 20 pages | four wait for ever (F19); three jump too much while loading, six a little (F9) |
 | Pages at 390, 768, 1440 and 1920 px | 16 pages | as designed, except F16, F25 to F27, F39 |
@@ -60,6 +61,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 |---|---|---|---|---|
 | F40 | Without containers, a web page on the internet can read the local console **and start runs in it**, by pointing its own name at 127.0.0.1 (DNS rebinding) | local mode does not look at the name it is asked by; the `Origin` check compares two values the page controls | A | Q-1 |
 | F47 | One anonymous request of 100 KB ends the API: `[[[[…` overflows the stack | `py_ecc`, a part of eth-account, raises Python's limit for nested calls from 1000 to 100,000 for the whole process | A | Q-2b |
+| F51 | One node of a live round can stop the judging for all the others: a file with right metadata and one odd entry in its header is accepted, and then the first stage ends with an error in place of REJECT | the reader of update files knew two ways in which a header can be wrong; the others came out as errors that nobody expects | A | Q-2c |
 | F19 | An old, mistyped or not yet started run in the address: "Reading the round" for ever on Overview, Spectral, Clients, Model | the pages know "no runs at all", not "not this run" | A | Q-2 |
 | F18 | "Loading runs…" for ever when the list of runs fails | no failed state in the run control | A | Q-2 |
 | F17 | One failure shows up to four errors, each with its own Retry | each panel asks for itself | B | Q-2 |
@@ -128,6 +130,7 @@ These hold for every package.
 | Q-2 A run that is not there | F17, F18, F19 | done |
 | Q-2a A round without verdicts | F42 to F46 | done |
 | Q-2b No request ends the API | F47 | done |
+| Q-2c No update file stops a round | F51 | done |
 | Q-3 A limit for every input | F2, F28, F34, F48, F49, F50 | open |
 | Q-4 Copying without HTTPS | F32 | open |
 | Q-5 Lists that stay quick | F35 | open |
@@ -261,6 +264,20 @@ where a program begins: the packages of the API, the bridge and the worker, and 
 
 - [x] `test_deep_nesting_is_stopped_and_does_not_end_the_program`: six programs, each in a process of its own
 - [x] `test_nested_brackets_are_refused_and_the_api_goes_on`: 200,000 brackets at the sign-in give 400
+
+### Q-2c No update file stops a round
+
+**Decision.** The reader of update files (`delora_common/artifacts.py`) hands on only a header as safetensors writes it:
+every entry an object, every tensor with a type and a shape of whole numbers, at most 1,024 tensors with names of at most
+256 characters. Everything else is the one error that its callers expect. So the live route refuses such a file when it is
+sent (422 `not-an-update`), and the first stage gives REJECT with `S0-03:PARSE_ERROR`. The firewall's own files are not
+changed, and the golden verdicts stay as they were.
+
+- [x] `delora-common/tests/test_update_reader.py`: 43 wrong headers, each refused in fewer than 400 characters
+- [x] `test_a_hostile_header_is_rejected_and_does_not_stop_the_round`
+- [x] `test_a_file_that_only_looks_like_an_update_is_refused_at_the_door`
+
+Before, 2,938 of 21,376 random files stopped the round; afterwards none of 48,275.
 
 ### Q-3 A limit for every input
 
@@ -543,6 +560,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.4.0 (2026-12-29): F51 and Q-2c: an update file that stopped the judging of a round; repaired.
 - 1.3.0 (2026-12-29): Q-2b done; findings F47 to F50 from requests that no program expects.
 - 1.2.0 (2026-12-29): Q-2a done; new findings F44 to F46, repaired with it.
 - 1.1.0 (2026-12-29): Q-2 done; the endurance test's result; new findings F42 and F43 with package Q-2a.
