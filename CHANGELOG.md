@@ -65,6 +65,10 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - The first page after a start waited 1.4 s for one answer, because PyTorch was loaded inside that request. The API loads it in the background now, and the answer takes 16 ms.
 - In server mode, the sessions of people who left without signing out stayed in the database for ever. They were refused, but never deleted. They are deleted at the start and every hour now.
 - The parts of the project carried three different versions. All carry `1.0.0rc1` now (`1.0.0-rc.1` in the console). `python scripts/set_version.py` writes a version everywhere, and the release workflow stops when the tag says something else. Nothing is released yet.
+- A long name without a space made a page up to 2,357 px too wide and pushed the columns of a list away. Titles break now, and lists cut a name at 32 characters and show it whole on hover.
+- The handle that changes the width of a column was 6 px wide; it is 24 px now and looks as before.
+- On small screens: the names of a comparison stand above their bars, "Use preset" and the buttons of warnings under their text, paths break where words end, and a number is left out where it would lie on a neighbouring bar.
+- The list of scenarios shows its last column at 1400 to 1599 px again, and the two drawings of Spectral end on one line.
 - The window stayed blank until all code had arrived and the account was known. The mark is drawn at once now and stays until the page is ready.
 - Pages jumped while they loaded, Spectral and Live nodes the most. What arrives late has its place from the start, and the placeholders have the rows, columns and height of what follows.
 - With "reduce motion" switched on, a page could be too wide for a moment. Movements are taken away now instead of shortened.

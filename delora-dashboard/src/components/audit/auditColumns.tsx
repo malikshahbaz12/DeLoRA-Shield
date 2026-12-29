@@ -31,7 +31,11 @@ export function auditColumns(variant: string | null | undefined) {
       ),
     }),
     col.accessor("round_id", { id: "round_id", header: "Round", meta: { mono: true } }),
-    col.accessor("client_id", { id: "client_id", header: "Client", meta: { mono: true } }),
+    col.accessor("client_id", {
+      id: "client_id",
+      header: "Client",
+      meta: { mono: true, name: true },
+    }),
     col.accessor("verdict", {
       id: "verdict",
       header: "Verdict",

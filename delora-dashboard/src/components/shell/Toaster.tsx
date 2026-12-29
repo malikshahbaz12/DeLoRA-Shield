@@ -53,7 +53,7 @@ function ToastItem({ toast, paused }: { toast: Toast; paused: boolean }) {
             toast.action?.onClick();
             dismissToast(toast.id);
           }}
-          className="shrink-0 text-sm font-medium text-accent hover:text-accent-hover"
+          className="-my-0.5 min-h-6 min-w-6 shrink-0 text-sm font-medium text-accent hover:text-accent-hover"
         >
           {toast.action.label}
         </button>

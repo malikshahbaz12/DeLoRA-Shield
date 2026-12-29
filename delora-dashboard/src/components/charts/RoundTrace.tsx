@@ -7,7 +7,8 @@
  * the sentence below says so. Every value comes from the round's records; the verdict is the
  * engine's, never the simulator's labels (ADR-006).
  *
- * With `scores` the needles above the threshold carry their value, where two values do not touch.
+ * With `scores` the needles above the threshold carry their value, where it touches neither another
+ * value nor a higher needle beside it.
  * `pointedId` and `onPoint` tie the trace to another chart of the same clients: the client under
  * the pointer in one is marked in the other.
  *
@@ -27,7 +28,7 @@ import type { Provenance } from "../shared/ProvenanceTooltip";
 import { VerdictBadge } from "../shared/VerdictBadge";
 import { Mark2D } from "../spectral/Shapes2D";
 import { ChartTable } from "./ChartTable";
-import { axisFor, fittingLabels, linear, shortNames } from "./plot";
+import { axisFor, fittingLabels, linear, shortNames, standsClear } from "./plot";
 import { FirewallLine, GLIDE, placed, Readout, ReadoutRow, YScale } from "./PlotParts";
 import { noThreshold, statisticFor, thresholdFacts, traceData, type TraceDatum } from "./statistic";
 import { useWidth } from "./useWidth";
@@ -329,7 +330,20 @@ function TracePlot({
     names.map((n) => n.length * CHAR_PX),
     over,
   );
-  const high = data.flatMap((_, i) => (over[i] === true ? [i] : []));
+  /** Where a client's mark stands: over its needle, or in it. */
+  const markOf = (d: TraceDatum, i: number) => {
+    const tip = d.value === null ? zero : y(d.value);
+    const above = Math.min(tip, zero) - lift;
+    // A mark over the line would say "stopped": who passed just under it has it in the bar.
+    const crosses = threshold !== null && over[i] !== true && above - r < y(threshold) + 2;
+    return crosses ? tip + r + 4 : above;
+  };
+  const tops = data.map((d, i) =>
+    d.value === null ? null : Math.min(y(d.value), markOf(d, i) - r),
+  );
+  const high = data.flatMap((_, i) =>
+    over[i] === true && standsClear(i, xs, tops, SCORE_PX, Math.max(bar / 2, r)) ? [i] : [],
+  );
   const fits = fittingLabels(
     high.map((i) => xs[i] ?? 0),
     high.map(() => SCORE_PX),
@@ -393,10 +407,7 @@ function TracePlot({
           const part = barParts(d, threshold);
           const line = y(part.under);
           const from = threshold === null ? zero : line;
-          const over0 = Math.min(tip, zero) - lift;
-          // A mark over the line would say "stopped": who passed just under it has it in the bar.
-          const crosses = threshold !== null && over[i] !== true && over0 - r < y(threshold) + 2;
-          const markAt = crosses ? tip + r + 4 : over0;
+          const markAt = markOf(d, i);
           const selected = d.client_id === selectedId;
           const where = standing(d.value, threshold);
           const pointed = shown === i || (shown === null && d.client_id === pointedId);

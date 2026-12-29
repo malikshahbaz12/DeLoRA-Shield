@@ -46,7 +46,10 @@ export function Banner({
   return (
     <div
       role={tone === "warning" ? "alert" : "status"}
-      className={cn("flex items-center gap-3 rounded-md border px-4 py-2 text-ink", cls)}
+      className={cn(
+        "flex items-center gap-x-3 gap-y-2 rounded-md border px-4 py-2 text-ink max-sm:flex-wrap",
+        cls,
+      )}
     >
       <Icon
         aria-hidden
@@ -56,7 +59,10 @@ export function Banner({
         <span className="font-medium">{title}</span>
         {children !== undefined && <span className="ml-2 text-ink-muted">{children}</span>}
       </div>
-      {actions !== undefined && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {/* On a phone under the text, which keeps the whole width. */}
+      {actions !== undefined && (
+        <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:pl-7">{actions}</div>
+      )}
     </div>
   );
 }

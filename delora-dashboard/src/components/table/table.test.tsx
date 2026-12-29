@@ -167,6 +167,8 @@ describe("toasts", () => {
     act(() => {
       toast("Run failed; retry?", { tone: "error", action: { label: "Retry", onClick } });
     });
+    // 24 px high, like every other control (WCAG 2.5.8).
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveClass("min-h-6");
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(onClick).toHaveBeenCalledOnce();
     expect(screen.queryByText("Run failed; retry?")).toBeNull();
@@ -307,6 +309,58 @@ describe("DataTable columns", () => {
     );
     // Uncontrolled mode keeps working, and widths are clamped on the next step.
     expect(screen.getByRole("separator", { name: "Resize Verdict column" })).toBeInTheDocument();
+  });
+
+  it("gives the handle 24 px to grab, and keeps the last one inside the table", () => {
+    renderWithClient(
+      <DataTable
+        label="Clients"
+        data={rows}
+        columns={columns}
+        getRowId={(c) => c.client_id}
+        resizable
+      />,
+    );
+    const handles = screen.getAllByRole("separator");
+    for (const handle of handles) expect(handle).toHaveClass("w-6");
+    expect(handles[0]).toHaveClass("-right-3");
+    expect(handles.at(-1)).toHaveClass("right-0");
+  });
+
+  it("keeps the handle inside where the columns after it are left out", () => {
+    const some = [
+      col.accessor("client_id", { header: "Client" }),
+      col.accessor("verdict", { header: "Verdict" }),
+      col.accessor("policy_version", { header: "Policy", meta: { notOnPhone: true } }),
+    ];
+    renderWithClient(
+      <DataTable
+        label="Clients"
+        data={rows}
+        columns={some}
+        getRowId={(c) => c.client_id}
+        resizable
+      />,
+    );
+    const [client, verdict] = screen.getAllByRole("separator");
+    expect(client).not.toHaveClass("max-sm:right-0");
+    expect(verdict).toHaveClass("max-sm:right-0");
+  });
+
+  it("cuts a long name, and says it whole on hover", () => {
+    const long = "W".repeat(120);
+    const named = createColumnHelper<{ name: string }>();
+    renderWithClient(
+      <DataTable
+        label="Runs"
+        data={[{ name: long }]}
+        columns={[named.accessor("name", { header: "Run", meta: { name: true } })]}
+        getRowId={(r) => r.name}
+      />,
+    );
+    const cell = screen.getByText(long);
+    expect(cell).toHaveClass("truncate", "max-w-[32ch]");
+    expect(cell).toHaveAttribute("title", long);
   });
 
   it("hides columns through columnVisibility", () => {

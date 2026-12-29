@@ -2,7 +2,7 @@
 title: Polish checklist
 status: living
 owner: Waqar
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -43,6 +43,7 @@ baselines in `delora-dashboard/e2e/__screenshots__/` show each page at both size
 | 20 | The page fits its window from 320 px: controls wrap, a wide table scrolls inside its panel | `frame.spec.ts` |
 | 21 | At most one large panel (`Display`) per page; its headline is worked out from the data on screen and stays true while loading, after an error and for an empty round | `displays.test.tsx` |
 | 22 | A placeholder has the rows, columns and height of what takes its place; what arrives late has its place from the start | `loading.spec.ts` |
+| 23 | A name that people choose is cut at 32 characters in a table and whole on hover; in a title it breaks. A column for names has `meta: { name: true }` | `fit.spec.ts`; `table.test.tsx` |
 
 ## Page by page
 
@@ -85,6 +86,7 @@ the table with the rule number.
 
 ## Changelog
 
+- 1.5.0 (2026-12-30): rule 23: names that people choose.
 - 1.4.0 (2026-12-30): rule 22: placeholders at the size of what follows.
 - 1.3.0 (2026-12-24): rules for the headline panel, grey marks and the firewall's line; Model and Live nodes in the list.
 - 1.2.1 (2026-12-24): navigation icons are 16 px.

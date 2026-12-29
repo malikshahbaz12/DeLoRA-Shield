@@ -26,7 +26,8 @@
  * the rows in the order on screen, with the values behind the cells instead of their text.
  *
  * Column meta: { numeric: true } right-aligns and uses tabular mono figures; { mono: true } uses
- * the mono face (ids, hashes); { notOnPhone: true } leaves the column out below 640 px;
+ * the mono face (ids, hashes); { name: true } keeps a name that people choose to 32 characters and
+ * gives it whole on hover, so that it never pushes the other columns away; { notOnPhone: true } leaves the column out below 640 px;
  * { onlyWide: true } leaves it out while the @container around the table is narrower than 64rem.
  *
  * Style: no zebra stripes; a stronger line under the header, 1 px row dividers below it; row hover
@@ -70,6 +71,8 @@ declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
     numeric?: boolean;
     mono?: boolean;
+    /** A name that people choose: cut where it would push the other columns away. */
+    name?: boolean;
     /** Drawn in the header instead of its text, which stays the column's name in the menus. */
     headerContent?: ReactNode;
     /** Extra classes for this column's cells. */
@@ -94,6 +97,9 @@ export interface TableHandle {
 }
 
 export type Density = "comfortable" | "compact";
+
+/** Where a column is the last one on screen; others may be left out there. */
+type LastWhere = "always" | "never" | "phone" | "narrow";
 
 /** Column widths in px set by the user (absent: natural width). */
 export type ColumnSizing = Record<string, number>;
@@ -335,6 +341,15 @@ export function DataTable<T>({
     return px === undefined ? undefined : { width: px, minWidth: px, maxWidth: px };
   };
   const firstColumnId = table.getVisibleLeafColumns()[0]?.id;
+  /** Where a column is the last one on screen: always, on a phone, or in a narrow container. */
+  const lastWhere = (columnId: string): LastWhere => {
+    const all = table.getVisibleLeafColumns();
+    const after = all.slice(all.findIndex((c) => c.id === columnId) + 1);
+    const metas = after.map((c) => c.columnDef.meta);
+    if (after.length === 0) return "always";
+    if (metas.every((m) => m?.onlyWide)) return "narrow";
+    return metas.every((m) => m?.notOnPhone === true || m?.onlyWide === true) ? "phone" : "never";
+  };
   const sticky = (columnId: string) => stickyFirstColumn && columnId === firstColumnId;
   // A control that gets the focus is scrolled out from under the fixed column, not only into the box.
   useEffect(() => {
@@ -412,6 +427,7 @@ export function DataTable<T>({
             <td
               key={cell.id}
               style={sized}
+              title={meta?.name === true ? String(cell.getValue()) : undefined}
               className={cn(
                 pad,
                 "whitespace-nowrap first:pl-4 last:pr-4",
@@ -419,6 +435,7 @@ export function DataTable<T>({
                 density === "compact" ? "text-sm" : "text-base",
                 meta?.numeric && "text-right font-mono text-sm tabular",
                 meta?.mono && "font-mono text-sm",
+                meta?.name && "max-w-[32ch] truncate max-sm:max-w-[18ch]",
                 meta?.notOnPhone && "max-sm:hidden",
                 meta?.onlyWide && "@max-5xl:hidden",
                 sized && "overflow-hidden text-ellipsis",
@@ -444,7 +461,7 @@ export function DataTable<T>({
                   >
                     {checked && <Check className="size-3" />}
                   </span>
-                  {content}
+                  {meta?.name ? <span className="min-w-0 truncate">{content}</span> : content}
                 </span>
               ) : (
                 content
@@ -552,6 +569,7 @@ export function DataTable<T>({
                     )}
                     {resizable && (
                       <ColumnResizer
+                        last={lastWhere(header.column.id)}
                         label={
                           typeof header.column.columnDef.header === "string"
                             ? header.column.columnDef.header
@@ -657,15 +675,25 @@ export function DataTable<T>({
 
 /**
  * The drag handle on a header's right edge; also a focusable separator (Left/Right resize,
- * Enter or double-click resets).
+ * Enter or double-click resets). It is 24 px wide to the pointer (WCAG 2.5.8) and shows as a line
+ * of 2 px; the last one stands inside the table, which it must not make wider.
  */
+const LAST: Record<LastWhere, string> = {
+  always: "right-0 after:right-0",
+  never: "-right-3 after:right-[11px]",
+  phone: "-right-3 after:right-[11px] max-sm:right-0 max-sm:after:right-0",
+  narrow: "-right-3 after:right-[11px] @max-5xl:right-0 @max-5xl:after:right-0",
+};
+
 function ColumnResizer({
   label,
   width,
+  last,
   onResize,
 }: {
   label: string;
   width: number | undefined;
+  last: LastWhere;
   onResize: (px: number | null) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -715,7 +743,11 @@ function ColumnResizer({
         e.preventDefault();
         e.stopPropagation();
       }}
-      className="absolute top-1.5 right-0 bottom-1.5 w-1.5 cursor-col-resize touch-none rounded-sm hover:bg-border-strong focus-visible:bg-accent"
+      className={cn(
+        "absolute top-1.5 bottom-1.5 z-[1] w-6 cursor-col-resize touch-none",
+        "after:absolute after:inset-y-0 after:w-0.5 after:rounded-sm hover:after:bg-border-strong focus-visible:after:bg-accent",
+        LAST[last],
+      )}
     />
   );
 }

@@ -105,7 +105,9 @@ export function SuspectedVersusActual({
             const Icon = outcome?.icon;
             return (
               <tr key={c.client_id} className="border-b border-border last:border-0">
-                <td className="py-1.5 pr-4 font-mono">{c.client_id}</td>
+                <td className="max-w-[32ch] truncate py-1.5 pr-4 font-mono" title={c.client_id}>
+                  {c.client_id}
+                </td>
                 <td className="py-1.5 pr-4">
                   {c.attribution && (
                     <span title={payloadInfo(c.attribution).help}>

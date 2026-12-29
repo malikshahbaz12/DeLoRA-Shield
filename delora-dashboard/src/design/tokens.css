@@ -186,6 +186,8 @@
     line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
     font-variant-numeric: tabular-nums;
+    /* A name without a space breaks where it stands instead of widening the page. */
+    overflow-wrap: break-word;
     /* What the browser scrolls to, for the keyboard above all, must not end under the top bar. */
     scroll-padding-block: 12px;
     @media (width >= 48rem) {

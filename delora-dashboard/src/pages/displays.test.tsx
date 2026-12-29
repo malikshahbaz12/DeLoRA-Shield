@@ -1,6 +1,6 @@
 /** The headline of every page's display: worked out from the data, and true in the odd cases too. */
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "../api/client";
 import type { LiveNode, LiveRun } from "../api/live";
@@ -162,6 +162,25 @@ describe("Comparison", () => {
     expect(screen.getByRole("img")).toHaveAccessibleName(
       /malicious 40 merged, 0 kept out.*malicious 0 merged, 40 kept out; honest 60 merged, 0 kept out/,
     );
+  });
+
+  it.each([
+    [1120, "beside"],
+    [700, "above"],
+    [310, "above"],
+  ])("at %d px the name of an arm stands %s its bars", (width, place) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+    renderWithClient(<ArmLanes arms={arms} />);
+    const name = screen.getByText("DeLoRA-Shield firewall + trimmed mean");
+    const roles = screen.getAllByText("Malicious").map((t) => Number(t.getAttribute("y")));
+    const y = Number(name.getAttribute("y"));
+    const own = roles.at(-1) ?? 0;
+    expect(place === "above" ? own - y : y - own).toBeGreaterThanOrEqual(
+      place === "above" ? 18 : 0,
+    );
+    const wall = Number(screen.getByTestId("arm-wall").getAttribute("y1"));
+    if (place === "above") expect(wall).toBeGreaterThan(y + 6);
+    vi.restoreAllMocks();
   });
 });
 

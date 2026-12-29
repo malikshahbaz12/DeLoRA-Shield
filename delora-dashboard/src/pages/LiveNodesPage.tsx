@@ -95,7 +95,7 @@ function Clock({ iso, now }: { iso: string | null; now: number }) {
 
 const rc = createColumnHelper<LiveRun>();
 const runColumns = [
-  rc.accessor("name", { header: "Run" }),
+  rc.accessor("name", { header: "Run", meta: { name: true } }),
   rc.accessor("model", { header: "Model", cell: (c) => MODEL_NAME[c.getValue()] }),
   rc.accessor("status", { header: "Status", cell: (c) => LIVE_STATUS[c.getValue()] }),
   rc.accessor("current_round", {
@@ -232,7 +232,7 @@ function nodeColumns(
   withdraw: ((id: string) => void) | null,
 ) {
   return [
-    nc.accessor("node_id", { header: "Node", meta: { mono: true } }),
+    nc.accessor("node_id", { header: "Node", meta: { mono: true, name: true } }),
     ...(open ? openRoundColumns(now) : []),
     ...(onChain ? [walletColumn()] : []),
     ...(judged === null ? [] : [verdictColumn(judged)]),

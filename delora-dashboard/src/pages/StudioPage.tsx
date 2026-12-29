@@ -101,7 +101,11 @@ function When({ utc }: { utc: string }) {
 
 const sc = createColumnHelper<ScenarioSummary>();
 const scenarioColumns = [
-  sc.accessor("name", { header: "Scenario" }),
+  sc.accessor("name", {
+    header: "Scenario",
+    // Beside the presets the name gives way, so that the last column stays on screen.
+    meta: { name: true, className: "min-[1400px]:max-[1599px]:max-w-44" },
+  }),
   sc.accessor("mode", { header: "Mode", cell: (c) => MODE_SHORT[c.getValue()] }),
   sc.accessor("n_nodes", { header: "Nodes", meta: { numeric: true } }),
   sc.accessor("n_malicious", { header: "Malicious", meta: { numeric: true } }),
@@ -132,7 +136,7 @@ const scenarioColumns = [
 
 const ss = createColumnHelper<Session>();
 const sessionColumns = [
-  ss.accessor("name", { header: "Scenario" }),
+  ss.accessor("name", { header: "Scenario", meta: { name: true } }),
   ss.accessor("id", { header: "Session", meta: { mono: true } }),
   ss.accessor("status", { header: "Status", cell: (c) => SESSION_STATUS[c.getValue()] }),
   ss.accessor((s) => (s.rounds === 0 ? 0 : s.current_round / s.rounds), {
@@ -173,7 +177,7 @@ export const COMPARISON_STATUS: Record<Comparison["status"], string> = {
 
 const cc = createColumnHelper<Comparison>();
 const comparisonColumns = [
-  cc.accessor("name", { header: "Scenario" }),
+  cc.accessor("name", { header: "Scenario", meta: { name: true } }),
   cc.accessor("id", { header: "Comparison", meta: { mono: true } }),
   cc.accessor("status", { header: "Status", cell: (c) => COMPARISON_STATUS[c.getValue()] }),
   cc.accessor("mode", { header: "Mode", cell: (c) => MODE_SHORT[c.getValue()] }),
@@ -195,7 +199,7 @@ function PresetCell({ preset, mode }: { preset: Preset; mode: "real" | "syntheti
           <> Not available: {preset.milestone.replace(/\.$/, "")}.</>
         )}
       </p>
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex items-end justify-between gap-x-4 gap-y-3 max-sm:flex-wrap">
         <div>
           <RoleMix
             className="-ml-0.5"

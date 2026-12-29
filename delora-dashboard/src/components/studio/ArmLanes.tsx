@@ -4,7 +4,7 @@
  * merged into the model, to the right they were kept out.
  *
  * The heavy line is the firewall, so it stands only in the arm that has one; the others divide on a
- * hairline. Hollow: malicious and merged. No verdict colour, because an arm without the firewall
+ * hairline. Where the names would run into the lanes, each stands above its two. Hollow: malicious and merged. No verdict colour, because an arm without the firewall
  * gave no verdict.
  */
 import type { Schemas } from "../../api/client";
@@ -22,7 +22,13 @@ const HEAD = 32;
 const BLOCK = 68;
 const LANE = 20;
 const BAR = 12;
+/** The names' column where it stands beside the lanes, and the roles' alone. */
 const NAMES = 352;
+const ROLE = 72;
+/** A line for the name above its lanes. */
+const NAME_LINE = 22;
+/** The widest letter mix of a name in 14 px, semibold. */
+const CHAR_PX = 7.4;
 const NUMBER = 48;
 
 const said = (a: Arm) =>
@@ -36,10 +42,14 @@ export function ArmLanes({ arms }: { arms: readonly Arm[] }) {
   const all = arms.flatMap((a) => ROLES.map((role) => outcomeOf(a.matrix, role)));
   const mostMerged = Math.max(0, ...all.map((o) => o.merged));
   const mostOut = Math.max(0, ...all.map((o) => o.excluded));
-  const names = Math.min(NAMES, Math.round(width * 0.32));
+  const longest = Math.max(0, ...arms.map((a) => a.arm.label.length)) * CHAR_PX;
+  const beside = Math.min(NAMES, Math.round(width * 0.32));
+  const stacked = longest + ROLE > beside;
+  const names = stacked ? ROLE : beside;
+  const block = BLOCK + (stacked ? NAME_LINE : 0);
   const unit = Math.max(0, width - names - 2 * NUMBER - 24) / Math.max(1, mostMerged + mostOut);
   const line = Math.round(names + NUMBER + mostMerged * unit);
-  const height = HEAD + arms.length * BLOCK;
+  const height = HEAD + arms.length * block;
   return (
     <div ref={box} data-testid="arm-lanes">
       <svg
@@ -56,14 +66,14 @@ export function ArmLanes({ arms }: { arms: readonly Arm[] }) {
           Kept out
         </text>
         {arms.map((a, i) => {
-          const top = HEAD + i * BLOCK;
-          const first = top + (BLOCK - 2 * LANE) / 2;
+          const top = HEAD + i * block;
+          const first = top + (BLOCK - 2 * LANE) / 2 + (stacked ? NAME_LINE : 0);
           return (
             <g key={a.arm.id} data-arm={a.arm.id}>
               {i > 0 && <line x1={0} x2={width} y1={top} y2={top} className="stroke-border" />}
               <text
                 x={0}
-                y={first + LANE}
+                y={stacked ? first - NAME_LINE / 2 : first + LANE}
                 dy="0.32em"
                 className={cn("fill-ink text-base", a.arm.firewall && "font-semibold")}
               >
@@ -78,10 +88,10 @@ export function ArmLanes({ arms }: { arms: readonly Arm[] }) {
                 return (
                   <g key={role}>
                     <text
-                      x={names - 8}
+                      x={stacked ? 0 : names - 8}
                       y={y}
                       dy="0.32em"
-                      textAnchor="end"
+                      textAnchor={stacked ? "start" : "end"}
                       className="fill-ink-muted text-xs"
                     >
                       {ROLE_LABEL[role]}
@@ -132,8 +142,8 @@ export function ArmLanes({ arms }: { arms: readonly Arm[] }) {
               <line
                 x1={line}
                 x2={line}
-                y1={top + (a.arm.firewall ? 0 : 8)}
-                y2={top + BLOCK - (a.arm.firewall ? 0 : 8)}
+                y1={stacked ? first - 2 : top + (a.arm.firewall ? 0 : 8)}
+                y2={top + block - (a.arm.firewall ? 0 : 8)}
                 strokeWidth={a.arm.firewall ? 2 : 1}
                 className={a.arm.firewall ? "stroke-ink" : "stroke-border-strong"}
                 {...(a.arm.firewall ? { "data-testid": "arm-wall" } : {})}

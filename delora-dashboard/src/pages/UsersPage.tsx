@@ -59,12 +59,12 @@ const col = createColumnHelper<UserOut>();
 const userColumns = (own: string | undefined) => [
   col.accessor("username", {
     header: "User",
-    meta: { mono: true },
+    meta: { mono: true, name: true },
     cell: (c) => (
-      <>
-        <span>{c.getValue()}</span>
-        {c.row.original.id === own && <span className="ml-2 font-sans text-ink-muted">you</span>}
-      </>
+      <span className="flex items-baseline gap-2">
+        <span className="truncate">{c.getValue()}</span>
+        {c.row.original.id === own && <span className="font-sans text-ink-muted">you</span>}
+      </span>
     ),
   }),
   col.accessor("role", { header: "Role", cell: (c) => ROLE_LABEL[c.getValue()] }),

@@ -102,7 +102,7 @@ const col = createColumnHelper<ClientRow>();
 
 function buildColumns(scoreKeys: string[], attributed: boolean, lead: LeadScore | null) {
   return [
-    col.accessor("client_id", { header: "Client", meta: { mono: true } }),
+    col.accessor("client_id", { header: "Client", meta: { mono: true, name: true } }),
     col.accessor("verdict", {
       header: "Verdict",
       sortingFn: (a, b) =>

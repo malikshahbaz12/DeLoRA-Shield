@@ -81,7 +81,7 @@ function nodeColumns(caps: Capabilities) {
       header: "Role",
       cell: (c) => <RoleRing kind={c.getValue()} showLabel />,
     }),
-    col.accessor("node_id", { header: "Node", meta: { mono: true } }),
+    col.accessor("node_id", { header: "Node", meta: { mono: true, name: true } }),
     col.accessor((n) => label(n.profile?.attack), {
       id: "attack",
       header: "Attack",

@@ -53,7 +53,7 @@ const SPECTRUM_PX = 176;
 
 const col = createColumnHelper<ClientRow>();
 const columns = [
-  col.accessor("client_id", { header: "Client", meta: { mono: true } }),
+  col.accessor("client_id", { header: "Client", meta: { mono: true, name: true } }),
   col.accessor("verdict", {
     header: "Verdict",
     cell: (c) => <VerdictBadge verdict={c.getValue()} size="sm" quiet />,

@@ -123,24 +123,22 @@ test("nothing moves when the reader's system asks for reduced motion", async ({ 
   await page.goto(`/clients?${PINNED}&client=client-04`);
   const drawer = page.getByRole("dialog");
   await expect(drawer).toBeVisible();
-  // Without the wish: the drawer slides in, and what is loading or running pulses.
-  expect((await animation("animate-slide")).ms).toBeGreaterThan(100);
-  expect((await animation("animate-pulse")).runs).toBe("infinite");
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const c of [
+  const classes = [
     "animate-slide",
     "animate-rise",
     "animate-fade",
     "animate-pulse",
     "animate-spin",
-  ]) {
-    const a = await animation(c);
-    expect(a.name, c).not.toBe("none"); // the class exists; it is the wish that stops it
-    expect(a.ms, c).toBeLessThan(1);
-    // An endless animation has to stop. Only made short, it would flicker.
-    expect(a.runs, c).toBe("1");
-  }
+  ];
+  // Without the wish: the drawer slides in, and what is loading or running pulses.
+  for (const c of classes) expect((await animation(c)).name, c).not.toBe("none");
+  expect((await animation("animate-slide")).ms).toBeGreaterThan(100);
+  expect((await animation("animate-pulse")).runs).toBe("infinite");
+
+  // With it nothing is left. Only made short, an endless animation would flicker, and what slides
+  // in would stand outside the page for one frame (Q-13).
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const c of classes) expect((await animation(c)).name, c).toBe("none");
   await page.reload();
   await expect(drawer).toBeVisible();
   await expect

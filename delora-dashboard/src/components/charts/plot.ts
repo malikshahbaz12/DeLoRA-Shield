@@ -145,6 +145,29 @@ export function spreadLabels(
 }
 
 /**
+ * Whether a label over mark `i` stands clear of its neighbours: none within its width reaches up
+ * to its foot. `tops` are the upper ends of the marks (null: nothing drawn), `wide` is the width
+ * of the label and `half` half of a mark's.
+ */
+export function standsClear(
+  i: number,
+  xs: readonly number[],
+  tops: readonly (number | null)[],
+  wide: number,
+  half: number,
+): boolean {
+  const own = tops[i];
+  if (own === null || own === undefined) return false;
+  return xs.every((x, j) => {
+    const top = tops[j];
+    if (j === i || top === null || top === undefined) return true;
+    return Math.abs(x - (xs[i] ?? 0)) >= wide / 2 + half || top >= own - LABEL_FOOT;
+  });
+}
+/** How far above its mark a label's foot stands. */
+const LABEL_FOOT = 4;
+
+/**
  * Which labels fit under marks at `xs` when each needs `widths[i]` px: the preferred ones first,
  * then the others, never two that touch.
  */

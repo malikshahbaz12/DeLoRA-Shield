@@ -2,7 +2,7 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.12.1
+version: 0.12.2
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -150,6 +150,7 @@ Playwright against the real API and a job worker, started together with the Stud
 | `routes.spec.ts` | every route: renders with its breadcrumb, no console errors, no failed requests, no axe violations (WCAG 2.2 AA tags) |
 | `flows.spec.ts` | tiles to Clients, Spectral 3D and 2D with the drawer, a real Studio Quick run (or the disabled panel), audit paging, one theme with no theme switch, no movement with reduced motion |
 | `studio.spec.ts` | I-30 acceptance: a 20-node scenario with a 40% Sybil ring built through the UI in under 60 s; I-31 acceptance: an 8-node ring added at round 3 of a 12-node network is quarantined, from the UI, in under 2 min, and its report opens with every hash; I-32: a comparison started from the builder finishes with identical inputs (checked), four arms and one shared y-axis across the small multiples |
+| `fit.spec.ts` | names of 120 characters and nodes of 48 at 390, 768, 1024 and 1440 px: no page too wide, no text over another, room round every control |
 | `loading.spec.ts` | the mark is drawn before the code arrives; nothing jumps while a page loads, and no page is wider than its window for a moment |
 | `keyboard.spec.ts` | skip link, Tab order with a visible focus ring, Escape closes drawers |
 | `command.spec.ts` | the palette and the shortcuts help: axe, the marked letters, runs told apart at 360 px, the runbook's path from the keyboard |
@@ -195,6 +196,7 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.12.2 (2026-12-30): `fit.spec.ts`.
 - 0.12.1 (2026-12-30): `loading.spec.ts`.
 - 0.12.0 (2026-12-24): `chain.spec.ts` and the recorded ledger (P5-14).
 - 0.11.0 (2026-12-24): pages Model and Live nodes, the recorder's `--again`, `--get` and `--only-chain` (refinement Phases 3 and 4).

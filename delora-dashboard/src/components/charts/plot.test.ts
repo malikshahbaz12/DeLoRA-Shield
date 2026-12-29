@@ -10,6 +10,7 @@ import {
   niceStep,
   shortNames,
   spreadLabels,
+  standsClear,
 } from "./plot";
 
 describe("niceStep", () => {
@@ -137,6 +138,21 @@ describe("spreadLabels", () => {
 
   it("gives up when a label would be far from its line, so that a legend is drawn", () => {
     expect(spreadLabels([50, 50, 50, 50, 50], { top: 10, bottom: 100 })).toBeNull();
+  });
+});
+
+describe("standsClear", () => {
+  const xs = [0, 10, 20, 60];
+  it("is false when a mark within the label's width reaches up to it", () => {
+    // tops in px from above: the mark at 10 is higher than the one at 20
+    expect(standsClear(2, xs, [90, 40, 80, 95], 30, 3)).toBe(false);
+  });
+  it("is true when the neighbours stay under the label, or stand beside it", () => {
+    expect(standsClear(1, xs, [90, 40, 80, 95], 30, 3)).toBe(true);
+    expect(standsClear(3, xs, [10, 10, 10, 95], 30, 3)).toBe(true);
+  });
+  it("passes over a client without a score", () => {
+    expect(standsClear(0, xs, [90, null, 95, 95], 30, 3)).toBe(true);
   });
 });
 

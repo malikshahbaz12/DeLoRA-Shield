@@ -177,7 +177,11 @@ function Row({
   return (
     <tr className="border-t border-border first:border-t-0">
       <th scope="row" className="h-12 p-0 pr-3 pl-4 text-left align-top font-normal">
-        <Link to={clientHref(c.client_id)} className="block pt-1 font-mono text-sm leading-5">
+        <Link
+          to={clientHref(c.client_id)}
+          title={c.client_id}
+          className="block max-w-[32ch] truncate pt-1 font-mono text-sm leading-5"
+        >
           {c.client_id}
         </Link>
         <span className="block text-xs leading-4 text-ink-muted">

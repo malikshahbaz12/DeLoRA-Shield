@@ -46,7 +46,8 @@ export function VerdictLog({
           const id = (
             <button
               type="button"
-              className="justify-self-start rounded-sm font-mono text-accent hover:underline"
+              title={c.client_id}
+              className="max-w-full min-w-0 justify-self-start truncate rounded-sm font-mono text-accent hover:underline"
               onClick={() => {
                 onSelect(c.client_id);
               }}
@@ -66,7 +67,7 @@ export function VerdictLog({
               key={c.client_id}
               className={cn(
                 "col-span-full grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-0.5 border-b border-border py-1.5",
-                "@2xl:grid-cols-[minmax(6rem,auto)_7.5rem_minmax(0,1fr)_11rem]",
+                "@2xl:grid-cols-[fit-content(16rem)_7.5rem_minmax(0,1fr)_11rem]",
                 i === lines - 1 && lines < order.length && "mb-2",
               )}
             >

@@ -50,7 +50,7 @@ const NOT_RECORDED = <span className="text-ink-muted">not recorded</span>;
 
 const col = createColumnHelper<LineageNode>();
 const columns = [
-  col.accessor("client_id", { header: "Node", meta: { mono: true } }),
+  col.accessor("client_id", { header: "Node", meta: { mono: true, name: true } }),
   col.accessor("verdict", {
     header: "Verdict",
     cell: (c) => {

@@ -54,7 +54,8 @@ const CAMERAS: [ViewPreset, string, string][] = [
   ["side", "Side", "PC3 across, PC2 up"],
 ];
 const TRACE_PX = 280;
-const SPECTRUM_PX = 368;
+/** The two drawings of the display end on one line. */
+const SPECTRUM_PX = PLOT_PX;
 
 function Legend({ overlay }: { overlay: boolean }) {
   return (

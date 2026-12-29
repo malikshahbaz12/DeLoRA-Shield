@@ -2,7 +2,7 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.8.0
+version: 1.9.0
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -22,6 +22,7 @@ checked by hand, and the known limits.
 | Skip link is the first Tab stop and moves focus to `<main>` | `e2e/keyboard.spec.ts` | focus elsewhere |
 | Nothing moves when the system asks for reduced motion: no transition, no endless animation, no glide of the 3D view | `e2e/flows.spec.ts`, `src/lib/motion.test.ts` | an animation that runs, or a view that moves on after the drag |
 | Nothing jumps while a page loads: with every answer 0.6 s late, 16 pages shift by at most 0.05 (good is up to 0.1), and no page is ever wider than its window; both with and without reduced motion | `e2e/loading.spec.ts` | a page that pushes away what is being read |
+| Whatever can be pressed is 24 px in size or has that much room (2.5.8), 19 pages at 390, 768, 1024 and 1440 px; no text lies over another, also with names of 120 characters | `e2e/fit.spec.ts` | a control that a finger or an unsteady hand misses |
 | No focused control completely covered by the top bar, a fixed table head or column (2.4.11), 12 pages at 1440 and 1024 px, forwards and backwards | `e2e/keyboard.spec.ts` | a control that nobody can see |
 | Every page has its own title (2.4.2), and a screen reader hears it when a link opens another page (4.1.3) | `usePageTitle.test.tsx`, `router.test.tsx`, `e2e/frame.spec.ts` | a missing or old name |
 | Every navigation item reachable with Tab, focus ring visible on every stop | `e2e/keyboard.spec.ts` | an unreachable item, or a stop with no outline |
@@ -134,6 +135,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.9.0 (2026-12-30): the size of what can be pressed; tested on 19 pages (Q-14).
 - 1.8.0 (2026-12-30): nothing jumps while a page loads; now tested (Q-13).
 - 1.7.1 (2026-12-30): notices do not cover the control that has the focus (F56).
 - 1.7.0 (2026-12-30): the focus returns to what opened a dialog, a drawer or the palette
