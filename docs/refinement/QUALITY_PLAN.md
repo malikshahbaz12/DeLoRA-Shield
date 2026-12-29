@@ -1,0 +1,480 @@
+---
+title: Quality plan
+status: accepted
+owner: Shahbaz, Waqar
+version: 1.0.0
+last_updated: 2026-12-29
+applies_to: v1.0.0-rc.1
+---
+
+# Quality plan
+
+For the two team members and the supervisor. On 2026-12-29 the whole system was tested as a stranger would use it and
+as an attacker would misuse it. This plan lists every fault that was found, decides how each one is repaired, and says
+how we prove it. The training of Stage 2 is not part of it.
+
+The packages in [section 5](#5-packages) are numbered in the order in which they are carried out. Each ends with a
+commit on `main`. Their state is kept in [section 4](#4-order-and-state).
+
+## 1. How the system was tested
+
+| Check | Size | Outcome |
+|---|---|---|
+| Stage 1 computed again by separate code | 810 rounds, 13,625 updates | same verdict every time; scores differ by at most 4e-16 |
+| Answers of the API against the files on disk | 266 runs, 661 rounds, 10,645 client lines | equal, except the line numbers (F3) |
+| Results page against the run files | 336 numbers | equal |
+| Every route with every role, and from a foreign origin | 485 calls | as the access table says |
+| Wrong, odd and huge input | 35,378 requests, on SQLite and PostgreSQL | four ways to a 500 answer (F2) |
+| A live round under attack: wrong hash, another node's file, a cut connection, eight files at once | about 340 requests | nothing false was accepted; NaN and missing layers rejected, copied updates quarantined, the real one allowed; one way to a 500 answer (F28) |
+| Every control of a page pressed once | 16 pages; 21 visits more with the four roles of a signed-in server; six pages in Firefox | none dead, none without a name |
+| Every page while the API is slow, failing or empty | 20 pages | four wait for ever (F19); three jump too much while loading, six a little (F9) |
+| Pages at 390, 768, 1440 and 1920 px | 16 pages | as designed, except F16, F25 to F27, F39 |
+| Keyboard, WCAG 2.2 AA rules new since 2.1, high contrast | all pages | F23, F24, F36 |
+| Security scan (OWASP ZAP baseline), signed in | 68 rules | 63 passed, 5 notes, none high |
+| Names of 120 characters, 440 sessions, 160 scenarios | | F33, F35 |
+| 45 minutes of steady use, with a quick run every 45 s | about 360 requests a minute | after the first 22 minutes no failed answer; memory in F37 |
+
+What the tests of the [release verification](../RELEASE_VERIFICATION.md) say still holds; this plan adds to it.
+
+### The console against the approved design
+
+Compared with the [redesign plan](REDESIGN_PLAN.md), task by task, on the pictures of all pages.
+
+| Part of the design | State |
+|---|---|
+| Palette, display, surfaces, the threshold line in every drawing (tasks 1, 2) | as planned; the line and the words vanish in high contrast (F36) |
+| Frame and Overview (3) | as planned; the frame appears late, after a blank window (F7) |
+| Spectral, Clients, drawer (4) | as planned; an empty strip under the spectrum (F16) |
+| Model, Attack monitor, wall of a session (5 to 7) | as planned |
+| Comparison (8) | as planned; the names run into the words beside them at tablet size (F39) |
+| Benchmarks, Policy, Live nodes, sign-in, Studio lists (9) | as planned; the page of live nodes jumps while loading (F9) |
+| Chain and ledger (10), one display per page (11) | as planned |
+| "Loading keeps the final layout; an error says what to do next" ([development plan](DEVELOPMENT_PLAN.md)) | not yet: F9, F17, F18, F19 |
+
+## 2. What was found
+
+Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. **C**: finish.
+
+| # | What a person meets | Cause | Weight | Package |
+|---|---|---|---|---|
+| F40 | Without containers, a web page on the internet can read the local console **and start runs in it**, by pointing its own name at 127.0.0.1 (DNS rebinding) | local mode does not look at the name it is asked by; the `Origin` check compares two values the page controls | A | Q-1 |
+| F19 | An old, mistyped or not yet started run in the address: "Reading the round" for ever on Overview, Spectral, Clients, Model | the pages know "no runs at all", not "not this run" | A | Q-2 |
+| F18 | "Loading runs…" for ever when the list of runs fails | no failed state in the run control | A | Q-2 |
+| F17 | One failure shows up to four errors, each with its own Retry | each panel asks for itself | B | Q-2 |
+| F2 | Four kinds of too large numbers give "Internal server error" (offset, cursor, rounds of a node, case number) | no upper limit | B | Q-3 |
+| F28 | The same when a node claims a number of samples beyond 64 bits | no limit on what a file says about itself | A | Q-3 |
+| F34 | A name may hold invisible characters that turn the reading direction around | only the length is checked | B | Q-3 |
+| F32 | On `http://` in a local network, copy buttons do nothing and say nothing; a new node's key is shown once and copied that way | browsers offer the clipboard on HTTPS and localhost only | A | Q-4 |
+| F35 | With 440 sessions every page of the Studio loads 2.4 MB again and again and grows to 16,000 px | lists without a limit, each session with its whole roster; one query per scenario | A | Q-5 |
+| F29 | Every browser tab and every history entry has the same name | the title is never set | B | Q-6 |
+| F30 | A new page opens half-way down; Back does not return to the place | nobody keeps the scroll position | B | Q-6 |
+| F31 | A screen reader is not told that the page changed | no announcement | B | Q-6 |
+| F23 | Going backwards with the keyboard, the focused control can be hidden behind the top bar (WCAG 2.4.11) | the browser does not know that the bar covers the top | A | Q-6 |
+| F3 | "Line 0" is the first line of the audit log on the screen; every editor calls it line 1 | the API's position is shown as it is | B | Q-7 |
+| F13 | Two ways to write a time on one page; dates follow the browser's language | two formats | C | Q-7 |
+| F14, F15 | Settings: an empty address of the API, raw words such as `not_deployed`, holes in the layout | | C | Q-7 |
+| F20, F22 | A stopped session "waits for its first round"; quick runs say `synthetic`, `backdoor` | | C | Q-7 |
+| F21 | Deleting a scenario opens the browser's own grey box | `window.confirm` | C | Q-8 |
+| F41 | Two people change one scenario: the first one's changes are lost without a word | the last save wins | B | Q-8 |
+| F4 | The API's own description names the wrong type for errors and leaves out most of them | only the good answers are described | B | Q-9 |
+| F5 | `python -m delora_api --help`, or a typing mistake, starts a server; `drill_page.py --help` overwrites a document | no argument parser | B | Q-10 |
+| F1 | The first page after a start waits about 2 s | PyTorch is loaded inside the first request | C | Q-11 |
+| F6 | Sessions that ended stay in the database for ever | the cleaning exists, nobody calls it | C | Q-11 |
+| F12 | The parts call themselves 0.4.0, 0.5.0 and 1.0.0-rc.1 | eight files with a version each | B | Q-12 |
+| F7 | A blank window at the first load, and again until the account is known | nothing is drawn before the code arrives | B | Q-13 |
+| F9 | Pages jump while loading: Spectral 0.24, Live nodes 0.24, Clients 0.12, six others 0.05 to 0.10 (layout shift; good is at most 0.1) | banners and lists that push the page down; grey placeholders of another shape | B | Q-13 |
+| F10 | With "reduce motion" on, a page is too wide for a moment | the rule shortens movements instead of removing them | C | Q-13 |
+| F24 | The handle that makes a column wider is 6 px wide (WCAG 2.5.8 asks for 24) | | B | Q-14 |
+| F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
+| F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
+| F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
+| F8, F11 | A type is imported from a library we do not name; a warning of a library in the browser's log | | C | Q-16 |
+| F37 | The API grows from 190 MB to between 500 and 1,000 MB | to be decided by measurement | C | Q-17 |
+
+## 3. Global constraints
+
+These hold for every package.
+
+- **Nothing that works is removed or renamed.** New fields, options and routes are added; old addresses, keys and
+  answers stay. `tests/baseline/surface.json` guards it.
+- **Locked:** the firewall's maths, thresholds, policies and verdict meanings; attack, partition, training and
+  aggregation code; recorded configs and results; the contracts in `delora-contracts/src`. A fault there is reported,
+  not repaired. The golden verdict test stays byte-identical.
+- **The firewall never sees ground truth** (ADR-006), and every number on a screen comes from a run file through the API
+  (ADR-008).
+- **Test first.** Each repair starts with a test that fails for the reason given above.
+- **No new library.** The technologies are those of the [requirements](../requirements/REQUIREMENTS.md).
+- **The approved look stays:** flat token colours, the midnight frame, one display per page, no gradients, glow, purple,
+  dark mode, emoji or marketing words. Digits never stand directly in a page's text.
+- **Honest labels stay:** Simulated, Fast preview, `SINGLE_HOST_SEQUENTIAL_SIMULATION`.
+- Everything is written in simple English and changes its document in the same commit.
+
+## 4. Order and state
+
+| Package | Repairs | State |
+|---|---|---|
+| **First: what can hurt** | | |
+| Q-1 Only this computer's own names in local mode | F40 | open |
+| Q-2 A run that is not there | F17, F18, F19 | open |
+| Q-3 A limit for every input | F2, F28, F34 | open |
+| Q-4 Copying without HTTPS | F32 | open |
+| Q-5 Lists that stay quick | F35 | open |
+| **Second: what is wrong or unclear** | | |
+| Q-6 Name, position and focus of a page | F23, F29, F30, F31 | open |
+| Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | open |
+| Q-8 Changing and deleting a scenario | F21, F41 | open |
+| Q-9 The API describes its errors | F4 | open |
+| Q-10 Every command explains itself | F5 | open |
+| Q-11 Start and housekeeping | F1, F6 | open |
+| Q-12 One version | F12 | open |
+| **Third: finish** | | |
+| Q-13 Loading without jumps | F7, F9, F10 | open |
+| Q-14 Small windows and long names | F16, F24 to F27, F33, F39 | open |
+| Q-15 High contrast | F36 | open |
+| Q-16 A quiet browser log | F8, F11 | open |
+| **Fourth: proof** | | |
+| Q-17 Memory over hours | F37 | open |
+| Q-18 Firefox in the browser tests | | open |
+| Q-19 Everything again | | open |
+
+A package is done when its tests passed, the suites of the parts it touched passed, its documents are changed and the
+commit is on GitHub.
+
+## 5. Packages
+
+### Q-1 Only this computer's own names in local mode
+
+Local mode has no accounts, because nobody but the person at the computer can reach it. A browser breaks that rule: a
+page of `evil.example` whose name is pointed at 127.0.0.1 speaks to the API as if it were its own server. The containers
+already refuse it (421). Vite and the MCP libraries closed the same hole in the same way.
+
+**Decision (to be written down as ADR-030).** In local mode the API answers only if it was asked
+by `localhost`, a loopback address, or a name in the new setting `DELORA_API_LOCAL_NAMES` (empty by default). Every other
+name gets 421 `unknown-name`, a sentence that names the setting, and nothing else. A WebSocket is refused before it
+opens. The check stands in front of everything, the shared answers of ADR-029 too. Server mode is not touched: there the
+web server knows its name and the cookie belongs to the host.
+
+- Files: new `delora-api/src/delora_api/names.py`; `settings.py`, `app.py`; `THREAT_MODEL_CONSOLE.md` (S5 was wrong: it
+  said changes are refused), `CONFIGURATION.md`, `API.md`.
+- Interfaces: `is_own_name(host: str, names: Collection[str]) -> bool`; `class LocalNames` (ASGI, outermost).
+- [ ] `test_a_foreign_name_gets_nothing`: GET, POST and WebSocket with `Host: evil.example:8000` and the matching
+  `Origin`: 421 (WebSocket closed), no row written, also for an address that is answered from memory
+- [ ] `test_this_computers_names_are_answered`: `localhost`, `LOCALHOST`, `127.0.0.1`, `[::1]`, each with and without port
+- [ ] `test_a_name_from_the_settings_is_answered`; `test_server_mode_does_not_ask_for_the_name`
+
+Done when the three requests that worked on 2026-12-29 get 421, and `make dev`, `make up` and the load tools still work.
+
+### Q-2 A run that is not there
+
+**Decision.** One gate for the six pages of a run (Overview, Spectral, Clients, Model, Attack monitor, Audit). It looks at
+the address, the list of runs and the list of rounds, and shows exactly one of these in place of the page's content:
+
+| State | Words | Way on |
+|---|---|---|
+| no runs at all | as today | as today |
+| the list of runs or rounds failed | the error, once | Retry |
+| a Studio session without a round | This session has not run a round yet. | Open the session |
+| a live run without a judged round | This live run has no judged round yet. | Open the live run |
+| the run is not known | No run is named "…". It may have been removed, or the link is incomplete. | Show the newest run |
+| the run has no round | "…" has no round yet. The first one appears here by itself. | |
+| the round is not known | "…" has no round named "…". | Show its newest round |
+
+- A run that was written a moment ago is not in the API's list for up to 2 s. "Not known" is therefore said after two
+  more questions, and the page keeps asking for 30 s, now for the rounds too; the run then appears by itself.
+- Retry repeats **everything** on the page that failed, so one press is enough.
+- The run control says "Runs not loaded" and offers Retry in its list.
+- Files: new `src/app/missingRun.ts` (what is missing, a pure function and its hook) and
+  `src/components/round/MissingRun.tsx` (what is shown); `useRunSelection.ts`, `QueryState.tsx`, `api/queries.ts`
+  (`useRetryFailed`), `ExperimentRoundPicker.tsx`, `RunPicker.tsx`, the six pages.
+- Interfaces: `missingRun(sel): MissingRun | null` with `kind` one of `none`, `failed`, `session`, `live`, `unknown`,
+  `no-rounds`, `unknown-round`; `useRetryFailed(): () => void`.
+- [ ] `missingRun.test.ts`: one test per line of the table; a run that appears later, or whose first round is written
+  while the page is open, is shown by itself
+- [ ] each of the six pages with an unknown run: the sentence, one heading, no "Reading the round"
+- [ ] `test one Retry asks again for everything that failed`
+- [ ] browser test `links.spec.ts`: an old link leads to the newest run in one press
+
+Done when no page waits longer than 6 s without saying why, for each state in the table.
+
+### Q-3 A limit for every input
+
+**Decision.** Every number that comes from outside has a smallest and a largest value, every text a longest length, every
+list a most. The limits live in one file and are part of the API's description. A test reads that description and fails
+for any input without a limit; the few exceptions (free-form preferences, attack parameters) are named in the test with
+their reason and are limited by their size.
+
+- Row numbers, offsets, cursors, case numbers: 0 to 2,147,483,647 (what both databases hold). Rounds of a node: 0 to the
+  most rounds of a session. Names of runs, rounds and clients in an address: at most 200 characters.
+- What an update says about itself: at most 1,000,000,000 samples and seven days of training; more is 422 `wrong-update`.
+- Names typed by people (scenario, node, run, account): no control characters and no characters that change the reading
+  direction (Unicode categories Cc and the bidirectional controls); 422 with a plain sentence.
+- `%` and `_` in the filter of the user activity are letters, not wildcards.
+- Files: new `delora-api/src/delora_api/inputs.py` with `RunName`, `RoundName`, `ClientName`, `RowNumber`, `PlainName`;
+  `routers.py`, `studio/`, `live/`, `auth/`, `validation.py`, `settlement` routes.
+- [ ] `test_every_input_has_a_limit` over the OpenAPI description
+- [ ] `test_numbers_beyond_the_limit_are_refused`: the five requests that gave 500 now give 422, on SQLite and PostgreSQL
+- [ ] `test_a_name_may_not_turn_the_text_around`; names in Urdu, Arabic, Chinese and with accents stay allowed
+- [ ] `test_old_names_can_still_be_read_and_deleted`
+- [ ] `test_a_file_cannot_claim_more_samples_than_exist`
+
+Done when 5,000 random requests on each database give no 500.
+
+### Q-4 Copying without HTTPS
+
+This matters for a round between two computers in one network: the page is then `http://192.168…`, and the key of a new
+node is shown once.
+
+**Decision.** One function copies, everywhere. It uses the clipboard of the browser where there is one, otherwise the old
+way (a hidden text field and `execCommand`), which works on every address after a press. The hidden field is placed inside
+the open dialog, because a dialog takes the focus back. If both fail, the page says so: "Not copied. Select the text and
+copy it with the keyboard.", and the full text is selected.
+
+- Files: new `src/lib/copyText.ts` and `src/components/shared/useCopy.ts`; the six places that call the clipboard today.
+- Interfaces: `copyText(text: string): Promise<boolean>`; `useCopy(): { state: "idle" | "copied" | "failed", copy(text: string, what: string): void }`.
+- [ ] `copyText.test.ts`: with a clipboard, without one, refused by the browser, inside a dialog
+- [ ] a rule of the linter: `navigator.clipboard` only in `copyText.ts`
+- [ ] browser test: without `navigator.clipboard`, the key in the "Add node" dialog is copied and can be pasted
+
+### Q-5 Lists that stay quick
+
+**Decision.**
+
+- `GET /studio/scenarios` and `GET /studio/sessions` take `limit` (1 to 1000) and say `total`. Without `limit` they answer
+  as today, so nothing that uses them breaks. The nodes of all scenarios are read in one query.
+- `GET /studio/session-names` is new: id, name, state and time of every session, nothing else. The run control, the
+  command palette and the chain page need only that.
+- The Studio shows the 50 newest and a button "Show 50 more".
+- [ ] `test_the_list_of_scenarios_asks_the_database_twice`: the number of queries does not depend on the number of
+  scenarios
+- [ ] `test_a_limit_gives_the_newest_and_the_total`; `test_session_names_hold_no_roster`
+- [ ] `StudioPage.test.tsx`: 50 rows, then 100; the total is said; a session that starts in between is not shown twice
+  and pushes none out
+
+Done when 440 sessions cost under 100 kB and 100 ms on this laptop for a page that shows names only.
+
+### Q-6 Name, position and focus of a page
+
+**Decision.**
+
+- The browser's title is "Clients | DeLoRA-Shield": what the page is called, then the project. `PageHeader` sets it; the
+  sign-in and second-factor pages set their own.
+- A page opened from a link starts at the top. Back and Forward return to where the reader was, once the content is tall
+  enough, and never against a reader who already scrolls. A change of the query (another round, an open client) leaves the
+  position alone.
+- A hidden status line tells screen readers the name of the new page. The focus stays on the link, so the keyboard user
+  can go on in the menu.
+- `scroll-padding` tells the browser how much the top bar and the fixed heads of tables cover (technique C43).
+- Files: new `src/app/usePageTitle.ts`, `src/app/useScrollMemory.ts`, `src/components/shell/PageAnnouncer.tsx`;
+  `Layout.tsx`, `PageHeader.tsx`, `tokens.css`, `DataTable.tsx`, `ChartTable.tsx`.
+- [ ] `keyboard.spec.ts`: Shift+Tab through every page at 1440 and 1024 px: no focused control is completely covered
+- [ ] `frame.spec.ts`: title, start at the top, Back returns to within 40 px (also when the page has to load its data
+  again), another round does not move the page
+- [ ] `usePageTitle.test.tsx`: every route has its own title
+
+### Q-7 Lines, times and words
+
+**Decision.**
+
+- People count lines from 1: on the screen, in the CSV file and in sentences. The API and the address keep counting from
+  0, and the API's description says so. One function, `lineNumber(position)`, makes the difference.
+- One way to write a time: "Dec 11, 2026, 13:01" in lists and "Dec 11, 2026, 13:01:12" where seconds matter, 24 hours, in
+  the reader's time zone, with UTC in the tooltip, in every browser language.
+- Settings: the address is the one the page really uses; "Not deployed" and "On" in place of raw words; two columns
+  without holes.
+- A stopped session without a round says "This session was stopped before its first round". Quick runs use the words of
+  the form.
+- Small truths: the size of the sample behind the baseline's attack success where the run's own config names it; the date
+  of a generated report in UTC; a wallet that waits for the chain says what the provider answered last.
+- [ ] `format.test.ts` with the browser languages `en-US`, `de-DE` and `ur-PK`: same text
+- [ ] `AuditPage.test.tsx`: the first record is line 1, and the link still opens position 0
+- [ ] `SettingsPage.test.tsx`, `SessionWall.test.tsx`, `StudioPage.test.tsx`: the words above
+
+### Q-8 Changing and deleting a scenario
+
+**Decision.** The console asks with its own dialog, names the scenario, says what is deleted and what stays (its
+sessions), and puts the focus on Cancel. When a scenario is saved, the console sends the time at which it was read
+(`expected_updated_utc`, optional in the API). If somebody saved in between, the API answers 409 `scenario-changed`, and
+the page offers "Load the newest" and "Save mine anyway".
+
+- [ ] `test_a_stale_save_is_refused` and `test_without_the_time_the_last_save_wins` (as today)
+- [ ] `ScenarioBuilderPage.test.tsx`: the dialog, the two ways out of the conflict; the linter forbids `window.confirm`
+
+### Q-9 The API describes its errors
+
+**Decision.** One function finishes the OpenAPI description: every answer from 400 up is `application/problem+json`
+(RFC 9457), and each route also names what the shared checks can say: 401 and 403 where a role is needed, 403 for a
+foreign origin on a change, 422 where there is input, 429 for jobs and sign-in, 503 where the database is needed, and 500.
+
+- Files: new `delora-api/src/delora_api/description.py` (`describe(app: FastAPI) -> dict[str, Any]`); `app.py`;
+  `openapi.json`, `API_REFERENCE.md` and the console's `schema.d.ts` are generated again.
+- [ ] `test_errors_are_problem_json_in_the_description`
+- [ ] `test_an_error_that_happens_is_described`: real refused requests of every kind, status and type looked up in the
+  description
+
+### Q-10 Every command explains itself
+
+**Decision.** `argparse` in each command. `--help` prints what the command does and changes nothing. An unknown word ends
+with a message and exit code 2. `python -m delora_api` alone still serves; `openapi` and `db` stay as they are.
+
+- [ ] `test_every_command_has_help`: runs `--help` for each command of `surface.json` and each script in `scripts/` in an
+  empty folder: exit code 0, no file written, no port opened
+- [ ] `test_a_typing_mistake_does_not_start_a_server`
+
+### Q-11 Start and housekeeping
+
+**Decision.** After the start, a background thread loads what the first page needs; `/livez` does not wait for it. Sessions
+that ended are deleted at the start and once an hour. Two functions that nothing calls are removed.
+
+- [ ] `test_the_first_answer_does_not_import_torch`: the import happens in the background thread
+- [ ] `test_old_sessions_are_deleted_at_the_start`
+
+Done when the first `/capabilities` ten seconds after a start takes under 100 ms.
+
+### Q-12 One version
+
+**Decision.** All parts carry the version that will be released: `1.0.0rc1` in Python (PEP 440) and `1.0.0-rc.1` in the
+console and in tags. `python scripts/set_version.py 1.0.0-rc.1` writes it to every place, `--check` compares them. The
+release workflow stops when the tag differs. A backup of another version can still be restored. Nobody sets a tag here;
+that stays the team's step.
+
+- [ ] `test_all_parts_have_one_version`; `test_set_version_writes_every_place` in a copy
+- [ ] `actionlint` on the workflow; a restore of a backup made by the old version
+
+### Q-13 Loading without jumps
+
+**Decision.**
+
+- The page itself holds the mark on the canvas colour, so something is drawn before the first code arrives. The same
+  picture stays until the account is known. The console never flashes before the sign-in page.
+- What pushes a page down today has its place from the start: the line about the kind of run, the sentence under a
+  headline, the list of live runs.
+- A placeholder has the columns, the row height and the number of rows of what it stands for, in a grey that can be seen
+  (at least 1.2 to 1 against the surface).
+- "Reduce motion" removes movements; it does not shorten them.
+- [ ] new `e2e/loading.spec.ts`: every page with answers 0.6 s late: layout shift at most 0.05, never wider than the
+  window, with and without "reduce motion"; something is drawn before the script has run
+- [ ] `design/tokens.test.ts`: the contrast of the placeholder
+
+### Q-14 Small windows and long names
+
+| What | Decision |
+|---|---|
+| F33 long names | titles break anywhere; name columns are at most 32 characters wide, cut with "…", the whole name in the tooltip |
+| F24 column handle | 24 px to grab, 2 px to see, centred on the border, without making the table wider |
+| F39 comparison at 768 px | the name stands above its two bars below 1024 px |
+| F25 "Use preset" at 390 px | the button goes under the text |
+| F26 long words at 390 px | labels in capitals and paths break after `_` and `/` |
+| F27 number over a bar at 390 px | a number is left out when it would touch its neighbour |
+| F16 empty strip on Spectral | both drawings end at the same height |
+
+- [ ] `pages.spec.ts` at 390, 768, 1024 and 1440 px, with a name of 120 characters: no page wider than the window, no
+  text over another
+- [ ] `keyboard.spec.ts`: every target is 24 px or has that much room
+
+### Q-15 High contrast
+
+**Decision.** In the browser's high-contrast mode (`forced-colors: active`) our colour names take the system's colours:
+words and lines `CanvasText`, surfaces `Canvas`, links `LinkText`, the chosen `Highlight`. Marks of verdicts keep their
+shapes, which already tell them apart; bars get an outline. Nothing opts out of the reader's colours except drawings that
+use system colours themselves.
+
+- [ ] browser test with `forcedColors: "active"`: words, axes, the threshold line and bars of five pages have at least
+  4.5 to 1 (words) and 3 to 1 (lines) against their ground
+
+### Q-16 A quiet browser log
+
+**Decision.** The type comes from the library we name. A warning that a library writes itself is not hidden; it is listed
+in [PERFORMANCE](../ui/PERFORMANCE.md) with the version that causes it. A browser test fails for every other message.
+
+### Q-17 Memory over hours
+
+**Decision after the measurement.** The endurance test runs again with the final code. If memory levels off, the need is
+written down (server: 2 GB for the API, 1.5 GB for the worker) and the containers get limits that leave room. If it does
+not level off, the cause is found first; the number of memory pools (`MALLOC_ARENA_MAX`) is only changed if a measurement
+shows that it helps.
+
+- [ ] memory of minutes 30 to 45 is not more than 10% above minutes 15 to 30
+
+### Q-18 Firefox in the browser tests
+
+**Decision.** A project `firefox` runs the specs that show a reader the way (pages, links, frame, keyboard, Studio); the
+pictures stay with Chromium. CI installs both.
+
+### Q-19 Everything again
+
+- [ ] All suites as in the [release verification](../RELEASE_VERIFICATION.md): Python, slow tests, console, browser,
+  PostgreSQL, contracts, scans, linters, documents
+- [ ] The checks of section 1 again: each fault of section 2 is looked for in the running system
+- [ ] Containers of the final code, from nothing, beside the running ones: the first round, the bridge, tasks 5, 6 and 8 of
+  the [user guide](../ops/USER_GUIDE.md)
+- [ ] Changelog, limits, accessibility statement, interface guide, release verification
+
+## 6. Requirements after this plan
+
+| Requirement | Before | What this plan adds |
+|---|---|---|
+| FR-5, FR-6, FR-8 firewall and merge | verified again, equal | nothing: locked |
+| FR-7 memory and BLOCK | waits for Stage 2 | nothing here |
+| FR-9 to FR-11 stake, commitments, bridge | passed on local chains | Q-19 runs them once more in containers |
+| FR-12 live console | works, with the faults above | Q-2, Q-4 to Q-8, Q-13 to Q-16 |
+| FR-15 one command, an outsider installs it | passed; the outsider waits | Q-1, Q-10, Q-12 |
+| NFR-1 under 2 s for 20 clients | at most 0.80 s | nothing: locked |
+| NFR-2 raw data stays with the client | passed | Q-3 also limits what a node can claim |
+| NFR-3 no cost | met | no new library, no service |
+| NFR-4 only hashes on chain | passed | nothing |
+
+## 7. Looked at and left as it is
+
+- `Sec-Fetch-Site` as a second check of the origin: every current browser sends `Origin` with a change, and Q-1 closes the
+  case in which it could not be trusted.
+- The style rule `unsafe-inline` in the security policy: the 3D view and the menus set positions that way. Scripts are not
+  allowed inline.
+- `/readyz` answers 503 without a worker: that is its purpose.
+- Stage 1 finds a lone attacker, noise and reversed updates badly. That is a result, not a fault of the program
+  ([LIMITATIONS](../LIMITATIONS.md)).
+
+## 8. What waits for the team
+
+Not part of this plan and not started by it: the training runs for Stage 2 (P3-05) and with it the first real BLOCK and
+slash; TinyLlama on the lab PC; the public test network; Pinata; a round between two computers; the paused runs of P2-07;
+an installation by somebody from outside; the licence; the release tag; a look at the Actions page on GitHub. The
+[production guide](../ops/PRODUCTION_GUIDE.md) has the steps.
+
+## 9. Review focus
+
+Conditions that the packages could miss. Each has its test in the package that owns the code.
+
+1. A run that is being written while its page is open: the page must change from "no round yet" to the round by itself
+   (Q-2).
+2. A console opened by another name on purpose, for example through an SSH tunnel or a name in the hosts file: refused
+   with a sentence that says what to set (Q-1).
+3. Old data with names that the new rules would refuse: it can still be read, exported and deleted (Q-3).
+4. A list that changes while "Show 50 more" is pressed: no row twice, none missing (Q-5).
+5. Back into a page whose data is gone from memory: the position is restored after loading or left at the top, never in
+   between (Q-6).
+
+## Sources
+
+- Host names: [Vite, `server.allowedHosts`](https://redirect.github.com/vitejs/vite/commit/bd896fb5f312fc0ff1730166d1d142fc0d34ba6d),
+  [MCP SDK, host header validation](https://ts.sdk.modelcontextprotocol.io/v2/api/@modelcontextprotocol/server/server/middleware/hostHeaderValidation.html),
+  [NCC Group, preventing DNS rebinding](https://github.com/nccgroup/singularity/wiki/Preventing-DNS-Rebinding-Attacks)
+- Limits: [OWASP API4:2023](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/),
+  [OWASP input validation checklist](https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/stable-en/02-checklist/05-checklist)
+- Errors: [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)
+- Clipboard: [MDN, Clipboard](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard)
+- Loading: [web.dev, layout shift](https://web.dev/articles/optimize-cls),
+  [Nielsen Norman Group, skeleton screens](https://www.nngroup.com/articles/skeleton-screens/),
+  [React Router, hydrate fallback](https://reactrouter.com/v6/route/hydrate-fallback-element)
+- Accessibility: [WCAG 2.2](https://www.w3.org/TR/WCAG22/),
+  [technique C43](https://www.w3.org/WAI/WCAG22/Techniques/css/C43),
+  [target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html),
+  [Helsinki accessibility model, single-page applications](https://saavutettavuusmalli.hel.fi/toteutus-ja-ohjelmistotestaus/single-page-applications-spas-notes-on-accessibility/),
+  [MDN, forced colours](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors)
+- Empty and failed states: [Carbon design system](https://carbondesignsystem.com/patterns/empty-states-pattern/)
+- Versions: [PEP 440](https://peps.python.org/pep-0440/)
+- Memory: [Red Hat, malloc internals](https://developers.redhat.com/index%2Ephp/blog/2017/03/02/malloc-internals-and-you),
+  [Heroku, tuning glibc](https://devcenter.heroku.com/articles/tuning-glibc-memory-behavior)
+
+## Changelog
+
+- 1.0.0 (2026-12-29): the tests of this day, their findings and the packages.

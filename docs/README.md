@@ -2,8 +2,8 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.27.0
-last_updated: 2026-12-28
+version: 1.28.0
+last_updated: 2026-12-29
 applies_to: v0.4.0
 ---
 
@@ -46,7 +46,7 @@ confirms it; only confirmed attackers lose their stake.
 | Process | [ENVIRONMENT](process/ENVIRONMENT.md), [COLAB](process/COLAB.md), [ROADMAP](process/ROADMAP.md), [IMPLEMENTATION_PLAN](process/IMPLEMENTATION_PLAN.md), [PROMPT_PACK](process/PROMPT_PACK.md), [PROGRESS](process/PROGRESS.md), [hand-over files](process/handover/README.md), [CONTRIBUTING](process/CONTRIBUTING.md), [RELATED_WORK](process/RELATED_WORK.md) |
 | Defence | [VIVA_PACK](process/VIVA_PACK.md) (hard questions, a demo of 8 minutes), [CLAIMS_LEDGER](process/CLAIMS_LEDGER.md) (every claim with its evidence), [DEMO_RUNBOOK](process/DEMO_RUNBOOK.md) (15 minutes for visitors), [INTERVIEW_GUIDE](process/INTERVIEW_GUIDE.md) (no interview has taken place yet) |
 | Dashboard | [UI README](ui/README.md), [UI_GUIDE](ui/UI_GUIDE.md), [DESIGN_TOKENS](ui/DESIGN_TOKENS.md), [ACCESSIBILITY](ui/ACCESSIBILITY.md), [CHAIN_VIEW](ui/CHAIN_VIEW.md), [PERFORMANCE](ui/PERFORMANCE.md) |
-| Refinement | [REDESIGN_PLAN](refinement/REDESIGN_PLAN.md) (review of the redesign prompt and the plan for it; built on 2026-12-24), [DEVELOPMENT_PLAN](refinement/DEVELOPMENT_PLAN.md) (what each feature gains, in which order, and how it is proven), [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) (state of 2026-12-22) |
+| Refinement | [QUALITY_PLAN](refinement/QUALITY_PLAN.md) (what the tests of 2026-12-29 found, and how each fault is repaired), [REDESIGN_PLAN](refinement/REDESIGN_PLAN.md) (review of the redesign prompt and the plan for it; built on 2026-12-24), [DEVELOPMENT_PLAN](refinement/DEVELOPMENT_PLAN.md) (what each feature gains, in which order, and how it is proven), [FEATURE_INVENTORY](refinement/FEATURE_INVENTORY.md) (every page, endpoint, command and key, and what is missing), [REQUIREMENTS_BASELINE](refinement/REQUIREMENTS_BASELINE.md) (state of 2026-12-22) |
 | Results | [RESULTS](results/RESULTS.md) (generated), [THESIS_TABLES](results/THESIS_TABLES.md) (the same tables with lasting numbers, for the report), [MANIFEST_INDEX](results/MANIFEST_INDEX.md) (which run stands behind which figure) |
 | Examples | [screen_updates](../examples/screen_updates/README.md) (the firewall in a training program of your own) |
 | Models and data | [MODEL_CARD](ai/MODEL_CARD.md), [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) |
@@ -94,6 +94,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.28.0 (2026-12-29): QUALITY_PLAN.
 - 1.27.0 (2026-12-28): ADR-029.
 - 1.26.0 (2026-12-27): user guide, viva pack, claims ledger, interview guide, load and failures, numbered tables, an
   example; ADR-028.
