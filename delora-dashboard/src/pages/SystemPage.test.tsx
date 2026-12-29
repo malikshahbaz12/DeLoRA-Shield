@@ -38,6 +38,16 @@ describe("top bar status", () => {
     renderRoute("/" + RUN);
     expect(await screen.findByText("API unreachable")).toBeInTheDocument();
   });
+
+  it("says unreachable when a proxy answers in place of the API", async () => {
+    server.use(
+      http.get(`${apiBaseUrl()}/api/v1/readyz`, () =>
+        HttpResponse.html("<h1>Service unavailable</h1>", { status: 503 }),
+      ),
+    );
+    renderRoute("/" + RUN);
+    expect(await screen.findByText("API unreachable")).toBeInTheDocument();
+  });
 });
 
 describe("System page", () => {

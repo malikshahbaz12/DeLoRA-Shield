@@ -2,7 +2,7 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.7.0
+version: 1.8.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -17,7 +17,10 @@ the program. What the answers mean, how errors look and how live events work is 
 - **Role**: the lowest role that may call it; Admin may call everything. *Public* needs no sign-in, *Signed-in* any
   account, *Node* the key of a live node. In local mode everybody at the computer is the Admin.
 - A question mark stands behind everything that may be left out.
-- Errors are [problem documents](API.md) with a request id. 401, 403 and 429 can happen everywhere.
+- Errors are [problem documents](API.md) with a request id. The lists name what belongs to a request. Besides that, every
+  request can be refused with 400 (a body that cannot be read), 401 or 403 (sign-in, role, another website), 421 (local
+  mode: a foreign name for this computer), 429 (too often), 500 (a fault) and 503 (the database). What each of them means
+  for a request stands in `openapi.json`.
 
 ## Requests
 
@@ -35,7 +38,7 @@ the program. What the answers mean, how errors look and how live events work is 
 |---|---|---|---|---|---|
 | `GET /experiments/{experiment_id}/rounds` | `listRounds` | Viewer |  | [RoundList](#type-roundlist) | 404 422 |
 | `GET /experiments/{experiment_id}/rounds/{round_id}` | `getRound` | Viewer |  | [RoundDetail](#type-rounddetail) | 404 422 |
-| `GET /experiments/{experiment_id}/rounds/{round_id}/lineage` | `getRoundLineage` | Viewer |  | [RoundLineage](#type-roundlineage) | 404 422 |
+| `GET /experiments/{experiment_id}/rounds/{round_id}/lineage` | `getRoundLineage` | Viewer |  | [RoundLineage](#type-roundlineage) | 404 409 422 |
 
 ### Clients
 
@@ -48,14 +51,14 @@ the program. What the answers mean, how errors look and how live events work is 
 
 | Request | Operation | Role | Takes | Answers with | Errors |
 |---|---|---|---|---|---|
-| `GET /experiments/{experiment_id}/rounds/{round_id}/projection` | `getProjection` | Viewer |  | [Projection](#type-projection) | 404 422 |
+| `GET /experiments/{experiment_id}/rounds/{round_id}/projection` | `getProjection` | Viewer |  | [Projection](#type-projection) | 404 409 422 |
 
 ### Ground truth and attacks
 
 | Request | Operation | Role | Takes | Answers with | Errors |
 |---|---|---|---|---|---|
-| `GET /experiments/{experiment_id}/rounds/{round_id}/evaluation` | `getEvaluation` | Viewer |  | [RoundEvaluation](#type-roundevaluation) | 404 422 |
-| `GET /runs/{run_id}/attacks` | `getRunAttacks` | Viewer |  | [RunAttacks](#type-runattacks) | 404 422 |
+| `GET /experiments/{experiment_id}/rounds/{round_id}/evaluation` | `getEvaluation` | Viewer |  | [RoundEvaluation](#type-roundevaluation) | 404 409 422 |
+| `GET /runs/{run_id}/attacks` | `getRunAttacks` | Viewer |  | [RunAttacks](#type-runattacks) | 404 409 422 |
 
 ### Audit log
 
@@ -142,11 +145,11 @@ the program. What the answers mean, how errors look and how live events work is 
 
 | Request | Operation | Role | Takes | Answers with | Errors |
 |---|---|---|---|---|---|
-| `GET /live/node` | `getNodeTask` | Node |  | [NodeTask](#type-nodetask) | 401 403 |
-| `GET /live/node/adapter` | `getNodeAdapter` | Node |  | `application/octet-stream` | 401 403 409 |
+| `GET /live/node` | `getNodeTask` | Node |  | [NodeTask](#type-nodetask) | 401 403 503 |
+| `GET /live/node/adapter` | `getNodeAdapter` | Node |  | `application/octet-stream` | 401 403 404 409 |
 | `GET /live/node/head` | `getNodeHead` | Node |  | `application/octet-stream` | 401 403 404 |
 | `PUT /live/node/rounds/{round_id}/update` | `putNodeUpdate` | Node | `application/octet-stream` | [NodeReceipt](#type-nodereceipt) | 401 403 409 413 422 |
-| `PUT /live/node/wallet` | `putNodeWallet` | Node | [NodeWalletIn](#type-nodewalletin) | [NodeTask](#type-nodetask) | 401 403 409 413 422 |
+| `PUT /live/node/wallet` | `putNodeWallet` | Node | [NodeWalletIn](#type-nodewalletin) | [NodeTask](#type-nodetask) | 401 403 409 413 422 503 |
 | `GET /live/runs` | `listLiveRuns` | Viewer |  | [LiveRunList](#type-liverunlist) | 403 |
 | `POST /live/runs` | `createLiveRun` | Operator | [LiveRunIn](#type-liverunin) | [LiveRunDetail](#type-liverundetail) | 403 409 413 422 |
 | `GET /live/runs/{run_id}` | `getLiveRun` | Viewer |  | [LiveRunDetail](#type-liverundetail) | 403 404 422 |
@@ -403,6 +406,7 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.8.0 (2026-12-30): the lists name what belongs to a request; what every request shares stands above them.
 - 1.7.0 (2026-12-30): scenario revision
 - 1.6.0 (2026-12-29): GET /studio/session-names; limit and total of the Studio's lists
 - 1.5.0 (2026-12-29): Generated again: limits of every input, the answer 413 of every operation with a body.

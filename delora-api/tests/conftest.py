@@ -12,8 +12,11 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import pytest
+from described import undescribed
+from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 
 from delora_api.settings import Settings
@@ -49,6 +52,21 @@ def _own_database(
     db = tmp_path_factory.mktemp("db") / "delora.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db}")
     yield
+
+
+@pytest.fixture(autouse=True)
+def _refusals_are_described(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every refusal that any test gets must stand in the API's description (Q-9)."""
+    ask = TestClient.request
+
+    def request(self: TestClient, *args: Any, **kw: Any) -> Any:
+        answer = ask(self, *args, **kw)
+        if answer.status_code >= 400 and getattr(self.app, "title", None) == "DeLoRA-Shield API":
+            missing = undescribed(answer)
+            assert missing is None, missing
+        return answer
+
+    monkeypatch.setattr(TestClient, "request", request)
 
 
 @contextmanager

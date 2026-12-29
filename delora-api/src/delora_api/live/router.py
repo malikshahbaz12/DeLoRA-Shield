@@ -30,8 +30,9 @@ def _p(status: int, text: str) -> dict[int | str, dict[str, Any]]:
 
 
 OFF = _p(403, "Live runs are off (live-disabled).")
-RUN = {**OFF, **_p(404, "Unknown live run.")}
-KEY = {**_p(401, "No key, or a wrong or withdrawn one."), **OFF}
+RUN = {**OFF, **_p(404, "Unknown live run (unknown-live-run).")}
+KEY = {**_p(401, "The key of the node is wrong or was withdrawn (unknown-node-key)."), **OFF}
+NO_FILES = _p(503, "Files of the round are missing on the server (live-files-missing).")
 FILE: dict[int | str, dict[str, Any]] = {
     200: {
         "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
@@ -61,8 +62,16 @@ def list_runs(request: Request) -> lm.LiveRunList:
     status_code=201,
     responses={
         **OFF,
-        **_p(409, "No policy is for this model (no-policy-for-model)."),
-        **_p(422, "The model needs a GPU here, or fewer nodes than Stage 1 needs."),
+        **_p(
+            409,
+            "No policy is for this model (no-policy-for-model), or no bridge runs for a round on"
+            " the chain (no-bridge).",
+        ),
+        **_p(
+            422,
+            "The model needs a GPU here (model-needs-gpu), or there are fewer nodes than Stage 1"
+            " needs (too-few-nodes).",
+        ),
     },
     operation_id="createLiveRun",
 )
@@ -83,7 +92,14 @@ def get_run(request: Request, run_id: RunId) -> lm.LiveRunDetail:
     "/runs/{run_id}/nodes",
     response_model=lm.LiveNodeKey,
     status_code=201,
-    responses={**RUN, **_p(409, "The name is taken, or the run has ended.")},
+    responses={
+        **RUN,
+        **_p(
+            409,
+            "The name is taken (node-exists), the run has ended (live-run-ended) or is full"
+            " (too-many-nodes).",
+        ),
+    },
     operation_id="addLiveNode",
 )
 def add_node(request: Request, run_id: RunId, body: lm.LiveNodeIn) -> lm.LiveNodeKey:
@@ -94,7 +110,7 @@ def add_node(request: Request, run_id: RunId, body: lm.LiveNodeIn) -> lm.LiveNod
 @router.delete(
     "/runs/{run_id}/nodes/{node_id}",
     response_model=lm.LiveRunDetail,
-    responses=RUN,
+    responses={**RUN, **_p(404, "Unknown live run (unknown-live-run) or node (unknown-node).")},
     operation_id="revokeLiveNode",
 )
 def revoke_node(
@@ -107,7 +123,14 @@ def revoke_node(
 @router.post(
     "/runs/{run_id}/close",
     response_model=lm.LiveRunDetail,
-    responses={**RUN, **_p(409, "No round is open, or too few updates have arrived.")},
+    responses={
+        **RUN,
+        **_p(
+            409,
+            "No round is open (round-not-open), too few updates have arrived (too-few-updates),"
+            " or the contract closes the round (chain-closes-round).",
+        ),
+    },
     operation_id="closeLiveRound",
 )
 def close_round(request: Request, run_id: RunId) -> lm.LiveRunDetail:
@@ -125,7 +148,9 @@ def stop_run(request: Request, run_id: RunId) -> lm.LiveRunDetail:
 
 
 # ---------------------------------------------------------------- for nodes, with their key
-@router.get("/node", response_model=lm.NodeTask, responses=KEY, operation_id="getNodeTask")
+@router.get(
+    "/node", response_model=lm.NodeTask, responses={**KEY, **NO_FILES}, operation_id="getNodeTask"
+)
 def get_task(request: Request) -> lm.NodeTask:
     return _svc(request).task(_me(request))
 
@@ -137,7 +162,12 @@ def _send(path: Path) -> FileResponse:
 @router.get(
     "/node/adapter",
     response_class=FileResponse,
-    responses={**KEY, **FILE, **_p(409, "No round is open.")},
+    responses={
+        **KEY,
+        **FILE,
+        **_p(404, "The round has no such file (no-such-file)."),
+        **_p(409, "No round is open (round-not-open)."),
+    },
     operation_id="getNodeAdapter",
 )
 def get_adapter(request: Request) -> FileResponse:
@@ -148,7 +178,7 @@ def get_adapter(request: Request) -> FileResponse:
 @router.get(
     "/node/head",
     response_class=FileResponse,
-    responses={**KEY, **FILE, **_p(404, "This model has no separate head.")},
+    responses={**KEY, **FILE, **_p(404, "This model has no separate head (no-such-file).")},
     operation_id="getNodeHead",
 )
 def get_head(request: Request) -> FileResponse:
@@ -161,8 +191,18 @@ def get_head(request: Request) -> FileResponse:
     response_model=lm.NodeTask,
     responses={
         **KEY,
-        **_p(403, "The signature is not of this address, or the address was slashed."),
-        **_p(409, "This run uses no wallets, or the node or the address is taken."),
+        **_p(
+            403,
+            "The signature is not of this address (wrong-signature), or the address was slashed"
+            " (address-slashed) or is the operator's (address-of-the-operator). Or live runs are off"
+            " (live-disabled).",
+        ),
+        **NO_FILES,
+        **_p(
+            409,
+            "This run uses no wallets (no-wallets), the node has one (wallet-is-set), or another"
+            " node has this address (address-taken).",
+        ),
     },
     operation_id="putNodeWallet",
 )
@@ -177,9 +217,21 @@ def put_wallet(request: Request, body: lm.NodeWalletIn) -> lm.NodeTask:
     status_code=201,
     responses={
         **KEY,
-        **_p(409, "The round is not open, or this node has already sent."),
-        **_p(413, "The update is too large."),
-        **_p(422, "Not an update of this round and model, or its sha256 differs."),
+        **_p(
+            403,
+            "The update names another node (wrong-node), or live runs are off (live-disabled).",
+        ),
+        **_p(
+            409,
+            "The round is not open (round-not-open) or not on the chain yet (round-not-on-chain),"
+            " this node has already sent (already-sent), or it has no wallet (no-wallet).",
+        ),
+        **_p(413, "The update is too large (update-too-large)."),
+        **_p(
+            422,
+            "Not an update file (not-an-update), not one of this round and model (wrong-update),"
+            " or its sha256 differs (sha256-differs).",
+        ),
     },
     openapi_extra={
         "requestBody": {

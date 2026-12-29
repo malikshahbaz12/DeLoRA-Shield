@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.31.0
+version: 1.32.0
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -75,6 +75,10 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
   `unreadable-artifact` (500), `internal` (500), `database-unreachable` (503 with `Retry-After`: the
   database is away, starting or has no connection free; the log names only the kind of error). Error
   bodies never contain stack traces, file system paths or addresses.
+- **What a route can answer.** `openapi.json` names every status of every route, with the slug of each
+  reason, so a client can be written from it alone. What all routes share (sign-in, role, another
+  website, size, form, rate, database) stands once under `components/responses`. The API's tests look
+  up every refusal that they get, so an answer that is not described fails the test that got it.
 - **Limits.** Every number, text and list has a limit, and the OpenAPI description names it
   (`delora_api.inputs`). A request holds at most 1 MiB, a node's update `LIVE_MAX_UPDATE_BYTES`; more is
   413 `too-large`. A value outside its limits is 422 `validation`: `detail` names the first five fields
@@ -741,6 +745,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.32.0 (2026-12-30): what each route can answer when it refuses, and where it stands (Q-9).
 - 1.31.0 (2026-12-30): scenarios have a revision; a stale save is refused on request
 - 1.30.0 (2026-12-29): audit log: positions count from 0, the Line column of the CSV file from 1
 - 1.29.0 (2026-12-29): Lists of the Studio take a limit and say their total; GET /studio/session-names

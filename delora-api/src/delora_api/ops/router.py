@@ -57,8 +57,14 @@ def get_readyz(request: Request) -> Response:
             "content": {"text/plain": {"schema": {"type": "string"}}},
             "description": "Prometheus text exposition format 0.0.4.",
         },
-        401: {"model": Problem, "description": "Server mode: missing or wrong bearer token."},
-        404: {"model": Problem, "description": "Server mode without DELORA_METRICS_TOKEN."},
+        401: {
+            "model": Problem,
+            "description": "Server mode: missing or wrong bearer token (unauthenticated).",
+        },
+        404: {
+            "model": Problem,
+            "description": "Server mode without DELORA_METRICS_TOKEN (not-found).",
+        },
     },
 )
 def get_metrics(request: Request) -> Response:

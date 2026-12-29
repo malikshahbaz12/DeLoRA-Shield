@@ -288,7 +288,7 @@ def _p(status: int, text: str) -> dict[int | str, dict[str, Any]]:
     return {status: {"model": Problem, "description": text}}
 
 
-KEY = _p(401, "No key, or a wrong or withdrawn one.")
+KEY = _p(401, "The key of the validator is wrong or was withdrawn (unknown-validator-key).")
 
 
 def _svc(request: Request) -> ValidationService:
@@ -309,7 +309,9 @@ def list_cases(request: Request) -> ValidationCases:
     response_class=FileResponse,
     responses={
         **KEY,
-        **_p(404, "The case names no such file."),
+        **_p(
+            404, "The case names no such file (no-such-file), or its run is gone (run-not-found)."
+        ),
         200: {
             "content": {
                 "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
@@ -327,8 +329,8 @@ def get_file(request: Request, case_id: CaseNumber, path: FilePath) -> FileRespo
     response_model=VoteOut,
     responses={
         **KEY,
-        **_p(403, "The signature is not this validator's for this report."),
-        **_p(409, "The case is closed, or this validator has voted."),
+        **_p(403, "The signature is not this validator's for this report (wrong-signature)."),
+        **_p(409, "The case is closed (case-closed), or this validator has voted (already-voted)."),
     },
     operation_id="putValidationVote",
 )

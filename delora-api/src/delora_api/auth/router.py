@@ -229,7 +229,14 @@ def _not_too_often(request: Request) -> str | None:
     operation_id="login",
     response_model=Me,
     summary="Sign in (server mode); sets the session cookie",
-    responses={401: {}, 409: {}, 423: {}, 429: {}},
+    responses={
+        401: {
+            "description": "Wrong name or password (invalid-credentials), or a code of the authenticator app is needed (second-factor-needed) or wrong (wrong-code)."
+        },
+        409: {"description": "Local mode has no sign-in (local-mode)."},
+        423: {"description": "Locked for a while after too many wrong tries (account-locked)."},
+        429: {"description": "Too many tries within a minute (rate-limited)."},
+    },
 )
 async def login(body: LoginIn, request: Request, response: Response) -> Me:
     settings = request.app.state.settings
@@ -289,7 +296,11 @@ async def get_me(request: Request) -> Me:
     operation_id="changePassword",
     status_code=204,
     summary="Change your own password; your other sessions are signed out",
-    responses={403: {}, 409: {}, 422: {}},
+    responses={
+        403: {"description": "The present password is wrong (invalid-credentials)."},
+        409: {"description": "Local mode has no accounts (local-mode)."},
+        422: {"description": "The new password is too weak (weak-password)."},
+    },
 )
 async def change_password(body: PasswordChangeIn, request: Request) -> Response:
     principal = _principal(request)
@@ -319,7 +330,13 @@ def _account(request: Request) -> tuple[Principal, str | None]:
     operation_id="startSecondFactor",
     response_model=SecondFactorSecret,
     summary="Get a secret for your authenticator app; it counts after confirmSecondFactor",
-    responses={403: {}, 409: {}, 429: {}},
+    responses={
+        403: {"description": "The password is wrong (invalid-credentials)."},
+        409: {
+            "description": "It is on already (second-factor-on). Local mode has no accounts (local-mode)."
+        },
+        429: {"description": "Too many tries within a minute (rate-limited)."},
+    },
 )
 async def start_second_factor(body: SecondFactorStartIn, request: Request) -> SecondFactorSecret:
     principal, ip = _account(request)
@@ -338,7 +355,13 @@ async def start_second_factor(body: SecondFactorStartIn, request: Request) -> Se
     operation_id="confirmSecondFactor",
     response_model=RecoveryCodes,
     summary="Turn your second factor on with a first code; your other sessions are signed out",
-    responses={403: {}, 409: {}, 429: {}},
+    responses={
+        403: {"description": "The code is wrong (wrong-code)."},
+        409: {
+            "description": "It was not started (second-factor-not-started). Local mode has no accounts (local-mode)."
+        },
+        429: {"description": "Too many tries within a minute (rate-limited)."},
+    },
 )
 async def confirm_second_factor(body: SecondFactorConfirmIn, request: Request) -> RecoveryCodes:
     principal, ip = _account(request)
@@ -357,7 +380,15 @@ async def confirm_second_factor(body: SecondFactorConfirmIn, request: Request) -
     operation_id="removeSecondFactor",
     status_code=204,
     summary="Turn your second factor off",
-    responses={403: {}, 409: {}, 429: {}},
+    responses={
+        403: {
+            "description": "The password (invalid-credentials) or the code (wrong-code) is wrong."
+        },
+        409: {
+            "description": "It is not on (second-factor-off). Local mode has no accounts (local-mode)."
+        },
+        429: {"description": "Too many tries within a minute (rate-limited)."},
+    },
 )
 async def remove_second_factor(body: SecondFactorRemoveIn, request: Request) -> Response:
     principal, ip = _account(request)
@@ -388,7 +419,10 @@ async def get_preferences(request: Request) -> Preferences:
     operation_id="putPreferences",
     response_model=Preferences,
     summary="Replace your saved views and console preferences (at most 64 KiB)",
-    responses={409: {}, 413: {}},
+    responses={
+        409: {"description": "There is no account to keep them with (no-account)."},
+        413: {"description": "Larger than 64 KiB (preferences-too-large)."},
+    },
 )
 async def put_preferences(body: PreferencesIn, request: Request) -> Preferences:
     prefs = await asyncio.to_thread(
@@ -408,7 +442,14 @@ async def list_users(request: Request) -> UserList:
     operation_id="createUser",
     response_model=UserOut,
     status_code=201,
-    responses={409: {}, 422: {}},
+    responses={
+        409: {
+            "description": "The name is taken (user-exists). Local mode has no accounts (local-mode)."
+        },
+        422: {
+            "description": "Not possible as a role (invalid-role), a name (invalid-username) or a password (weak-password)."
+        },
+    },
 )
 async def create_user(body: UserIn, request: Request) -> UserOut:
     principal = _principal(request)
@@ -431,7 +472,15 @@ async def create_user(body: UserIn, request: Request) -> UserOut:
     operation_id="patchUser",
     response_model=UserOut,
     summary="Change a user's role or status, reset the password or lift a lockout",
-    responses={404: {}, 409: {}, 422: {}},
+    responses={
+        404: {"description": "Unknown user (user-not-found)."},
+        409: {
+            "description": "The last Admin stays Admin (last-admin), and nobody can disable their own account (self-disable). Local mode has no accounts (local-mode)."
+        },
+        422: {
+            "description": "Not possible as a role (invalid-role) or a password (weak-password)."
+        },
+    },
 )
 async def patch_user(user_id: ShortText, body: UserPatch, request: Request) -> UserOut:
     principal = _principal(request)

@@ -5743,7 +5743,143 @@ export interface components {
             label: string;
         };
     };
-    responses: never;
+    responses: {
+        /** @description The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
+        ChangeRefused: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description A fault of the server (internal), or a file it needs cannot be read (unreadable-artifact). */
+        Fault: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description No key was sent (unauthenticated), or it is wrong or withdrawn. */
+        KeyNeeded: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The database does not answer (database-unreachable), or it has to be upgraded first (schema-outdated). */
+        NoDatabase: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The body cannot be read as JSON (bad-request). */
+        NotReadable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The request does not have the right form (validation). */
+        NotValid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The request comes from another website (origin-not-allowed). */
+        OtherWebsite: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed). */
+        OwnChangeRefused: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). */
+        RoleTooLow: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The server asks this role for a second factor first (second-factor-required). */
+        SecondFactorFirst: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Server mode: nobody is signed in (unauthenticated). */
+        SignInFirst: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Too large: a request holds at most 1 MiB (too-large). */
+        TooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Too many wrong keys came from this address (rate-limited). */
+        TooManyKeys: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Too many runs were started within a minute (rate-limited). */
+        TooManyRuns: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Local mode: this is no name of the computer (unknown-name). */
+        UnknownName: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -5769,6 +5905,11 @@ export interface operations {
                     "application/json": components["schemas"]["SystemStatus"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["RoleTooLow"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listUserActions: {
@@ -5794,15 +5935,12 @@ export interface operations {
                     "application/json": components["schemas"]["UserActionPage"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["RoleTooLow"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     exportUserActions: {
@@ -5828,15 +5966,12 @@ export interface operations {
                     "text/csv": string;
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["RoleTooLow"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listUsers: {
@@ -5857,6 +5992,11 @@ export interface operations {
                     "application/json": components["schemas"]["UserList"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["RoleTooLow"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     createUser: {
@@ -5881,15 +6021,11 @@ export interface operations {
                     "application/json": components["schemas"]["UserOut"];
                 };
             };
-            /** @description Conflict */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["ChangeRefused"];
+            /** @description The name is taken (user-exists). Local mode has no accounts (local-mode). */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5897,13 +6033,19 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unprocessable Entity */
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Not possible as a role (invalid-role), a name (invalid-username) or a password (weak-password). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     patchUser: {
@@ -5930,22 +6072,11 @@ export interface operations {
                     "application/json": components["schemas"]["UserOut"];
                 };
             };
-            /** @description Not Found */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["ChangeRefused"];
+            /** @description Unknown user (user-not-found). */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5953,13 +6084,28 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description The last Admin stays Admin (last-admin), and nobody can disable their own account (self-disable). Local mode has no accounts (local-mode). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Not possible as a role (invalid-role) or a password (weak-password). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     login: {
@@ -5984,22 +6130,9 @@ export interface operations {
                     "application/json": components["schemas"]["Me"];
                 };
             };
-            /** @description Unauthorized */
+            400: components["responses"]["NotReadable"];
+            /** @description Wrong name or password (invalid-credentials), or a code of the authenticator app is needed (second-factor-needed) or wrong (wrong-code). */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6007,29 +6140,39 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            403: components["responses"]["OtherWebsite"];
+            /** @description Local mode has no sign-in (local-mode). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Locked */
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            /** @description Locked for a while after too many wrong tries (account-locked). */
             423: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
-            /** @description Too Many Requests */
+            /** @description Too many tries within a minute (rate-limited). */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     logout: {
@@ -6048,6 +6191,11 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["OwnChangeRefused"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getMe: {
@@ -6068,6 +6216,9 @@ export interface operations {
                     "application/json": components["schemas"]["Me"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     changePassword: {
@@ -6090,22 +6241,10 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Forbidden */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The present password is wrong (invalid-credentials). The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6113,13 +6252,28 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Local mode has no accounts (local-mode). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description The new password is too weak (weak-password). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     confirmSecondFactor: {
@@ -6144,22 +6298,10 @@ export interface operations {
                     "application/json": components["schemas"]["RecoveryCodes"];
                 };
             };
-            /** @description Forbidden */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The code is wrong (wrong-code). The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6167,22 +6309,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description It was not started (second-factor-not-started). Local mode has no accounts (local-mode). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Too Many Requests */
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            /** @description Too many tries within a minute (rate-limited). */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     removeSecondFactor: {
@@ -6205,22 +6354,10 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Forbidden */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The password (invalid-credentials) or the code (wrong-code) is wrong. The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6228,22 +6365,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description It is not on (second-factor-off). Local mode has no accounts (local-mode). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Too Many Requests */
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            /** @description Too many tries within a minute (rate-limited). */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     startSecondFactor: {
@@ -6268,22 +6412,10 @@ export interface operations {
                     "application/json": components["schemas"]["SecondFactorSecret"];
                 };
             };
-            /** @description Forbidden */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The password is wrong (invalid-credentials). The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6291,22 +6423,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description It is on already (second-factor-on). Local mode has no accounts (local-mode). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Too Many Requests */
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            /** @description Too many tries within a minute (rate-limited). */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getCapabilities: {
@@ -6327,6 +6466,11 @@ export interface operations {
                     "application/json": components["schemas"]["Capabilities"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listChainRounds: {
@@ -6351,15 +6495,12 @@ export interface operations {
                     "application/json": components["schemas"]["ChainRoundPage"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getChainRound: {
@@ -6383,24 +6524,21 @@ export interface operations {
                     "application/json": components["schemas"]["ChainRoundDetail"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description The bridge has not settled this round (chain-round-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listChainSlashes: {
@@ -6423,15 +6561,12 @@ export interface operations {
                     "application/json": components["schemas"]["ChainSlashes"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getChainStatus: {
@@ -6452,6 +6587,11 @@ export interface operations {
                     "application/json": components["schemas"]["ChainStatus"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listExperiments: {
@@ -6472,6 +6612,11 @@ export interface operations {
                     "application/json": components["schemas"]["ExperimentList"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listAudit: {
@@ -6509,24 +6654,21 @@ export interface operations {
                     "application/json": components["schemas"]["AuditPage"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or the run has no audit log (audit-missing), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     exportAudit: {
@@ -6566,24 +6708,29 @@ export interface operations {
                     "text/csv": string;
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["RoleTooLow"];
+            /** @description Unknown run (unknown-experiment), or the run has no audit log (audit-missing), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
+            421: components["responses"]["UnknownName"];
+            /** @description A column that does not exist (unknown-column). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getClientHistory: {
@@ -6607,24 +6754,21 @@ export interface operations {
                     "application/json": components["schemas"]["ClientHistory"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or unknown client (unknown-client), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listProbes: {
@@ -6647,33 +6791,29 @@ export interface operations {
                     "application/json": components["schemas"]["ProbeList"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown run or probe. */
+            /** @description Unknown run (unknown-experiment) or probe (unknown-job). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     createProbe: {
@@ -6700,35 +6840,10 @@ export interface operations {
                     "application/json": components["schemas"]["ProbeJob"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown run or probe. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description A probe is already queued or running. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6736,15 +6851,38 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The run cannot be probed: not a causal-LM run (probe-unsupported), no saved global adapter for that round (probe-no-adapter), or the model's weights are not on this host (model-not-available). */
+            /** @description Unknown run (unknown-experiment) or probe (unknown-job). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A probe is already queued or running (probe-busy). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description The run cannot be probed: not a causal-LM run (probe-unsupported), no saved global adapter for that round (probe-no-adapter), or the model's weights are not on this host (model-not-available). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listRounds: {
@@ -6767,24 +6905,21 @@ export interface operations {
                     "application/json": components["schemas"]["RoundList"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getRound: {
@@ -6808,24 +6943,21 @@ export interface operations {
                     "application/json": components["schemas"]["RoundDetail"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listClients: {
@@ -6849,33 +6981,30 @@ export interface operations {
                     "application/json": components["schemas"]["ClientList"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or the run has no audit log (audit-missing), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Audit log disagrees with round_result.json. */
+            /** @description The audit log and round_result.json disagree (audit-mismatch). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getEvaluation: {
@@ -6899,24 +7028,30 @@ export interface operations {
                     "application/json": components["schemas"]["RoundEvaluation"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or the run has no audit log (audit-missing), or the run has no ground truth (evaluation-unavailable), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description The audit log and round_result.json disagree (audit-mismatch). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getRoundLineage: {
@@ -6940,24 +7075,30 @@ export interface operations {
                     "application/json": components["schemas"]["RoundLineage"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description The audit log and round_result.json disagree (audit-mismatch). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getProjection: {
@@ -6981,24 +7122,38 @@ export interface operations {
                     "application/json": components["schemas"]["Projection"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or the run has no audit log (audit-missing), or an update is missing (update-missing), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Projection not possible for this run. */
+            /** @description The audit log and round_result.json disagree (audit-mismatch). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            421: components["responses"]["UnknownName"];
+            /** @description No projection is possible for this run (projection-unsupported, too-few-clients). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getHealth: {
@@ -7019,6 +7174,9 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getHealthz: {
@@ -7039,6 +7197,8 @@ export interface operations {
                     "application/json": components["schemas"]["Liveness"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
         };
     };
     listLabJobs: {
@@ -7059,24 +7219,28 @@ export interface operations {
                     "application/json": components["schemas"]["LabJobList"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown job. */
+            /** @description Unknown job (unknown-job). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     createLabJob: {
@@ -7101,35 +7265,10 @@ export interface operations {
                     "application/json": components["schemas"]["LabJob"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown job. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description A lab run is already in progress (detail names it). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7137,15 +7276,38 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid request, or a real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are imported, ADR-018). */
+            /** @description Unknown job (unknown-job). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A lab run is already in progress; the detail names it (lab-busy). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description A real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are imported, ADR-018). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getLabJob: {
@@ -7168,33 +7330,29 @@ export interface operations {
                     "application/json": components["schemas"]["LabJob"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown job. */
+            /** @description Unknown job (unknown-job). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     cancelLabJob: {
@@ -7217,33 +7375,29 @@ export interface operations {
                     "application/json": components["schemas"]["LabJob"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown job. */
+            /** @description Unknown job (unknown-job). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     retryLabJob: {
@@ -7266,42 +7420,39 @@ export interface operations {
                     "application/json": components["schemas"]["LabJob"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown job. */
+            /** @description Unknown job (unknown-job). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not interrupted (only an interrupted job can be retried), or another lab run is in progress. */
+            /** @description Only an interrupted job can be retried (not-retryable), or another lab run is in progress (lab-busy). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getNodeTask: {
@@ -7322,13 +7473,13 @@ export interface operations {
                     "application/json": components["schemas"]["NodeTask"];
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            /** @description The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Live runs are off (live-disabled). */
@@ -7337,7 +7488,19 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            421: components["responses"]["UnknownName"];
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            /** @description Files of the round are missing on the server (live-files-missing). The database does not answer (database-unreachable), or it has to be upgraded first (schema-outdated). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7360,13 +7523,13 @@ export interface operations {
                     "application/octet-stream": string;
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            /** @description The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Live runs are off (live-disabled). */
@@ -7375,18 +7538,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No round is open. */
+            /** @description The round has no such file (no-such-file). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No round is open (round-not-open). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getNodeHead: {
@@ -7407,13 +7583,13 @@ export interface operations {
                     "application/octet-stream": string;
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            /** @description The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Live runs are off (live-disabled). */
@@ -7422,18 +7598,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description This model has no separate head. */
+            /** @description This model has no separate head (no-such-file). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     putNodeUpdate: {
@@ -7463,51 +7643,55 @@ export interface operations {
                     "application/json": components["schemas"]["NodeReceipt"];
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            /** @description The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            /** @description The update names another node (wrong-node), or live runs are off (live-disabled). The request comes from another website (origin-not-allowed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The round is not open, or this node has already sent. */
+            /** @description The round is not open (round-not-open) or not on the chain yet (round-not-on-chain), this node has already sent (already-sent), or it has no wallet (no-wallet). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The update is too large. */
+            /** @description The update is too large (update-too-large). Too large: a request holds at most 1 MiB (too-large). */
             413: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not an update of this round and model, or its sha256 differs. */
+            421: components["responses"]["UnknownName"];
+            /** @description Not an update file (not-an-update), not one of this round and model (wrong-update), or its sha256 differs (sha256-differs). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     putNodeWallet: {
@@ -7532,35 +7716,9 @@ export interface operations {
                     "application/json": components["schemas"]["NodeTask"];
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            400: components["responses"]["NotReadable"];
+            /** @description The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The signature is not of this address, or the address was slashed. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description This run uses no wallets, or the node or the address is taken. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7568,13 +7726,36 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description The signature is not of this address (wrong-signature), or the address was slashed (address-slashed) or is the operator's (address-of-the-operator). Or live runs are off (live-disabled). The request comes from another website (origin-not-allowed). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This run uses no wallets (no-wallets), the node has one (wallet-is-set), or another node has this address (address-taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            /** @description Files of the round are missing on the server (live-files-missing). The database does not answer (database-unreachable), or it has to be upgraded first (schema-outdated). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7597,15 +7778,19 @@ export interface operations {
                     "application/json": components["schemas"]["LiveRunList"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            401: components["responses"]["SignInFirst"];
+            /** @description Live runs are off (live-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     createLiveRun: {
@@ -7630,26 +7815,10 @@ export interface operations {
                     "application/json": components["schemas"]["LiveRunDetail"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description No policy is for this model (no-policy-for-model). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7657,15 +7826,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The model needs a GPU here, or fewer nodes than Stage 1 needs. */
+            /** @description No policy is for this model (no-policy-for-model), or no bridge runs for a round on the chain (no-bridge). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description The model needs a GPU here (model-needs-gpu), or there are fewer nodes than Stage 1 needs (too-few-nodes). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getLiveRun: {
@@ -7688,33 +7871,29 @@ export interface operations {
                     "application/json": components["schemas"]["LiveRunDetail"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            401: components["responses"]["SignInFirst"];
+            /** @description Live runs are off (live-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown live run. */
+            /** @description Unknown live run (unknown-live-run). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     closeLiveRound: {
@@ -7737,42 +7916,39 @@ export interface operations {
                     "application/json": components["schemas"]["LiveRunDetail"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            401: components["responses"]["SignInFirst"];
+            /** @description Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown live run. */
+            /** @description Unknown live run (unknown-live-run). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No round is open, or too few updates have arrived. */
+            /** @description No round is open (round-not-open), too few updates have arrived (too-few-updates), or the contract closes the round (chain-closes-round). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     addLiveNode: {
@@ -7799,35 +7975,10 @@ export interface operations {
                     "application/json": components["schemas"]["LiveNodeKey"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown live run. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The name is taken, or the run has ended. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7835,15 +7986,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Unknown live run (unknown-live-run). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The name is taken (node-exists), the run has ended (live-run-ended) or is full (too-many-nodes). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     revokeLiveNode: {
@@ -7867,33 +8032,29 @@ export interface operations {
                     "application/json": components["schemas"]["LiveRunDetail"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            401: components["responses"]["SignInFirst"];
+            /** @description Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown live run. */
+            /** @description Unknown live run (unknown-live-run) or node (unknown-node). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     stopLiveRun: {
@@ -7916,33 +8077,29 @@ export interface operations {
                     "application/json": components["schemas"]["LiveRunDetail"];
                 };
             };
-            /** @description Live runs are off (live-disabled). */
+            401: components["responses"]["SignInFirst"];
+            /** @description Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown live run. */
+            /** @description Unknown live run (unknown-live-run). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getPreferences: {
@@ -7963,6 +8120,11 @@ export interface operations {
                     "application/json": components["schemas"]["Preferences"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     putPreferences: {
@@ -7987,29 +8149,31 @@ export interface operations {
                     "application/json": components["schemas"]["Preferences"];
                 };
             };
-            /** @description Conflict */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["ChangeRefused"];
+            /** @description There is no account to keep them with (no-account). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
-            /** @description Request Entity Too Large */
+            /** @description Larger than 64 KiB (preferences-too-large). Too large: a request holds at most 1 MiB (too-large). */
             413: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listPolicies: {
@@ -8030,6 +8194,11 @@ export interface operations {
                     "application/json": components["schemas"]["PolicyList"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["RoleTooLow"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getPolicy: {
@@ -8052,24 +8221,21 @@ export interface operations {
                     "application/json": components["schemas"]["PolicyDetail"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["RoleTooLow"];
+            /** @description Unknown policy (unknown-policy). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getProbe: {
@@ -8092,33 +8258,29 @@ export interface operations {
                     "application/json": components["schemas"]["ProbeJob"];
                 };
             };
-            /** @description Lab disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown run or probe. */
+            /** @description Unknown run (unknown-experiment) or probe (unknown-job). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getReadyz: {
@@ -8139,6 +8301,8 @@ export interface operations {
                     "application/json": components["schemas"]["Readiness"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
             /** @description Not ready; see the failed checks. */
             503: {
                 headers: {
@@ -8168,6 +8332,11 @@ export interface operations {
                     "application/json": components["schemas"]["Results"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getRunAttacks: {
@@ -8190,24 +8359,30 @@ export interface operations {
                     "application/json": components["schemas"]["RunAttacks"];
                 };
             };
-            /** @description Unknown id (problem+json). */
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            /** @description Unknown run (unknown-experiment), or its files were removed while they were read (removed). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description The audit log and round_result.json disagree (audit-mismatch). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listComparisons: {
@@ -8230,24 +8405,20 @@ export interface operations {
                     "application/json": components["schemas"]["ComparisonList"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     createComparison: {
@@ -8272,35 +8443,10 @@ export interface operations {
                     "application/json": components["schemas"]["Comparison"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown scenario. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description No worker or the database is not ready (unchanged from sessions). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8308,15 +8454,38 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown or repeated arm (invalid-arms), an invalid roster, or a real scenario whose model needs a GPU this host lacks (model-needs-gpu). */
+            /** @description Unknown scenario (scenario-not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An arm could not be started (session-busy, session-ended). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Unknown or repeated arm (invalid-arms), an invalid roster (invalid-roster, limit-exceeded), or a real scenario whose model needs a GPU this host lacks (model-needs-gpu). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getComparison: {
@@ -8339,33 +8508,29 @@ export interface operations {
                     "application/json": components["schemas"]["Comparison"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown comparison. */
+            /** @description Unknown comparison (comparison-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     stopComparison: {
@@ -8388,33 +8553,29 @@ export interface operations {
                     "application/json": components["schemas"]["Comparison"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown comparison. */
+            /** @description Unknown comparison (comparison-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listStudioPresets: {
@@ -8435,15 +8596,19 @@ export interface operations {
                     "application/json": components["schemas"]["PresetList"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     instantiateStudioPreset: {
@@ -8470,22 +8635,24 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown preset. */
+            /** @description Unknown preset (preset-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The preset needs a stage this engine lacks (preset-unavailable). */
@@ -8494,27 +8661,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listScenarios: {
@@ -8537,24 +8691,20 @@ export interface operations {
                     "application/json": components["schemas"]["ScenarioList"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     createScenario: {
@@ -8579,26 +8729,10 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown scenario. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8606,15 +8740,28 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            /** @description Unknown scenario (scenario-not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     importScenario: {
@@ -8639,17 +8786,10 @@ export interface operations {
                     "application/json": components["schemas"]["ScenarioImportResult"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8657,15 +8797,19 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). */
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getScenario: {
@@ -8688,33 +8832,29 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario. */
+            /** @description Unknown scenario (scenario-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     deleteScenario: {
@@ -8735,33 +8875,29 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario. */
+            /** @description Unknown scenario (scenario-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     patchScenario: {
@@ -8788,22 +8924,24 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario. */
+            /** @description Unknown scenario (scenario-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Somebody changed the scenario after you read it (scenario-changed). */
@@ -8812,11 +8950,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8824,15 +8964,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     duplicateScenario: {
@@ -8855,33 +8988,29 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario. */
+            /** @description Unknown scenario (scenario-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     exportScenario: {
@@ -8904,33 +9033,29 @@ export interface operations {
                     "application/yaml": string;
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario. */
+            /** @description Unknown scenario (scenario-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     reimportScenario: {
@@ -8957,26 +9082,10 @@ export interface operations {
                     "application/json": components["schemas"]["ScenarioImportResult"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown scenario. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8984,15 +9093,28 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). */
+            /** @description Unknown scenario (scenario-not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listScenarioNodes: {
@@ -9015,33 +9137,29 @@ export interface operations {
                     "application/json": components["schemas"]["NodeList"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario. */
+            /** @description Unknown scenario (scenario-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     addScenarioNode: {
@@ -9068,22 +9186,24 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario or node. */
+            /** @description Unknown scenario (scenario-not-found) or node (node-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description A node id is already in use (node-exists). */
@@ -9092,11 +9212,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9104,15 +9226,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     bulkAddScenarioNodes: {
@@ -9139,22 +9254,24 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario or node. */
+            /** @description Unknown scenario (scenario-not-found) or node (node-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description A node id is already in use (node-exists). */
@@ -9163,11 +9280,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9175,15 +9294,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     deleteScenarioNode: {
@@ -9207,22 +9319,23 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario or node. */
+            /** @description Unknown scenario (scenario-not-found) or node (node-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description A node id is already in use (node-exists). */
@@ -9231,18 +9344,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     patchScenarioNode: {
@@ -9270,22 +9386,24 @@ export interface operations {
                     "application/json": components["schemas"]["Scenario"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown scenario or node. */
+            /** @description Unknown scenario (scenario-not-found) or node (node-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description A node id is already in use (node-exists). */
@@ -9294,11 +9412,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9306,15 +9426,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listStudioSessionNames: {
@@ -9335,15 +9448,19 @@ export interface operations {
                     "application/json": components["schemas"]["SessionNames"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listStudioSessions: {
@@ -9366,24 +9483,20 @@ export interface operations {
                     "application/json": components["schemas"]["SessionList"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     startStudioSession: {
@@ -9408,26 +9521,10 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown scenario. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9435,15 +9532,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The scenario has no nodes or an invalid roster, or it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu). */
+            /** @description Unknown scenario (scenario-not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description The scenario has no nodes or an invalid roster (invalid-roster, limit-exceeded), or it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getStudioSession: {
@@ -9466,33 +9577,29 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     exportSession: {
@@ -9521,33 +9628,29 @@ export interface operations {
                     "text/csv": string;
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     addSessionNode: {
@@ -9574,35 +9677,10 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown session or node. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Node id in use, or the session has ended. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9610,15 +9688,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            /** @description Unknown session (session-not-found) or node (node-not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     bulkAddSessionNodes: {
@@ -9645,35 +9745,10 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown session or node. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Node id in use, or the session has ended. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9681,15 +9756,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            /** @description Unknown session (session-not-found) or node (node-not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     deleteSessionNode: {
@@ -9713,42 +9810,46 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session or node. */
+            /** @description Unknown session (session-not-found) or node (node-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm). */
+            /** @description The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     patchSessionNode: {
@@ -9776,35 +9877,10 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Unknown session or node. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9812,15 +9888,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). */
+            /** @description Unknown session (session-not-found) or node (node-not-found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            /** @description Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     pauseStudioSession: {
@@ -9843,33 +9941,29 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getSessionReport: {
@@ -9892,33 +9986,29 @@ export interface operations {
                     "text/html": string;
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/html": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/html": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     resumeStudioSession: {
@@ -9941,22 +10031,23 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The session is busy (session-busy) or has ended (session-ended). */
@@ -9965,18 +10056,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listSessionRounds: {
@@ -9999,33 +10086,29 @@ export interface operations {
                     "application/json": components["schemas"]["SessionRoundList"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     runStudioSession: {
@@ -10052,22 +10135,24 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            400: components["responses"]["NotReadable"];
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The session is busy (session-busy) or has ended (session-ended). */
@@ -10076,27 +10161,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getSessionScoreboard: {
@@ -10119,33 +10192,29 @@ export interface operations {
                     "application/json": components["schemas"]["Scoreboard"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     stepStudioSession: {
@@ -10168,22 +10237,23 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The session is busy (session-busy) or has ended (session-ended). */
@@ -10192,18 +10262,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyRuns"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     stopStudioSession: {
@@ -10226,33 +10292,29 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getSessionTimeline: {
@@ -10275,33 +10337,29 @@ export interface operations {
                     "application/json": components["schemas"]["Timeline"];
                 };
             };
-            /** @description Studio disabled; the detail says how to enable it. */
+            401: components["responses"]["SignInFirst"];
+            /** @description The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required). */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Unknown session. */
+            /** @description Unknown session (session-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getSystem: {
@@ -10322,6 +10380,11 @@ export interface operations {
                     "application/json": components["schemas"]["SystemInfo"];
                 };
             };
+            401: components["responses"]["SignInFirst"];
+            403: components["responses"]["SecondFactorFirst"];
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     listValidationCases: {
@@ -10342,15 +10405,19 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationCases"];
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            /** @description The key of the validator is wrong or was withdrawn (unknown-validator-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getValidationFile: {
@@ -10374,33 +10441,29 @@ export interface operations {
                     "application/octet-stream": string;
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            /** @description The key of the validator is wrong or was withdrawn (unknown-validator-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The case names no such file. */
+            /** @description The case names no such file (no-such-file), or its run is gone (run-not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     putValidationVote: {
@@ -10427,35 +10490,9 @@ export interface operations {
                     "application/json": components["schemas"]["VoteOut"];
                 };
             };
-            /** @description No key, or a wrong or withdrawn one. */
+            400: components["responses"]["NotReadable"];
+            /** @description The key of the validator is wrong or was withdrawn (unknown-validator-key). No key was sent (unauthenticated), or it is wrong or withdrawn. */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The signature is not this validator's for this report. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The case is closed, or this validator has voted. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too large: a request holds at most 1 MiB (too-large). */
-            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10463,15 +10500,30 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description The signature is not this validator's for this report (wrong-signature). The request comes from another website (origin-not-allowed). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The case is closed (case-closed), or this validator has voted (already-voted). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            421: components["responses"]["UnknownName"];
+            422: components["responses"]["NotValid"];
+            429: components["responses"]["TooManyKeys"];
+            500: components["responses"]["Fault"];
+            503: components["responses"]["NoDatabase"];
         };
     };
     getMetrics: {
@@ -10492,24 +10544,26 @@ export interface operations {
                     "text/plain": string;
                 };
             };
-            /** @description Server mode: missing or wrong bearer token. */
+            /** @description Server mode: missing or wrong bearer token (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Server mode without DELORA_METRICS_TOKEN. */
+            /** @description Server mode without DELORA_METRICS_TOKEN (not-found). */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            421: components["responses"]["UnknownName"];
+            500: components["responses"]["Fault"];
         };
     };
 }

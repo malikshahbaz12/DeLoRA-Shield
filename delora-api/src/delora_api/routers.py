@@ -55,8 +55,24 @@ from delora_api.settings import Settings
 from delora_common.schemas import Verdict
 
 PREFIX = "/api/v1"
-_NOT_FOUND: dict[int | str, dict[str, Any]] = {
-    404: {"model": Problem, "description": "Unknown id (problem+json)."}
+
+
+def _none(*what: str) -> dict[int | str, dict[str, Any]]:
+    """The 404 of a route; each part names what is not there and its problem type."""
+    return {404: {"model": Problem, "description": f"{', or '.join(what)}."}}
+
+
+_RUN = "Unknown run (unknown-experiment)"
+_ROUND = "unknown round (unknown-round, round-result-missing)"
+_GONE = "its files were removed while they were read (removed)"
+_NO_AUDIT = "the run has no audit log (audit-missing)"
+_NO_TRUTH = "the run has no ground truth (evaluation-unavailable)"
+#: Verdicts are shown only when both files that hold them say the same.
+_DISAGREE: dict[int | str, dict[str, Any]] = {
+    409: {
+        "model": Problem,
+        "description": "The audit log and round_result.json disagree (audit-mismatch).",
+    }
 }
 
 
@@ -99,7 +115,7 @@ def list_experiments(request: Request) -> ExperimentList:
 @rounds.get(
     "/experiments/{experiment_id}/rounds",
     response_model=RoundList,
-    responses=_NOT_FOUND,
+    responses=_none(_RUN, _GONE),
     operation_id="listRounds",
 )
 def list_rounds(request: Request, experiment_id: FileName) -> RoundList:
@@ -109,7 +125,7 @@ def list_rounds(request: Request, experiment_id: FileName) -> RoundList:
 @rounds.get(
     "/experiments/{experiment_id}/rounds/{round_id}",
     response_model=RoundDetail,
-    responses=_NOT_FOUND,
+    responses=_none(_RUN, _ROUND, _GONE),
     operation_id="getRound",
 )
 def get_round(request: Request, experiment_id: FileName, round_id: FileName) -> RoundDetail:
@@ -119,7 +135,7 @@ def get_round(request: Request, experiment_id: FileName, round_id: FileName) -> 
 @rounds.get(
     "/experiments/{experiment_id}/rounds/{round_id}/lineage",
     response_model=RoundLineage,
-    responses=_NOT_FOUND,
+    responses={**_none(_RUN, _ROUND, _GONE), **_DISAGREE},
     operation_id="getRoundLineage",
     summary="How the round's model was made: open-source model, nodes, new adapter (IF-API-22)",
 )
@@ -140,8 +156,8 @@ def get_round_lineage(
     "/experiments/{experiment_id}/rounds/{round_id}/clients",
     response_model=ClientList,
     responses={
-        **_NOT_FOUND,
-        409: {"model": Problem, "description": "Audit log disagrees with round_result.json."},
+        **_none(_RUN, _ROUND, _NO_AUDIT, _GONE),
+        **_DISAGREE,
     },
     operation_id="listClients",
 )
@@ -156,14 +172,21 @@ policies = APIRouter(prefix=PREFIX, tags=["policies"])
 results = APIRouter(prefix=PREFIX, tags=["results"])
 evaluation = APIRouter(prefix=PREFIX, tags=["evaluation"])
 _UNPROCESSABLE: dict[int | str, dict[str, Any]] = {
-    422: {"model": Problem, "description": "Projection not possible for this run."}
+    422: {
+        "model": Problem,
+        "description": "No projection is possible for this run (projection-unsupported, too-few-clients).",
+    }
 }
 
 
 @projections.get(
     "/experiments/{experiment_id}/rounds/{round_id}/projection",
     response_model=Projection,
-    responses={**_NOT_FOUND, **_UNPROCESSABLE},
+    responses={
+        **_none(_RUN, _ROUND, _NO_AUDIT, "an update is missing (update-missing)", _GONE),
+        **_DISAGREE,
+        **_UNPROCESSABLE,
+    },
     operation_id="getProjection",
 )
 def get_projection(request: Request, experiment_id: FileName, round_id: FileName) -> Projection:
@@ -173,7 +196,7 @@ def get_projection(request: Request, experiment_id: FileName, round_id: FileName
 @history.get(
     "/experiments/{experiment_id}/clients/{client_id}/history",
     response_model=ClientHistory,
-    responses=_NOT_FOUND,
+    responses=_none(_RUN, "unknown client (unknown-client)", _GONE),
     operation_id="getClientHistory",
 )
 def get_history(request: Request, experiment_id: FileName, client_id: FileName) -> ClientHistory:
@@ -209,7 +232,7 @@ def _audit_filter(
 @audit.get(
     "/experiments/{experiment_id}/audit",
     response_model=AuditPage,
-    responses=_NOT_FOUND,
+    responses=_none(_RUN, _NO_AUDIT, _GONE),
     operation_id="listAudit",
 )
 def list_audit(
@@ -242,7 +265,7 @@ def list_audit(
     summary="Every audit record that matches the filters, as CSV or JSONL (IF-API-23)",
     response_class=Response,
     responses={
-        **_NOT_FOUND,
+        **_none(_RUN, _NO_AUDIT, _GONE),
         200: {
             "content": {
                 "text/csv": {"schema": {"type": "string"}},
@@ -250,6 +273,7 @@ def list_audit(
             },
             "description": "The records as an attachment.",
         },
+        422: {"model": Problem, "description": "A column that does not exist (unknown-column)."},
     },
 )
 def export_audit(
@@ -291,7 +315,7 @@ def list_policies(request: Request) -> PolicyList:
 @policies.get(
     "/policies/{version}",
     response_model=PolicyDetail,
-    responses=_NOT_FOUND,
+    responses=_none("Unknown policy (unknown-policy)"),
     operation_id="getPolicy",
 )
 def get_policy(request: Request, version: ShortText) -> PolicyDetail:
@@ -310,7 +334,7 @@ def get_results(request: Request) -> Results:
 @evaluation.get(
     "/experiments/{experiment_id}/rounds/{round_id}/evaluation",
     response_model=RoundEvaluation,
-    responses=_NOT_FOUND,
+    responses={**_none(_RUN, _ROUND, _NO_AUDIT, _NO_TRUTH, _GONE), **_DISAGREE},
     operation_id="getEvaluation",
     summary="Simulation ground truth overlay (simulated runs only, ADR-006)",
 )
@@ -323,7 +347,7 @@ def get_evaluation(
 @evaluation.get(
     "/runs/{run_id}/attacks",
     response_model=RunAttacks,
-    responses=_NOT_FOUND,
+    responses={**_none(_RUN, _GONE), **_DISAGREE},
     operation_id="getRunAttacks",
     summary="Attack monitor: verdicts, suspected and actual attacks per round (IF-API-21)",
 )
@@ -362,8 +386,11 @@ LAB_DISABLED = (
     "e.g. `DELORA_LAB_ENABLED=1 make api`."
 )
 _LAB_RESPONSES: dict[int | str, dict[str, Any]] = {
-    403: {"model": Problem, "description": "Lab disabled; the detail says how to enable it."},
-    404: {"model": Problem, "description": "Unknown job."},
+    403: {
+        "model": Problem,
+        "description": "The lab is off; the detail says how to enable it (lab-disabled).",
+    },
+    404: {"model": Problem, "description": "Unknown job (unknown-job)."},
 }
 
 
@@ -382,12 +409,12 @@ def _lab(request: Request) -> LabManager:
         **_LAB_RESPONSES,
         409: {
             "model": Problem,
-            "description": "A lab run is already in progress (detail names it).",
+            "description": "A lab run is already in progress; the detail names it (lab-busy).",
         },
         422: {
             "model": Problem,
-            "description": "Invalid request, or a real run whose model needs a GPU this host"
-            " lacks (model-needs-gpu; such runs are imported, ADR-018).",
+            "description": "A real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are"
+            " imported, ADR-018).",
         },
     },
     operation_id="createLabJob",
@@ -428,8 +455,8 @@ async def cancel_lab_job(request: Request, job_id: ShortText) -> LabJob:
         **_LAB_RESPONSES,
         409: {
             "model": Problem,
-            "description": "Not interrupted (only an interrupted job can be retried), or another"
-            " lab run is in progress.",
+            "description": "Only an interrupted job can be retried (not-retryable), or another lab run is in"
+            " progress (lab-busy).",
         },
     },
     operation_id="retryLabJob",
@@ -479,7 +506,7 @@ def list_chain_rounds(
 @chain_router.get(
     "/chain/rounds/{run_id}/{round_id}",
     response_model=ChainRoundDetail,
-    responses=_NOT_FOUND,
+    responses=_none("The bridge has not settled this round (chain-round-not-found)"),
     operation_id="getChainRound",
     summary="One round on the chain: clients, evidence, events and transactions (IF-API-25)",
 )
@@ -542,8 +569,14 @@ async def events_ws(websocket: WebSocket, since_seq: int | None = None) -> None:
 
 probes = APIRouter(prefix=PREFIX, tags=["probes"])
 _PROBE_RESPONSES: dict[int | str, dict[str, Any]] = {
-    403: {"model": Problem, "description": "Lab disabled; the detail says how to enable it."},
-    404: {"model": Problem, "description": "Unknown run or probe."},
+    403: {
+        "model": Problem,
+        "description": "The lab is off; the detail says how to enable it (lab-disabled).",
+    },
+    404: {
+        "model": Problem,
+        "description": "Unknown run (unknown-experiment) or probe (unknown-job).",
+    },
 }
 
 
@@ -557,7 +590,10 @@ def _probes(request: Request) -> ProbeManager:
     status_code=202,
     responses={
         **_PROBE_RESPONSES,
-        409: {"model": Problem, "description": "A probe is already queued or running."},
+        409: {
+            "model": Problem,
+            "description": "A probe is already queued or running (probe-busy).",
+        },
         422: {
             "model": Problem,
             "description": "The run cannot be probed: not a causal-LM run (probe-unsupported),"

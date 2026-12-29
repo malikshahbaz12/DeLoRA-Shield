@@ -1,5 +1,157 @@
 {
  "components": {
+  "responses": {
+   "ChangeRefused": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
+   },
+   "Fault": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "A fault of the server (internal), or a file it needs cannot be read (unreadable-artifact)."
+   },
+   "KeyNeeded": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "No key was sent (unauthenticated), or it is wrong or withdrawn."
+   },
+   "NoDatabase": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The database does not answer (database-unreachable), or it has to be upgraded first (schema-outdated)."
+   },
+   "NotReadable": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The body cannot be read as JSON (bad-request)."
+   },
+   "NotValid": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The request does not have the right form (validation)."
+   },
+   "OtherWebsite": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The request comes from another website (origin-not-allowed)."
+   },
+   "OwnChangeRefused": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed)."
+   },
+   "RoleTooLow": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required)."
+   },
+   "SecondFactorFirst": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "The server asks this role for a second factor first (second-factor-required)."
+   },
+   "SignInFirst": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Server mode: nobody is signed in (unauthenticated)."
+   },
+   "TooLarge": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Too large: a request holds at most 1 MiB (too-large)."
+   },
+   "TooManyKeys": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Too many wrong keys came from this address (rate-limited)."
+   },
+   "TooManyRuns": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Too many runs were started within a minute (rate-limited)."
+   },
+   "UnknownName": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "Local mode: this is no name of the computer (unknown-name)."
+   }
+  },
   "schemas": {
    "AdapterVersion": {
     "additionalProperties": false,
@@ -10461,6 +10613,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/RoleTooLow"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Versions, uptime, readiness, queue, workers, disk use, recent errors (Admin)",
@@ -10545,15 +10712,23 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/RoleTooLow"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "The user action audit, newest first",
@@ -10633,15 +10808,23 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/RoleTooLow"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "The user action audit as CSV or JSONL, oldest first; all of it without a filter",
@@ -10663,6 +10846,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/RoleTooLow"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Users",
@@ -10693,10 +10891,16 @@
       },
       "description": "Successful Response"
      },
-     "409": {
-      "description": "Conflict"
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
      },
-     "413": {
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/ChangeRefused"
+     },
+     "409": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -10704,10 +10908,29 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The name is taken (user-exists). Local mode has no accounts (local-mode)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "description": "Unprocessable Entity"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Not possible as a role (invalid-role), a name (invalid-username) or a password (weak-password). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Create User",
@@ -10753,13 +10976,16 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/ChangeRefused"
+     },
      "404": {
-      "description": "Not Found"
-     },
-     "409": {
-      "description": "Conflict"
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -10767,10 +10993,39 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Unknown user (user-not-found)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The last Admin stays Admin (last-admin), and nobody can disable their own account (self-disable). Local mode has no accounts (local-mode)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "description": "Unprocessable Entity"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Not possible as a role (invalid-role) or a password (weak-password). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Change a user's role or status, reset the password or lift a lockout",
@@ -10803,13 +11058,10 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
      "401": {
-      "description": "Unauthorized"
-     },
-     "409": {
-      "description": "Conflict"
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -10817,23 +11069,55 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Wrong name or password (invalid-credentials), or a code of the authenticator app is needed (second-factor-needed) or wrong (wrong-code)."
      },
-     "422": {
+     "403": {
+      "$ref": "#/components/responses/OtherWebsite"
+     },
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Local mode has no sign-in (local-mode)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
      },
      "423": {
-      "description": "Locked"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Locked for a while after too many wrong tries (account-locked)."
      },
      "429": {
-      "description": "Too Many Requests"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too many tries within a minute (rate-limited)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Sign in (server mode); sets the session cookie",
@@ -10848,6 +11132,21 @@
     "responses": {
      "204": {
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/OwnChangeRefused"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Sign out this browser",
@@ -10869,6 +11168,15 @@
        }
       },
       "description": "Successful Response"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Who am I",
@@ -10894,13 +11202,13 @@
      "204": {
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "description": "Forbidden"
-     },
-     "409": {
-      "description": "Conflict"
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -10908,10 +11216,39 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The present password is wrong (invalid-credentials). The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Local mode has no accounts (local-mode)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "description": "Unprocessable Entity"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The new password is too weak (weak-password). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Change your own password; your other sessions are signed out",
@@ -10944,13 +11281,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "description": "Forbidden"
-     },
-     "409": {
-      "description": "Conflict"
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -10958,20 +11295,42 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The code is wrong (wrong-code). The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "It was not started (second-factor-not-started). Local mode has no accounts (local-mode)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
      },
      "429": {
-      "description": "Too Many Requests"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too many tries within a minute (rate-limited)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Turn your second factor on with a first code; your other sessions are signed out",
@@ -10997,13 +11356,13 @@
      "204": {
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "description": "Forbidden"
-     },
-     "409": {
-      "description": "Conflict"
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -11011,20 +11370,42 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The password (invalid-credentials) or the code (wrong-code) is wrong. The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "It is not on (second-factor-off). Local mode has no accounts (local-mode)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
      },
      "429": {
-      "description": "Too Many Requests"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too many tries within a minute (rate-limited)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Turn your second factor off",
@@ -11057,13 +11438,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "description": "Forbidden"
-     },
-     "409": {
-      "description": "Conflict"
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -11071,20 +11452,42 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The password is wrong (invalid-credentials). The request comes from another website (origin-not-allowed). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "It is on already (second-factor-on). Local mode has no accounts (local-mode)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
      },
      "429": {
-      "description": "Too Many Requests"
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Too many tries within a minute (rate-limited)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get a secret for your authenticator app; it counts after confirmSecondFactor",
@@ -11107,6 +11510,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Capabilities",
@@ -11174,15 +11592,23 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Rounds that the bridge settles, newest first (IF-API-25)",
@@ -11230,25 +11656,33 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "The bridge has not settled this round (chain-round-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "One round on the chain: clients, evidence, events and transactions (IF-API-25)",
@@ -11292,15 +11726,23 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Slashed stake: who lost what, what was burned and who got the rest (IF-API-25)",
@@ -11323,6 +11765,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Chain Status",
@@ -11344,6 +11801,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Experiments",
@@ -11528,25 +12000,33 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or the run has no audit log (audit-missing), or its files were removed while they were read (removed)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Audit",
@@ -11745,25 +12225,40 @@
       },
       "description": "The records as an attachment."
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/RoleTooLow"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or the run has no audit log (audit-missing), or its files were removed while they were read (removed)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "A column that does not exist (unknown-column). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Every audit record that matches the filters, as CSV or JSONL (IF-API-23)",
@@ -11808,25 +12303,33 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or unknown client (unknown-client), or its files were removed while they were read (removed)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get History",
@@ -11861,35 +12364,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Lab disabled; the detail says how to enable it."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown run or probe."
+      "description": "Unknown run (unknown-experiment) or probe (unknown-job)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Probes",
@@ -11932,37 +12440,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Lab disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown run or probe."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "A probe is already queued or running."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -11970,17 +12454,52 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "The run cannot be probed: not a causal-LM run (probe-unsupported), no saved global adapter for that round (probe-no-adapter), or the model's weights are not on this host (model-not-available)."
+      "description": "Unknown run (unknown-experiment) or probe (unknown-job)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "A probe is already queued or running (probe-busy)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The run cannot be probed: not a causal-LM run (probe-unsupported), no saved global adapter for that round (probe-no-adapter), or the model's weights are not on this host (model-not-available). The request does not have the right form (validation)."
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Create Probe",
@@ -12015,25 +12534,33 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or its files were removed while they were read (removed)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Rounds",
@@ -12078,25 +12605,33 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or its files were removed while they were read (removed)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Round",
@@ -12141,35 +12676,43 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or the run has no audit log (audit-missing), or its files were removed while they were read (removed)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Audit log disagrees with round_result.json."
+      "description": "The audit log and round_result.json disagree (audit-mismatch)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Clients",
@@ -12214,25 +12757,43 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or the run has no audit log (audit-missing), or the run has no ground truth (evaluation-unavailable), or its files were removed while they were read (removed)."
      },
-     "422": {
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "The audit log and round_result.json disagree (audit-mismatch)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Simulation ground truth overlay (simulated runs only, ADR-006)",
@@ -12277,25 +12838,43 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or its files were removed while they were read (removed)."
      },
-     "422": {
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "The audit log and round_result.json disagree (audit-mismatch)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "How the round's model was made: open-source model, nodes, new adapter (IF-API-22)",
@@ -12340,25 +12919,50 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or unknown round (unknown-round, round-result-missing), or the run has no audit log (audit-missing), or an update is missing (update-missing), or its files were removed while they were read (removed)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The audit log and round_result.json disagree (audit-mismatch)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Projection not possible for this run."
+      "description": "No projection is possible for this run (projection-unsupported, too-few-clients). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Projection",
@@ -12380,6 +12984,15 @@
        }
       },
       "description": "Successful Response"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Health",
@@ -12401,6 +13014,12 @@
        }
       },
       "description": "Successful Response"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
      }
     },
     "summary": "Liveness: the process answers",
@@ -12423,25 +13042,37 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Lab disabled; the detail says how to enable it."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown job."
+      "description": "Unknown job (unknown-job)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Lab Jobs",
@@ -12472,37 +13103,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Lab disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown job."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "A lab run is already in progress (detail names it)."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -12510,17 +13117,52 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Invalid request, or a real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are imported, ADR-018)."
+      "description": "Unknown job (unknown-job)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "A lab run is already in progress; the detail names it (lab-busy)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "A real run whose model needs a GPU this host lacks (model-needs-gpu; such runs are imported, ADR-018). The request does not have the right form (validation)."
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Create Lab Job",
@@ -12556,35 +13198,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Lab disabled; the detail says how to enable it."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown job."
+      "description": "Unknown job (unknown-job)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Cancel Lab Job",
@@ -12618,35 +13265,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Lab disabled; the detail says how to enable it."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown job."
+      "description": "Unknown job (unknown-job)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Lab Job",
@@ -12683,45 +13335,53 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Lab disabled; the detail says how to enable it."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown job."
+      "description": "Unknown job (unknown-job)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Not interrupted (only an interrupted job can be retried), or another lab run is in progress."
+      "description": "Only an interrupted job can be retried (not-retryable), or another lab run is in progress (lab-busy)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Retry Lab Job",
@@ -12746,23 +13406,42 @@
      },
      "401": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No key, or a wrong or withdrawn one."
+      "description": "The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
      },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
       "description": "Live runs are off (live-disabled)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Files of the round are missing on the server (live-files-missing). The database does not answer (database-unreachable), or it has to be upgraded first (schema-outdated)."
      }
     },
     "summary": "Get Task",
@@ -12789,17 +13468,17 @@
      },
      "401": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No key, or a wrong or withdrawn one."
+      "description": "The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
      },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -12807,15 +13486,37 @@
       },
       "description": "Live runs are off (live-disabled)."
      },
-     "409": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No round is open."
+      "description": "The round has no such file (no-such-file)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "No round is open (round-not-open)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Adapter",
@@ -12842,17 +13543,17 @@
      },
      "401": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No key, or a wrong or withdrawn one."
+      "description": "The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
      },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -12862,13 +13563,25 @@
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "This model has no separate head."
+      "description": "This model has no separate head (no-such-file)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Head",
@@ -12945,53 +13658,65 @@
      },
      "401": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No key, or a wrong or withdrawn one."
+      "description": "The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
      },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Live runs are off (live-disabled)."
+      "description": "The update names another node (wrong-node), or live runs are off (live-disabled). The request comes from another website (origin-not-allowed)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "The round is not open, or this node has already sent."
+      "description": "The round is not open (round-not-open) or not on the chain yet (round-not-on-chain), this node has already sent (already-sent), or it has no wallet (no-wallet)."
      },
      "413": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "The update is too large."
+      "description": "The update is too large (update-too-large). Too large: a request holds at most 1 MiB (too-large)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Not an update of this round and model, or its sha256 differs."
+      "description": "Not an update file (not-an-update), not one of this round and model (wrong-update), or its sha256 differs (sha256-differs). The request does not have the right form (validation)."
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Put Update",
@@ -13025,37 +13750,10 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
      "401": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "No key, or a wrong or withdrawn one."
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "The signature is not of this address, or the address was slashed."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "This run uses no wallets, or the node or the address is taken."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -13063,17 +13761,52 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The key of the node is wrong or was withdrawn (unknown-node-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
      },
-     "422": {
+     "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "The signature is not of this address (wrong-signature), or the address was slashed (address-slashed) or is the operator's (address-of-the-operator). Or live runs are off (live-disabled). The request comes from another website (origin-not-allowed)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "This run uses no wallets (no-wallets), the node has one (wallet-is-set), or another node has this address (address-taken)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Files of the round are missing on the server (live-files-missing). The database does not answer (database-unreachable), or it has to be upgraded first (schema-outdated)."
      }
     },
     "summary": "Put Wallet",
@@ -13096,15 +13829,27 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Live runs are off (live-disabled)."
+      "description": "Live runs are off (live-disabled). The server asks this role for a second factor first (second-factor-required)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Runs",
@@ -13136,27 +13881,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Live runs are off (live-disabled)."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "No policy is for this model (no-policy-for-model)."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -13164,17 +13895,42 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "The model needs a GPU here, or fewer nodes than Stage 1 needs."
+      "description": "No policy is for this model (no-policy-for-model), or no bridge runs for a round on the chain (no-bridge)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The model needs a GPU here (model-needs-gpu), or there are fewer nodes than Stage 1 needs (too-few-nodes). The request does not have the right form (validation)."
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Create Run",
@@ -13209,35 +13965,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Live runs are off (live-disabled)."
+      "description": "Live runs are off (live-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown live run."
+      "description": "Unknown live run (unknown-live-run)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Run",
@@ -13272,45 +14033,53 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Live runs are off (live-disabled)."
+      "description": "Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown live run."
+      "description": "Unknown live run (unknown-live-run)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No round is open, or too few updates have arrived."
+      "description": "No round is open (round-not-open), too few updates have arrived (too-few-updates), or the contract closes the round (chain-closes-round)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Close Round",
@@ -13356,37 +14125,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Live runs are off (live-disabled)."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown live run."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "The name is taken, or the run has ended."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -13394,17 +14139,42 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Unknown live run (unknown-live-run)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The name is taken (node-exists), the run has ended (live-run-ended) or is full (too-many-nodes)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Add Node",
@@ -13450,35 +14220,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Live runs are off (live-disabled)."
+      "description": "Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown live run."
+      "description": "Unknown live run (unknown-live-run) or node (unknown-node)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Revoke Node",
@@ -13513,35 +14288,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Live runs are off (live-disabled)."
+      "description": "Live runs are off (live-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown live run."
+      "description": "Unknown live run (unknown-live-run)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Stop Run",
@@ -13563,6 +14343,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Your saved views and console preferences",
@@ -13593,21 +14388,46 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/ChangeRefused"
+     },
      "409": {
-      "description": "Conflict"
-     },
-     "413": {
-      "description": "Request Entity Too Large"
-     },
-     "422": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "There is no account to keep them with (no-account)."
+     },
+     "413": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Larger than 64 KiB (preferences-too-large). Too large: a request holds at most 1 MiB (too-large)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Replace your saved views and console preferences (at most 64 KiB)",
@@ -13629,6 +14449,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/RoleTooLow"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Policies",
@@ -13664,25 +14499,33 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/RoleTooLow"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown policy (unknown-policy)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Policy",
@@ -13718,35 +14561,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Lab disabled; the detail says how to enable it."
+      "description": "The lab is off; the detail says how to enable it (lab-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown run or probe."
+      "description": "Unknown run (unknown-experiment) or probe (unknown-job)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Probe",
@@ -13768,6 +14616,12 @@
        }
       },
       "description": "Successful Response"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
      },
      "503": {
       "content": {
@@ -13799,6 +14653,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Results",
@@ -13834,25 +14703,43 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown id (problem+json)."
+      "description": "Unknown run (unknown-experiment), or its files were removed while they were read (removed)."
      },
-     "422": {
+     "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "The audit log and round_result.json disagree (audit-mismatch)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Attack monitor: verdicts, suspected and actual attacks per round (IF-API-21)",
@@ -13896,25 +14783,30 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Comparisons",
@@ -13946,37 +14838,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown scenario."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "No worker or the database is not ready (unchanged from sessions)."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -13984,17 +14852,52 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown or repeated arm (invalid-arms), an invalid roster, or a real scenario whose model needs a GPU this host lacks (model-needs-gpu)."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "An arm could not be started (session-busy, session-ended)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Unknown or repeated arm (invalid-arms), an invalid roster (invalid-roster, limit-exceeded), or a real scenario whose model needs a GPU this host lacks (model-needs-gpu). The request does not have the right form (validation)."
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Create Comparison",
@@ -14031,35 +14934,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown comparison."
+      "description": "Unknown comparison (comparison-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Comparison",
@@ -14095,35 +15003,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown comparison."
+      "description": "Unknown comparison (comparison-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Stop Comparison",
@@ -14146,15 +15059,27 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Presets",
@@ -14201,29 +15126,35 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown preset."
+      "description": "Unknown preset (preset-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -14232,24 +15163,19 @@
       "description": "The preset needs a stage this engine lacks (preset-unavailable)."
      },
      "413": {
-      "content": {
-       "application/problem+json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Instantiate Preset",
@@ -14293,25 +15219,30 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Scenarios",
@@ -14342,27 +15273,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown scenario."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -14370,17 +15287,39 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Create Scenario",
@@ -14414,17 +15353,13 @@
       },
       "description": "Successful Response"
      },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
      },
-     "413": {
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -14432,17 +15367,29 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded)."
+      "description": "Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Import Scenario",
@@ -14472,35 +15419,40 @@
      "204": {
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Delete Scenario",
@@ -14534,35 +15486,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Scenario",
@@ -14606,29 +15563,35 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario."
+      "description": "Unknown scenario (scenario-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -14637,6 +15600,12 @@
       "description": "Somebody changed the scenario after you read it (scenario-changed)."
      },
      "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -14644,17 +15613,13 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
      },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Patch Scenario",
@@ -14690,35 +15655,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Duplicate Scenario",
@@ -14755,35 +15725,40 @@
       },
       "description": "The scenario file (schema_version 1), as an attachment."
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Export Scenario",
@@ -14830,27 +15805,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown scenario."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -14858,17 +15819,39 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded)."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Not a valid scenario file (invalid-scenario-file, unsupported-schema-version) or an invalid roster (invalid-roster, limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Reimport Scenario",
@@ -14904,35 +15887,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Nodes",
@@ -14976,29 +15964,35 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario or node."
+      "description": "Unknown scenario (scenario-not-found) or node (node-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -15007,6 +16001,12 @@
       "description": "A node id is already in use (node-exists)."
      },
      "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -15014,17 +16014,13 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
      },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Add Node",
@@ -15071,29 +16067,35 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario or node."
+      "description": "Unknown scenario (scenario-not-found) or node (node-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -15102,6 +16104,12 @@
       "description": "A node id is already in use (node-exists)."
      },
      "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -15109,17 +16117,13 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
      },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Bulk Nodes",
@@ -15166,29 +16170,32 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario or node."
+      "description": "Unknown scenario (scenario-not-found) or node (node-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -15196,15 +16203,24 @@
       },
       "description": "A node id is already in use (node-exists)."
      },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
      "422": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Delete Node",
@@ -15259,29 +16275,35 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown scenario or node."
+      "description": "Unknown scenario (scenario-not-found) or node (node-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -15290,6 +16312,12 @@
       "description": "A node id is already in use (node-exists)."
      },
      "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -15297,17 +16325,13 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
      },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Patch Node",
@@ -15331,15 +16355,27 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Session Names",
@@ -15383,25 +16419,30 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Sessions",
@@ -15433,27 +16474,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown scenario."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -15461,17 +16488,42 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "The scenario has no nodes or an invalid roster, or it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu)."
+      "description": "Unknown scenario (scenario-not-found)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The scenario has no nodes or an invalid roster (invalid-roster, limit-exceeded), or it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu). The request does not have the right form (validation)."
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Start Session",
@@ -15507,35 +16559,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get Session",
@@ -15607,35 +16664,40 @@
       },
       "description": "The table as an attachment."
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Export Session",
@@ -15682,37 +16744,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown session or node."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Node id in use, or the session has ended."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -15720,17 +16758,49 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+      "description": "Unknown session (session-not-found) or node (node-not-found)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Add Session Node",
@@ -15776,37 +16846,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown session or node."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Node id in use, or the session has ended."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -15814,17 +16860,49 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+      "description": "Unknown session (session-not-found) or node (node-not-found)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Bulk Session Nodes",
@@ -15871,45 +16949,57 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session or node."
+      "description": "Unknown session (session-not-found) or node (node-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm)."
+      "description": "The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Delete Session Node",
@@ -15964,37 +17054,13 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Studio disabled; the detail says how to enable it."
-     },
-     "404": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Unknown session or node."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm)."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -16002,17 +17068,49 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
-     "422": {
+     "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."
+      "description": "Unknown session (session-not-found) or node (node-not-found)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or the node id is already in use (node-exists)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Invalid roster (invalid-roster) or over a limit (limit-exceeded). The request does not have the right form (validation)."
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Patch Session Node",
@@ -16049,35 +17147,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Pause Session",
@@ -16114,35 +17217,40 @@
       },
       "description": "A printable, self-contained HTML report (A4 print stylesheet)."
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "text/html": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "text/html": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Session Report",
@@ -16179,29 +17287,32 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -16209,15 +17320,20 @@
       },
       "description": "The session is busy (session-busy) or has ended (session-ended)."
      },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Resume Session",
@@ -16253,35 +17369,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Session Rounds",
@@ -16328,29 +17449,35 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -16359,24 +17486,22 @@
       "description": "The session is busy (session-busy) or has ended (session-ended)."
      },
      "413": {
-      "content": {
-       "application/problem+json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Run Session",
@@ -16413,35 +17538,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Session Scoreboard",
@@ -16478,29 +17608,32 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
      },
      "409": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
@@ -16508,15 +17641,20 @@
       },
       "description": "The session is busy (session-busy) or has ended (session-ended)."
      },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRuns"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Step Session",
@@ -16553,35 +17691,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The request comes from another website (origin-not-allowed). The role is too low (forbidden). The server asks this role for a second factor first (second-factor-required). The X-CSRF-Token header is missing or wrong (csrf-failed)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Stop Session",
@@ -16617,35 +17760,40 @@
       },
       "description": "Successful Response"
      },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
      "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Studio disabled; the detail says how to enable it."
+      "description": "The Studio is off; the detail says how to enable it (studio-disabled). The server asks this role for a second factor first (second-factor-required)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Unknown session."
+      "description": "Unknown session (session-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Session Timeline",
@@ -16667,6 +17815,21 @@
        }
       },
       "description": "Successful Response"
+     },
+     "401": {
+      "$ref": "#/components/responses/SignInFirst"
+     },
+     "403": {
+      "$ref": "#/components/responses/SecondFactorFirst"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get System",
@@ -16692,13 +17855,25 @@
      },
      "401": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No key, or a wrong or withdrawn one."
+      "description": "The key of the validator is wrong or was withdrawn (unknown-validator-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "List Cases",
@@ -16748,33 +17923,38 @@
      },
      "401": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "No key, or a wrong or withdrawn one."
+      "description": "The key of the validator is wrong or was withdrawn (unknown-validator-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "The case names no such file."
+      "description": "The case names no such file (no-such-file), or its run is gone (run-not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
      },
      "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Get File",
@@ -16821,37 +18001,10 @@
       },
       "description": "Successful Response"
      },
+     "400": {
+      "$ref": "#/components/responses/NotReadable"
+     },
      "401": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "No key, or a wrong or withdrawn one."
-     },
-     "403": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "The signature is not this validator's for this report."
-     },
-     "409": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Problem"
-        }
-       }
-      },
-      "description": "The case is closed, or this validator has voted."
-     },
-     "413": {
       "content": {
        "application/problem+json": {
         "schema": {
@@ -16859,17 +18012,45 @@
         }
        }
       },
-      "description": "Too large: a request holds at most 1 MiB (too-large)."
+      "description": "The key of the validator is wrong or was withdrawn (unknown-validator-key). No key was sent (unauthenticated), or it is wrong or withdrawn."
      },
-     "422": {
+     "403": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Validation Error"
+      "description": "The signature is not this validator's for this report (wrong-signature). The request comes from another website (origin-not-allowed)."
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "The case is closed (case-closed), or this validator has voted (already-voted)."
+     },
+     "413": {
+      "$ref": "#/components/responses/TooLarge"
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "422": {
+      "$ref": "#/components/responses/NotValid"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyKeys"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
+     },
+     "503": {
+      "$ref": "#/components/responses/NoDatabase"
      }
     },
     "summary": "Put Vote",
@@ -16894,23 +18075,29 @@
      },
      "401": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Server mode: missing or wrong bearer token."
+      "description": "Server mode: missing or wrong bearer token (unauthenticated)."
      },
      "404": {
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
          "$ref": "#/components/schemas/Problem"
         }
        }
       },
-      "description": "Server mode without DELORA_METRICS_TOKEN."
+      "description": "Server mode without DELORA_METRICS_TOKEN (not-found)."
+     },
+     "421": {
+      "$ref": "#/components/responses/UnknownName"
+     },
+     "500": {
+      "$ref": "#/components/responses/Fault"
      }
     },
     "summary": "Prometheus metrics (server mode: bearer DELORA_METRICS_TOKEN)",

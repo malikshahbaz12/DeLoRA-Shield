@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.10.2
+version: 1.11.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -103,6 +103,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F55 | Whoever closes a dialog, a drawer or the command palette with the keyboard starts again at the top of the page: the focus is lost | Radix gives it back only to a trigger of its own | B | Q-8 |
 | F56 | A notice can lie over the control that has the focus, for as long as it stands there: who works with the keyboard does not see where they are | found by the browser tests on a complete server, where somebody else's session finished at that moment | B | Q-8 |
 | F57 | A quick run that is cancelled while it waits can still be started. A run that ends at the moment it is cancelled is stored with one end and reported with the other (22 of 40 tries) | the queue read a job first and changed it in a second step | B | Q-8 |
+| F58 | When a proxy answers 503 in place of the API, the whole console breaks off ("Cannot read properties of undefined") | `/readyz` was told apart by its status alone; found by the more exact types of Q-9 | B | Q-9 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -144,7 +145,7 @@ These hold for every package.
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31, F53 | done |
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | done |
 | Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56, F57 | done |
-| Q-9 The API describes its errors | F4 | open |
+| Q-9 The API describes its errors | F4, F58 | done |
 | Q-10 Every command explains itself | F5 | open |
 | Q-11 Start and housekeeping | F1, F6 | open |
 | Q-12 One version | F12 | open |
@@ -454,11 +455,16 @@ session's was there too). The other was F56: the notices now move above the cont
 (RFC 9457), and each route also names what the shared checks can say: 401 and 403 where a role is needed, 403 for a
 foreign origin on a change, 422 where there is input, 429 for jobs and sign-in, 503 where the database is needed, and 500.
 
-- Files: new `delora-api/src/delora_api/description.py` (`describe(app: FastAPI) -> dict[str, Any]`); `app.py`;
-  `openapi.json`, `API_REFERENCE.md` and the console's `schema.d.ts` are generated again.
-- [ ] `test_errors_are_problem_json_in_the_description`
-- [ ] `test_an_error_that_happens_is_described`: real refused requests of every kind, status and type looked up in the
-  description
+- Files: `delora-api/src/delora_api/describe.py`, which existed for 413 and does it for all of them now; the routers name
+  the slug of each reason; `openapi.json`, `API_REFERENCE.md` and the console's `schema.d.ts` are generated again.
+- What every route shares is described once (`components/responses`) and referred to. 400 (a body that cannot be read) and
+  421 (local mode: a foreign name) came to the list on the way.
+- [x] `conftest.py` of the API: every refusal that any test gets is looked up in the description, by status, type and slug.
+  Before, 262 of them were missing or described wrongly.
+- [x] `test_description.py`: `test_errors_are_problem_json_in_the_description`,
+  `test_every_reason_stands_in_the_description` (read from the code), `test_an_error_that_happens_is_described` (one real
+  refusal of each of the eleven statuses), and the check itself finds what is missing
+- [x] `SystemPage.test.tsx`: a proxy that answers in place of the API is "API unreachable" (F58)
 
 ### Q-10 Every command explains itself
 
@@ -627,6 +633,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.11.0 (2026-12-30): Q-9 done; F58 found and repaired with it.
 - 1.10.2 (2026-12-30): F57, found while the tests of Q-9 were written, and repaired.
 - 1.10.1 (2026-12-30): F56, found by the browser tests of Q-8 after it was published, and repaired.
 - 1.10.0 (2026-12-30): Q-8 done; F54 and F55 found and repaired with it

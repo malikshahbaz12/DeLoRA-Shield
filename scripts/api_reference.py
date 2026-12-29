@@ -71,6 +71,19 @@ def content(part: dict[str, Any]) -> str:
     return ""
 
 
+#: every route can answer with these; the text above the lists says so once
+EVERYWHERE = {"400", "401", "403", "421", "429", "500", "503"}
+
+
+def refusals(answers: dict[str, Any]) -> str:
+    """The errors of one route: without what every route shares, unless it says more about it."""
+    return " ".join(
+        code
+        for code, answer in answers.items()
+        if code >= "400" and not (code in EVERYWHERE and "$ref" in answer)
+    )
+
+
 def role(operation: str) -> str:
     need = roles.ROUTES[operation]
     return need.label if isinstance(need, roles.Role) else need.capitalize()
@@ -89,10 +102,10 @@ def generate() -> str:
             if "requestBody" in op:
                 takes.append(content(op["requestBody"]) or "a file")
             good = next((r for code, r in op["responses"].items() if code.startswith("2")), {})
-            errors = " ".join(c for c in op["responses"] if not c.startswith("2"))
             rows[op.get("tags", ["other"])[0]].append(
                 f"| `{method.upper()} {path.removeprefix('/api/v1')}` | `{op['operationId']}` "
-                f"| {role(op['operationId'])} | {', '.join(takes)} | {content(good)} | {errors} |"
+                f"| {role(op['operationId'])} | {', '.join(takes)} | {content(good)} |"
+                f" {refusals(op['responses'])} |"
             )
     lines = [START, ""]
     for tag in [*GROUPS, *sorted(set(rows) - set(GROUPS))]:

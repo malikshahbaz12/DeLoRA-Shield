@@ -30,27 +30,32 @@ def _p(code: int, text: str) -> dict[int | str, dict[str, Any]]:
 
 
 BASE: dict[int | str, dict[str, Any]] = {
-    **_p(403, "Studio disabled; the detail says how to enable it."),
+    **_p(403, "The Studio is off; the detail says how to enable it (studio-disabled)."),
 }
-SCENARIO = {**BASE, **_p(404, "Unknown scenario.")}
+NO_SCENARIO = _p(404, "Unknown scenario (scenario-not-found).")
+SCENARIO = {**BASE, **NO_SCENARIO}
 SCENARIO_EDIT = {
     **SCENARIO,
     **_p(422, "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."),
 }
 NODE_EDIT = {
     **SCENARIO_EDIT,
-    **_p(404, "Unknown scenario or node."),
+    **_p(404, "Unknown scenario (scenario-not-found) or node (node-not-found)."),
     **_p(409, "A node id is already in use (node-exists)."),
 }
-SESSION = {**BASE, **_p(404, "Unknown session.")}
+SESSION = {**BASE, **_p(404, "Unknown session (session-not-found).")}
 SESSION_CONTROL = {
     **SESSION,
     **_p(409, "The session is busy (session-busy) or has ended (session-ended)."),
 }
 SESSION_EDIT = {
     **SESSION_CONTROL,
-    **_p(404, "Unknown session or node."),
-    **_p(409, "Busy or ended (session-busy, session-ended), or a comparison arm (comparison-arm)."),
+    **_p(404, "Unknown session (session-not-found) or node (node-not-found)."),
+    **_p(
+        409,
+        "The session has ended (session-ended) or is an arm of a comparison (comparison-arm), or"
+        " the node id is already in use (node-exists).",
+    ),
     **_p(422, "Invalid roster (invalid-roster) or over a limit (limit-exceeded)."),
 }
 IMPORT = {
@@ -61,7 +66,7 @@ IMPORT = {
         " invalid roster (invalid-roster, limit-exceeded).",
     ),
 }
-COMPARISON = {**BASE, **_p(404, "Unknown comparison.")}
+COMPARISON = {**BASE, **_p(404, "Unknown comparison (comparison-not-found).")}
 
 router = APIRouter(prefix=PREFIX, tags=["studio"])
 
@@ -87,7 +92,7 @@ def list_presets(request: Request) -> sm.PresetList:
     status_code=201,
     responses={
         **BASE,
-        **_p(404, "Unknown preset."),
+        **_p(404, "Unknown preset (preset-not-found)."),
         **_p(409, "The preset needs a stage this engine lacks (preset-unavailable)."),
     },
     operation_id="instantiateStudioPreset",
@@ -248,8 +253,8 @@ def list_session_names(request: Request) -> sm.SessionNames:
         **SCENARIO,
         **_p(
             422,
-            "The scenario has no nodes or an invalid roster, or it is a real scenario whose"
-            " model needs a GPU this host lacks (model-needs-gpu).",
+            "The scenario has no nodes or an invalid roster (invalid-roster, limit-exceeded), or"
+            " it is a real scenario whose model needs a GPU this host lacks (model-needs-gpu).",
         ),
     },
     operation_id="startStudioSession",
@@ -332,7 +337,7 @@ def stop_session(request: Request, session_id: ShortText) -> sm.Session:
     "/sessions/{session_id}/nodes",
     response_model=sm.Session,
     status_code=201,
-    responses={**SESSION_EDIT, **_p(409, "Node id in use, or the session has ended.")},
+    responses=SESSION_EDIT,
     operation_id="addSessionNode",
 )
 def add_session_node(request: Request, session_id: ShortText, body: sm.RosterNodeIn) -> sm.Session:
@@ -344,7 +349,7 @@ def add_session_node(request: Request, session_id: ShortText, body: sm.RosterNod
     "/sessions/{session_id}/nodes/bulk",
     response_model=sm.Session,
     status_code=201,
-    responses={**SESSION_EDIT, **_p(409, "Node id in use, or the session has ended.")},
+    responses=SESSION_EDIT,
     operation_id="bulkAddSessionNodes",
 )
 def bulk_session_nodes(request: Request, session_id: ShortText, body: sm.NodeBulk) -> sm.Session:
@@ -452,7 +457,7 @@ def import_scenario(
 @router.post(
     "/scenarios/{scenario_id}/import",
     response_model=sm.ScenarioImportResult,
-    responses={**IMPORT, **_p(404, "Unknown scenario.")},
+    responses={**IMPORT, **NO_SCENARIO},
     operation_id="reimportScenario",
 )
 def reimport_scenario(
@@ -470,11 +475,11 @@ def reimport_scenario(
     status_code=201,
     responses={
         **SCENARIO,
-        **_p(409, "No worker or the database is not ready (unchanged from sessions)."),
+        **_p(409, "An arm could not be started (session-busy, session-ended)."),
         **_p(
             422,
-            "Unknown or repeated arm (invalid-arms), an invalid roster, or a real scenario whose"
-            " model needs a GPU this host lacks (model-needs-gpu).",
+            "Unknown or repeated arm (invalid-arms), an invalid roster (invalid-roster,"
+            " limit-exceeded), or a real scenario whose model needs a GPU this host lacks (model-needs-gpu).",
         ),
     },
     operation_id="createComparison",

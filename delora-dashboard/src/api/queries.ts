@@ -177,8 +177,8 @@ export const SYSTEM_PAGE_POLL_MS = 5 * SECOND;
 export const READINESS_POLL_MS = 15 * SECOND;
 
 /**
- * GET /readyz. A 503 still carries the checks (that is the point), so it resolves to the body;
- * only a network failure or another status is an error.
+ * GET /readyz. "Not ready" (503) still carries the checks (that is the point), so it resolves to
+ * the body; an answer without checks and a network failure are errors.
  */
 export function useReadiness() {
   return useQuery({
@@ -191,7 +191,9 @@ export function useReadiness() {
         throw offlineError(cause);
       }
       if (result.data !== undefined) return result.data;
-      if (result.response.status === 503) return result.error; // not ready: still the checks
+      const body: unknown = result.error; // a proxy that finds no API says 503 with a page of its own
+      if (typeof body === "object" && body !== null && "checks" in body)
+        return body as Schemas["Readiness"];
       throw toApiError(result.error, result.response);
     },
     staleTime: STALE.readiness,
