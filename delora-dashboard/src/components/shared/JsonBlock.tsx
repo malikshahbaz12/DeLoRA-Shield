@@ -6,7 +6,7 @@
 import { ChevronRight } from "lucide-react";
 
 import { Button } from "../../design/primitives/Button";
-import { toast } from "../../lib/toast";
+import { useCopy } from "./useCopy";
 
 export function JsonBlock({
   title,
@@ -20,6 +20,7 @@ export function JsonBlock({
   testId?: string;
 }) {
   const text = JSON.stringify(value, null, 2);
+  const { copy, ref } = useCopy<HTMLPreElement>();
   return (
     <details className="group/json">
       <summary className="-mx-1 flex h-8 cursor-pointer list-none items-center gap-1 rounded-sm px-1 text-base font-semibold hover:bg-surface-sunken [&::-webkit-details-marker]:hidden">
@@ -31,6 +32,7 @@ export function JsonBlock({
       </summary>
       <div className="mt-2">
         <pre
+          ref={ref}
           data-testid={testId}
           className="max-h-96 overflow-auto rounded-sm bg-surface-sunken p-3 font-mono text-xs"
         >
@@ -40,10 +42,7 @@ export function JsonBlock({
           size="sm"
           className="mt-2"
           onClick={() => {
-            navigator.clipboard.writeText(text).then(
-              () => toast("Copied as JSON.", { tone: "success" }),
-              () => toast("Could not copy to the clipboard.", { tone: "error" }),
-            );
+            copy(text, "Copied as JSON.");
           }}
         >
           {copyLabel}

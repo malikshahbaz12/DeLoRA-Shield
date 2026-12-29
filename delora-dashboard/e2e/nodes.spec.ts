@@ -90,3 +90,28 @@ for (const width of [1440, 1280, 390]) {
     });
   });
 }
+
+test("the key can be copied where the browser has no clipboard", async ({ page }) => {
+  // On http in a local network, where the nodes of a round are, navigator.clipboard is missing.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await withRuns(page);
+  await page.goto("/live");
+  await page.getByRole("button", { name: "Add node" }).click();
+  const form = page.getByRole("form", { name: "Add a node" });
+  await form.getByLabel("Name").fill("gul");
+  await form.getByRole("button", { name: "Add node" }).click();
+  const dialog = page.getByRole("dialog", { name: "Node gul was added" });
+  await dialog.getByRole("button", { name: /^Copy command export DELORA_NODE_KEY/ }).click();
+  await expect(page.getByText("Command copied.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Command copied" })).toBeFocused();
+  await page.goto("/clients");
+  const field = page
+    .getByRole("searchbox")
+    .or(page.getByLabel(/client id/i))
+    .first();
+  await field.focus();
+  await page.keyboard.press("ControlOrMeta+V");
+  await expect(field).toHaveValue("export DELORA_NODE_KEY=EXAMPLE");
+});

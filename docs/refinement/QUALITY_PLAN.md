@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.5.0
+version: 1.6.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -132,7 +132,7 @@ These hold for every package.
 | Q-2b No request ends the API | F47 | done |
 | Q-2c No update file stops a round | F51 | done |
 | Q-3 A limit for every input | F2, F28, F34, F48, F49, F50 | done |
-| Q-4 Copying without HTTPS | F32 | open |
+| Q-4 Copying without HTTPS | F32 | done |
 | Q-5 Lists that stay quick | F35 | open |
 | **Second: what is wrong or unclear** | | |
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31 | open |
@@ -322,14 +322,17 @@ node is shown once.
 
 **Decision.** One function copies, everywhere. It uses the clipboard of the browser where there is one, otherwise the old
 way (a hidden text field and `execCommand`), which works on every address after a press. The hidden field is placed inside
-the open dialog, because a dialog takes the focus back. If both fail, the page says so: "Not copied. Select the text and
-copy it with the keyboard.", and the full text is selected.
+the open dialog, because a dialog takes the focus back. If both fail, the page says so: "Not copied. The text is selected:
+copy it with the keyboard.", and the full text is selected; a shortened hash is then shown in full.
 
 - Files: new `src/lib/copyText.ts` and `src/components/shared/useCopy.ts`; the six places that call the clipboard today.
-- Interfaces: `copyText(text: string): Promise<boolean>`; `useCopy(): { state: "idle" | "copied" | "failed", copy(text: string, what: string): void }`.
-- [ ] `copyText.test.ts`: with a clipboard, without one, refused by the browser, inside a dialog
-- [ ] a rule of the linter: `navigator.clipboard` only in `copyText.ts`
-- [ ] browser test: without `navigator.clipboard`, the key in the "Add node" dialog is copied and can be pasted
+- Interfaces: `copyText(text: string): Promise<boolean>`; `useCopy(): { copied, failed, copy(text, done), ref }`, where the
+  text in `ref` is the one to select.
+- [x] `copyText.test.ts`: with a clipboard, without one, refused by the browser, inside a dialog
+- [x] a rule of the linter: `navigator.clipboard` only in `copyText.ts`
+- [x] browser test: without `navigator.clipboard`, the key in the "Add node" dialog is copied and can be pasted
+
+Measured in Chromium at `http://lan.test:4190`, where the browser has no clipboard: the pasted text is the key shown.
 
 ### Q-5 Lists that stay quick
 
@@ -575,6 +578,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.6.0 (2026-12-29): Q-4 done: copying works on every address.
 - 1.5.0 (2026-12-29): Q-3 done; its text says what was decided while it was carried out (one limit of 1 MiB for a
   request, 255 characters for names in an address, files measured with their repetitions).
 - 1.4.0 (2026-12-29): F51 and Q-2c: an update file that stopped the judging of a round; repaired.

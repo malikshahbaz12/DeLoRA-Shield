@@ -34,6 +34,7 @@ import { columnChoices, TableViewControls } from "../components/table/TableViewC
 import { useTableView } from "../components/table/useTableView";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
+import { useCopy } from "../components/shared/useCopy";
 import { Button, buttonClass } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Input } from "../design/primitives/Input";
@@ -43,7 +44,6 @@ import { TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
 import { formatCount, plural } from "../lib/format";
 import { KNOWN_REASON_CODES, reasonLabel } from "../lib/reasons";
-import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
 const ALL = "all";
@@ -145,6 +145,7 @@ export default function AuditPage() {
   const [history, setHistory] = useState<number[]>([]);
   const [clientDraft, setClientDraft] = useState(params.get("client_id") ?? "");
   const view = useTableView("audit", FILTER_KEYS, "compact");
+  const { copy } = useCopy();
   const variant = sel.experiment?.variant;
   const columns = useMemo(() => auditColumns(variant), [variant]);
   const shownColumns = columns.flatMap((c) =>
@@ -366,12 +367,9 @@ export default function AuditPage() {
                           const hashes = d.items
                             .filter((r) => ids.includes(String(r.line)))
                             .map((r) => r.evidence_hash);
-                          navigator.clipboard.writeText(hashes.join("\n")).then(
-                            () =>
-                              toast(`Copied ${formatCount(hashes.length)} evidence hashes.`, {
-                                tone: "success",
-                              }),
-                            () => toast("Could not copy to the clipboard.", { tone: "error" }),
+                          copy(
+                            hashes.join("\n"),
+                            `Copied ${formatCount(hashes.length)} evidence hashes.`,
                           );
                         }}
                       >

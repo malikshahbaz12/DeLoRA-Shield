@@ -20,6 +20,7 @@ import { DesignReference } from "../components/settings/DesignReference";
 import { Fact, Facts } from "../components/shared/Facts";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
+import { useCopy } from "../components/shared/useCopy";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Button } from "../design/primitives/Button";
 import type { Density } from "../design/primitives/DataTable";
@@ -29,7 +30,6 @@ import { Switch } from "../design/primitives/Switch";
 import { TabPanel, Tabs } from "../design/primitives/Tabs";
 import { formatCount, plural } from "../lib/format";
 import { rowHeight, setRowHeight } from "../lib/rowHeight";
-import { toast } from "../lib/toast";
 
 type System = Schemas["SystemInfo"];
 
@@ -98,6 +98,7 @@ function Connection({ system: s }: { system: System }) {
 
 function Software({ system }: { system: System }) {
   const list = versions(system);
+  const { copy } = useCopy();
   return (
     <>
       <Facts>
@@ -111,10 +112,7 @@ function Software({ system }: { system: System }) {
         size="sm"
         className="mt-3"
         onClick={() => {
-          navigator.clipboard.writeText(list.map((l) => l.join(": ")).join("\n")).then(
-            () => toast("Versions copied.", { tone: "success" }),
-            () => toast("Could not copy to the clipboard.", { tone: "error" }),
-          );
+          copy(list.map((l) => l.join(": ")).join("\n"), "Versions copied.");
         }}
       >
         <Copy aria-hidden className="size-4" />

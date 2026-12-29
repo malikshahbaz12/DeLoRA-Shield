@@ -1,7 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, apiBaseUrl, type Schemas } from "../../api/client";
 import { DataTable } from "../../design/primitives/DataTable";
@@ -11,13 +11,15 @@ import { body } from "../../test/fixtures";
 import { renderWithClient } from "../../test/render";
 import { Banner } from "./Banner";
 import { CopyableHash } from "./CopyableHash";
+import { CopyCommand } from "./CopyCommand";
 import { EmptyState } from "./EmptyState";
 import { ErrorState } from "./ErrorState";
+import { JsonBlock } from "./JsonBlock";
 import { StageCapabilityFlag, StageFlag } from "./StageFlag";
 import { StatTile } from "./StatTile";
 import { VerdictBadge } from "./VerdictBadge";
 import { ChevronRight } from "lucide-react";
-import { toastsSnapshot } from "../../lib/toast";
+import { clearToasts, toastsSnapshot } from "../../lib/toast";
 import { http, HttpResponse } from "msw/http";
 import { server } from "../../test/msw/server";
 
@@ -104,6 +106,45 @@ describe("CopyableHash", () => {
     });
     expect(screen.getByRole("button", { name: "Copy evidence hash" })).toBeInTheDocument();
     vi.useRealTimers();
+  });
+});
+
+describe("copying where the browser refuses it", () => {
+  const selected = () => window.getSelection()?.toString();
+  beforeEach(() => {
+    clearToasts();
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    Object.defineProperty(document, "execCommand", { value: () => false, configurable: true });
+  });
+
+  it("says so and selects the command", async () => {
+    renderWithClient(<CopyCommand command="export DELORA_NODE_KEY=dsn_1" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Copy command/ }));
+    await waitFor(() => {
+      expect(toastsSnapshot().map((t) => t.message)).toEqual([
+        "Not copied. The text is selected: copy it with the keyboard.",
+      ]);
+    });
+    expect(selected()).toBe("export DELORA_NODE_KEY=dsn_1");
+    expect(screen.getByRole("button", { name: /^Copy command/ })).toBeInTheDocument();
+  });
+
+  it("shows a hash in full, since a shortened one cannot be copied by hand", async () => {
+    const hash = clients[0]?.evidence_hash ?? "";
+    renderWithClient(<CopyableHash value={hash} label="evidence hash" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy evidence hash" }));
+    expect(await screen.findByText(hash)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(selected()).toBe(hash);
+    });
+  });
+
+  it("selects a record", async () => {
+    renderWithClient(<JsonBlock title="Record" value={{ a: 1 }} copyLabel="Copy record" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy record" }));
+    await waitFor(() => {
+      expect(JSON.parse(selected() ?? "")).toEqual({ a: 1 });
+    });
   });
 });
 

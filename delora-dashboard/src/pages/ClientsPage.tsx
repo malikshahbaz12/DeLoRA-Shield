@@ -31,6 +31,7 @@ import { columnChoices, TableViewControls } from "../components/table/TableViewC
 import { useTableView } from "../components/table/useTableView";
 import { ProvenanceTooltip } from "../components/shared/ProvenanceTooltip";
 import { QueryState } from "../components/shared/QueryState";
+import { useCopy } from "../components/shared/useCopy";
 import { firstReason, ReasonText } from "../components/shared/ReasonText";
 import { SpectralFlag, StageCapabilityFlag, StageFlagHeader } from "../components/shared/StageFlag";
 import { VerdictBadge } from "../components/shared/VerdictBadge";
@@ -46,7 +47,6 @@ import { formatCount, formatScore } from "../lib/format";
 import { isDiagnostic, reasonCode, reasonLabel } from "../lib/reasons";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
 import { STAGES } from "../lib/stages";
-import { toast } from "../lib/toast";
 import { VERDICTS, VERDICT_ORDER, type Verdict } from "../lib/verdicts";
 
 const VIRTUAL_AFTER = 50;
@@ -234,6 +234,7 @@ export default function ClientsPage() {
   };
   const [clientId, setClientId] = useSelectedClient();
   const view = useTableView("clients", FILTER_KEYS);
+  const { copy } = useCopy();
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
 
   const table = useRef<TableHandle>(null);
@@ -438,13 +439,7 @@ export default function ClientsPage() {
                       size="sm"
                       variant="secondary"
                       onClick={() => {
-                        navigator.clipboard.writeText(ids.join("\n")).then(
-                          () =>
-                            toast(`Copied ${formatCount(ids.length)} client ids.`, {
-                              tone: "success",
-                            }),
-                          () => toast("Could not copy to the clipboard.", { tone: "error" }),
-                        );
+                        copy(ids.join("\n"), `Copied ${formatCount(ids.length)} client ids.`);
                       }}
                     >
                       Copy ids
