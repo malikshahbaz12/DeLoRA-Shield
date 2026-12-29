@@ -2,8 +2,8 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.6.0
-last_updated: 2026-12-29
+version: 1.7.0
+last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
 
@@ -92,7 +92,7 @@ the program. What the answers mean, how errors look and how live events work is 
 | `POST /studio/scenarios/import` | `importScenario` | Operator | [ScenarioImportIn](#type-scenarioimportin) | [ScenarioImportResult](#type-scenarioimportresult) | 403 413 422 |
 | `DELETE /studio/scenarios/{scenario_id}` | `deleteScenario` | Operator |  |  | 403 404 422 |
 | `GET /studio/scenarios/{scenario_id}` | `getScenario` | Viewer |  | [Scenario](#type-scenario) | 403 404 422 |
-| `PATCH /studio/scenarios/{scenario_id}` | `patchScenario` | Operator | [ScenarioPatch](#type-scenariopatch) | [Scenario](#type-scenario) | 403 404 413 422 |
+| `PATCH /studio/scenarios/{scenario_id}` | `patchScenario` | Operator | [ScenarioPatch](#type-scenariopatch) | [Scenario](#type-scenario) | 403 404 409 413 422 |
 | `POST /studio/scenarios/{scenario_id}/duplicate` | `duplicateScenario` | Operator |  | [Scenario](#type-scenario) | 403 404 422 |
 | `GET /studio/scenarios/{scenario_id}/export` | `exportScenario` | Analyst |  | `application/yaml` | 403 404 422 |
 | `POST /studio/scenarios/{scenario_id}/import` | `reimportScenario` | Operator | [ScenarioImportIn](#type-scenarioimportin) | [ScenarioImportResult](#type-scenarioimportresult) | 403 404 413 422 |
@@ -347,13 +347,13 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-runin"></a>**RunIn**: `rounds` integer
 - <a id="type-runmodeevidence"></a>**RunModeEvidence**: `distinct_hosts` integer; `rounds_scanned` integer; `simulated_rounds` integer
 - <a id="type-runstake"></a>**RunStake**: `burned` string; `confiscated` string; `lost` map to string; `redistributed` string; `rounds` integer; `settled_rounds` integer
-- <a id="type-scenario"></a>**Scenario**: `created_utc` string; `description` string; `id` string; `mode` `synthetic` or `real`; `n_malicious` integer; `n_nodes` integer; `name` string; `nodes` list of [RosterNode](#type-rosternode); `rings` map to integer; `rounds` integer; `seed` integer; `updated_utc` string; `warnings` list of string
+- <a id="type-scenario"></a>**Scenario**: `created_utc` string; `description` string; `id` string; `mode` `synthetic` or `real`; `n_malicious` integer; `n_nodes` integer; `name` string; `nodes` list of [RosterNode](#type-rosternode); `revision` string; `rings` map to integer; `rounds` integer; `seed` integer; `updated_utc` string; `warnings` list of string
 - <a id="type-scenariodiff"></a>**ScenarioDiff**: `added` list of string; `changed` list of [NodeChange](#type-nodechange); `removed` list of string; `settings` list of [FieldChange](#type-fieldchange); `unchanged` integer
 - <a id="type-scenarioimportin"></a>**ScenarioImportIn**: `dry_run`? boolean; `yaml` string
 - <a id="type-scenarioimportresult"></a>**ScenarioImportResult**: `applied` boolean; `diff` [ScenarioDiff](#type-scenariodiff); `scenario` [Scenario](#type-scenario) or null
 - <a id="type-scenarioin"></a>**ScenarioIn**: `description`? string; `mode`? `synthetic` or `real`; `name` string; `rounds`? integer; `seed`? integer
 - <a id="type-scenariolist"></a>**ScenarioList**: `items` list of [ScenarioSummary](#type-scenariosummary); `total` integer
-- <a id="type-scenariopatch"></a>**ScenarioPatch**: `description`? string or null; `mode`? `synthetic` or `real` or null; `name`? string or null; `rounds`? integer or null; `seed`? integer or null
+- <a id="type-scenariopatch"></a>**ScenarioPatch**: `description`? string or null; `expected_revision`? string or null; `mode`? `synthetic` or `real` or null; `name`? string or null; `rounds`? integer or null; `seed`? integer or null
 - <a id="type-scenariosummary"></a>**ScenarioSummary**: `created_utc` string; `description` string; `id` string; `mode` `synthetic` or `real`; `n_malicious` integer; `n_nodes` integer; `name` string; `rings` map to integer; `rounds` integer; `seed` integer; `updated_utc` string
 - <a id="type-scoreboard"></a>**Scoreboard**: `definition` string; `honest_fpr` number or null; `honest_fpr_count`? [RateCount](#type-ratecount) or null; `matrix` [Confusion](#type-confusion); `max_wall_ms` number or null; `mean_wall_ms` number or null; `precision` number or null; `precision_count`? [RateCount](#type-ratecount) or null; `recall` number or null; `recall_count`? [RateCount](#type-ratecount) or null; `rounds` list of [RoundScore](#type-roundscore); `rounds_completed` integer; `session_id` string
 - <a id="type-secondfactorconfirmin"></a>**SecondFactorConfirmIn**: `code` string
@@ -403,6 +403,7 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.7.0 (2026-12-30): scenario revision
 - 1.6.0 (2026-12-29): GET /studio/session-names; limit and total of the Studio's lists
 - 1.5.0 (2026-12-29): Generated again: limits of every input, the answer 413 of every operation with a body.
 - 1.4.0 (2026-12-29): `abandoned` of a round's lineage and `judged` of its steps.

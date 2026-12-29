@@ -5,17 +5,17 @@
     "path": "/api/v1/studio/comparisons",
     "query": {},
     "body": {
-      "scenario_id": "6c1b3a48636e4e4a"
+      "scenario_id": "80aaad5905de45c1"
     }
   },
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "148cec3106ff4bdbb9fe98874f53103b"
+    "x-request-id": "afccedbe1b0f49b990bc87006b3288f8"
   },
   "body": {
-    "id": "419856bd8fe648df",
-    "scenario_id": "6c1b3a48636e4e4a",
+    "id": "b2fff7a375404cc0",
+    "scenario_id": "80aaad5905de45c1",
     "name": "Untitled scenario",
     "mode": "synthetic",
     "seed": 0,
@@ -37,8 +37,8 @@
           "firewall": false
         },
         "session": {
-          "id": "472b19f46e504350",
-          "scenario_id": "6c1b3a48636e4e4a",
+          "id": "201015ee1cf6475c",
+          "scenario_id": "80aaad5905de45c1",
           "name": "Untitled scenario",
           "mode": "synthetic",
           "seed": 0,
@@ -48,10 +48,10 @@
           "target_round": 5,
           "experiment_id": null,
           "comparison": {
-            "id": "419856bd8fe648df",
+            "id": "b2fff7a375404cc0",
             "arm": "fedavg"
           },
-          "job_id": "studio-472b19f46e504350-ee65f6",
+          "job_id": "studio-201015ee1cf6475c-d3db81",
           "error": null,
           "nodes": [
             {
@@ -471,8 +471,8 @@
               }
             }
           ],
-          "created_utc": "2026-12-29T18:04:21Z",
-          "updated_utc": "2026-12-29T18:04:21Z"
+          "created_utc": "2026-12-29T18:58:10Z",
+          "updated_utc": "2026-12-29T18:58:10Z"
         },
         "matrix": {
           "malicious_excluded": 0,
@@ -493,8 +493,8 @@
           "firewall": false
         },
         "session": {
-          "id": "d1a2f009388e4894",
-          "scenario_id": "6c1b3a48636e4e4a",
+          "id": "176e8ef6ac7d44e5",
+          "scenario_id": "80aaad5905de45c1",
           "name": "Untitled scenario",
           "mode": "synthetic",
           "seed": 0,
@@ -504,10 +504,10 @@
           "target_round": 5,
           "experiment_id": null,
           "comparison": {
-            "id": "419856bd8fe648df",
+            "id": "b2fff7a375404cc0",
             "arm": "median"
           },
-          "job_id": "studio-d1a2f009388e4894-7d6682",
+          "job_id": "studio-176e8ef6ac7d44e5-014849",
           "error": null,
           "nodes": [
             {
@@ -927,8 +927,8 @@
               }
             }
           ],
-          "created_utc": "2026-12-29T18:04:21Z",
-          "updated_utc": "2026-12-29T18:04:21Z"
+          "created_utc": "2026-12-29T18:58:10Z",
+          "updated_utc": "2026-12-29T18:58:10Z"
         },
         "matrix": {
           "malicious_excluded": 0,
@@ -949,8 +949,8 @@
           "firewall": false
         },
         "session": {
-          "id": "450665c3bb8c4325",
-          "scenario_id": "6c1b3a48636e4e4a",
+          "id": "09de5b2e391344ac",
+          "scenario_id": "80aaad5905de45c1",
           "name": "Untitled scenario",
           "mode": "synthetic",
           "seed": 0,
@@ -960,10 +960,10 @@
           "target_round": 5,
           "experiment_id": null,
           "comparison": {
-            "id": "419856bd8fe648df",
+            "id": "b2fff7a375404cc0",
             "arm": "trimmed_mean"
           },
-          "job_id": "studio-450665c3bb8c4325-50ea9d",
+          "job_id": "studio-09de5b2e391344ac-d5b77c",
           "error": null,
           "nodes": [
             {
@@ -1383,8 +1383,8 @@
               }
             }
           ],
-          "created_utc": "2026-12-29T18:04:21Z",
-          "updated_utc": "2026-12-29T18:04:21Z"
+          "created_utc": "2026-12-29T18:58:10Z",
+          "updated_utc": "2026-12-29T18:58:10Z"
         },
         "matrix": {
           "malicious_excluded": 0,
@@ -1405,8 +1405,8 @@
           "firewall": true
         },
         "session": {
-          "id": "ce6b8dc8df10444f",
-          "scenario_id": "6c1b3a48636e4e4a",
+          "id": "3efa3661b0dd425b",
+          "scenario_id": "80aaad5905de45c1",
           "name": "Untitled scenario",
           "mode": "synthetic",
           "seed": 0,
@@ -1414,12 +1414,12 @@
           "rounds": 5,
           "current_round": 0,
           "target_round": 5,
-          "experiment_id": "studio--ce6b8dc8df10444f",
+          "experiment_id": "studio--3efa3661b0dd425b",
           "comparison": {
-            "id": "419856bd8fe648df",
+            "id": "b2fff7a375404cc0",
             "arm": "firewall_trimmed_mean"
           },
-          "job_id": "studio-ce6b8dc8df10444f-0e90de",
+          "job_id": "studio-3efa3661b0dd425b-bfb3b1",
           "error": null,
           "nodes": [
             {
@@ -1839,8 +1839,8 @@
               }
             }
           ],
-          "created_utc": "2026-12-29T18:04:21Z",
-          "updated_utc": "2026-12-29T18:04:21Z"
+          "created_utc": "2026-12-29T18:58:10Z",
+          "updated_utc": "2026-12-29T18:58:10Z"
         },
         "matrix": {
           "malicious_excluded": 0,
@@ -1854,6 +1854,6 @@
         "rounds": []
       }
     ],
-    "created_utc": "2026-12-29T18:04:21Z"
+    "created_utc": "2026-12-29T18:58:10Z"
   }
 }

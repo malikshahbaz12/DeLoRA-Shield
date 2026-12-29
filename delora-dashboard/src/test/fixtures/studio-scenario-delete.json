@@ -2,12 +2,12 @@
   "name": "studio-scenario-delete",
   "request": {
     "method": "DELETE",
-    "path": "/api/v1/studio/scenarios/c8a2d27b613e4ede",
+    "path": "/api/v1/studio/scenarios/8c9ac072eb324847",
     "query": {}
   },
   "status": 204,
   "headers": {
-    "x-request-id": "341517f40a714d8a8785d7c99acf2ba5"
+    "x-request-id": "c650227b7a3840d197ad9401edbf4012"
   },
   "body": null
 }

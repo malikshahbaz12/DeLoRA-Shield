@@ -21,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useReturnFocus } from "../../design/primitives/useReturnFocus";
 import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
 import { fuzzyFilter, matchRanges } from "../../lib/fuzzy";
@@ -59,12 +60,14 @@ export function CommandPalette({
   onOpenChange: (open: boolean) => void;
   commands: readonly Command[];
 }) {
+  const returnFocus = useReturnFocus(open);
   return (
     <R.Root open={open} onOpenChange={onOpenChange}>
       <R.Portal>
         <R.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <R.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={returnFocus}
           className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(720px,calc(100vw-32px))] -translate-x-1/2 flex-col rounded-lg border border-border bg-surface shadow-overlay"
         >
           <R.Title className="sr-only">Command palette</R.Title>

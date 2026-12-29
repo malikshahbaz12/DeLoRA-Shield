@@ -38,6 +38,11 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
+    // The browser's own boxes are not the console's: ask with a Dialog.
+    rules: { "no-alert": "error" },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/lib/copyText.ts", "src/**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-properties": [

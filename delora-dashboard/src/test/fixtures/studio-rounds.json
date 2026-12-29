@@ -2,13 +2,13 @@
   "name": "studio-rounds",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/8147af20d49d4b2c/rounds",
+    "path": "/api/v1/studio/sessions/68c2bc33367743b6/rounds",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "29edf284147c44d2b0c2c427de8ca514"
+    "x-request-id": "e038b4f395504b1e867d58992839f3b6"
   },
   "body": {
     "items": [
@@ -16,18 +16,18 @@
         "round_index": 0,
         "round_id": "round-000",
         "status": "completed",
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12
         },
         "merged": 12,
         "excluded": 0,
-        "wall_ms": 44.03075099980924,
+        "wall_ms": 75.19706599850906,
         "timing_ms": {
-          "simulate": 22.282630001427606,
-          "firewall": 16.136897000251338,
-          "aggregate": 5.611223998130299,
-          "total": 44.03075099980924
+          "simulate": 53.12610900000436,
+          "firewall": 16.611101000307826,
+          "aggregate": 5.459855998196872,
+          "total": 75.19706599850906
         },
         "nodes": [
           {
@@ -151,25 +151,25 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:18Z",
-        "finished_utc": "2026-12-29T18:04:18Z"
+        "started_utc": "2026-12-29T18:58:07Z",
+        "finished_utc": "2026-12-29T18:58:07Z"
       },
       {
         "round_index": 1,
         "round_id": "round-001",
         "status": "completed",
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12
         },
         "merged": 12,
         "excluded": 0,
-        "wall_ms": 62.822760999551974,
+        "wall_ms": 56.053910997434286,
         "timing_ms": {
-          "simulate": 38.601209002081305,
-          "firewall": 17.681371999060502,
-          "aggregate": 6.540179998410167,
-          "total": 62.822760999551974
+          "simulate": 34.520104996772716,
+          "firewall": 16.155794000951573,
+          "aggregate": 5.378011999709997,
+          "total": 56.053910997434286
         },
         "nodes": [
           {
@@ -293,25 +293,25 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:18Z",
-        "finished_utc": "2026-12-29T18:04:18Z"
+        "started_utc": "2026-12-29T18:58:08Z",
+        "finished_utc": "2026-12-29T18:58:08Z"
       },
       {
         "round_index": 2,
         "round_id": "round-002",
         "status": "completed",
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12
         },
         "merged": 12,
         "excluded": 0,
-        "wall_ms": 41.1924590007402,
+        "wall_ms": 35.9809879992099,
         "timing_ms": {
-          "simulate": 20.347040001070127,
-          "firewall": 15.445935998286586,
-          "aggregate": 5.399483001383487,
-          "total": 41.1924590007402
+          "simulate": 17.169218001072295,
+          "firewall": 13.791112000035355,
+          "aggregate": 5.020657998102251,
+          "total": 35.9809879992099
         },
         "nodes": [
           {
@@ -435,26 +435,26 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:18Z",
-        "finished_utc": "2026-12-29T18:04:18Z"
+        "started_utc": "2026-12-29T18:58:08Z",
+        "finished_utc": "2026-12-29T18:58:08Z"
       },
       {
         "round_index": 3,
         "round_id": "round-003",
         "status": "completed",
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12,
           "QUARANTINE": 8
         },
         "merged": 12,
         "excluded": 8,
-        "wall_ms": 70.48756799849798,
+        "wall_ms": 79.02337599807652,
         "timing_ms": {
-          "simulate": 34.37906800172641,
-          "firewall": 30.062562000239268,
-          "aggregate": 6.045937996532302,
-          "total": 70.48756799849798
+          "simulate": 49.34326299917302,
+          "firewall": 24.551514001359465,
+          "aggregate": 5.128598997544032,
+          "total": 79.02337599807652
         },
         "nodes": [
           {
@@ -690,26 +690,26 @@
             ]
           }
         ],
-        "started_utc": "2026-12-29T18:04:19Z",
-        "finished_utc": "2026-12-29T18:04:19Z"
+        "started_utc": "2026-12-29T18:58:08Z",
+        "finished_utc": "2026-12-29T18:58:08Z"
       },
       {
         "round_index": 4,
         "round_id": "round-004",
         "status": "completed",
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12,
           "QUARANTINE": 8
         },
         "merged": 12,
         "excluded": 8,
-        "wall_ms": 71.88596799824154,
+        "wall_ms": 51.97712399967713,
         "timing_ms": {
-          "simulate": 31.866328998148674,
-          "firewall": 28.32381299958797,
-          "aggregate": 11.695826000504894,
-          "total": 71.88596799824154
+          "simulate": 24.286878000566503,
+          "firewall": 22.58968800015282,
+          "aggregate": 5.100557998957811,
+          "total": 51.97712399967713
         },
         "nodes": [
           {
@@ -945,26 +945,26 @@
             ]
           }
         ],
-        "started_utc": "2026-12-29T18:04:19Z",
-        "finished_utc": "2026-12-29T18:04:19Z"
+        "started_utc": "2026-12-29T18:58:08Z",
+        "finished_utc": "2026-12-29T18:58:08Z"
       },
       {
         "round_index": 5,
         "round_id": "round-005",
         "status": "completed",
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12,
           "QUARANTINE": 8
         },
         "merged": 12,
         "excluded": 8,
-        "wall_ms": 81.06546999988495,
+        "wall_ms": 55.5503880023025,
         "timing_ms": {
-          "simulate": 37.16927699861117,
-          "firewall": 32.63379000054556,
-          "aggregate": 11.262403000728227,
-          "total": 81.06546999988495
+          "simulate": 27.154660001542652,
+          "firewall": 23.283441998501075,
+          "aggregate": 5.11228600225877,
+          "total": 55.5503880023025
         },
         "nodes": [
           {
@@ -1200,8 +1200,8 @@
             ]
           }
         ],
-        "started_utc": "2026-12-29T18:04:19Z",
-        "finished_utc": "2026-12-29T18:04:19Z"
+        "started_utc": "2026-12-29T18:58:08Z",
+        "finished_utc": "2026-12-29T18:58:09Z"
       }
     ]
   }

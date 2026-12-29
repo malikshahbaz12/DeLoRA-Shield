@@ -2,13 +2,13 @@
   "name": "studio-rounds-baseline",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/472b19f46e504350/rounds",
+    "path": "/api/v1/studio/sessions/201015ee1cf6475c/rounds",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "49fcf1cfc6b9448ea802fbe4f77cc234"
+    "x-request-id": "f3dbec8fb0984eca965872ecb64e11c4"
   },
   "body": {
     "items": [
@@ -20,11 +20,11 @@
         "verdict_counts": {},
         "merged": 20,
         "excluded": 0,
-        "wall_ms": 51.34656099835411,
+        "wall_ms": 40.67128599854186,
         "timing_ms": {
-          "simulate": 37.322624997614184,
-          "aggregate": 14.015464999829419,
-          "total": 51.34656099835411
+          "simulate": 32.87758299848065,
+          "aggregate": 7.786684000166133,
+          "total": 40.67128599854186
         },
         "nodes": [
           {
@@ -228,8 +228,8 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:21Z",
-        "finished_utc": "2026-12-29T18:04:21Z"
+        "started_utc": "2026-12-29T18:58:11Z",
+        "finished_utc": "2026-12-29T18:58:11Z"
       },
       {
         "round_index": 1,
@@ -239,11 +239,11 @@
         "verdict_counts": {},
         "merged": 20,
         "excluded": 0,
-        "wall_ms": 32.73059400089551,
+        "wall_ms": 31.66854799928842,
         "timing_ms": {
-          "simulate": 25.597839998226846,
-          "aggregate": 7.12575299985474,
-          "total": 32.73059400089551
+          "simulate": 24.67788500143797,
+          "aggregate": 6.983482999203261,
+          "total": 31.66854799928842
         },
         "nodes": [
           {
@@ -447,8 +447,8 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:21Z",
-        "finished_utc": "2026-12-29T18:04:21Z"
+        "started_utc": "2026-12-29T18:58:11Z",
+        "finished_utc": "2026-12-29T18:58:11Z"
       },
       {
         "round_index": 2,
@@ -458,11 +458,11 @@
         "verdict_counts": {},
         "merged": 20,
         "excluded": 0,
-        "wall_ms": 32.230070002697175,
+        "wall_ms": 33.860513001855,
         "timing_ms": {
-          "simulate": 24.872393001714954,
-          "aggregate": 7.351704000029713,
-          "total": 32.230070002697175
+          "simulate": 26.64070899845683,
+          "aggregate": 7.213153003249317,
+          "total": 33.860513001855
         },
         "nodes": [
           {
@@ -666,8 +666,8 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:21Z",
-        "finished_utc": "2026-12-29T18:04:21Z"
+        "started_utc": "2026-12-29T18:58:11Z",
+        "finished_utc": "2026-12-29T18:58:11Z"
       },
       {
         "round_index": 3,
@@ -677,11 +677,11 @@
         "verdict_counts": {},
         "merged": 20,
         "excluded": 0,
-        "wall_ms": 32.82969399879221,
+        "wall_ms": 31.63635499731754,
         "timing_ms": {
-          "simulate": 25.598508000257425,
-          "aggregate": 7.2244410002895165,
-          "total": 32.82969399879221
+          "simulate": 24.421026999334572,
+          "aggregate": 7.208738999906927,
+          "total": 31.63635499731754
         },
         "nodes": [
           {
@@ -885,8 +885,8 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:21Z",
-        "finished_utc": "2026-12-29T18:04:21Z"
+        "started_utc": "2026-12-29T18:58:11Z",
+        "finished_utc": "2026-12-29T18:58:11Z"
       },
       {
         "round_index": 4,
@@ -896,11 +896,11 @@
         "verdict_counts": {},
         "merged": 20,
         "excluded": 0,
-        "wall_ms": 31.76339700075914,
+        "wall_ms": 34.450974002538715,
         "timing_ms": {
-          "simulate": 24.597646999609424,
-          "aggregate": 7.159478998801205,
-          "total": 31.76339700075914
+          "simulate": 27.20234400112531,
+          "aggregate": 7.24213500143378,
+          "total": 34.450974002538715
         },
         "nodes": [
           {
@@ -1104,8 +1104,8 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:21Z",
-        "finished_utc": "2026-12-29T18:04:21Z"
+        "started_utc": "2026-12-29T18:58:11Z",
+        "finished_utc": "2026-12-29T18:58:11Z"
       }
     ]
   }

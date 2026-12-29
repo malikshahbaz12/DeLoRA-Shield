@@ -72,6 +72,7 @@ const OPT_IN = new Set([
   "studio-scenarios-disabled",
   "studio-instantiate-unavailable",
   "studio-scenario-empty",
+  "studio-scenario-changed",
   "studio-bulk-honest",
   "studio-node-invalid",
   "studio-session-ready",

@@ -2,8 +2,8 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.25.0
-last_updated: 2026-12-29
+version: 1.26.0
+last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
 
@@ -310,7 +310,9 @@ seed and its nodes. Start from **New scenario** or from a preset in the gallery 
 of 20/40/60%, non-IID data, a sleeper ring, a late-joining ring, identity rotation when Stage 2 is
 available, mixed). The builder has three parts:
 
-- **Scenario**: name, mode, rounds, seed; **Start session**, **Duplicate**, **Delete**.
+- **Scenario**: name, mode, rounds, seed; **Start session**, **Duplicate**, **Delete**. If somebody else changed
+  the scenario after you opened it, your save waits: the page says what is different now and offers **Load the
+  newest** and **Save mine anyway**. **Delete** asks first and says what stays: sessions and comparisons that ran.
 - **Nodes**: a table of every node. **Add node** opens a drawer for one node: join and leave round,
   local samples, data (IID or Dirichlet with a skew), and for a malicious node the attack (only the
   attacks the engine implements, with their parameters as the API describes them), its ring, the
@@ -544,6 +546,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.26.0 (2026-12-30): two people on one scenario, and the question before it is deleted
 - 1.25.0 (2026-12-29): line numbers from 1, one form for every time, words in Settings
 - 1.24.0 (2026-12-29): Names of pages, and the place on a page
 - 1.23.0 (2026-12-29): a round without verdicts says which of three reasons it has; live runs by name; a round that

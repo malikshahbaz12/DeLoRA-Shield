@@ -27,6 +27,7 @@ import {
   useScenario,
   useStartSession,
   type RosterNode,
+  type ScenarioPatch,
 } from "../api/queries";
 import { PageHeader } from "../components/shell/PageHeader";
 import { Banner } from "../components/shared/Banner";
@@ -39,10 +40,12 @@ import { BulkNodesDialog } from "../components/studio/BulkNodesDialog";
 import { ChoiceField, NumberField, TextField } from "../components/studio/fields";
 import { useCan } from "../api/account";
 import { Can } from "../components/account/Can";
+import { DeleteScenarioDialog } from "../components/studio/DeleteScenarioDialog";
 import { ImportDialog } from "../components/studio/ImportDialog";
 import { NodeDrawer } from "../components/studio/NodeDrawer";
 import { RoleMix } from "../components/studio/RoleMix";
 import { RoleRing } from "../components/studio/RoleRing";
+import { SaveConflict } from "../components/studio/SaveConflict";
 import {
   maxNodes,
   nextRingId,
@@ -53,6 +56,7 @@ import { Button, buttonClass } from "../design/primitives/Button";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { formatCount, formatRate, plural } from "../lib/format";
+import { toast } from "../lib/toast";
 import { MODE_LABEL } from "./StudioPage";
 
 type Scenario = Schemas["Scenario"];
@@ -115,6 +119,15 @@ function nodeColumns(caps: Capabilities) {
   ];
 }
 
+/** The settings that the form holds; the mode is saved at once. */
+interface Fields {
+  name: string;
+  rounds: number | null;
+  seed: number | null;
+}
+const sameSettings = (a: Fields, b: Fields) =>
+  a.name === b.name && a.rounds === b.rounds && a.seed === b.seed;
+
 function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilities }) {
   const patch = usePatchScenario(scenario.id);
   const dup = useDuplicateScenario();
@@ -125,6 +138,11 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
   const can = useCan();
   const editable = can("patchScenario");
   const [importing, setImporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  /** The scenario that the fields below were filled from; a save says that it changes this one. */
+  const [read, setRead] = useState(scenario);
+  /** The scenario as it was read before the last save. */
+  const [before, setBefore] = useState(scenario);
   const [name, setName] = useState(scenario.name);
   const [rounds, setRounds] = useState<number | null>(scenario.rounds);
   const [seed, setSeed] = useState<number | null>(scenario.seed);
@@ -139,9 +157,26 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
     seed === null || !Number.isInteger(seed) || seed < seeds.min || seed > seeds.max
       ? `A whole number, ${String(seeds.min)} to ${String(seeds.max)}`
       : undefined;
-  const dirty = name !== scenario.name || rounds !== scenario.rounds || seed !== scenario.seed;
+  const dirty = !sameSettings({ name, rounds, seed }, read);
+  const fill = (sc: Scenario) => {
+    setRead(sc);
+    setName(sc.name);
+    setRounds(sc.rounds);
+    setSeed(sc.seed);
+  };
+  // The scenario moved on: by a node, by this form, or by somebody else. What is typed here and not
+  // saved stays; the API refuses it if somebody changed the settings meanwhile.
+  if (scenario.revision !== read.revision) {
+    if (!dirty || sameSettings({ name: name.trim(), rounds, seed }, scenario)) fill(scenario);
+    else if (sameSettings(scenario, read)) setRead(scenario);
+  }
+  const save = (change: ScenarioPatch, of: Scenario = read) => {
+    setBefore(of);
+    patch.mutate({ ...change, expected_revision: of.revision });
+  };
+  const conflict = patch.error?.slug === "scenario-changed";
   const err: ApiError | null =
-    patch.error ?? dup.error ?? del.error ?? start.error ?? compare.error;
+    (conflict ? null : patch.error) ?? dup.error ?? start.error ?? compare.error;
   const fileLink = buttonClass("secondary", "sm");
   return (
     <Panel title="Scenario">
@@ -151,7 +186,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
         onSubmit={(e) => {
           e.preventDefault();
           if (roundsError || seedError || name.trim() === "") return;
-          patch.mutate({ name: name.trim(), rounds: rounds ?? 1, seed: seed ?? 0 });
+          save({ name: name.trim(), rounds: rounds ?? 1, seed: seed ?? 0 });
         }}
       >
         <fieldset disabled={!editable} className="space-y-4">
@@ -172,7 +207,7 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
             }
             value={scenario.mode}
             onChange={(v) => {
-              patch.mutate({ mode: v as Scenario["mode"] });
+              save({ mode: v as Scenario["mode"] });
             }}
             options={caps.studio.modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
           />
@@ -209,6 +244,19 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
           )}
         </fieldset>
       </form>
+      {conflict && (
+        <SaveConflict
+          read={before}
+          now={scenario}
+          onLoad={() => {
+            fill(scenario);
+            patch.reset();
+          }}
+          onSave={() => {
+            save(patch.variables ?? {}, scenario);
+          }}
+        />
+      )}
       <Can op="startStudioSession">
         <div className="mt-4 space-y-2 border-t border-border pt-4">
           <Button
@@ -290,32 +338,34 @@ function SettingsPanel({ scenario, caps }: { scenario: Scenario; caps: Capabilit
           <Button
             size="sm"
             variant="danger"
-            loading={del.isPending}
             onClick={() => {
-              if (
-                !window.confirm(`Delete scenario "${scenario.name}"? Sessions keep their copy.`)
-              ) {
-                return;
-              }
-              del.mutate(scenario.id, {
-                onSuccess: () => {
-                  void navigate("/studio");
-                },
-              });
+              del.reset();
+              setDeleting(true);
             }}
           >
             Delete
           </Button>
         </Can>
+        <DeleteScenarioDialog
+          scenario={scenario}
+          open={deleting}
+          onOpenChange={setDeleting}
+          pending={del.isPending}
+          error={del.error}
+          onDelete={() => {
+            del.mutate(scenario.id, {
+              onSuccess: () => {
+                void navigate("/studio");
+                toast(`Scenario “${scenario.name}” deleted.`);
+              },
+            });
+          }}
+        />
         <ImportDialog
           open={importing}
           onOpenChange={setImporting}
           scenarioId={scenario.id}
-          onDone={(sc) => {
-            setName(sc.name);
-            setRounds(sc.rounds);
-            setSeed(sc.seed);
-          }}
+          onDone={fill}
         />
       </div>
       {err !== null && (
@@ -569,7 +619,7 @@ export default function ScenarioBuilderPage() {
                 )}
                 <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
                   <div className="xl:col-span-3">
-                    <SettingsPanel key={sc.updated_utc} scenario={sc} caps={c} />
+                    <SettingsPanel key={sc.id} scenario={sc} caps={c} />
                   </div>
                   <div className="min-w-0 space-y-6 xl:col-span-9">
                     <CompositionPanel scenario={sc} />

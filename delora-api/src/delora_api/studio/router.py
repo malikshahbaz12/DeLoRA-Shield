@@ -131,7 +131,10 @@ def get_scenario(request: Request, scenario_id: ShortText) -> sm.Scenario:
 @router.patch(
     "/scenarios/{scenario_id}",
     response_model=sm.Scenario,
-    responses=SCENARIO_EDIT,
+    responses={
+        **SCENARIO_EDIT,
+        **_p(409, "Somebody changed the scenario after you read it (scenario-changed)."),
+    },
     operation_id="patchScenario",
 )
 def patch_scenario(request: Request, scenario_id: ShortText, body: sm.ScenarioPatch) -> sm.Scenario:

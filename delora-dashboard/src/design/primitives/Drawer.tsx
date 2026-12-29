@@ -1,6 +1,6 @@
 /**
  * Drawer: a 480 px panel from the right (Radix Dialog underneath), with a focus trap; Esc or the
- * close button dismiss it and focus returns to the trigger. Used for ClientDrawer. From the left it
+ * close button dismiss it and focus returns to what opened it. Used for ClientDrawer. From the left it
  * has the width of the navigation, which it holds on a narrow window.
  *
  *   <Drawer open={id !== null} onOpenChange={(o) => !o && close()} title={id}>…</Drawer>
@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "../../lib/cn";
 import { IconButton } from "./IconButton";
+import { useReturnFocus } from "./useReturnFocus";
 
 export interface DrawerProps {
   open: boolean;
@@ -31,11 +32,13 @@ export function Drawer({
   children,
   side = "right",
 }: DrawerProps) {
+  const returnFocus = useReturnFocus(open);
   return (
     <R.Root open={open} onOpenChange={onOpenChange}>
       <R.Portal>
         <R.Overlay className="fixed inset-0 z-40 animate-fade bg-ink/20" />
         <R.Content
+          onCloseAutoFocus={returnFocus}
           className={cn(
             "fixed top-0 z-50 flex h-full flex-col border-border-strong bg-surface shadow-overlay",
             side === "right"

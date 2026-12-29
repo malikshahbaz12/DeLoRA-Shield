@@ -51,6 +51,7 @@ test("the client drawer closes with Escape and returns focus", async ({ page }) 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).not.toHaveURL(/client=/);
+  await expect(row).toBeFocused();
 });
 
 /** How much of the focused control can be seen: 0 when something else lies over all of it. */

@@ -35,7 +35,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import { api, apiBaseUrl, offlineError, toApiError, unwrap } from "./client";
+import { api, apiBaseUrl, ApiError, offlineError, toApiError, unwrap } from "./client";
 import type { Schemas } from "./client";
 import { pollEvery } from "./pause";
 import type { operations } from "./schema";
@@ -709,14 +709,22 @@ export function useCreateScenario() {
 }
 
 export function usePatchScenario(id: string) {
-  return useScenarioWrite((body: ScenarioPatch) =>
-    unwrap(
-      api.PATCH("/api/v1/studio/scenarios/{scenario_id}", {
-        params: { path: { scenario_id: id } },
-        body,
-      }),
-    ),
-  );
+  const client = useQueryClient();
+  return useScenarioWrite(async (body: ScenarioPatch) => {
+    try {
+      return await unwrap(
+        api.PATCH("/api/v1/studio/scenarios/{scenario_id}", {
+          params: { path: { scenario_id: id } },
+          body,
+        }),
+      );
+    } catch (err) {
+      // Refused because somebody else saved: the page shows their scenario beside the message.
+      if (err instanceof ApiError && err.slug === "scenario-changed")
+        await client.refetchQueries({ queryKey: keys.scenario(id), exact: true });
+      throw err;
+    }
+  });
 }
 
 export function useDuplicateScenario() {

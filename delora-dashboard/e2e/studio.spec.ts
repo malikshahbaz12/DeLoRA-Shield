@@ -14,7 +14,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { API_URL, collectErrors } from "./helpers.js";
+import { API_URL, collectErrors, expectNoAxeViolations } from "./helpers.js";
 
 async function studioEnabled(page: Page) {
   const res = await page.request.get(`${API_URL}/api/v1/studio/scenarios`);
@@ -132,6 +132,51 @@ test("I-31: an 8-node ring added at round 3 of a 12-node network is quarantined 
   expect(hashes.length).toBeGreaterThan(20 * 3);
   for (const h of hashes) expect(h).toMatch(/^[0-9a-f]{64}$/);
   expect(await report.locator("script").count()).toBe(0);
+});
+
+test("two windows on one scenario: a stale save is refused, and deleting asks first", async ({
+  page,
+}) => {
+  test.skip(!(await studioEnabled(page)), "the Studio is off (DELORA_LAB_ENABLED=1 make api)");
+  const form = (p: Page) => p.getByRole("form", { name: "Scenario settings" });
+  const rename = async (p: Page, name: string) => {
+    await form(p).getByLabel("Name").fill(name);
+    await form(p).getByRole("button", { name: "Save" }).click();
+  };
+  await newScenario(page);
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await expect(form(other)).toBeVisible();
+
+  await rename(page, "First window");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("First window");
+  await rename(other, "Second window");
+  const note = other.getByRole("alert");
+  await expect(note).toContainText("Its name is “First window” now.");
+  await expectNoAxeViolations(other);
+  await note.getByRole("button", { name: "Save mine anyway" }).click();
+  await expect(note).toHaveCount(0);
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText("Second window");
+
+  await rename(page, "Third");
+  await page.getByRole("alert").getByRole("button", { name: "Load the newest" }).click();
+  await expect(form(page).getByLabel("Name")).toHaveValue("Second window");
+
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete “Second window”?" });
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: "Delete scenario" }).click();
+  await expect(page).toHaveURL(/\/studio(\?|$)/);
+  await expect(page.getByTestId("toast")).toContainText("Second window");
+
+  // The other window still shows it. What it says about a scenario that is gone:
+  await rename(other, "Too late");
+  await expect(other.getByRole("alert")).toContainText("no scenario");
 });
 
 test("I-32: a comparison runs every arm on one roster and seed, from the builder", async ({

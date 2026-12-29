@@ -345,8 +345,18 @@ export function DataTable<T>({
       box.style.scrollPaddingLeft = `${String(fixed.offsetWidth)}px`;
     });
     observer.observe(fixed);
+    // The browser leaves a control alone when a little of it can be seen beside the fixed column.
+    const uncover = ({ target }: FocusEvent) => {
+      if (!(target instanceof HTMLElement)) return;
+      const cell = target.closest<HTMLTableCellElement>("td, th");
+      if (!cell || cell.cellIndex === 0) return;
+      const under = fixed.getBoundingClientRect().right - target.getBoundingClientRect().left;
+      if (under > 0) box.scrollLeft -= under + 4;
+    };
+    box.addEventListener("focusin", uncover);
     return () => {
       observer.disconnect();
+      box.removeEventListener("focusin", uncover);
     };
   }, [stickyFirstColumn, firstColumnId]);
 

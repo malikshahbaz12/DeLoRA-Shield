@@ -2,24 +2,24 @@
   "name": "studio-timeline-r1",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/8147af20d49d4b2c/timeline",
+    "path": "/api/v1/studio/sessions/68c2bc33367743b6/timeline",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "ead57674019f4a29ac14caaf0f1a06f7"
+    "x-request-id": "4b5495cd38744a6d9e2ea41f42650f33"
   },
   "body": {
-    "session_id": "8147af20d49d4b2c",
+    "session_id": "68c2bc33367743b6",
     "rounds": [
       {
         "round_index": 0,
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12
         },
-        "wall_ms": 44.03075099980924,
+        "wall_ms": 75.19706599850906,
         "added": [],
         "removed": [],
         "changed": []

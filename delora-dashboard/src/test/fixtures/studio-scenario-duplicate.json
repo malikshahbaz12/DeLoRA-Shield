@@ -2,16 +2,16 @@
   "name": "studio-scenario-duplicate",
   "request": {
     "method": "POST",
-    "path": "/api/v1/studio/scenarios/4ecb3c5dcf8e4cd9/duplicate",
+    "path": "/api/v1/studio/scenarios/e6184fd694314cf0/duplicate",
     "query": {}
   },
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "7c19a25453b946e78d572412c5918c02"
+    "x-request-id": "111ff17a6ddc457e8b59211753f935d3"
   },
   "body": {
-    "id": "c8a2d27b613e4ede",
+    "id": "8c9ac072eb324847",
     "name": "Sybil 40% (seed 7) (copy)",
     "description": "20 nodes; 8 form one backdoor ring.",
     "mode": "synthetic",
@@ -22,8 +22,9 @@
     "rings": {
       "ring-a": 8
     },
-    "created_utc": "2026-12-29T18:04:17Z",
-    "updated_utc": "2026-12-29T18:04:17Z",
+    "created_utc": "2026-12-29T18:58:07Z",
+    "updated_utc": "2026-12-29T18:58:07Z",
+    "revision": "20261229T185807.391946Z",
     "nodes": [
       {
         "node_id": "node-01",

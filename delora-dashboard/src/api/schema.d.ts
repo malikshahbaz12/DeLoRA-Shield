@@ -4838,6 +4838,11 @@ export interface components {
             /** Nodes */
             nodes: components["schemas"]["RosterNode"][];
             /**
+             * Revision
+             * @description Another one after every change of the scenario or its nodes. Compare it, do not read it.
+             */
+            revision: string;
+            /**
              * Rings
              * @description Ring id -> members.
              */
@@ -4932,6 +4937,11 @@ export interface components {
         ScenarioPatch: {
             /** Description */
             description?: string | null;
+            /**
+             * Expected Revision
+             * @description The ``revision`` of the scenario you read. If it was changed since, nothing is saved (409 scenario-changed). Without it the last save wins.
+             */
+            expected_revision?: string | null;
             /** Mode */
             mode?: ("synthetic" | "real") | null;
             /** Name */
@@ -8789,6 +8799,15 @@ export interface operations {
             };
             /** @description Unknown scenario. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Somebody changed the scenario after you read it (scenario-changed). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

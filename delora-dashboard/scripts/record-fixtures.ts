@@ -953,6 +953,16 @@ async function recordStudio() {
       body: { name: "Sybil 40% (seed 7)" },
     },
   );
+  // Somebody who read it before that change saves too.
+  await record(
+    "studio-scenario-changed",
+    `${STUDIO}/scenarios/${aId}`,
+    {},
+    {
+      method: "PATCH",
+      body: { rounds: 9, expected_revision: field(a.body, "revision") },
+    },
+  );
   const dup = await record(
     "studio-scenario-duplicate",
     `${STUDIO}/scenarios/${aId}/duplicate`,

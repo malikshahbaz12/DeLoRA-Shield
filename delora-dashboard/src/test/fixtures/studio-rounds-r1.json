@@ -2,13 +2,13 @@
   "name": "studio-rounds-r1",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/8147af20d49d4b2c/rounds",
+    "path": "/api/v1/studio/sessions/68c2bc33367743b6/rounds",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "7b12adc99e814eb3b89060c2c0a6b2f7"
+    "x-request-id": "c9073bf3aca24be6afcd672873ce6686"
   },
   "body": {
     "items": [
@@ -16,18 +16,18 @@
         "round_index": 0,
         "round_id": "round-000",
         "status": "completed",
-        "experiment_id": "studio--8147af20d49d4b2c",
+        "experiment_id": "studio--68c2bc33367743b6",
         "verdict_counts": {
           "ALLOW": 12
         },
         "merged": 12,
         "excluded": 0,
-        "wall_ms": 44.03075099980924,
+        "wall_ms": 75.19706599850906,
         "timing_ms": {
-          "simulate": 22.282630001427606,
-          "firewall": 16.136897000251338,
-          "aggregate": 5.611223998130299,
-          "total": 44.03075099980924
+          "simulate": 53.12610900000436,
+          "firewall": 16.611101000307826,
+          "aggregate": 5.459855998196872,
+          "total": 75.19706599850906
         },
         "nodes": [
           {
@@ -151,8 +151,8 @@
             "reasons": []
           }
         ],
-        "started_utc": "2026-12-29T18:04:18Z",
-        "finished_utc": "2026-12-29T18:04:18Z"
+        "started_utc": "2026-12-29T18:58:07Z",
+        "finished_utc": "2026-12-29T18:58:07Z"
       }
     ]
   }

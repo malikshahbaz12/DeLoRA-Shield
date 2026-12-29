@@ -331,6 +331,124 @@ describe("scenario builder", () => {
     expect(within(form).queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  describe("two people on one scenario", () => {
+    const url = `${apiBaseUrl()}/api/v1/studio/scenarios/${built.id}`;
+    const theirs = { ...built, name: "Theirs", rounds: 9, revision: "later" };
+    /** The API: a save of an older revision is refused, as recorded; a colleague saved already. */
+    const colleague = (now: Schemas["Scenario"] = theirs) => {
+      const saved: Schemas["ScenarioPatch"][] = [];
+      let kept = built;
+      server.use(
+        http.get(url, () => HttpResponse.json(kept)),
+        http.patch(url, async ({ request }) => {
+          const asked = (await request.json()) as Schemas["ScenarioPatch"];
+          saved.push(asked);
+          if (saved.length === 1) kept = now;
+          if (asked.expected_revision !== kept.revision)
+            return HttpResponse.json(body("studio-scenario-changed") as Record<string, string>, {
+              status: 409,
+            });
+          kept = {
+            ...kept,
+            name: asked.name ?? kept.name,
+            rounds: asked.rounds ?? kept.rounds,
+            revision: "mine",
+          };
+          return HttpResponse.json(kept);
+        }),
+      );
+      return saved;
+    };
+    const rename = async (to: string) => {
+      const user = userEvent.setup();
+      renderRoute(`/studio/scenarios/${built.id}${RUN}`);
+      const form = within(await screen.findByRole("form", { name: "Scenario settings" }));
+      await user.clear(form.getByLabelText("Name"));
+      await user.type(form.getByLabelText("Name"), to);
+      await user.click(form.getByRole("button", { name: "Save" }));
+      const note = await screen.findByRole("alert");
+      return { user, form, note };
+    };
+
+    it("says that a colleague saved in between, and loads what they saved", async () => {
+      expect(fixture("studio-scenario-changed").status).toBe(409);
+      const saved = colleague();
+      const { user, form, note } = await rename("Mine");
+      expect(saved[0]).toMatchObject({ name: "Mine", expected_revision: built.revision });
+      expect(note).toHaveTextContent("Somebody changed this scenario after you opened it");
+      expect(note).toHaveTextContent("Its name is “Theirs” now, and it has 9 rounds.");
+      expect(form.getByLabelText("Name")).toHaveValue("Mine");
+      await user.click(within(note).getByRole("button", { name: "Load the newest" }));
+      expect(form.getByLabelText("Name")).toHaveValue("Theirs");
+      expect(form.getByLabelText("Rounds")).toHaveValue(9);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(saved).toHaveLength(1);
+    });
+
+    it("saves mine over it when I say so", async () => {
+      const saved = colleague();
+      const { user, form, note } = await rename("Mine");
+      await user.click(within(note).getByRole("button", { name: "Save mine anyway" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      });
+      expect(saved[1]).toMatchObject({ name: "Mine", expected_revision: "later" });
+      expect(form.getByLabelText("Name")).toHaveValue("Mine");
+      expect(form.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("says that only the nodes were changed", async () => {
+      colleague({ ...built, revision: "later" });
+      const { note } = await rename("Mine");
+      expect(note).toHaveTextContent("Its nodes were changed.");
+    });
+  });
+
+  it("keeps what I typed when a node is added", async () => {
+    const user = userEvent.setup();
+    server.use(fixtureHandler("studio-scenario-empty"), fixtureHandler("studio-bulk-honest"));
+    renderRoute(`/studio/scenarios/${built.id}${RUN}`);
+    const name = await screen.findByLabelText("Name");
+    await user.clear(name);
+    await user.type(name, "Half a name");
+    await user.click(screen.getByRole("button", { name: "Add honest nodes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add honest nodes" });
+    await user.click(within(dialog).getByRole("button", { name: "Add nodes" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("n-nodes")).toHaveTextContent("12");
+    });
+    expect(screen.getByLabelText("Name")).toHaveValue("Half a name");
+  });
+
+  it("asks before it deletes: what goes, what stays, and Cancel has the focus", async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    server.use(
+      http.delete(`${apiBaseUrl()}/api/v1/studio/scenarios/:id`, ({ params }) => {
+        asked.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router } = renderRoute(`/studio/scenarios/${built.id}${RUN}`);
+    const open = await screen.findByRole("button", { name: "Delete" });
+    await user.click(open);
+    const dialog = await screen.findByRole("dialog", { name: `Delete “${built.name}”?` });
+    expect(dialog).toHaveTextContent("The scenario and its 20 nodes are deleted for everybody.");
+    expect(dialog).toHaveTextContent("Sessions and comparisons that ran from it stay");
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveFocus();
+    await user.click(cancel);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(asked).toEqual([]);
+
+    await user.click(open);
+    await user.click(await screen.findByRole("button", { name: "Delete scenario" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/studio");
+    });
+    expect(asked).toEqual([built.id]);
+  });
+
   it("shows the API's warnings (more than 60% malicious, a one-node ring)", async () => {
     renderRoute(`/studio/scenarios/${warned.id}${RUN}`);
     for (const w of warned.warnings) expect(await screen.findByText(w)).toBeInTheDocument();

@@ -2,16 +2,16 @@
   "name": "studio-scenario-warnings",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/scenarios/c9ce3b0b653c4f9d",
+    "path": "/api/v1/studio/scenarios/8adb543c6dab45eb",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "6833d37032e14a2fb8f3e3a97246f9d0"
+    "x-request-id": "b13b0682d9374a07978cf6070130afd4"
   },
   "body": {
-    "id": "c9ce3b0b653c4f9d",
+    "id": "8adb543c6dab45eb",
     "name": "Warnings",
     "description": "",
     "mode": "synthetic",
@@ -23,8 +23,9 @@
       "lonely": 1,
       "ring-b": 2
     },
-    "created_utc": "2026-12-29T18:04:17Z",
-    "updated_utc": "2026-12-29T18:04:17Z",
+    "created_utc": "2026-12-29T18:58:07Z",
+    "updated_utc": "2026-12-29T18:58:07Z",
+    "revision": "20261229T185807.438447Z",
     "nodes": [
       {
         "node_id": "h-01",

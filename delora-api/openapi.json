@@ -8046,6 +8046,11 @@
       "title": "Nodes",
       "type": "array"
      },
+     "revision": {
+      "description": "Another one after every change of the scenario or its nodes. Compare it, do not read it.",
+      "title": "Revision",
+      "type": "string"
+     },
      "rings": {
       "additionalProperties": {
        "type": "integer"
@@ -8087,6 +8092,7 @@
      "rings",
      "created_utc",
      "updated_utc",
+     "revision",
      "nodes",
      "warnings"
     ],
@@ -8274,6 +8280,20 @@
        }
       ],
       "title": "Description"
+     },
+     "expected_revision": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The ``revision`` of the scenario you read. If it was changed since, nothing is saved (409 scenario-changed). Without it the last save wins.",
+      "title": "Expected Revision"
      },
      "mode": {
       "anyOf": [
@@ -14605,6 +14625,16 @@
        }
       },
       "description": "Unknown scenario."
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Somebody changed the scenario after you read it (scenario-changed)."
      },
      "413": {
       "content": {

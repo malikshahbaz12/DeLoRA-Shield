@@ -1,0 +1,25 @@
+{
+  "name": "studio-scenario-changed",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/studio/scenarios/e6184fd694314cf0",
+    "query": {},
+    "body": {
+      "rounds": 9,
+      "expected_revision": "20261229T185807.292354Z"
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/problem+json",
+    "x-request-id": "f8e0ea5ebbc847fbbb9830ae46436d82"
+  },
+  "body": {
+    "type": "urn:delora-shield:problem:scenario-changed",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "the scenario was changed after you read it",
+    "instance": "/api/v1/studio/scenarios/e6184fd694314cf0",
+    "request_id": "f8e0ea5ebbc847fbbb9830ae46436d82"
+  }
+}

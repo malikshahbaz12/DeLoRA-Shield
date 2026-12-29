@@ -12,10 +12,10 @@
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "f4684cfd7066476f9b47ea76eb81bda7"
+    "x-request-id": "a6ac12584a224c7d8414ce24d37849bd"
   },
   "body": {
-    "id": "6c1b3a48636e4e4a",
+    "id": "80aaad5905de45c1",
     "name": "Untitled scenario",
     "description": "",
     "mode": "synthetic",
@@ -24,8 +24,9 @@
     "n_nodes": 0,
     "n_malicious": 0,
     "rings": {},
-    "created_utc": "2026-12-29T18:04:17Z",
-    "updated_utc": "2026-12-29T18:04:17Z",
+    "created_utc": "2026-12-29T18:58:07Z",
+    "updated_utc": "2026-12-29T18:58:07Z",
+    "revision": "20261229T185807.315172Z",
     "nodes": [],
     "warnings": []
   }

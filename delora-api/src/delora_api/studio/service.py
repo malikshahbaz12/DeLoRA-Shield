@@ -148,6 +148,13 @@ class StudioService:
             raise ProblemError(404, "scenario-not-found", f"no scenario {sid!r}")
         return sc
 
+    @staticmethod
+    def _hold(s: Any, table: type[Scenario] | type[StudioSession], sid: str) -> None:
+        """Keep a scenario or a session for this transaction. Whoever changes it at the same time
+        waits here, and then reads what the first one left. (PostgreSQL holds the row, SQLite the
+        file; what was read before this line may be old.)"""
+        s.execute(update(table).where(table.id == sid).values(updated_utc=table.updated_utc))
+
     def _nodes(self, s: Any, sid: str) -> list[dict[str, Any]]:
         return self._nodes_of(s, [sid])[sid]
 
@@ -194,10 +201,16 @@ class StudioService:
             "updated_utc": iso(sc.updated_utc),
         }
 
+    @staticmethod
+    def _revision(sc: Scenario) -> str:
+        """The moment of the last change, exact; ``updated_utc`` is to the second."""
+        return sc.updated_utc.astimezone(dt.UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+
     def _detail(self, s: Any, sc: Scenario) -> sm.Scenario:
         nodes = self._nodes(s, sc.id)
         return sm.Scenario(
             **self._summary(sc, nodes),
+            revision=self._revision(sc),
             nodes=[RosterNode.model_validate(n) for n in nodes],
             warnings=warnings_for(nodes, sc.rounds, self._stage2()),
         )
@@ -245,8 +258,14 @@ class StudioService:
     def patch_scenario(self, sid: str, body: sm.ScenarioPatch) -> sm.Scenario:
         self._ready()
         with self.db.session() as s:
+            self._hold(s, Scenario, sid)
             sc = self._scenario(s, sid)
             upd = body.model_dump(exclude_unset=True)
+            read = upd.pop("expected_revision", None)
+            if read is not None and read != self._revision(sc):
+                raise ProblemError(
+                    409, "scenario-changed", "the scenario was changed after you read it"
+                )
             if "mode" in upd:
                 validate_roster(upd["mode"], self._nodes(s, sid))
             for k, v in upd.items():
@@ -349,6 +368,7 @@ class StudioService:
         if body.dry_run:
             return sm.ScenarioImportResult(applied=False, diff=d, scenario=None)
         with self.db.session() as s:
+            self._hold(s, Scenario, sid)
             sc = self._scenario(s, sid)
             for k in portable.SETTINGS:
                 setattr(sc, k, getattr(settings, k))
@@ -365,6 +385,7 @@ class StudioService:
     def add_nodes(self, sid: str, new: list[RosterNode]) -> sm.Scenario:
         self._ready()
         with self.db.session() as s:
+            self._hold(s, Scenario, sid)
             sc = self._scenario(s, sid)
             nodes = self._nodes(s, sid)
             have = {n["node_id"] for n in nodes}
@@ -408,6 +429,7 @@ class StudioService:
     def patch_node(self, sid: str, node_id: str, body: sm.NodePatch) -> sm.Scenario:
         self._ready()
         with self.db.session() as s:
+            self._hold(s, Scenario, sid)
             sc = self._scenario(s, sid)
             nodes = self._nodes(s, sid)
             self._replace_nodes(s, sc, self._patched(nodes, node_id, body))
@@ -416,6 +438,7 @@ class StudioService:
     def delete_node(self, sid: str, node_id: str) -> sm.Scenario:
         self._ready()
         with self.db.session() as s:
+            self._hold(s, Scenario, sid)
             sc = self._scenario(s, sid)
             nodes = self._nodes(s, sid)
             if node_id not in {n["node_id"] for n in nodes}:
@@ -683,6 +706,9 @@ class StudioService:
                 raise ProblemError(
                     409, "session-busy", f"job {busy.job_id} is running this session"
                 ) from None
+            # Only now: the queue has its own connection, which would wait for this one.
+            self._hold(s, StudioSession, sid)
+            s.refresh(ss, ["snapshot"])
             ss.status = "queued"
             ss.job_id = job_id
             ss.snapshot = {**ss.snapshot, "target_round": target}
@@ -744,6 +770,7 @@ class StudioService:
     ) -> sm.Session:
         self._ready()
         with self.db.session() as s:
+            self._hold(s, StudioSession, sid)
             ss = self._session(s, sid)
             if ss.snapshot.get("comparison"):
                 raise ProblemError(

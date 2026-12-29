@@ -2,16 +2,16 @@
   "name": "studio-scoreboard-r1",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/8147af20d49d4b2c/scoreboard",
+    "path": "/api/v1/studio/sessions/68c2bc33367743b6/scoreboard",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "84e3294ca9f3438c90f969c1f9d96146"
+    "x-request-id": "fb7c91dde92c442f909ef3cba66cd8ef"
   },
   "body": {
-    "session_id": "8147af20d49d4b2c",
+    "session_id": "68c2bc33367743b6",
     "rounds_completed": 1,
     "matrix": {
       "malicious_excluded": 0,
@@ -42,11 +42,11 @@
         "precision": null,
         "recall": null,
         "honest_fpr": 0,
-        "wall_ms": 44.03075099980924
+        "wall_ms": 75.19706599850906
       }
     ],
-    "mean_wall_ms": 44.03075099980924,
-    "max_wall_ms": 44.03075099980924,
+    "mean_wall_ms": 75.19706599850906,
+    "max_wall_ms": 75.19706599850906,
     "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks."
   }
 }

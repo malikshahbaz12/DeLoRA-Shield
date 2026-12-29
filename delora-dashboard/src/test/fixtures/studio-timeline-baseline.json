@@ -2,22 +2,22 @@
   "name": "studio-timeline-baseline",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/472b19f46e504350/timeline",
+    "path": "/api/v1/studio/sessions/201015ee1cf6475c/timeline",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "cb392c8c022b4e35bc78c3deff845928"
+    "x-request-id": "12bddf77dce24134926a2ee6d66d80df"
   },
   "body": {
-    "session_id": "472b19f46e504350",
+    "session_id": "201015ee1cf6475c",
     "rounds": [
       {
         "round_index": 0,
         "experiment_id": null,
         "verdict_counts": {},
-        "wall_ms": 51.34656099835411,
+        "wall_ms": 40.67128599854186,
         "added": [],
         "removed": [],
         "changed": []
@@ -26,7 +26,7 @@
         "round_index": 1,
         "experiment_id": null,
         "verdict_counts": {},
-        "wall_ms": 32.73059400089551,
+        "wall_ms": 31.66854799928842,
         "added": [],
         "removed": [],
         "changed": []
@@ -35,7 +35,7 @@
         "round_index": 2,
         "experiment_id": null,
         "verdict_counts": {},
-        "wall_ms": 32.230070002697175,
+        "wall_ms": 33.860513001855,
         "added": [],
         "removed": [],
         "changed": []
@@ -44,7 +44,7 @@
         "round_index": 3,
         "experiment_id": null,
         "verdict_counts": {},
-        "wall_ms": 32.82969399879221,
+        "wall_ms": 31.63635499731754,
         "added": [],
         "removed": [],
         "changed": []
@@ -53,7 +53,7 @@
         "round_index": 4,
         "experiment_id": null,
         "verdict_counts": {},
-        "wall_ms": 31.76339700075914,
+        "wall_ms": 34.450974002538715,
         "added": [],
         "removed": [],
         "changed": []

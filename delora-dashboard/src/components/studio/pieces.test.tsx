@@ -6,6 +6,7 @@ import { body } from "../../test/fixtures";
 import { OutcomeBars, outcomeOf } from "./OutcomeBars";
 import { RoleMix } from "./RoleMix";
 import { RoundTicks } from "./RoundTicks";
+import { whatChanged } from "./SaveConflict";
 import { SmallMultiples } from "./SmallMultiples";
 
 type Scoreboard = Schemas["Scoreboard"];
@@ -120,5 +121,18 @@ describe("SmallMultiples", () => {
     draw([0.5, null]);
     const bars = screen.getByRole("img", { name: "Recall, FedAvg" }).querySelectorAll("rect");
     expect([...bars].map((b) => b.dataset.value)).toEqual(["0.5"]);
+  });
+});
+
+describe("what a colleague changed", () => {
+  const read = { name: "Ring", mode: "synthetic", rounds: 4, seed: 0 } as const;
+  it.each([
+    [{}, "Its nodes were changed."],
+    [{ name: "Late" }, "Its name is “Late” now."],
+    [{ name: "Late", seed: 3 }, "Its name is “Late” now, and it has seed 3."],
+    [{ rounds: 1, seed: 3 }, "It has 1 round, seed 3 now."],
+    [{ mode: "real" as const }, "It has the real mode now."],
+  ])("%j", (change, words) => {
+    expect(whatChanged(read, { ...read, ...change })).toBe(words);
   });
 });

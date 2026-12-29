@@ -2,8 +2,8 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.6.0
-last_updated: 2026-12-29
+version: 1.7.0
+last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
 
@@ -24,7 +24,8 @@ checked by hand, and the known limits.
 | No focused control completely covered by the top bar, a fixed table head or column (2.4.11), 12 pages at 1440 and 1024 px, forwards and backwards | `e2e/keyboard.spec.ts` | a control that nobody can see |
 | Every page has its own title (2.4.2), and a screen reader hears it when a link opens another page (4.1.3) | `usePageTitle.test.tsx`, `router.test.tsx`, `e2e/frame.spec.ts` | a missing or old name |
 | Every navigation item reachable with Tab, focus ring visible on every stop | `e2e/keyboard.spec.ts` | an unreachable item, or a stop with no outline |
-| Drawer closes with Escape and the URL is cleaned | `e2e/keyboard.spec.ts` | dialog stays open |
+| Drawer closes with Escape, the URL is cleaned and the focus is back on its row (2.4.3) | `e2e/keyboard.spec.ts` | dialog stays open, or the focus is lost |
+| Every dialog, drawer and the command palette gives the focus back to what opened it (2.4.3) | `src/design/primitives/returnFocus.test.tsx` | focus on the page's beginning |
 | axe with the command palette open (and with an option active), with the shortcuts help open and with the run picker open | `e2e/command.spec.ts`, `e2e/frame.spec.ts` | any violation |
 | The path of the DEMO_RUNBOOK driven from the keyboard alone, and once more from a recorded run to an attack that joins a running network | `e2e/command.spec.ts`, `e2e/demo.spec.ts` | a step that needs the mouse |
 | Any run found and opened from the keyboard in under five seconds | `e2e/frame.spec.ts` | a slower or failed search |
@@ -131,6 +132,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.7.0 (2026-12-30): the focus returns to what opened a dialog, a drawer or the palette
 - 1.6.0 (2026-12-29): Hidden focus, page titles and the announcement of a new page
 - 1.5.2 (2026-12-27): the tests of the pages Model and Live nodes have run.
 - 1.5.1 (2026-12-24): `ink-subtle` measured with the new colours.

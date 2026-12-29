@@ -70,6 +70,11 @@ class ScenarioPatch(_M):
     mode: Mode | None = None
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
     rounds: int | None = Field(None, ge=1, le=MAX_ROUNDS)
+    expected_revision: ShortText | None = Field(
+        None,
+        description="The ``revision`` of the scenario you read. If it was changed since, nothing is "
+        "saved (409 scenario-changed). Without it the last save wins.",
+    )
 
 
 class ScenarioSummary(_M):
@@ -87,6 +92,10 @@ class ScenarioSummary(_M):
 
 
 class Scenario(ScenarioSummary):
+    revision: str = Field(
+        description="Another one after every change of the scenario or its nodes. Compare it, do not "
+        "read it."
+    )
     nodes: list[RosterNode]
     warnings: list[str] = Field(
         description="Advisories, e.g. more than 60% malicious or a one-node ring."

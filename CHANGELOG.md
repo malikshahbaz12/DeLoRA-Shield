@@ -25,6 +25,11 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - A new page opened half-way down, and Back did not return to the place. Pages open at their top now; Back, Forward and a reload return to where the reader was.
 - With the keyboard, 18 controls got the focus while they were completely behind the top bar or the fixed part of a table. The browser now scrolls them into view.
 - A notice that came up where the pointer rested never went away and covered the buttons below it, and once one notice was dismissed, all later ones stayed. Both go away by themselves after five seconds now.
+- Several people who added a node to one scenario or session at the same moment were all told "created", but some of the nodes were lost. All are kept now.
+- Of two people who changed one scenario, the first lost the changes without a word. The second is told now, sees what is different, and chooses: load the newest, or save anyway. The API takes `expected_revision` for this.
+- Deleting a scenario opened the browser's own grey box. The console asks itself now, says what is deleted and what stays, and the focus is on Cancel.
+- After a dialog, a drawer or the command palette was closed, the keyboard started again at the top of the page. The focus returns to what opened it.
+- A name that was typed but not saved was gone when a node was added.
 - Lines of the audit log were counted from 0 on the screen and in the CSV file. They count from 1 now, as an editor does; links and the API keep their positions.
 - Dates followed the language of the browser, in the middle of English pages. Every time has one form now: "Dec 11, 2026, 13:01:12", in the reader's own time zone.
 - A session that was stopped before its first round said that its nodes were waiting. Settings showed raw words such as `not_deployed`, and an empty address behind a reverse proxy. Refusals began with "Unprocessable Entity". All of these say what they mean now.

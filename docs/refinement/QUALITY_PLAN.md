@@ -2,8 +2,8 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.9.0
-last_updated: 2026-12-29
+version: 1.10.0
+last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
 
@@ -99,6 +99,8 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F24 | The handle that makes a column wider is 6 px wide (WCAG 2.5.8 asks for 24) | | B | Q-14 |
 | F52 | At 1440 px the list of scenarios cuts its last column, the date | | B | Q-14 |
 | F53 | A notice that comes up under a resting pointer stays for good and covers what lies below, such as "Next" in the audit log. Once one was dismissed with its button, every later one stays | | B | Q-6 |
+| F54 | Several people who add a node at the same moment are all told "created", but only some of the nodes are kept, in scenarios and in running sessions | each change wrote the whole list as it had read it before | A | Q-8 |
+| F55 | Whoever closes a dialog, a drawer or the command palette with the keyboard starts again at the top of the page: the focus is lost | Radix gives it back only to a trigger of its own | B | Q-8 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -139,7 +141,7 @@ These hold for every package.
 | **Second: what is wrong or unclear** | | |
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31, F53 | done |
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | done |
-| Q-8 Changing and deleting a scenario | F21, F41 | open |
+| Q-8 Changing and deleting a scenario | F21, F41, F54, F55 | done |
 | Q-9 The API describes its errors | F4 | open |
 | Q-10 Every command explains itself | F5 | open |
 | Q-11 Start and housekeeping | F1, F6 | open |
@@ -416,12 +418,26 @@ Changed on the way: an end of an interval that is nearly all or nearly none is n
 ### Q-8 Changing and deleting a scenario
 
 **Decision.** The console asks with its own dialog, names the scenario, says what is deleted and what stays (its
-sessions), and puts the focus on Cancel. When a scenario is saved, the console sends the time at which it was read
-(`expected_updated_utc`, optional in the API). If somebody saved in between, the API answers 409 `scenario-changed`, and
-the page offers "Load the newest" and "Save mine anyway".
+sessions), and puts the focus on Cancel. When a scenario is saved, the console sends the `revision` that it read
+(`expected_revision`, optional in the API). If somebody saved in between, the API answers 409 `scenario-changed`, and the
+page says what is different now and offers "Load the newest" and "Save mine anyway".
 
-- [ ] `test_a_stale_save_is_refused` and `test_without_the_time_the_last_save_wins` (as today)
-- [ ] `ScenarioBuilderPage.test.tsx`: the dialog, the two ways out of the conflict; the linter forbids `window.confirm`
+The first idea was to compare `updated_utc`. The API writes it to the second, so two changes within one second would look
+the same. `revision` is exact and needs no new column.
+
+- Every change of a scenario, its nodes or a session's nodes holds that scenario or session until it is stored. Whoever
+  changes it at the same time waits, and then reads what the first one left (F54).
+- What is typed and not saved stays in the form when a node is added or the scenario is read again.
+- `useReturnFocus` gives the focus back to what opened a dialog, a drawer or the palette (F55).
+- [x] `test_same_time.py` on SQLite and PostgreSQL: a stale save is refused; without the revision the last save wins (as
+  before); of six saves at once one is taken; nodes that six people add at once are all kept, also while a round is ordered
+- [x] `StudioPage.test.tsx`, `pieces.test.tsx`: the dialog, the two ways out of the conflict; the linter forbids
+  `window.confirm` (`no-alert`)
+- [x] `studio.spec.ts`: two windows on one scenario; `returnFocus.test.tsx`; `keyboard.spec.ts`: the drawer gives the focus
+  back to its row
+
+Found on the way: a control that showed a few pixels beside the fixed first column of a table was left there by the browser.
+The table moves it clear now.
 
 ### Q-9 The API describes its errors
 
@@ -602,6 +618,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.10.0 (2026-12-30): Q-8 done; F54 and F55 found and repaired with it
 - 1.9.0 (2026-12-29): Q-7 done
 - 1.8.0 (2026-12-29): Q-6 done; F53 found and repaired with it
 - 1.7.0 (2026-12-29): Q-5 done; F52 found

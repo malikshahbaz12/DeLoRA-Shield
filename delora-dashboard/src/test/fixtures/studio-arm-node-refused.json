@@ -2,7 +2,7 @@
   "name": "studio-arm-node-refused",
   "request": {
     "method": "POST",
-    "path": "/api/v1/studio/sessions/472b19f46e504350/nodes",
+    "path": "/api/v1/studio/sessions/201015ee1cf6475c/nodes",
     "query": {},
     "body": {
       "node_id": "late-01",
@@ -12,14 +12,14 @@
   "status": 409,
   "headers": {
     "content-type": "application/problem+json",
-    "x-request-id": "542f9af84f9d43a4bb6d0427c9f7a086"
+    "x-request-id": "20ee069ef00447cfbfa6cbc6d62f8b89"
   },
   "body": {
     "type": "urn:delora-shield:problem:comparison-arm",
     "title": "Conflict",
     "status": 409,
     "detail": "this session is an arm of an aggregator comparison: its roster stays identical to the other arms' and cannot be edited",
-    "instance": "/api/v1/studio/sessions/472b19f46e504350/nodes",
-    "request_id": "542f9af84f9d43a4bb6d0427c9f7a086"
+    "instance": "/api/v1/studio/sessions/201015ee1cf6475c/nodes",
+    "request_id": "20ee069ef00447cfbfa6cbc6d62f8b89"
   }
 }

@@ -10,13 +10,166 @@
   "body": [
     {
       "schema_version": "1.0",
-      "type": "studio.round.completed",
+      "type": "round.started",
+      "seq": 6,
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-000",
+      "payload": {}
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.started",
+      "seq": 7,
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-001",
+      "payload": {}
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.started",
+      "seq": 8,
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-002",
+      "payload": {}
+    },
+    {
+      "schema_version": "1.0",
+      "type": "stage1.completed",
+      "seq": 9,
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-000",
+      "payload": {
+        "spectral_ratio": 0.0986026956150649,
+        "stage1_ms": 2.6295289972040337,
+        "threshold": 0.2823,
+        "statistic": "spectral_ratio"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.completed",
       "seq": 10,
-      "ts": "2026-12-29T18:04:19.227Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-000",
+      "payload": {
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 0,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "run_tag": null
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.aggregated",
+      "seq": 11,
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-000",
+      "payload": {
+        "artifact": "global_out.safetensors"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "stage1.completed",
+      "seq": 12,
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-001",
+      "payload": {
+        "spectral_ratio": 0.09962044421365807,
+        "stage1_ms": 1.281919001485221,
+        "threshold": 0.2823,
+        "statistic": "spectral_ratio"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.completed",
+      "seq": 13,
+      "ts": "2026-12-29T18:58:08.863Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-001",
+      "payload": {
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 0,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "run_tag": null
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.aggregated",
+      "seq": 14,
+      "ts": "2026-12-29T18:58:08.864Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-001",
+      "payload": {
+        "artifact": "global_out.safetensors"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "stage1.completed",
+      "seq": 15,
+      "ts": "2026-12-29T18:58:08.864Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-002",
+      "payload": {
+        "spectral_ratio": 0.09777371165614875,
+        "stage1_ms": 1.203601001179777,
+        "threshold": 0.2823,
+        "statistic": "spectral_ratio"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.completed",
+      "seq": 16,
+      "ts": "2026-12-29T18:58:08.864Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-002",
+      "payload": {
+        "verdict_counts": {
+          "ALLOW": 12,
+          "QUARANTINE": 0,
+          "BLOCK": 0,
+          "REJECT": 0
+        },
+        "run_tag": null
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "round.aggregated",
+      "seq": 17,
+      "ts": "2026-12-29T18:58:08.864Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-002",
+      "payload": {
+        "artifact": "global_out.safetensors"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "type": "studio.round.completed",
+      "seq": 18,
+      "ts": "2026-12-29T18:58:09.009Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
-        "session_id": "8147af20d49d4b2c",
+        "session_id": "68c2bc33367743b6",
         "round_index": 3,
         "verdict_counts": {
           "ALLOW": 12,
@@ -24,7 +177,7 @@
         },
         "merged": 12,
         "excluded": 8,
-        "wall_ms": 70.48756799849798,
+        "wall_ms": 79.02337599807652,
         "session_status": "running",
         "current_round": 4
       }
@@ -32,12 +185,12 @@
     {
       "schema_version": "1.0",
       "type": "studio.round.completed",
-      "seq": 11,
-      "ts": "2026-12-29T18:04:19.227Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 19,
+      "ts": "2026-12-29T18:58:09.009Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
-        "session_id": "8147af20d49d4b2c",
+        "session_id": "68c2bc33367743b6",
         "round_index": 4,
         "verdict_counts": {
           "ALLOW": 12,
@@ -45,7 +198,7 @@
         },
         "merged": 12,
         "excluded": 8,
-        "wall_ms": 71.88596799824154,
+        "wall_ms": 51.97712399967713,
         "session_status": "running",
         "current_round": 5
       }
@@ -53,12 +206,12 @@
     {
       "schema_version": "1.0",
       "type": "studio.round.completed",
-      "seq": 12,
-      "ts": "2026-12-29T18:04:19.332Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 20,
+      "ts": "2026-12-29T18:58:09.112Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
-        "session_id": "8147af20d49d4b2c",
+        "session_id": "68c2bc33367743b6",
         "round_index": 5,
         "verdict_counts": {
           "ALLOW": 12,
@@ -66,7 +219,7 @@
         },
         "merged": 12,
         "excluded": 8,
-        "wall_ms": 81.06546999988495,
+        "wall_ms": 55.5503880023025,
         "session_status": "running",
         "current_round": 6
       }
@@ -74,12 +227,12 @@
     {
       "schema_version": "1.0",
       "type": "studio.session.finished",
-      "seq": 13,
-      "ts": "2026-12-29T18:04:19.332Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 21,
+      "ts": "2026-12-29T18:58:09.112Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": null,
       "payload": {
-        "session_id": "8147af20d49d4b2c",
+        "session_id": "68c2bc33367743b6",
         "status": "finished",
         "rounds_completed": 6,
         "error": null
@@ -88,138 +241,39 @@
     {
       "schema_version": "1.0",
       "type": "round.started",
-      "seq": 14,
-      "ts": "2026-12-29T18:04:19.530Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {}
-    },
-    {
-      "schema_version": "1.0",
-      "type": "round.started",
-      "seq": 15,
-      "ts": "2026-12-29T18:04:19.530Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {}
-    },
-    {
-      "schema_version": "1.0",
-      "type": "round.started",
-      "seq": 16,
-      "ts": "2026-12-29T18:04:19.530Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 22,
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {}
     },
     {
       "schema_version": "1.0",
       "type": "round.started",
-      "seq": 17,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 23,
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {}
     },
     {
       "schema_version": "1.0",
       "type": "round.started",
-      "seq": 18,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 24,
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {}
     },
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 19,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "client_id": "node-01",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 20,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "client_id": "node-01",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 21,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "client_id": "node-02",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 22,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "client_id": "node-02",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 23,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "client_id": "node-03",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 24,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "client_id": "node-03",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
       "seq": 25,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-04",
+        "client_id": "node-01",
         "passed": true
       }
     },
@@ -227,11 +281,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 26,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-04",
+        "client_id": "node-01",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -242,11 +296,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 27,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-05",
+        "client_id": "node-02",
         "passed": true
       }
     },
@@ -254,11 +308,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 28,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-05",
+        "client_id": "node-02",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -269,11 +323,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 29,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.874Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-06",
+        "client_id": "node-03",
         "passed": true
       }
     },
@@ -281,11 +335,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 30,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-06",
+        "client_id": "node-03",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -296,11 +350,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 31,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-07",
+        "client_id": "node-04",
         "passed": true
       }
     },
@@ -308,11 +362,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 32,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-07",
+        "client_id": "node-04",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -323,11 +377,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 33,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-08",
+        "client_id": "node-05",
         "passed": true
       }
     },
@@ -335,11 +389,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 34,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-08",
+        "client_id": "node-05",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -350,11 +404,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 35,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-09",
+        "client_id": "node-06",
         "passed": true
       }
     },
@@ -362,11 +416,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 36,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-09",
+        "client_id": "node-06",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -377,11 +431,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 37,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-10",
+        "client_id": "node-07",
         "passed": true
       }
     },
@@ -389,11 +443,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 38,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-10",
+        "client_id": "node-07",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -404,11 +458,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 39,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-11",
+        "client_id": "node-08",
         "passed": true
       }
     },
@@ -416,11 +470,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 40,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-11",
+        "client_id": "node-08",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -431,11 +485,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 41,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-12",
+        "client_id": "node-09",
         "passed": true
       }
     },
@@ -443,11 +497,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 42,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-12",
+        "client_id": "node-09",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -458,11 +512,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 43,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-01",
+        "client_id": "node-10",
         "passed": true
       }
     },
@@ -470,11 +524,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 44,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-01",
+        "client_id": "node-10",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -485,11 +539,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 45,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-02",
+        "client_id": "node-11",
         "passed": true
       }
     },
@@ -497,11 +551,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 46,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-02",
+        "client_id": "node-11",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -512,11 +566,11 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 47,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-03",
+        "client_id": "node-12",
         "passed": true
       }
     },
@@ -524,11 +578,11 @@
       "schema_version": "1.0",
       "type": "verdict.issued",
       "seq": 48,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
+      "round": "round-003",
       "payload": {
-        "client_id": "node-03",
+        "client_id": "node-12",
         "verdict": "ALLOW",
         "stage": "stage1",
         "reasons": [],
@@ -539,575 +593,8 @@
       "schema_version": "1.0",
       "type": "client.validated",
       "seq": 49,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-04",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 50,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-04",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 51,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-05",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 52,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-05",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 53,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-06",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 54,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-06",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 55,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-07",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 56,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-07",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 57,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-08",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 58,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-08",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 59,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-09",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 60,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-09",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 61,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-10",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 62,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-10",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 63,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-11",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 64,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-11",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 65,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-12",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 66,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "client_id": "node-12",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 67,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-01",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 68,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-01",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 69,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-02",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 70,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-02",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 71,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-03",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 72,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-03",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 73,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-04",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 74,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-04",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 75,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-05",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 76,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-05",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 77,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-06",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 78,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-06",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 79,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-07",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 80,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-07",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 81,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-08",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 82,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-08",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 83,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-09",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 84,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-09",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 85,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-10",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 86,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-10",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 87,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-11",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 88,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-11",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 89,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-12",
-        "passed": true
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "verdict.issued",
-      "seq": 90,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-003",
-      "payload": {
-        "client_id": "node-12",
-        "verdict": "ALLOW",
-        "stage": "stage1",
-        "reasons": [],
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "client.validated",
-      "seq": 91,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-01",
@@ -1117,9 +604,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 92,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 50,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-01",
@@ -1136,9 +623,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 93,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 51,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-02",
@@ -1148,9 +635,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 94,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 52,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-02",
@@ -1167,9 +654,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 95,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 53,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-03",
@@ -1179,9 +666,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 96,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 54,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-03",
@@ -1198,9 +685,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 97,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 55,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-04",
@@ -1210,9 +697,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 98,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 56,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-04",
@@ -1229,9 +716,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 99,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 57,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-05",
@@ -1241,9 +728,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 100,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 58,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-05",
@@ -1260,9 +747,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 101,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 59,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-06",
@@ -1272,9 +759,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 102,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 60,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-06",
@@ -1291,9 +778,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 103,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 61,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-07",
@@ -1303,9 +790,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 104,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 62,
+      "ts": "2026-12-29T18:58:09.875Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-07",
@@ -1322,9 +809,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 105,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 63,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-08",
@@ -1334,9 +821,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 106,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 64,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "client_id": "sybil-08",
@@ -1353,9 +840,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 107,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 65,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-01",
@@ -1365,9 +852,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 108,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 66,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-01",
@@ -1380,9 +867,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 109,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 67,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-02",
@@ -1392,9 +879,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 110,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 68,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-02",
@@ -1407,9 +894,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 111,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 69,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-03",
@@ -1419,9 +906,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 112,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 70,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-03",
@@ -1434,9 +921,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 113,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 71,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-04",
@@ -1446,9 +933,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 114,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 72,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-04",
@@ -1461,9 +948,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 115,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 73,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-05",
@@ -1473,9 +960,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 116,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 74,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-05",
@@ -1488,9 +975,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 117,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 75,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-06",
@@ -1500,9 +987,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 118,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 76,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-06",
@@ -1515,9 +1002,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 119,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 77,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-07",
@@ -1527,9 +1014,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 120,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 78,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-07",
@@ -1542,9 +1029,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 121,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 79,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-08",
@@ -1554,9 +1041,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 122,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 80,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-08",
@@ -1569,9 +1056,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 123,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 81,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-09",
@@ -1581,9 +1068,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 124,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 82,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-09",
@@ -1596,9 +1083,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 125,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 83,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-10",
@@ -1608,9 +1095,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 126,
-      "ts": "2026-12-29T18:04:19.531Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 84,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-10",
@@ -1623,9 +1110,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 127,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 85,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-11",
@@ -1635,9 +1122,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 128,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 86,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-11",
@@ -1650,9 +1137,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 129,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 87,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-12",
@@ -1662,9 +1149,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 130,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 88,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "node-12",
@@ -1677,9 +1164,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 131,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 89,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-01",
@@ -1689,9 +1176,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 132,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 90,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-01",
@@ -1708,9 +1195,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 133,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 91,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-02",
@@ -1720,9 +1207,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 134,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 92,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-02",
@@ -1739,9 +1226,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 135,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 93,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-03",
@@ -1751,9 +1238,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 136,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 94,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-03",
@@ -1770,9 +1257,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 137,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 95,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-04",
@@ -1782,9 +1269,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 138,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 96,
+      "ts": "2026-12-29T18:58:09.876Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-04",
@@ -1801,9 +1288,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 139,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 97,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-05",
@@ -1813,9 +1300,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 140,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 98,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-05",
@@ -1832,9 +1319,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 141,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 99,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-06",
@@ -1844,9 +1331,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 142,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 100,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-06",
@@ -1863,9 +1350,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 143,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 101,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-07",
@@ -1875,9 +1362,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 144,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 102,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-07",
@@ -1894,9 +1381,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 145,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 103,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-08",
@@ -1906,9 +1393,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 146,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 104,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "client_id": "sybil-08",
@@ -1925,9 +1412,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 147,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 105,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-01",
@@ -1937,9 +1424,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 148,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 106,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-01",
@@ -1952,9 +1439,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 149,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 107,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-02",
@@ -1964,9 +1451,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 150,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 108,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-02",
@@ -1979,9 +1466,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 151,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 109,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-03",
@@ -1991,9 +1478,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 152,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 110,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-03",
@@ -2006,9 +1493,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 153,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 111,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-04",
@@ -2018,9 +1505,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 154,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 112,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-04",
@@ -2033,9 +1520,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 155,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 113,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-05",
@@ -2045,9 +1532,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 156,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 114,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-05",
@@ -2060,9 +1547,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 157,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 115,
+      "ts": "2026-12-29T18:58:09.877Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-06",
@@ -2072,9 +1559,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 158,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 116,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-06",
@@ -2087,9 +1574,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 159,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 117,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-07",
@@ -2099,9 +1586,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 160,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 118,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-07",
@@ -2114,9 +1601,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 161,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 119,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-08",
@@ -2126,9 +1613,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 162,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 120,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-08",
@@ -2141,9 +1628,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 163,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 121,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-09",
@@ -2153,9 +1640,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 164,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 122,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-09",
@@ -2168,9 +1655,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 165,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 123,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-10",
@@ -2180,9 +1667,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 166,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 124,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-10",
@@ -2195,9 +1682,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 167,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 125,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-11",
@@ -2207,9 +1694,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 168,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 126,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-11",
@@ -2222,9 +1709,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 169,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 127,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-12",
@@ -2234,9 +1721,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 170,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 128,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "node-12",
@@ -2249,9 +1736,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 171,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 129,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-01",
@@ -2261,9 +1748,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 172,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 130,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-01",
@@ -2280,9 +1767,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 173,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 131,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-02",
@@ -2292,9 +1779,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 174,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 132,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-02",
@@ -2311,9 +1798,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 175,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 133,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-03",
@@ -2323,9 +1810,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 176,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 134,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-03",
@@ -2342,9 +1829,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 177,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 135,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-04",
@@ -2354,9 +1841,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 178,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 136,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-04",
@@ -2373,9 +1860,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 179,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 137,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-05",
@@ -2385,9 +1872,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 180,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 138,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-05",
@@ -2404,9 +1891,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 181,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 139,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-06",
@@ -2416,9 +1903,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 182,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 140,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-06",
@@ -2435,9 +1922,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 183,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 141,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-07",
@@ -2447,9 +1934,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 184,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 142,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-07",
@@ -2466,9 +1953,9 @@
     {
       "schema_version": "1.0",
       "type": "client.validated",
-      "seq": 185,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 143,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-08",
@@ -2478,9 +1965,9 @@
     {
       "schema_version": "1.0",
       "type": "verdict.issued",
-      "seq": 186,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 144,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "client_id": "sybil-08",
@@ -2497,97 +1984,13 @@
     {
       "schema_version": "1.0",
       "type": "stage1.completed",
-      "seq": 187,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "spectral_ratio": 0.09962044421365807,
-        "stage1_ms": 1.4378199994098395,
-        "threshold": 0.2823,
-        "statistic": "spectral_ratio"
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "round.completed",
-      "seq": 188,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "verdict_counts": {
-          "ALLOW": 12,
-          "QUARANTINE": 0,
-          "BLOCK": 0,
-          "REJECT": 0
-        },
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "round.aggregated",
-      "seq": 189,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-001",
-      "payload": {
-        "artifact": "global_out.safetensors"
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "stage1.completed",
-      "seq": 190,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "spectral_ratio": 0.09777371165614875,
-        "stage1_ms": 1.7320410006504972,
-        "threshold": 0.2823,
-        "statistic": "spectral_ratio"
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "round.completed",
-      "seq": 191,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "verdict_counts": {
-          "ALLOW": 12,
-          "QUARANTINE": 0,
-          "BLOCK": 0,
-          "REJECT": 0
-        },
-        "run_tag": null
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "round.aggregated",
-      "seq": 192,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
-      "round": "round-002",
-      "payload": {
-        "artifact": "global_out.safetensors"
-      }
-    },
-    {
-      "schema_version": "1.0",
-      "type": "stage1.completed",
-      "seq": 193,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 145,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "spectral_ratio": 0.3897795511311875,
-        "stage1_ms": 4.775687997607747,
+        "stage1_ms": 2.41476199880708,
         "threshold": 0.2823,
         "statistic": "spectral_ratio"
       }
@@ -2595,9 +1998,9 @@
     {
       "schema_version": "1.0",
       "type": "round.completed",
-      "seq": 194,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 146,
+      "ts": "2026-12-29T18:58:09.878Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "verdict_counts": {
@@ -2612,9 +2015,9 @@
     {
       "schema_version": "1.0",
       "type": "round.aggregated",
-      "seq": 195,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 147,
+      "ts": "2026-12-29T18:58:09.879Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-003",
       "payload": {
         "artifact": "global_out.safetensors"
@@ -2623,13 +2026,13 @@
     {
       "schema_version": "1.0",
       "type": "stage1.completed",
-      "seq": 196,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 148,
+      "ts": "2026-12-29T18:58:09.879Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "spectral_ratio": 0.3872034777372288,
-        "stage1_ms": 2.8694070024357643,
+        "stage1_ms": 2.529847999539925,
         "threshold": 0.2823,
         "statistic": "spectral_ratio"
       }
@@ -2637,9 +2040,9 @@
     {
       "schema_version": "1.0",
       "type": "round.completed",
-      "seq": 197,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 149,
+      "ts": "2026-12-29T18:58:09.879Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "verdict_counts": {
@@ -2654,9 +2057,9 @@
     {
       "schema_version": "1.0",
       "type": "round.aggregated",
-      "seq": 198,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 150,
+      "ts": "2026-12-29T18:58:09.879Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-004",
       "payload": {
         "artifact": "global_out.safetensors"
@@ -2665,13 +2068,13 @@
     {
       "schema_version": "1.0",
       "type": "stage1.completed",
-      "seq": 199,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 151,
+      "ts": "2026-12-29T18:58:09.879Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "spectral_ratio": 0.3877594868138024,
-        "stage1_ms": 3.5740750026889145,
+        "stage1_ms": 2.584785997896688,
         "threshold": 0.2823,
         "statistic": "spectral_ratio"
       }
@@ -2679,9 +2082,9 @@
     {
       "schema_version": "1.0",
       "type": "round.completed",
-      "seq": 200,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 152,
+      "ts": "2026-12-29T18:58:09.879Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "verdict_counts": {
@@ -2696,9 +2099,9 @@
     {
       "schema_version": "1.0",
       "type": "round.aggregated",
-      "seq": 201,
-      "ts": "2026-12-29T18:04:19.532Z",
-      "experiment": "studio--8147af20d49d4b2c",
+      "seq": 153,
+      "ts": "2026-12-29T18:58:09.879Z",
+      "experiment": "studio--68c2bc33367743b6",
       "round": "round-005",
       "payload": {
         "artifact": "global_out.safetensors"

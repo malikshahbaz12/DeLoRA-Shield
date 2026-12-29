@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.30.0
-last_updated: 2026-12-29
+version: 1.31.0
+last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
 
@@ -546,7 +546,7 @@ IF-API-12 has no evaluation for it; the scoreboard below is the Studio's ground-
 | Route | Does |
 |---|---|
 | `GET /studio/presets`, `POST /studio/presets/{id}/instantiate` | list presets; create a scenario from one (`seed` picks the malicious positions; optional `mode` overrides the preset's, which is `real`). Presets: Clean 20, Sybil 20/40/60%, Non-IID α 0.1 with a 40% ring, sleeper ring from round 3, late-joining ring at round 4, identity rotation (needs Stage 2 to run: 409 `preset-unavailable` while the active policy has no `stage2` block), mixed |
-| `GET/POST /studio/scenarios`, `GET/PATCH/DELETE /studio/scenarios/{id}`, `POST .../duplicate` | scenario CRUD; `mode` defaults to `real` (LoRA training per node; `synthetic` is the fast preview, never a result). `Scenario` includes its nodes and `warnings` (more than 60% malicious, a one-node ring, a sleeper or node that starts after the last round, rotation without Stage 2) |
+| `GET/POST /studio/scenarios`, `GET/PATCH/DELETE /studio/scenarios/{id}`, `POST .../duplicate` | scenario CRUD; `mode` defaults to `real` (LoRA training per node; `synthetic` is the fast preview, never a result). `Scenario` includes its nodes and `warnings` (more than 60% malicious, a one-node ring, a sleeper or node that starts after the last round, rotation without Stage 2) and a `revision`, another one after every change of the scenario or its nodes. `PATCH` takes `expected_revision`, the one you read: if somebody changed the scenario since, nothing is saved (409 `scenario-changed`). Without it the last save wins. Changes that come at the same moment are done one after the other, none is lost |
 | `GET/POST /studio/scenarios/{id}/nodes`, `POST .../nodes/bulk`, `PATCH/DELETE .../nodes/{node}` | one node, `count` nodes with one role and profile named `<prefix>-NN` (one ring when `profile.ring_id` is set), change, remove. Duplicate ids: 409 `node-exists` |
 | `GET/POST /studio/sessions`, `GET /studio/sessions/{id}` | start a session from a scenario (status `ready`); the session holds a frozen snapshot, so later scenario edits do not reach it |
 | `POST /studio/sessions/{id}/step`, `.../run` (`{"rounds": n}`), `.../resume` | queue one, `n` or every remaining round (202). A busy session: 409 `session-busy`; an ended one: 409 `session-ended` |
@@ -741,6 +741,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.31.0 (2026-12-30): scenarios have a revision; a stale save is refused on request
 - 1.30.0 (2026-12-29): audit log: positions count from 0, the Line column of the CSV file from 1
 - 1.29.0 (2026-12-29): Lists of the Studio take a limit and say their total; GET /studio/session-names
 - 1.28.0 (2026-12-29): Limits of every input, 413 `too-large`, words of a 422, `invalid-username`;

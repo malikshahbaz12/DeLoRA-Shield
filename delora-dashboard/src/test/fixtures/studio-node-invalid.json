@@ -2,7 +2,7 @@
   "name": "studio-node-invalid",
   "request": {
     "method": "POST",
-    "path": "/api/v1/studio/scenarios/6c1b3a48636e4e4a/nodes",
+    "path": "/api/v1/studio/scenarios/80aaad5905de45c1/nodes",
     "query": {},
     "body": {
       "node_id": "node-21",
@@ -15,14 +15,14 @@
   "status": 422,
   "headers": {
     "content-type": "application/problem+json",
-    "x-request-id": "8ad20d49e27f45c5ad8fb2055a2e4d01"
+    "x-request-id": "70205b2770ca4f698d4fffc6bf3810c8"
   },
   "body": {
     "type": "urn:delora-shield:problem:validation",
     "title": "Unprocessable Entity",
     "status": 422,
     "detail": "profile.sample_count: Input should be greater than or equal to 10",
-    "instance": "/api/v1/studio/scenarios/6c1b3a48636e4e4a/nodes",
-    "request_id": "8ad20d49e27f45c5ad8fb2055a2e4d01"
+    "instance": "/api/v1/studio/scenarios/80aaad5905de45c1/nodes",
+    "request_id": "70205b2770ca4f698d4fffc6bf3810c8"
   }
 }

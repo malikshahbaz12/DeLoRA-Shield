@@ -2,16 +2,16 @@
   "name": "studio-scoreboard-baseline",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/472b19f46e504350/scoreboard",
+    "path": "/api/v1/studio/sessions/201015ee1cf6475c/scoreboard",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "df093d5a6eb2464c82d900643601e1f2"
+    "x-request-id": "7b26a214950c4fd1ac4ffe154d4dec85"
   },
   "body": {
-    "session_id": "472b19f46e504350",
+    "session_id": "201015ee1cf6475c",
     "rounds_completed": 5,
     "matrix": {
       "malicious_excluded": 0,
@@ -47,7 +47,7 @@
         "precision": null,
         "recall": 0,
         "honest_fpr": 0,
-        "wall_ms": 51.34656099835411
+        "wall_ms": 40.67128599854186
       },
       {
         "round_index": 1,
@@ -60,7 +60,7 @@
         "precision": null,
         "recall": 0,
         "honest_fpr": 0,
-        "wall_ms": 32.73059400089551
+        "wall_ms": 31.66854799928842
       },
       {
         "round_index": 2,
@@ -73,7 +73,7 @@
         "precision": null,
         "recall": 0,
         "honest_fpr": 0,
-        "wall_ms": 32.230070002697175
+        "wall_ms": 33.860513001855
       },
       {
         "round_index": 3,
@@ -86,7 +86,7 @@
         "precision": null,
         "recall": 0,
         "honest_fpr": 0,
-        "wall_ms": 32.82969399879221
+        "wall_ms": 31.63635499731754
       },
       {
         "round_index": 4,
@@ -99,11 +99,11 @@
         "precision": null,
         "recall": 0,
         "honest_fpr": 0,
-        "wall_ms": 31.76339700075914
+        "wall_ms": 34.450974002538715
       }
     ],
-    "mean_wall_ms": 36.18006320029963,
-    "max_wall_ms": 51.34656099835411,
+    "mean_wall_ms": 34.45753519990831,
+    "max_wall_ms": 40.67128599854186,
     "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks."
   }
 }
