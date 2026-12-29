@@ -2,7 +2,7 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.7.0
+version: 1.7.1
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -64,7 +64,8 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
   (`role="separator"` with value, Left/Right to resize, Enter to reset).
 - **Notifications (4.1.3).** Toasts sit in a polite live region, never take focus, pause while
   the pointer is moved onto them or they hold focus, and each has a dismiss button. Dismissing one never
-  makes the others stay. Errors that need action stay inline.
+  makes the others stay. They never lie over the control that has the focus: they move above it (2.4.11).
+  Errors that need action stay inline.
 - **Focus visible (2.4.7, 2.4.11).** A 2 px accent outline with a 2 px offset on every focusable
   element, checked on every Tab stop by the keyboard test.
 - **Status messages (4.1.3).** Live events, the filtered row count and form errors use live
@@ -132,6 +133,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.7.1 (2026-12-30): notices do not cover the control that has the focus (F56).
 - 1.7.0 (2026-12-30): the focus returns to what opened a dialog, a drawer or the palette
 - 1.6.0 (2026-12-29): Hidden focus, page titles and the announcement of a new page
 - 1.5.2 (2026-12-27): the tests of the pages Model and Live nodes have run.

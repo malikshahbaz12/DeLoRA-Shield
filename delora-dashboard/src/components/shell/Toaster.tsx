@@ -2,14 +2,16 @@
  * Toaster (I-26): bottom-right stack of at most 3 toasts (lib/toast.ts), newest at the bottom.
  * Each auto-dismisses after 5 s; the timer pauses while the pointer moves onto the stack or the
  * stack holds focus. A pointer that only rests where a toast comes up does not pause it: the toast
- * would cover what the reader was about to press for good. The region is a polite live region, so
- * screen readers announce a toast without interrupting.
+ * would cover what the reader was about to press for good. The stack never lies over the control that
+ * has the focus: it moves above it. The region is a polite live region, so screen readers announce a
+ * toast without interrupting.
  */
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "../../lib/cn";
 import { dismissToast, TOAST_MS, useToasts, type Toast } from "../../lib/toast";
+import { useClearOfFocus } from "./useClearOfFocus";
 
 const ICON = { info: Info, success: CircleCheck, error: CircleAlert } as const;
 
@@ -75,6 +77,7 @@ export function Toaster() {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const stack = useRef<HTMLDivElement>(null);
+  const bottom = useClearOfFocus(stack, toasts);
   // A toast that is dismissed takes its button with it, and no browser says "blur" or "leave" then.
   if (hovered && toasts.length === 0) setHovered(false);
   useEffect(() => {
@@ -83,7 +86,8 @@ export function Toaster() {
   return (
     <section
       aria-label="Notifications"
-      className="pointer-events-none fixed right-4 bottom-4 z-[60]"
+      className="pointer-events-none fixed right-4 z-[60]"
+      style={{ bottom }}
     >
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hover/focus only pause the auto-dismiss timer */}
       <div

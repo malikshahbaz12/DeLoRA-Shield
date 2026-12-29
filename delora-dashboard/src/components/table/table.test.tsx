@@ -93,10 +93,9 @@ describe("toasts", () => {
     const region = screen.getByRole("status");
     expect(region).toHaveAttribute("aria-live", "polite");
     expect(within(region).getByText("Export ready.")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Notifications" })).toHaveClass(
-      "right-4",
-      "bottom-4",
-    );
+    const place = screen.getByRole("region", { name: "Notifications" });
+    expect(place).toHaveClass("right-4");
+    expect(place).toHaveStyle({ bottom: "16px" });
     act(() => {
       vi.advanceTimersByTime(TOAST_MS - 100);
     });

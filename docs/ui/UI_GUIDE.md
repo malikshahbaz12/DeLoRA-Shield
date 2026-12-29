@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.26.0
+version: 1.26.1
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -123,7 +123,8 @@ hidden button is a convenience, not the protection.
   you sign out.
 - **Notifications.** Short notices appear bottom right for a few seconds: a lab job finished, a
   value copied, a view saved, a quick run that could not start. At most three show. Moving the
-  pointer onto them or focusing them pauses the timer; a pointer that only rests where one comes up does not. Problems that need you to act stay on the page.
+  pointer onto them or focusing them pauses the timer; a pointer that only rests where one comes up does not.
+  When the control you are using is right there, they stand above it. Problems that need you to act stay on the page.
 - **Banners.** Banners marked **Simulated** (dashed outline, no colour) say how a run was produced:
   "Simulator run", "Fast preview (synthetic lab run)" or "Lab run". Lab runs never appear in Benchmarks.
 - **Panel states.** A panel shows a skeleton while loading, an empty state (an icon, one sentence
@@ -546,6 +547,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.26.1 (2026-12-30): where a notice stands when the control in use is below it.
 - 1.26.0 (2026-12-30): two people on one scenario, and the question before it is deleted
 - 1.25.0 (2026-12-29): line numbers from 1, one form for every time, words in Settings
 - 1.24.0 (2026-12-29): Names of pages, and the place on a page

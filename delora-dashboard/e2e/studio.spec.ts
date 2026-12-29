@@ -172,7 +172,8 @@ test("two windows on one scenario: a stale save is refused, and deleting asks fi
   await page.keyboard.press("Enter");
   await dialog.getByRole("button", { name: "Delete scenario" }).click();
   await expect(page).toHaveURL(/\/studio(\?|$)/);
-  await expect(page.getByTestId("toast")).toContainText("Second window");
+  // Sessions of other people announce themselves too, so there can be more than one notice.
+  await expect(page.getByTestId("toast").filter({ hasText: "Second window" })).toBeVisible();
 
   // The other window still shows it. What it says about a scenario that is gone:
   await rename(other, "Too late");

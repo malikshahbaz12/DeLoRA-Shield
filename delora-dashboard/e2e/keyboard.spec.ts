@@ -102,3 +102,22 @@ for (const width of [1440, 1024]) {
     expect(hidden).toEqual([]);
   });
 }
+
+test("a notice does not lie over the control that has the focus", async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 700 });
+  await page.goto("/settings?view=design");
+  const raise = page.getByRole("button", { name: "Toast", exact: true });
+  await raise.focus();
+  // The button stands where notices come up: at the right, near the lower edge of the window.
+  await raise.evaluate((el) => {
+    window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 24);
+  });
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("toast")).toBeVisible();
+  await expect.poll(async () => (await focusSeen(page))?.seen).toBe(25);
+  // Another control of the same row, while the notice is still there
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Drawer", exact: true })).toBeFocused();
+  await expect.poll(async () => (await focusSeen(page))?.seen).toBe(25);
+  await expect(page.getByTestId("toast")).toBeInViewport({ ratio: 1 });
+});

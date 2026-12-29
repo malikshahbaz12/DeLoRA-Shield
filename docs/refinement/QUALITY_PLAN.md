@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.10.0
+version: 1.10.1
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -101,6 +101,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F53 | A notice that comes up under a resting pointer stays for good and covers what lies below, such as "Next" in the audit log. Once one was dismissed with its button, every later one stays | | B | Q-6 |
 | F54 | Several people who add a node at the same moment are all told "created", but only some of the nodes are kept, in scenarios and in running sessions | each change wrote the whole list as it had read it before | A | Q-8 |
 | F55 | Whoever closes a dialog, a drawer or the command palette with the keyboard starts again at the top of the page: the focus is lost | Radix gives it back only to a trigger of its own | B | Q-8 |
+| F56 | A notice can lie over the control that has the focus, for as long as it stands there: who works with the keyboard does not see where they are | found by the browser tests on a complete server, where somebody else's session finished at that moment | B | Q-8 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -141,7 +142,7 @@ These hold for every package.
 | **Second: what is wrong or unclear** | | |
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31, F53 | done |
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | done |
-| Q-8 Changing and deleting a scenario | F21, F41, F54, F55 | done |
+| Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56 | done |
 | Q-9 The API describes its errors | F4 | open |
 | Q-10 Every command explains itself | F5 | open |
 | Q-11 Start and housekeeping | F1, F6 | open |
@@ -439,6 +440,11 @@ the same. `revision` is exact and needs no new column.
 Found on the way: a control that showed a few pixels beside the fixed first column of a table was left there by the browser.
 The table moves it clear now.
 
+Q-8 was first published (`0a19f06`) before its browser tests on a complete server had ended: the result that was read
+belonged to an earlier run. The real one had two failures. One was the test's own (it expected a single notice, and another
+session's was there too). The other was F56: the notices now move above the control that has the focus.
+- [x] `keyboard.spec.ts`: a notice does not lie over the control that has the focus
+
 ### Q-9 The API describes its errors
 
 **Decision.** One function finishes the OpenAPI description: every answer from 400 up is `application/problem+json`
@@ -618,6 +624,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.10.1 (2026-12-30): F56, found by the browser tests of Q-8 after it was published, and repaired.
 - 1.10.0 (2026-12-30): Q-8 done; F54 and F55 found and repaired with it
 - 1.9.0 (2026-12-29): Q-7 done
 - 1.8.0 (2026-12-29): Q-6 done; F53 found and repaired with it
