@@ -2,58 +2,58 @@
   "name": "studio-timeline",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/d13436e81e764446/timeline",
+    "path": "/api/v1/studio/sessions/8147af20d49d4b2c/timeline",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "d21ea58f76ec498dbcda1fb9c51e0f83"
+    "x-request-id": "1a0be18cf4534d2d917a418a949a9d7e"
   },
   "body": {
-    "session_id": "d13436e81e764446",
+    "session_id": "8147af20d49d4b2c",
     "rounds": [
       {
         "round_index": 0,
-        "experiment_id": "studio--d13436e81e764446",
+        "experiment_id": "studio--8147af20d49d4b2c",
         "verdict_counts": {
           "ALLOW": 12
         },
-        "wall_ms": 88.09892499994021,
+        "wall_ms": 44.03075099980924,
         "added": [],
         "removed": [],
         "changed": []
       },
       {
         "round_index": 1,
-        "experiment_id": "studio--d13436e81e764446",
+        "experiment_id": "studio--8147af20d49d4b2c",
         "verdict_counts": {
           "ALLOW": 12
         },
-        "wall_ms": 77.1553859958658,
+        "wall_ms": 62.822760999551974,
         "added": [],
         "removed": [],
         "changed": []
       },
       {
         "round_index": 2,
-        "experiment_id": "studio--d13436e81e764446",
+        "experiment_id": "studio--8147af20d49d4b2c",
         "verdict_counts": {
           "ALLOW": 12
         },
-        "wall_ms": 70.82207100029336,
+        "wall_ms": 41.1924590007402,
         "added": [],
         "removed": [],
         "changed": []
       },
       {
         "round_index": 3,
-        "experiment_id": "studio--d13436e81e764446",
+        "experiment_id": "studio--8147af20d49d4b2c",
         "verdict_counts": {
           "ALLOW": 12,
           "QUARANTINE": 8
         },
-        "wall_ms": 114.54638299619546,
+        "wall_ms": 70.48756799849798,
         "added": [
           "sybil-01",
           "sybil-02",
@@ -69,24 +69,24 @@
       },
       {
         "round_index": 4,
-        "experiment_id": "studio--d13436e81e764446",
+        "experiment_id": "studio--8147af20d49d4b2c",
         "verdict_counts": {
           "ALLOW": 12,
           "QUARANTINE": 8
         },
-        "wall_ms": 113.93546900217189,
+        "wall_ms": 71.88596799824154,
         "added": [],
         "removed": [],
         "changed": []
       },
       {
         "round_index": 5,
-        "experiment_id": "studio--d13436e81e764446",
+        "experiment_id": "studio--8147af20d49d4b2c",
         "verdict_counts": {
           "ALLOW": 12,
           "QUARANTINE": 8
         },
-        "wall_ms": 117.14655900141224,
+        "wall_ms": 81.06546999988495,
         "added": [],
         "removed": [],
         "changed": []

@@ -3139,10 +3139,16 @@
       },
       "title": "Items",
       "type": "array"
+     },
+     "total": {
+      "description": "Entries there are, whatever ``limit`` is.",
+      "title": "Total",
+      "type": "integer"
      }
     },
     "required": [
-     "items"
+     "items",
+     "total"
     ],
     "title": "ComparisonList",
     "type": "object"
@@ -8240,10 +8246,16 @@
       },
       "title": "Items",
       "type": "array"
+     },
+     "total": {
+      "description": "Entries there are, whatever ``limit`` is.",
+      "title": "Total",
+      "type": "integer"
      }
     },
     "required": [
-     "items"
+     "items",
+     "total"
     ],
     "title": "ScenarioList",
     "type": "object"
@@ -8881,12 +8893,94 @@
       },
       "title": "Items",
       "type": "array"
+     },
+     "total": {
+      "description": "Entries there are, whatever ``limit`` is.",
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "SessionList",
+    "type": "object"
+   },
+   "SessionName": {
+    "additionalProperties": false,
+    "properties": {
+     "created_utc": {
+      "title": "Created Utc",
+      "type": "string"
+     },
+     "experiment_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Run id of the session's rounds; null for a baseline comparison arm.",
+      "title": "Experiment Id"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "ready",
+       "queued",
+       "running",
+       "pausing",
+       "paused",
+       "stopping",
+       "stopped",
+       "finished",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "updated_utc": {
+      "title": "Updated Utc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "status",
+     "experiment_id",
+     "created_utc",
+     "updated_utc"
+    ],
+    "title": "SessionName",
+    "type": "object"
+   },
+   "SessionNames": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "description": "Newest first.",
+      "items": {
+       "$ref": "#/components/schemas/SessionName"
+      },
+      "title": "Items",
+      "type": "array"
      }
     },
     "required": [
      "items"
     ],
-    "title": "SessionList",
+    "title": "SessionNames",
     "type": "object"
    },
    "SessionRound": {
@@ -13750,6 +13844,27 @@
   "/api/v1/studio/comparisons": {
    "get": {
     "operationId": "listComparisons",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "description": "Only so many, the newest first.",
+         "maximum": 1000,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Limit"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -13770,6 +13885,16 @@
        }
       },
       "description": "Studio disabled; the detail says how to enable it."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "List Comparisons",
@@ -14116,6 +14241,27 @@
   "/api/v1/studio/scenarios": {
    "get": {
     "operationId": "listScenarios",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "description": "Only so many, the newest first.",
+         "maximum": 1000,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Limit"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -14136,6 +14282,16 @@
        }
       },
       "description": "Studio disabled; the detail says how to enable it."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "List Scenarios",
@@ -15130,9 +15286,62 @@
     ]
    }
   },
+  "/api/v1/studio/session-names": {
+   "get": {
+    "description": "Every session without its roster: for whoever needs only its name and state.",
+    "operationId": "listStudioSessionNames",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionNames"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      },
+      "description": "Studio disabled; the detail says how to enable it."
+     }
+    },
+    "summary": "List Session Names",
+    "tags": [
+     "studio"
+    ]
+   }
+  },
   "/api/v1/studio/sessions": {
    "get": {
     "operationId": "listStudioSessions",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "description": "Only so many, the newest first.",
+         "maximum": 1000,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Limit"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -15153,6 +15362,16 @@
        }
       },
       "description": "Studio disabled; the detail says how to enable it."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "List Sessions",

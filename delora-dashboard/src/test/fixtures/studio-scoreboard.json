@@ -2,16 +2,16 @@
   "name": "studio-scoreboard",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/d13436e81e764446/scoreboard",
+    "path": "/api/v1/studio/sessions/8147af20d49d4b2c/scoreboard",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "4e8a9fb9e3444d6fa6c73206fc8903e1"
+    "x-request-id": "ec42e5b8e93648e7b5dabe30aa31ef9a"
   },
   "body": {
-    "session_id": "d13436e81e764446",
+    "session_id": "8147af20d49d4b2c",
     "rounds_completed": 6,
     "matrix": {
       "malicious_excluded": 24,
@@ -22,6 +22,24 @@
     "precision": 1,
     "recall": 1,
     "honest_fpr": 0,
+    "precision_count": {
+      "k": 24,
+      "n": 24,
+      "low": 0.8620237953250198,
+      "high": 1
+    },
+    "recall_count": {
+      "k": 24,
+      "n": 24,
+      "low": 0.8620237953250198,
+      "high": 1
+    },
+    "honest_fpr_count": {
+      "k": 0,
+      "n": 72,
+      "low": 0,
+      "high": 0.05065117259645781
+    },
     "rounds": [
       {
         "round_index": 0,
@@ -34,7 +52,7 @@
         "precision": null,
         "recall": null,
         "honest_fpr": 0,
-        "wall_ms": 88.09892499994021
+        "wall_ms": 44.03075099980924
       },
       {
         "round_index": 1,
@@ -47,7 +65,7 @@
         "precision": null,
         "recall": null,
         "honest_fpr": 0,
-        "wall_ms": 77.1553859958658
+        "wall_ms": 62.822760999551974
       },
       {
         "round_index": 2,
@@ -60,7 +78,7 @@
         "precision": null,
         "recall": null,
         "honest_fpr": 0,
-        "wall_ms": 70.82207100029336
+        "wall_ms": 41.1924590007402
       },
       {
         "round_index": 3,
@@ -73,7 +91,7 @@
         "precision": 1,
         "recall": 1,
         "honest_fpr": 0,
-        "wall_ms": 114.54638299619546
+        "wall_ms": 70.48756799849798
       },
       {
         "round_index": 4,
@@ -86,7 +104,7 @@
         "precision": 1,
         "recall": 1,
         "honest_fpr": 0,
-        "wall_ms": 113.93546900217189
+        "wall_ms": 71.88596799824154
       },
       {
         "round_index": 5,
@@ -99,11 +117,11 @@
         "precision": 1,
         "recall": 1,
         "honest_fpr": 0,
-        "wall_ms": 117.14655900141224
+        "wall_ms": 81.06546999988495
       }
     ],
-    "mean_wall_ms": 96.9507988326465,
-    "max_wall_ms": 117.14655900141224,
+    "mean_wall_ms": 61.914162832787646,
+    "max_wall_ms": 81.06546999988495,
     "definition": "Rows: the role you designated (studio database). Columns: excluded (quarantined, blocked or rejected) or merged (allowed). Precision = malicious excluded / all excluded; recall = malicious excluded / all malicious; honest FPR = honest excluded / all honest; counted over node-rounds. A sleeper counts as malicious in every round, also before it attacks."
   }
 }

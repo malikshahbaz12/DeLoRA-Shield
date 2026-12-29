@@ -2,7 +2,7 @@
   "name": "studio-bulk-honest",
   "request": {
     "method": "POST",
-    "path": "/api/v1/studio/scenarios/129c7ff6e15640cf/nodes/bulk",
+    "path": "/api/v1/studio/scenarios/6c1b3a48636e4e4a/nodes/bulk",
     "query": {},
     "body": {
       "count": 12,
@@ -14,10 +14,10 @@
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "958e69fda27e4f0ab205dc8236af11f3"
+    "x-request-id": "729f422b5f13470f9e4562b33c5fb88b"
   },
   "body": {
-    "id": "129c7ff6e15640cf",
+    "id": "6c1b3a48636e4e4a",
     "name": "Untitled scenario",
     "description": "",
     "mode": "synthetic",
@@ -26,8 +26,8 @@
     "n_nodes": 12,
     "n_malicious": 0,
     "rings": {},
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [
       {
         "node_id": "node-01",

@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.6.0
+version: 1.7.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -97,6 +97,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F9 | Pages jump while loading: Spectral 0.24, Live nodes 0.24, Clients 0.12, six others 0.05 to 0.10 (layout shift; good is at most 0.1) | banners and lists that push the page down; grey placeholders of another shape | B | Q-13 |
 | F10 | With "reduce motion" on, a page is too wide for a moment | the rule shortens movements instead of removing them | C | Q-13 |
 | F24 | The handle that makes a column wider is 6 px wide (WCAG 2.5.8 asks for 24) | | B | Q-14 |
+| F52 | At 1440 px the list of scenarios cuts its last column, the date | | B | Q-14 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -133,7 +134,7 @@ These hold for every package.
 | Q-2c No update file stops a round | F51 | done |
 | Q-3 A limit for every input | F2, F28, F34, F48, F49, F50 | done |
 | Q-4 Copying without HTTPS | F32 | done |
-| Q-5 Lists that stay quick | F35 | open |
+| Q-5 Lists that stay quick | F35 | done |
 | **Second: what is wrong or unclear** | | |
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31 | open |
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | open |
@@ -144,7 +145,7 @@ These hold for every package.
 | Q-12 One version | F12 | open |
 | **Third: finish** | | |
 | Q-13 Loading without jumps | F7, F9, F10 | open |
-| Q-14 Small windows and long names | F16, F24 to F27, F33, F39 | open |
+| Q-14 Small windows and long names | F16, F24 to F27, F33, F39, F52 | open |
 | Q-15 High contrast | F36 | open |
 | Q-16 A quiet browser log | F8, F11 | open |
 | **Fourth: proof** | | |
@@ -338,18 +339,26 @@ Measured in Chromium at `http://lan.test:4190`, where the browser has no clipboa
 
 **Decision.**
 
-- `GET /studio/scenarios` and `GET /studio/sessions` take `limit` (1 to 1000) and say `total`. Without `limit` they answer
-  as today, so nothing that uses them breaks. The nodes of all scenarios are read in one query.
-- `GET /studio/session-names` is new: id, name, state and time of every session, nothing else. The run control, the
-  command palette and the chain page need only that.
-- The Studio shows the 50 newest and a button "Show 50 more".
-- [ ] `test_the_list_of_scenarios_asks_the_database_twice`: the number of queries does not depend on the number of
-  scenarios
-- [ ] `test_a_limit_gives_the_newest_and_the_total`; `test_session_names_hold_no_roster`
-- [ ] `StudioPage.test.tsx`: 50 rows, then 100; the total is said; a session that starts in between is not shown twice
-  and pushes none out
+- `GET /studio/scenarios`, `/studio/sessions` and `/studio/comparisons` take `limit` (1 to 1000) and say `total`. Without
+  `limit` they answer as today, so nothing that uses them breaks. The number of questions to the database no longer
+  depends on the length of the list.
+- `GET /studio/session-names` is new: id, name, state, run and times of every session, no roster. The run control, the
+  command palette and the chain page need only that. The database takes the names out of the stored settings, so the
+  rosters are not even read.
+- The Studio shows the 50 newest of each list, says how many there are, and has two buttons: "Show 50 more" and "Show all
+  440". The address keeps the length, so that Back from a session finds its row again.
+- Each step asks for "the newest 100" in one request, not for "the next 50". A session that starts in between is therefore
+  the first row, and no row comes twice.
+- [x] `test_long_lists.py`: the number of questions, the newest and the total, the names without a roster, a session whose
+  job died, and names with characters that JSON writes differently; on SQLite and PostgreSQL
+- [x] `StudioPage.test.tsx`: 50 rows, then 100, then all; the total is said; a session that starts in between; wrong lengths
+  in the address; the focus after the last press. `events.test.ts`: a session started elsewhere reaches every list
 
-Done when 440 sessions cost under 100 kB and 100 ms on this laptop for a page that shows names only.
+Done when 440 sessions cost under 100 kB and 100 ms on this laptop for a page that shows names only. **Measured:** 82 kB
+and 12 to 15 ms (before: 2,365 kB and 150 to 450 ms). The list of sessions costs 282 kB in place of 2.4 MB.
+
+Found on the way: the program that records the API's answers for the console's tests named no mode for its scenarios. Since
+"real" became the default it would have trained models for hours. It now asks for the preview.
 
 ### Q-6 Name, position and focus of a page
 
@@ -467,6 +476,7 @@ that stays the team's step.
 | F26 long words at 390 px | labels in capitals and paths break after `_` and `/` |
 | F27 number over a bar at 390 px | a number is left out when it would touch its neighbour |
 | F16 empty strip on Spectral | both drawings end at the same height |
+| F52 date of a scenario at 1440 px | the column "Updated" fits beside the presets without sideways scrolling |
 
 - [ ] `pages.spec.ts` at 390, 768, 1024 and 1440 px, with a name of 120 characters: no page wider than the window, no
   text over another
@@ -578,6 +588,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.7.0 (2026-12-29): Q-5 done; F52 found
 - 1.6.0 (2026-12-29): Q-4 done: copying works on every address.
 - 1.5.0 (2026-12-29): Q-3 done; its text says what was decided while it was carried out (one limit of 1 MiB for a
   request, 255 characters for names in an address, files measured with their repetitions).

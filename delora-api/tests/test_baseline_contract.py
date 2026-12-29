@@ -232,6 +232,7 @@ def _session(call: Recorder, c: TestClient, scenario: str) -> None:
     _until(lambda: c.get(one).json()["status"] == "finished", "the Studio session")
     call("getStudioSession", c, "GET", one)
     call("listStudioSessions", c, "GET", base)
+    call("listStudioSessionNames", c, "GET", f"{S}/session-names")
     call("listSessionRounds", c, "GET", f"{one}/rounds")
     call("getSessionScoreboard", c, "GET", f"{one}/scoreboard")
     call("getSessionTimeline", c, "GET", f"{one}/timeline")

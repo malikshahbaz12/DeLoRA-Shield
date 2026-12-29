@@ -6,9 +6,10 @@
 import { RUN } from "../app/router.test";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 
-import type { Schemas } from "../api/client";
+import { apiBaseUrl, type Schemas } from "../api/client";
 import {
   attackParams,
   bulkDefaults,
@@ -181,6 +182,87 @@ describe("Studio page", () => {
     await waitFor(() => {
       expect(within(grid).getAllByRole("row").slice(1)).toHaveLength(items.length);
     });
+  });
+});
+
+/** An API with `total` sessions, made of the recorded one; notes every limit it was asked for. */
+function manySessions(total: number) {
+  const one = (body("studio-sessions") as Schemas["SessionList"]).items[0];
+  const state = { total, asked: new Set<string | null>() };
+  server.use(
+    http.get(`${apiBaseUrl()}/api/v1/studio/sessions`, ({ request }) => {
+      const limit = new URL(request.url).searchParams.get("limit");
+      state.asked.add(limit);
+      const n = Math.min(state.total, limit === null ? Infinity : Number(limit));
+      const items = Array.from({ length: n }, (_, i) => {
+        const nth = String(state.total - i);
+        return { ...one, id: `s${nth}`, name: `Session number ${nth}` };
+      });
+      return HttpResponse.json({ items, total: state.total });
+    }),
+  );
+  return state;
+}
+
+describe("long lists", () => {
+  const names = () =>
+    within(screen.getByRole("grid", { name: "Studio sessions" }))
+      .getAllByText(/^Session number/)
+      .map((cell) => cell.textContent);
+
+  it("shows the newest 50 and says how many there are, then 50 more", async () => {
+    const user = userEvent.setup();
+    const api = manySessions(120);
+    const { router } = renderRoute("/studio" + RUN + "&mode=sessions");
+    expect(await screen.findByText("The newest 50 of 120")).toBeInTheDocument();
+    expect(names()).toHaveLength(50);
+    await user.click(screen.getByRole("button", { name: "Show 50 more" }));
+    expect(await screen.findByText("The newest 100 of 120")).toBeInTheDocument();
+    expect(names()).toHaveLength(100);
+    // the address keeps the length, so that Back from a session finds the row again
+    expect(router.state.location.search).toContain("rows=100");
+    await user.click(screen.getByRole("button", { name: "Show all 120" }));
+    expect(await screen.findByText("All 120")).toBeInTheDocument();
+    expect(names()).toHaveLength(120);
+    // the buttons are gone: the reader's place in the page is not
+    expect(screen.queryByRole("button", { name: /^Show (all|50)/ })).toBeNull();
+    expect(screen.getByText("All 120")).toHaveFocus();
+    expect(api.asked).toEqual(new Set(["50", "100", null]));
+  });
+
+  it("a session that starts in between is not shown twice", async () => {
+    const user = userEvent.setup();
+    const api = manySessions(120);
+    renderRoute("/studio" + RUN + "&mode=sessions");
+    await screen.findByText("The newest 50 of 120");
+    api.total = 121;
+    await user.click(screen.getByRole("button", { name: "Show 50 more" }));
+    await screen.findByText("The newest 100 of 121");
+    expect(new Set(names()).size).toBe(100);
+    expect(names()[0]).toBe("Session number 121");
+  });
+
+  it("a short list has no such line", async () => {
+    renderRoute("/studio" + RUN + "&mode=sessions");
+    await screen.findByRole("grid", { name: "Studio sessions" });
+    expect(screen.queryByText(/^The newest|^All /)).toBeNull();
+  });
+
+  it.each(["0", "7", "abc", "99999999", "-50", ""])("no list of length '%s'", async (rows) => {
+    const api = manySessions(3000);
+    renderRoute("/studio" + RUN + `&mode=sessions&rows=${rows}`);
+    expect(await screen.findByText("The newest 50 of 3,000")).toBeInTheDocument();
+    expect(api.asked).toEqual(new Set(["50"]));
+  });
+
+  it("another tab begins with its own newest", async () => {
+    const user = userEvent.setup();
+    manySessions(120);
+    const { router } = renderRoute("/studio" + RUN + "&mode=sessions&rows=100");
+    await screen.findByText("The newest 100 of 120");
+    await user.click(screen.getByRole("tab", { name: "Comparisons" }));
+    await screen.findByRole("grid", { name: "Comparisons" });
+    expect(router.state.location.search).not.toContain("rows");
   });
 });
 

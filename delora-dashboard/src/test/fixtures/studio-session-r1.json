@@ -2,17 +2,17 @@
   "name": "studio-session-r1",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/d13436e81e764446",
+    "path": "/api/v1/studio/sessions/8147af20d49d4b2c",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "6e2a720735214ea1905c12de4509496d"
+    "x-request-id": "700906731f4243d0befa9dfa97050c94"
   },
   "body": {
-    "id": "d13436e81e764446",
-    "scenario_id": "d46df0fafc57425d",
+    "id": "8147af20d49d4b2c",
+    "scenario_id": "5a3c0c18f91f4038",
     "name": "Late ring",
     "mode": "synthetic",
     "seed": 3,
@@ -20,9 +20,9 @@
     "rounds": 6,
     "current_round": 1,
     "target_round": 1,
-    "experiment_id": "studio--d13436e81e764446",
+    "experiment_id": "studio--8147af20d49d4b2c",
     "comparison": null,
-    "job_id": "studio-d13436e81e764446-eb1a3b",
+    "job_id": "studio-8147af20d49d4b2c-272d06",
     "error": null,
     "nodes": [
       {
@@ -242,7 +242,7 @@
         }
       }
     ],
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z"
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:18Z"
   }
 }

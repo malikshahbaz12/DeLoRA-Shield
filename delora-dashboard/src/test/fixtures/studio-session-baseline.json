@@ -2,17 +2,17 @@
   "name": "studio-session-baseline",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/sessions/a6285d8041ff4dc4",
+    "path": "/api/v1/studio/sessions/472b19f46e504350",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "d460a709fb4742a6aa581084cb5f7eb8"
+    "x-request-id": "7e88dfda93774ce9bf3a0bbb0895605a"
   },
   "body": {
-    "id": "a6285d8041ff4dc4",
-    "scenario_id": "129c7ff6e15640cf",
+    "id": "472b19f46e504350",
+    "scenario_id": "6c1b3a48636e4e4a",
     "name": "Untitled scenario",
     "mode": "synthetic",
     "seed": 0,
@@ -22,10 +22,10 @@
     "target_round": 5,
     "experiment_id": null,
     "comparison": {
-      "id": "45dfedbe1a8d4106",
+      "id": "419856bd8fe648df",
       "arm": "fedavg"
     },
-    "job_id": "studio-a6285d8041ff4dc4-5dd6b3",
+    "job_id": "studio-472b19f46e504350-ee65f6",
     "error": null,
     "nodes": [
       {
@@ -445,7 +445,7 @@
         }
       }
     ],
-    "created_utc": "2026-12-12T10:57:42Z",
-    "updated_utc": "2026-12-12T10:57:42Z"
+    "created_utc": "2026-12-29T18:04:21Z",
+    "updated_utc": "2026-12-29T18:04:21Z"
   }
 }

@@ -2,16 +2,16 @@
   "name": "studio-scenario-empty",
   "request": {
     "method": "GET",
-    "path": "/api/v1/studio/scenarios/129c7ff6e15640cf",
+    "path": "/api/v1/studio/scenarios/6c1b3a48636e4e4a",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "26129bd25ee546c0989fc57e8bfa6121"
+    "x-request-id": "84dd918bf89e42538e0ca1c0ea34e37a"
   },
   "body": {
-    "id": "129c7ff6e15640cf",
+    "id": "6c1b3a48636e4e4a",
     "name": "Untitled scenario",
     "description": "",
     "mode": "synthetic",
@@ -20,8 +20,8 @@
     "n_nodes": 0,
     "n_malicious": 0,
     "rings": {},
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [],
     "warnings": []
   }

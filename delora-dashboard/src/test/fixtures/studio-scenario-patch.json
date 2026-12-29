@@ -2,7 +2,7 @@
   "name": "studio-scenario-patch",
   "request": {
     "method": "PATCH",
-    "path": "/api/v1/studio/scenarios/1a0101f394854f2f",
+    "path": "/api/v1/studio/scenarios/4ecb3c5dcf8e4cd9",
     "query": {},
     "body": {
       "name": "Sybil 40% (seed 7)"
@@ -11,10 +11,10 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "3983f0967e3f4381b5c19b9f4707ca75"
+    "x-request-id": "b525d63dfa314a4996686ead2be6b15b"
   },
   "body": {
-    "id": "1a0101f394854f2f",
+    "id": "4ecb3c5dcf8e4cd9",
     "name": "Sybil 40% (seed 7)",
     "description": "20 nodes; 8 form one backdoor ring.",
     "mode": "synthetic",
@@ -25,8 +25,8 @@
     "rings": {
       "ring-a": 8
     },
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [
       {
         "node_id": "node-01",

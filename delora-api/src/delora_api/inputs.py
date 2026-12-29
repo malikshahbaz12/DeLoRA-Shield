@@ -34,6 +34,8 @@ NAME_CHARS = 120
 
 RowNumber = Annotated[int, Field(ge=0, le=MOST)]
 CaseNumber = Annotated[int, Field(ge=1, le=MOST)]
+#: how many of the newest entries of a list
+Newest = Annotated[int, Field(ge=1, le=1000, description="Only so many, the newest first.")]
 #: ids that the API makes itself, and other short words
 ShortText = Annotated[str, Field(max_length=64, pattern=PLAIN)]
 #: runs, rounds and clients are folders and files, whose names end at 255. One that no file can

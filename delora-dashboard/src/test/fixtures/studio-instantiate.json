@@ -6,16 +6,17 @@
     "query": {},
     "body": {
       "seed": 7,
-      "name": "Sybil 40%"
+      "name": "Sybil 40%",
+      "mode": "synthetic"
     }
   },
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "aafda016eb134045b894bffcbf9bb213"
+    "x-request-id": "7b2d9278aea743089195b384740f775d"
   },
   "body": {
-    "id": "1a0101f394854f2f",
+    "id": "4ecb3c5dcf8e4cd9",
     "name": "Sybil 40%",
     "description": "20 nodes; 8 form one backdoor ring.",
     "mode": "synthetic",
@@ -26,8 +27,8 @@
     "rings": {
       "ring-a": 8
     },
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [
       {
         "node_id": "node-01",

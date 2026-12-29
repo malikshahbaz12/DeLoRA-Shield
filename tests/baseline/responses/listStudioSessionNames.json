@@ -1,0 +1,17 @@
+{
+ "operation": "listStudioSessionNames",
+ "status": 200,
+ "content_type": "application/json",
+ "body": {
+  "items": [
+   {
+    "id": "945c851eebf24c4f",
+    "name": "Baseline 2",
+    "status": "finished",
+    "experiment_id": "studio--945c851eebf24c4f",
+    "created_utc": "2026-12-29T18:10:16Z",
+    "updated_utc": "2026-12-29T18:10:16Z"
+   }
+  ]
+ }
+}

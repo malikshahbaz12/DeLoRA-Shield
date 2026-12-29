@@ -2,7 +2,7 @@
   "name": "studio-bulk-ring",
   "request": {
     "method": "POST",
-    "path": "/api/v1/studio/scenarios/129c7ff6e15640cf/nodes/bulk",
+    "path": "/api/v1/studio/scenarios/6c1b3a48636e4e4a/nodes/bulk",
     "query": {},
     "body": {
       "count": 8,
@@ -33,10 +33,10 @@
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "2fd162a3fe7d4964bcee1a3d4d82ea47"
+    "x-request-id": "18e7dcefa73e4d97a9d37359849f86cd"
   },
   "body": {
-    "id": "129c7ff6e15640cf",
+    "id": "6c1b3a48636e4e4a",
     "name": "Untitled scenario",
     "description": "",
     "mode": "synthetic",
@@ -47,8 +47,8 @@
     "rings": {
       "ring-a": 8
     },
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [
       {
         "node_id": "node-01",

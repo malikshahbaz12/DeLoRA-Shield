@@ -8,7 +8,7 @@
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "74c7b1ccd99847cc9895221cc1085a8a"
+    "x-request-id": "1e75472d71c949c09f75a4ce886f6ffe"
   },
   "body": {
     "items": [
@@ -98,7 +98,7 @@
         "n_nodes": 20,
         "n_malicious": 8,
         "available": false,
-        "milestone": "Needs Stage 2 (M4)"
+        "milestone": "the active policy has no Stage 2 block"
       },
       {
         "id": "mixed",

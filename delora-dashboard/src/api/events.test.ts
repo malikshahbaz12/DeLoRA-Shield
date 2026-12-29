@@ -360,6 +360,18 @@ describe("rounds finish faster than the API answers", () => {
     expect(page.requests).toHaveLength(2);
   });
 
+  it.each([
+    ["a list of sessions", keys.sessionList(50)],
+    ["the whole list", keys.sessionList("all")],
+    ["the names of all sessions", keys.sessionNames()],
+  ])("a session started elsewhere reaches %s", async (_, key) => {
+    const page = panel(key);
+    await vi.advanceTimersByTimeAsync(ANSWER_MS);
+    page.send("studio.session.started");
+    await vi.advanceTimersByTimeAsync(ANSWER_MS * 3);
+    expect(page.requests).toHaveLength(2);
+  });
+
   it("does not ask again for a page that was paused or closed meanwhile", async () => {
     for (const end of ["pause", "stop"] as const) {
       const page = panel(keys.experiments());

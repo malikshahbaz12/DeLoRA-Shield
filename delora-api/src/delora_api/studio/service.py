@@ -21,7 +21,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import case, select, update
+from sqlalchemy import case, func, select, update
 
 from delora_api.attacks import StudioRoundTruth, StudioTruth
 from delora_api.counted import counted
@@ -117,6 +117,11 @@ def warnings_for(nodes: list[dict[str, Any]], rounds: int, stage2: bool) -> list
     return out
 
 
+def run_of(session_id: str, arm: str | None) -> str | None:
+    """The run of a session. An arm without a firewall has no verdicts and is no run."""
+    return None if arm and not ARM_BY_ID[arm].firewall else experiment_id(session_id)
+
+
 def _node_dict(node: RosterNode) -> dict[str, Any]:
     return node.model_dump(mode="json")
 
@@ -144,19 +149,30 @@ class StudioService:
         return sc
 
     def _nodes(self, s: Any, sid: str) -> list[dict[str, Any]]:
+        return self._nodes_of(s, [sid])[sid]
+
+    def _nodes_of(self, s: Any, sids: Sequence[str]) -> dict[str, list[dict[str, Any]]]:
+        """The nodes of several scenarios, in one question to the database."""
+        out: dict[str, list[dict[str, Any]]] = {sid: [] for sid in sids}
         rows = s.execute(
-            select(Node).where(Node.scenario_id == sid).order_by(Node.created_utc, Node.node_id)
+            select(Node).where(Node.scenario_id.in_(sids)).order_by(Node.created_utc, Node.node_id)
         ).scalars()
-        return [
-            {
-                "node_id": n.node_id,
-                "designated_role": n.designated_role,
-                "join_round": n.join_round,
-                "leave_round": n.leave_round,
-                "profile": n.profile,
-            }
-            for n in rows
-        ]
+        for n in rows:
+            out[n.scenario_id].append(
+                {
+                    "node_id": n.node_id,
+                    "designated_role": n.designated_role,
+                    "join_round": n.join_round,
+                    "leave_round": n.leave_round,
+                    "profile": n.profile,
+                }
+            )
+        return out
+
+    @staticmethod
+    def _total(s: Any, table: type[Scenario | StudioSession | Comparison], here: int) -> int:
+        """How many entries the list has, of which ``here`` were read."""
+        return s.scalar(select(func.count()).select_from(table)) if here else 0
 
     def _summary(self, sc: Scenario, nodes: list[dict[str, Any]]) -> dict[str, Any]:
         rings: dict[str, int] = {}
@@ -186,16 +202,14 @@ class StudioService:
             warnings=warnings_for(nodes, sc.rounds, self._stage2()),
         )
 
-    def list_scenarios(self) -> sm.ScenarioList:
+    def list_scenarios(self, limit: int | None = None) -> sm.ScenarioList:
         self._ready()
+        newest = select(Scenario).order_by(Scenario.updated_utc.desc(), Scenario.id).limit(limit)
         with self.db.session() as s:
-            items = [
-                sm.ScenarioSummary(**self._summary(sc, self._nodes(s, sc.id)))
-                for sc in s.execute(
-                    select(Scenario).order_by(Scenario.updated_utc.desc(), Scenario.id)
-                ).scalars()
-            ]
-        return sm.ScenarioList(items=items)
+            rows = s.scalars(newest).all()
+            nodes = self._nodes_of(s, [sc.id for sc in rows])
+            items = [sm.ScenarioSummary(**self._summary(sc, nodes[sc.id])) for sc in rows]
+            return sm.ScenarioList(items=items, total=self._total(s, Scenario, len(items)))
 
     def create_scenario(
         self, body: sm.ScenarioIn, nodes: list[dict[str, Any]] | None = None
@@ -507,7 +521,6 @@ class StudioService:
             job = s.get(Job, ss.job_id)
             error = job.error if job is not None and ss.status == "failed" else None
         ref = snap.get("comparison")
-        baseline = ref is not None and not ARM_BY_ID[ref["arm"]].firewall
         return sm.Session(
             id=ss.id,
             scenario_id=ss.scenario_id,
@@ -518,7 +531,7 @@ class StudioService:
             rounds=snap["scenario"]["rounds"],
             current_round=ss.current_round,
             target_round=snap.get("target_round"),
-            experiment_id=None if baseline else experiment_id(ss.id),
+            experiment_id=run_of(ss.id, ref["arm"] if ref else None),
             comparison=sm.ComparisonRef(**ref) if ref else None,
             job_id=ss.job_id,
             error=error,
@@ -595,14 +608,52 @@ class StudioService:
         with self.db.session() as s:
             return self._session_model(s, self._session(s, sid))
 
-    def list_sessions(self) -> sm.SessionList:
+    def list_sessions(self, limit: int | None = None) -> sm.SessionList:
         self._ready()
         q.mark_stale(self.db, self.settings.JOB_STALE_S)
         with self.db.session() as s:
+            # With its job, so that _session_model finds it without asking for each one.
             rows = s.execute(
-                select(StudioSession).order_by(StudioSession.created_utc.desc(), StudioSession.id)
-            ).scalars()
-            return sm.SessionList(items=[self._session_model(s, ss) for ss in rows])
+                select(StudioSession, Job)
+                .outerjoin(Job, Job.id == StudioSession.job_id)
+                .order_by(StudioSession.created_utc.desc(), StudioSession.id)
+                .limit(limit)
+            ).all()
+            items = [self._session_model(s, ss) for ss, _job in rows]
+            return sm.SessionList(items=items, total=self._total(s, StudioSession, len(items)))
+
+    def list_session_names(self) -> sm.SessionNames:
+        """The database takes the two words out of the snapshots; their rosters stay there."""
+        self._ready()
+        q.mark_stale(self.db, self.settings.JOB_STALE_S)
+        t = StudioSession
+        name = t.snapshot[("scenario", "name")].as_string()
+        arm = t.snapshot[("comparison", "arm")].as_string()
+        with self.db.session() as s:
+            for ss, _job in s.execute(
+                select(t, Job)
+                .join(Job, Job.id == t.job_id)
+                .where(t.status.in_(ACTIVE), Job.status.not_in(("queued", "running")))
+            ).all():
+                self._reconcile(s, ss)
+            rows = s.execute(
+                select(t.id, name, t.status, arm, t.created_utc, t.updated_utc).order_by(
+                    t.created_utc.desc(), t.id
+                )
+            ).all()
+        return sm.SessionNames(
+            items=[
+                sm.SessionName(
+                    id=sid,
+                    name=called,
+                    status=status,
+                    experiment_id=run_of(sid, of),
+                    created_utc=iso(created) or "",
+                    updated_utc=iso(updated) or "",
+                )
+                for sid, called, status, of, created, updated in rows
+            ]
+        )
 
     def run(self, sid: str, rounds: int | None) -> sm.Session:
         """Queue rounds: ``rounds`` more, or all remaining when None (resume)."""
@@ -1127,18 +1178,19 @@ class StudioService:
             s.expunge(c)
         return self._comparison_model(c)
 
-    def list_comparisons(self) -> sm.ComparisonList:
+    def list_comparisons(self, limit: int | None = None) -> sm.ComparisonList:
         self._ready()
         q.mark_stale(self.db, self.settings.JOB_STALE_S)
         with self.db.session() as s:
-            rows = list(
-                s.execute(
-                    select(Comparison).order_by(Comparison.created_utc.desc(), Comparison.id)
-                ).scalars()
-            )
+            rows = s.scalars(
+                select(Comparison)
+                .order_by(Comparison.created_utc.desc(), Comparison.id)
+                .limit(limit)
+            ).all()
+            total = self._total(s, Comparison, len(rows))
             for c in rows:
                 s.expunge(c)
-        return sm.ComparisonList(items=[self._comparison_model(c) for c in rows])
+        return sm.ComparisonList(items=[self._comparison_model(c) for c in rows], total=total)
 
     def stop_comparison(self, cid: str) -> sm.Comparison:
         with self.db.session() as s:

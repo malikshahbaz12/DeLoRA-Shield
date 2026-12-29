@@ -226,7 +226,8 @@ describe("the run picker", () => {
 
   it("shows a chosen run on Overview when it is opened from a Studio page", async () => {
     const user = userEvent.setup();
-    const { router } = renderRoute("/studio/sessions/d13436e81e764446");
+    const { id } = body("studio-session") as Schemas["Session"];
+    const { router } = renderRoute(`/studio/sessions/${id}`);
     await waitFor(() => {
       expect(control()).toHaveTextContent("Late ring");
     });

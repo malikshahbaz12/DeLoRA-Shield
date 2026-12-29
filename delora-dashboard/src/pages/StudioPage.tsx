@@ -16,7 +16,10 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
 import {
+  LIST_MOST,
+  LIST_STEP,
   STUDIO_API,
+  type ListLength,
   useCapabilities,
   useComparisons,
   useCreateScenario,
@@ -36,6 +39,7 @@ import { SourceLine } from "../components/shared/SourceLine";
 import { Can } from "../components/account/Can";
 import { defaultMode } from "../components/lab/labDefaults";
 import { ImportDialog } from "../components/studio/ImportDialog";
+import { MoreRows } from "../components/studio/MoreRows";
 import { RoleMix } from "../components/studio/RoleMix";
 import { RoundTicks } from "../components/studio/RoundTicks";
 import { Button } from "../design/primitives/Button";
@@ -240,11 +244,32 @@ function Source({ path }: { path: string }) {
   return <SourceLine source={{ endpoint: `GET ${STUDIO_API}/${path}` }} />;
 }
 
+/** The length of the open list, kept in the address: Back from an entry finds its row again. */
+function useListLength(): [ListLength, (rows: ListLength) => void] {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get("rows");
+  const n = Number(raw);
+  const known =
+    raw === "all" ? raw : n > 0 && n <= LIST_MOST && n % LIST_STEP === 0 ? n : LIST_STEP;
+  const set = (rows: ListLength) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("rows", String(rows));
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  return [known, set];
+}
+
 function ScenariosTab() {
   const caps = useCapabilities();
   // Real LoRA training unless this host cannot train the configured model (decision 2026-12-17).
   const mode = defaultMode(caps.data);
-  const scenarios = useScenarios();
+  const [rows, setRows] = useListLength();
+  const scenarios = useScenarios(rows);
   const presets = useStudioPresets();
   const create = useCreateScenario();
   const navigate = useNavigate();
@@ -325,6 +350,7 @@ function ScenariosTab() {
                   open(s.id);
                 }}
               />
+              <MoreRows query={scenarios} rows={rows} onRows={setRows} />
               <Source path="scenarios" />
             </div>
           )}
@@ -363,7 +389,8 @@ function ScenariosTab() {
 }
 
 function SessionsTab() {
-  const sessions = useStudioSessions();
+  const [rows, setRows] = useListLength();
+  const sessions = useStudioSessions(rows);
   const navigate = useNavigate();
   return (
     <Panel
@@ -393,6 +420,7 @@ function SessionsTab() {
                 void navigate(`/studio/sessions/${s.id}`);
               }}
             />
+            <MoreRows query={sessions} rows={rows} onRows={setRows} />
             <Source path="sessions" />
           </div>
         )}
@@ -402,7 +430,8 @@ function SessionsTab() {
 }
 
 function ComparisonsTab() {
-  const comparisons = useComparisons();
+  const [rows, setRows] = useListLength();
+  const comparisons = useComparisons(rows);
   const navigate = useNavigate();
   return (
     <Panel
@@ -432,6 +461,7 @@ function ComparisonsTab() {
                 void navigate(`/studio/comparisons/${c.id}`);
               }}
             />
+            <MoreRows query={comparisons} rows={rows} onRows={setRows} />
             <Source path="comparisons" />
           </div>
         )}
@@ -458,10 +488,12 @@ export default function StudioPage() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("mode");
   const tab: Tab = TABS.some((t) => t.value === raw) ? (raw as Tab) : "scenarios";
-  const scenarios = useScenarios();
+  const [rows] = useListLength();
+  const scenarios = useScenarios(tab === "scenarios" ? rows : LIST_STEP);
   const setTab = (value: string) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
+      next.delete("rows");
       if (value === "scenarios") next.delete("mode");
       else next.set("mode", value);
       return next;

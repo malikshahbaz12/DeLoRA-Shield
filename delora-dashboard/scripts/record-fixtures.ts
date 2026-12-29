@@ -362,14 +362,9 @@ async function main() {
   if (values["only-studio"]) {
     await recordCapabilities();
     if (values["api-no-lab"] !== undefined) {
-      await record(
-        "studio-scenarios-disabled",
-        `${STUDIO}/scenarios`,
-        {},
-        {
-          base: values["api-no-lab"],
-        },
-      );
+      await record("studio-scenarios-disabled", `${STUDIO}/scenarios`, NEWEST, {
+        base: values["api-no-lab"],
+      });
     }
     await recordStudio();
     return;
@@ -446,14 +441,9 @@ async function main() {
   if (values.lab) await recordLab();
   if (values.studio) await recordStudio();
   if (values["api-no-lab"] !== undefined) {
-    await record(
-      "studio-scenarios-disabled",
-      `${STUDIO}/scenarios`,
-      {},
-      {
-        base: values["api-no-lab"],
-      },
-    );
+    await record("studio-scenarios-disabled", `${STUDIO}/scenarios`, NEWEST, {
+      base: values["api-no-lab"],
+    });
   }
   if (values["api-server"] !== undefined) await recordServer(values["api-server"]);
   if (values["api-interrupt"] !== undefined) {
@@ -880,10 +870,14 @@ async function settled(id: string, until: (s: Json) => boolean) {
   return poll<Json>(`${apiBase}${STUDIO}/sessions/${id}`, until, 600, 200);
 }
 
+/** What the Studio asks of a list at first. */
+const NEWEST = { limit: "50" };
+
 /**
  * Real Studio responses: presets, scenarios and node edits (with the API's warnings and a 422
  * range rejection), and a full session in which an 8-node Sybil ring joins a 12-node network at
- * round 3, recorded with its live events.
+ * round 3, recorded with its live events. Every scenario says that it is synthetic: the API's own
+ * default is real training, which would take hours here.
  */
 async function recordStudio() {
   await record("studio-presets", `${STUDIO}/presets`);
@@ -891,7 +885,7 @@ async function recordStudio() {
     "studio-instantiate",
     `${STUDIO}/presets/sybil-40/instantiate`,
     {},
-    { method: "POST", body: { seed: 7, name: "Sybil 40%" } },
+    { method: "POST", body: { seed: 7, name: "Sybil 40%", mode: "synthetic" } },
   );
   const aId = field(a.body, "id") as string;
   await record(
@@ -911,7 +905,7 @@ async function recordStudio() {
     {},
     {
       method: "POST",
-      body: { name: "Untitled scenario" },
+      body: { name: "Untitled scenario", mode: "synthetic" },
     },
   );
   const bId = field(b.body, "id") as string;
@@ -977,7 +971,11 @@ async function recordStudio() {
   );
 
   // C: warnings (a one-node ring, then more than 60% malicious) and single-node edits.
-  const c = await send("POST", `${STUDIO}/scenarios`, { name: "Warnings", rounds: 3 });
+  const c = await send("POST", `${STUDIO}/scenarios`, {
+    name: "Warnings",
+    mode: "synthetic",
+    rounds: 3,
+  });
   const cId = c.id as string;
   await record(
     "studio-node-add",
@@ -1019,7 +1017,12 @@ async function recordStudio() {
   );
 
   // D: 12 honest nodes, 6 rounds; the session adds an 8-node ring before round 3.
-  const d = await send("POST", `${STUDIO}/scenarios`, { name: "Late ring", rounds: 6, seed: 3 });
+  const d = await send("POST", `${STUDIO}/scenarios`, {
+    name: "Late ring",
+    mode: "synthetic",
+    rounds: 6,
+    seed: 3,
+  });
   const dId = d.id as string;
   await send("POST", `${STUDIO}/scenarios/${dId}/nodes/bulk`, { count: 12, id_prefix: "node" });
   const started = await record(
@@ -1128,7 +1131,7 @@ async function recordStudio() {
     200,
   );
   const done = await record("studio-comparison", `${STUDIO}/comparisons/${cmpId}`);
-  await record("studio-comparisons", `${STUDIO}/comparisons`);
+  await record("studio-comparisons", `${STUDIO}/comparisons`, NEWEST);
   const arms = field(done.body, "arms") as { arm: { id: string }; session: { id: string } }[];
   const baseline = arms.find((a) => a.arm.id === "fedavg")?.session.id ?? "";
   await record("studio-session-baseline", `${STUDIO}/sessions/${baseline}`);
@@ -1142,8 +1145,9 @@ async function recordStudio() {
     { method: "POST", body: { node_id: "late-01", designated_role: "honest" } },
   );
 
-  await record("studio-sessions", `${STUDIO}/sessions`);
-  await record("studio-scenarios", `${STUDIO}/scenarios`);
+  await record("studio-sessions", `${STUDIO}/sessions`, NEWEST);
+  await record("studio-session-names", `${STUDIO}/session-names`);
+  await record("studio-scenarios", `${STUDIO}/scenarios`, NEWEST);
 }
 
 main().catch((error: unknown) => {

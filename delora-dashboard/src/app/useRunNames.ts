@@ -6,14 +6,14 @@ import { useMemo } from "react";
 
 import type { Schemas } from "../api/client";
 import { useLiveRuns } from "../api/live";
-import { useStudioSessions, useSystem } from "../api/queries";
+import { useSessionNames, useSystem } from "../api/queries";
 
 type Run = Pick<Schemas["ExperimentSummary"], "experiment">;
 
 export function useRunNames(runs: readonly Run[], wanted = true): ReadonlyMap<string, string> {
   const some = (experiment: string) => wanted && runs.some((r) => r.experiment === experiment);
   const studioOn = useSystem().data?.lab_enabled === true;
-  const sessions = useStudioSessions(some("studio") && studioOn).data?.items;
+  const sessions = useSessionNames(some("studio") && studioOn).data?.items;
   const live = useLiveRuns({ enabled: some("live"), poll: false }).data?.items;
   return useMemo(() => {
     const names = new Map<string, string>();

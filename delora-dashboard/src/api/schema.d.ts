@@ -1195,6 +1195,26 @@ export interface paths {
         patch: operations["patchScenarioNode"];
         trace?: never;
     };
+    "/api/v1/studio/session-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Session Names
+         * @description Every session without its roster: for whoever needs only its name and state.
+         */
+        get: operations["listStudioSessionNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/studio/sessions": {
         parameters: {
             query?: never;
@@ -2778,6 +2798,11 @@ export interface components {
         ComparisonList: {
             /** Items */
             items: components["schemas"]["Comparison"][];
+            /**
+             * Total
+             * @description Entries there are, whatever ``limit`` is.
+             */
+            total: number;
         };
         /** ComparisonRef */
         ComparisonRef: {
@@ -4897,6 +4922,11 @@ export interface components {
         ScenarioList: {
             /** Items */
             items: components["schemas"]["ScenarioSummary"][];
+            /**
+             * Total
+             * @description Entries there are, whatever ``limit`` is.
+             */
+            total: number;
         };
         /** ScenarioPatch */
         ScenarioPatch: {
@@ -5112,6 +5142,40 @@ export interface components {
         SessionList: {
             /** Items */
             items: components["schemas"]["Session"][];
+            /**
+             * Total
+             * @description Entries there are, whatever ``limit`` is.
+             */
+            total: number;
+        };
+        /** SessionName */
+        SessionName: {
+            /** Created Utc */
+            created_utc: string;
+            /**
+             * Experiment Id
+             * @description Run id of the session's rounds; null for a baseline comparison arm.
+             */
+            experiment_id: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "queued" | "running" | "pausing" | "paused" | "stopping" | "stopped" | "finished" | "failed";
+            /** Updated Utc */
+            updated_utc: string;
+        };
+        /** SessionNames */
+        SessionNames: {
+            /**
+             * Items
+             * @description Newest first.
+             */
+            items: components["schemas"]["SessionName"][];
         };
         /** SessionRound */
         SessionRound: {
@@ -8138,7 +8202,9 @@ export interface operations {
     };
     listComparisons: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8161,6 +8227,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8434,7 +8509,9 @@ export interface operations {
     };
     listScenarios: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8457,6 +8534,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -9212,9 +9298,40 @@ export interface operations {
             };
         };
     };
-    listStudioSessions: {
+    listStudioSessionNames: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionNames"];
+                };
+            };
+            /** @description Studio disabled; the detail says how to enable it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listStudioSessions: {
+        parameters: {
+            query?: {
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9237,6 +9354,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

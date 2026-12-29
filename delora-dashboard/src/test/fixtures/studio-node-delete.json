@@ -2,16 +2,16 @@
   "name": "studio-node-delete",
   "request": {
     "method": "DELETE",
-    "path": "/api/v1/studio/scenarios/d415bb61f8584f70/nodes/r2-02",
+    "path": "/api/v1/studio/scenarios/c9ce3b0b653c4f9d/nodes/r2-02",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "be254b5bf64f4430937934c457eaa1d3"
+    "x-request-id": "4bc7a57658f945f18f3cdafca2f0e469"
   },
   "body": {
-    "id": "d415bb61f8584f70",
+    "id": "c9ce3b0b653c4f9d",
     "name": "Warnings",
     "description": "",
     "mode": "synthetic",
@@ -23,8 +23,8 @@
       "lonely": 1,
       "ring-b": 1
     },
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [
       {
         "node_id": "h-01",

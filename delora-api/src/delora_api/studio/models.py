@@ -95,6 +95,7 @@ class Scenario(ScenarioSummary):
 
 class ScenarioList(_M):
     items: list[ScenarioSummary]
+    total: int = Field(description="Entries there are, whatever ``limit`` is.")
 
 
 class NodePatch(_M):
@@ -187,6 +188,22 @@ class Session(_M):
 
 class SessionList(_M):
     items: list[Session]
+    total: int = Field(description="Entries there are, whatever ``limit`` is.")
+
+
+class SessionName(_M):
+    id: str
+    name: str
+    status: SessionStatus
+    experiment_id: str | None = Field(
+        description="Run id of the session's rounds; null for a baseline comparison arm."
+    )
+    created_utc: str
+    updated_utc: str
+
+
+class SessionNames(_M):
+    items: list[SessionName] = Field(description="Newest first.")
 
 
 class RoundNode(_M):
@@ -357,6 +374,7 @@ class Comparison(_M):
 
 class ComparisonList(_M):
     items: list[Comparison]
+    total: int = Field(description="Entries there are, whatever ``limit`` is.")
 
 
 # ---------------------------------------------------------------- I-32: scenario files

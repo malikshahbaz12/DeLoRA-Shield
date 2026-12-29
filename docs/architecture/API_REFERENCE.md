@@ -2,7 +2,7 @@
 title: API reference
 status: living
 owner: Shahbaz
-version: 1.5.0
+version: 1.6.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -81,13 +81,13 @@ the program. What the answers mean, how errors look and how live events work is 
 
 | Request | Operation | Role | Takes | Answers with | Errors |
 |---|---|---|---|---|---|
-| `GET /studio/comparisons` | `listComparisons` | Viewer |  | [ComparisonList](#type-comparisonlist) | 403 |
+| `GET /studio/comparisons` | `listComparisons` | Viewer | `limit`? | [ComparisonList](#type-comparisonlist) | 403 422 |
 | `POST /studio/comparisons` | `createComparison` | Operator | [ComparisonIn](#type-comparisonin) | [Comparison](#type-comparison) | 403 404 409 413 422 |
 | `GET /studio/comparisons/{comparison_id}` | `getComparison` | Viewer |  | [Comparison](#type-comparison) | 403 404 422 |
 | `POST /studio/comparisons/{comparison_id}/stop` | `stopComparison` | Operator |  | [Comparison](#type-comparison) | 403 404 422 |
 | `GET /studio/presets` | `listStudioPresets` | Viewer |  | [PresetList](#type-presetlist) | 403 |
 | `POST /studio/presets/{preset_id}/instantiate` | `instantiateStudioPreset` | Operator | [InstantiateIn](#type-instantiatein) | [Scenario](#type-scenario) | 403 404 409 413 422 |
-| `GET /studio/scenarios` | `listScenarios` | Viewer |  | [ScenarioList](#type-scenariolist) | 403 |
+| `GET /studio/scenarios` | `listScenarios` | Viewer | `limit`? | [ScenarioList](#type-scenariolist) | 403 422 |
 | `POST /studio/scenarios` | `createScenario` | Operator | [ScenarioIn](#type-scenarioin) | [Scenario](#type-scenario) | 403 404 413 422 |
 | `POST /studio/scenarios/import` | `importScenario` | Operator | [ScenarioImportIn](#type-scenarioimportin) | [ScenarioImportResult](#type-scenarioimportresult) | 403 413 422 |
 | `DELETE /studio/scenarios/{scenario_id}` | `deleteScenario` | Operator |  |  | 403 404 422 |
@@ -101,7 +101,8 @@ the program. What the answers mean, how errors look and how live events work is 
 | `POST /studio/scenarios/{scenario_id}/nodes/bulk` | `bulkAddScenarioNodes` | Operator | [NodeBulk](#type-nodebulk) | [Scenario](#type-scenario) | 403 404 409 413 422 |
 | `DELETE /studio/scenarios/{scenario_id}/nodes/{node_id}` | `deleteScenarioNode` | Operator |  | [Scenario](#type-scenario) | 403 404 409 422 |
 | `PATCH /studio/scenarios/{scenario_id}/nodes/{node_id}` | `patchScenarioNode` | Operator | [NodePatch](#type-nodepatch) | [Scenario](#type-scenario) | 403 404 409 413 422 |
-| `GET /studio/sessions` | `listStudioSessions` | Viewer |  | [SessionList](#type-sessionlist) | 403 |
+| `GET /studio/session-names` | `listStudioSessionNames` | Viewer |  | [SessionNames](#type-sessionnames) | 403 |
+| `GET /studio/sessions` | `listStudioSessions` | Viewer | `limit`? | [SessionList](#type-sessionlist) | 403 422 |
 | `POST /studio/sessions` | `startStudioSession` | Operator | [SessionIn](#type-sessionin) | [Session](#type-session) | 403 404 413 422 |
 | `GET /studio/sessions/{session_id}` | `getStudioSession` | Viewer |  | [Session](#type-session) | 403 404 422 |
 | `GET /studio/sessions/{session_id}/export` | `exportSession` | Analyst | `table`, `format`? | string | 403 404 422 |
@@ -257,7 +258,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-comparisonarm"></a>**ComparisonArm**: `arm` [delora_api__studio__models__ArmInfo](#type-delora_api__studio__models__arminfo); `honest_fpr` number or null; `matrix` [Confusion](#type-confusion); `precision` number or null; `recall` number or null; `rounds` list of [ArmRound](#type-armround); `session` [Session](#type-session)
 - <a id="type-comparisoncell"></a>**ComparisonCell**: `arm` string; `asr` [Spread](#type-spread) or null; `attack` string; `cta` [Spread](#type-spread) or null; `firewall` boolean; `honest_fpr` [Spread](#type-spread) or null; `honest_fpr_count` [RateCount](#type-ratecount) or null; `label` string; `ratio` number; `recall` [Spread](#type-spread) or null; `recall_count` [RateCount](#type-ratecount) or null; `rounds` integer; `source` [ResultSource](#type-resultsource)
 - <a id="type-comparisonin"></a>**ComparisonIn**: `arms`? list of string or null; `scenario_id` string
-- <a id="type-comparisonlist"></a>**ComparisonList**: `items` list of [Comparison](#type-comparison)
+- <a id="type-comparisonlist"></a>**ComparisonList**: `items` list of [Comparison](#type-comparison); `total` integer
 - <a id="type-comparisonref"></a>**ComparisonRef**: `arm` string; `id` string
 - <a id="type-confusion"></a>**Confusion**: `honest_excluded` integer; `honest_merged` integer; `malicious_excluded` integer; `malicious_merged` integer
 - <a id="type-dataprofile"></a>**DataProfile**: `alpha`? number; `kind`? `iid` or `dirichlet`
@@ -351,7 +352,7 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-scenarioimportin"></a>**ScenarioImportIn**: `dry_run`? boolean; `yaml` string
 - <a id="type-scenarioimportresult"></a>**ScenarioImportResult**: `applied` boolean; `diff` [ScenarioDiff](#type-scenariodiff); `scenario` [Scenario](#type-scenario) or null
 - <a id="type-scenarioin"></a>**ScenarioIn**: `description`? string; `mode`? `synthetic` or `real`; `name` string; `rounds`? integer; `seed`? integer
-- <a id="type-scenariolist"></a>**ScenarioList**: `items` list of [ScenarioSummary](#type-scenariosummary)
+- <a id="type-scenariolist"></a>**ScenarioList**: `items` list of [ScenarioSummary](#type-scenariosummary); `total` integer
 - <a id="type-scenariopatch"></a>**ScenarioPatch**: `description`? string or null; `mode`? `synthetic` or `real` or null; `name`? string or null; `rounds`? integer or null; `seed`? integer or null
 - <a id="type-scenariosummary"></a>**ScenarioSummary**: `created_utc` string; `description` string; `id` string; `mode` `synthetic` or `real`; `n_malicious` integer; `n_nodes` integer; `name` string; `rings` map to integer; `rounds` integer; `seed` integer; `updated_utc` string
 - <a id="type-scoreboard"></a>**Scoreboard**: `definition` string; `honest_fpr` number or null; `honest_fpr_count`? [RateCount](#type-ratecount) or null; `matrix` [Confusion](#type-confusion); `max_wall_ms` number or null; `mean_wall_ms` number or null; `precision` number or null; `precision_count`? [RateCount](#type-ratecount) or null; `recall` number or null; `recall_count`? [RateCount](#type-ratecount) or null; `rounds` list of [RoundScore](#type-roundscore); `rounds_completed` integer; `session_id` string
@@ -363,7 +364,9 @@ the program. What the answers mean, how errors look and how live events work is 
 - <a id="type-seriespoint"></a>**SeriesPoint**: `count` [RateCount](#type-ratecount) or null; `x` number; `y` number or null
 - <a id="type-session"></a>**Session**: `comparison`? [ComparisonRef](#type-comparisonref) or null; `created_utc` string; `current_round` integer; `error` string or null; `experiment_id` string or null; `id` string; `job_id` string or null; `mode` `synthetic` or `real`; `name` string; `nodes` list of [RosterNode](#type-rosternode); `rounds` integer; `scenario_id` string or null; `seed` integer; `status` `ready` or `queued` or `running` or `pausing` or `paused` or `stopping` or `stopped` or `finished` or `failed`; `target_round` integer or null; `updated_utc` string
 - <a id="type-sessionin"></a>**SessionIn**: `scenario_id` string
-- <a id="type-sessionlist"></a>**SessionList**: `items` list of [Session](#type-session)
+- <a id="type-sessionlist"></a>**SessionList**: `items` list of [Session](#type-session); `total` integer
+- <a id="type-sessionname"></a>**SessionName**: `created_utc` string; `experiment_id` string or null; `id` string; `name` string; `status` `ready` or `queued` or `running` or `pausing` or `paused` or `stopping` or `stopped` or `finished` or `failed`; `updated_utc` string
+- <a id="type-sessionnames"></a>**SessionNames**: `items` list of [SessionName](#type-sessionname)
 - <a id="type-sessionround"></a>**SessionRound**: `excluded` integer; `experiment_id` string or null; `finished_utc` string or null; `merged` integer; `nodes` list of [RoundNode](#type-roundnode); `round_id` string; `round_index` integer; `started_utc` string or null; `status` string; `timing_ms` map to number; `verdict_counts` map to integer; `wall_ms` number or null
 - <a id="type-sessionroundlist"></a>**SessionRoundList**: `items` list of [SessionRound](#type-sessionround)
 - <a id="type-spread"></a>**Spread**: `high` number; `low` number; `mean` number
@@ -400,6 +403,7 @@ the program. What the answers mean, how errors look and how live events work is 
 
 ## Changelog
 
+- 1.6.0 (2026-12-29): GET /studio/session-names; limit and total of the Studio's lists
 - 1.5.0 (2026-12-29): Generated again: limits of every input, the answer 413 of every operation with a body.
 - 1.4.0 (2026-12-29): `abandoned` of a round's lineage and `judged` of its steps.
 - 1.3.0 (2026-12-28): the hash under which a round was sealed (ADR-028).

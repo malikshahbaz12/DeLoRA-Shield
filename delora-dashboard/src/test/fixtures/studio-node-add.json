@@ -2,7 +2,7 @@
   "name": "studio-node-add",
   "request": {
     "method": "POST",
-    "path": "/api/v1/studio/scenarios/d415bb61f8584f70/nodes",
+    "path": "/api/v1/studio/scenarios/c9ce3b0b653c4f9d/nodes",
     "query": {},
     "body": {
       "node_id": "h-01",
@@ -12,10 +12,10 @@
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "3dd8fd3d95594ad4b990854026849051"
+    "x-request-id": "852ac926228341e09b6226e0edaf49f8"
   },
   "body": {
-    "id": "d415bb61f8584f70",
+    "id": "c9ce3b0b653c4f9d",
     "name": "Warnings",
     "description": "",
     "mode": "synthetic",
@@ -24,8 +24,8 @@
     "n_nodes": 1,
     "n_malicious": 0,
     "rings": {},
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [
       {
         "node_id": "h-01",

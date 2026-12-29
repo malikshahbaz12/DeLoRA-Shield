@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.28.0
+version: 1.29.0
 last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
@@ -551,6 +551,8 @@ IF-API-12 has no evaluation for it; the scoreboard below is the Studio's ground-
 | `POST /studio/sessions/{id}/step`, `.../run` (`{"rounds": n}`), `.../resume` | queue one, `n` or every remaining round (202). A busy session: 409 `session-busy`; an ended one: 409 `session-ended` |
 | `POST /studio/sessions/{id}/pause`, `.../stop` | pause or stop after the current round (`pausing`, `stopping`), or at once when nothing runs |
 | `POST /studio/sessions/{id}/nodes`, `.../nodes/bulk`, `PATCH/DELETE .../nodes/{node}` | edit the live roster; edits apply from the next round |
+| `GET /studio/session-names` | id, name, state, run and times of every session, newest first, without the rosters: for whoever only needs to name a run |
+| `?limit=` on `GET /studio/scenarios`, `/studio/sessions` and `/studio/comparisons` | only so many of the newest (1 to 1000); without it, all. `total` says how many there are either way |
 | `GET /studio/sessions/{id}/rounds` | per round: the nodes that took part, each with submitted id, designated role, `attacking`, verdict, stage, reasons and `merged`; verdict counts and timing |
 | `GET /studio/sessions/{id}/scoreboard` | confusion matrix of designated role × merged/excluded over node-rounds, precision, recall, honest false-positive rate, per round and in total, and wall time per round. `precision_count`, `recall_count` and `honest_fpr_count` hold the k of n behind each total and its 95% Wilson interval. The interval treats every update as independent; updates of one node in several rounds are not, so the real uncertainty is larger |
 | `GET /studio/sessions/{id}/timeline` | per round: added, removed and changed nodes; per node: one cell per round (verdict, submitted id, merged) |
@@ -738,6 +740,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.29.0 (2026-12-29): Lists of the Studio take a limit and say their total; GET /studio/session-names
 - 1.28.0 (2026-12-29): Limits of every input, 413 `too-large`, words of a 422, `invalid-username`;
   `capabilities.studio.limits` has `seed`, `name_chars` and `file_chars`.
 - 1.27.0 (2026-12-29): IF-API-22: `abandoned` and `steps[].judged`; `merge` is `none` when a merge let nobody in; when

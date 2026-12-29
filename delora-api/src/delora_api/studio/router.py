@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import HTMLResponse
 
 from delora_api.auth.audit import created
-from delora_api.inputs import ShortText
+from delora_api.inputs import Newest, ShortText
 from delora_api.problems import ProblemError
 from delora_api.schemas import Problem
 from delora_api.studio import models as sm
@@ -103,8 +103,8 @@ def instantiate_preset(
 @router.get(
     "/scenarios", response_model=sm.ScenarioList, responses=BASE, operation_id="listScenarios"
 )
-def list_scenarios(request: Request) -> sm.ScenarioList:
-    return _svc(request).list_scenarios()
+def list_scenarios(request: Request, limit: Newest | None = None) -> sm.ScenarioList:
+    return _svc(request).list_scenarios(limit)
 
 
 @router.post(
@@ -222,8 +222,19 @@ def delete_node(request: Request, scenario_id: ShortText, node_id: ShortText) ->
 @router.get(
     "/sessions", response_model=sm.SessionList, responses=BASE, operation_id="listStudioSessions"
 )
-def list_sessions(request: Request) -> sm.SessionList:
-    return _svc(request).list_sessions()
+def list_sessions(request: Request, limit: Newest | None = None) -> sm.SessionList:
+    return _svc(request).list_sessions(limit)
+
+
+@router.get(
+    "/session-names",
+    response_model=sm.SessionNames,
+    responses=BASE,
+    operation_id="listStudioSessionNames",
+)
+def list_session_names(request: Request) -> sm.SessionNames:
+    """Every session without its roster: for whoever needs only its name and state."""
+    return _svc(request).list_session_names()
 
 
 @router.post(
@@ -478,8 +489,8 @@ def create_comparison(request: Request, body: sm.ComparisonIn) -> sm.Comparison:
     responses=BASE,
     operation_id="listComparisons",
 )
-def list_comparisons(request: Request) -> sm.ComparisonList:
-    return _svc(request).list_comparisons()
+def list_comparisons(request: Request, limit: Newest | None = None) -> sm.ComparisonList:
+    return _svc(request).list_comparisons(limit)
 
 
 @router.get(

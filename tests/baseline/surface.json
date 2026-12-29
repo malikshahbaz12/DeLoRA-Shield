@@ -87,6 +87,7 @@
   "GET /api/v1/studio/scenarios/{scenario_id} (getScenario)",
   "GET /api/v1/studio/scenarios/{scenario_id}/export (exportScenario)",
   "GET /api/v1/studio/scenarios/{scenario_id}/nodes (listScenarioNodes)",
+  "GET /api/v1/studio/session-names (listStudioSessionNames)",
   "GET /api/v1/studio/sessions (listStudioSessions)",
   "GET /api/v1/studio/sessions/{session_id} (getStudioSession)",
   "GET /api/v1/studio/sessions/{session_id}/export (exportSession)",

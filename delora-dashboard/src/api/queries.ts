@@ -32,7 +32,7 @@
  *
  * Errors are always ApiError (src/api/client.ts), carrying the request id.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { api, apiBaseUrl, offlineError, toApiError, unwrap } from "./client";
@@ -114,14 +114,21 @@ export const keys = {
   probes: (exp: string) => ["experiment", exp, "probes"] as const,
   studio: () => ["studio"] as const,
   presets: () => ["studio", "presets"] as const,
-  scenarios: () => ["studio", "scenarios"] as const,
+  /** The lists of scenarios, however long; an open scenario is asked for on its own. */
+  scenarioLists: () => ["studio", "scenarios", "list"] as const,
+  scenarioList: (rows: ListLength) => ["studio", "scenarios", "list", rows] as const,
   scenario: (id: string) => ["studio", "scenarios", id] as const,
+  /** Everything about sessions: what an event touches. */
   sessions: () => ["studio", "sessions"] as const,
+  /** The lists of sessions, with or without their rosters. */
+  sessionLists: () => ["studio", "sessions", "list"] as const,
+  sessionList: (rows: ListLength) => ["studio", "sessions", "list", rows] as const,
+  sessionNames: () => ["studio", "sessions", "list", "names"] as const,
   session: (id: string) => ["studio", "sessions", id] as const,
   sessionRounds: (id: string) => ["studio", "sessions", id, "rounds"] as const,
   scoreboard: (id: string) => ["studio", "sessions", id, "scoreboard"] as const,
   timeline: (id: string) => ["studio", "sessions", id, "timeline"] as const,
-  comparisons: () => ["studio", "comparisons"] as const,
+  comparisonList: (rows: ListLength) => ["studio", "comparisons", "list", rows] as const,
   comparison: (id: string) => ["studio", "comparisons", id] as const,
 };
 
@@ -647,11 +654,21 @@ export function useStudioPresets() {
   });
 }
 
-export function useScenarios() {
+/** So many of the newest entries of a list, or every one. */
+export type ListLength = number | "all";
+/** The length a list begins with, and what "show more" adds. */
+export const LIST_STEP = 50;
+/** The longest list the API gives by number; beyond it there is only "all". */
+export const LIST_MOST = 1000;
+const newest = (rows: ListLength) => ({ query: rows === "all" ? {} : { limit: rows } });
+
+export function useScenarios(rows: ListLength = LIST_STEP) {
   return useQuery({
-    queryKey: keys.scenarios(),
-    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/scenarios", { signal })),
+    queryKey: keys.scenarioList(rows),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/studio/scenarios", { params: newest(rows), signal })),
     staleTime: STALE.studio,
+    placeholderData: keepPreviousData, // the rows on screen stay while more are fetched
   });
 }
 
@@ -679,7 +696,7 @@ function useScenarioWrite<V>(fn: (vars: V) => Promise<Schemas["Scenario"]>) {
       client.setQueryData(keys.scenario(sc.id), sc);
     },
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+      void client.invalidateQueries({ queryKey: keys.scenarioLists() });
     },
   });
 }
@@ -741,7 +758,7 @@ export function useDeleteScenario() {
       client.removeQueries({ queryKey: keys.scenario(id) });
     },
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+      void client.invalidateQueries({ queryKey: keys.scenarioLists() });
     },
   });
 }
@@ -789,10 +806,21 @@ export function useDeleteNode(scenarioId: string) {
   );
 }
 
-export function useStudioSessions(enabled = true) {
+export function useStudioSessions(rows: ListLength = LIST_STEP) {
   return useQuery({
-    queryKey: keys.sessions(),
-    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/sessions", { signal })),
+    queryKey: keys.sessionList(rows),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/studio/sessions", { params: newest(rows), signal })),
+    staleTime: STALE.session,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The name and state of every session, without the rosters. */
+export function useSessionNames(enabled = true) {
+  return useQuery({
+    queryKey: keys.sessionNames(),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/session-names", { signal })),
     staleTime: STALE.session,
     enabled,
   });
@@ -829,7 +857,7 @@ export function useStartSession() {
       client.setQueryData(keys.session(ss.id), ss);
     },
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: keys.sessions(), exact: true });
+      void client.invalidateQueries({ queryKey: keys.sessionLists() });
     },
   });
 }
@@ -864,7 +892,7 @@ export function useSessionControl(id: string) {
       client.setQueryData(keys.session(ss.id), ss);
     },
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: keys.sessions(), exact: true });
+      void client.invalidateQueries({ queryKey: keys.sessionLists() });
     },
   });
 }
@@ -984,7 +1012,7 @@ export function useImportScenario() {
       if (res.scenario) client.setQueryData(keys.scenario(res.scenario.id), res.scenario);
     },
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+      void client.invalidateQueries({ queryKey: keys.scenarioLists() });
     },
   });
 }
@@ -1004,7 +1032,7 @@ export function useReimportScenario(id: string) {
       if (res.scenario) client.setQueryData(keys.scenario(id), res.scenario);
     },
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: keys.scenarios(), exact: true });
+      void client.invalidateQueries({ queryKey: keys.scenarioLists() });
     },
   });
 }
@@ -1027,12 +1055,13 @@ export function useCreateComparison() {
   });
 }
 
-export function useComparisons(enabled = true) {
+export function useComparisons(rows: ListLength = LIST_STEP) {
   return useQuery({
-    queryKey: keys.comparisons(),
-    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/comparisons", { signal })),
+    queryKey: keys.comparisonList(rows),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/v1/studio/comparisons", { params: newest(rows), signal })),
     staleTime: STALE.studio,
-    enabled,
+    placeholderData: keepPreviousData,
   });
 }
 

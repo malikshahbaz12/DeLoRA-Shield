@@ -18,7 +18,7 @@ import {
   useClients,
   useCreateLabJob,
   useExperiments,
-  useStudioSessions,
+  useSessionNames,
   useSystem,
 } from "../../api/queries";
 import { useEventListener } from "../../app/EventsProvider";
@@ -156,7 +156,7 @@ export function CommandLayer() {
   const allowed = useRouteAccess();
   const can = useCan();
   const mayRun = can("createLabJob");
-  const sessions = useStudioSessions(paletteOpen && studioOn);
+  const sessions = useSessionNames(paletteOpen && studioOn);
   const names = useRunNames(experiments.data?.items ?? [], paletteOpen);
   const shortcuts = useMemo(() => shortcutTable(hasStudio()), []);
 

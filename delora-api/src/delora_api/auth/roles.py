@@ -93,6 +93,7 @@ ROUTES: Final[dict[str, Access]] = {
     "getScenario": V,
     "listScenarioNodes": V,
     "listStudioSessions": V,
+    "listStudioSessionNames": V,
     "getStudioSession": V,
     "listSessionRounds": V,
     "getSessionScoreboard": V,

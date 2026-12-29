@@ -2,16 +2,16 @@
   "name": "studio-projection",
   "request": {
     "method": "GET",
-    "path": "/api/v1/experiments/studio--d13436e81e764446/rounds/round-005/projection",
+    "path": "/api/v1/experiments/studio--8147af20d49d4b2c/rounds/round-005/projection",
     "query": {}
   },
   "status": 200,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "b396b2265db040d39d68f99c9fe78f3a"
+    "x-request-id": "f1b637df70d24abfad595d7740017c86"
   },
   "body": {
-    "experiment_id": "studio--d13436e81e764446",
+    "experiment_id": "studio--8147af20d49d4b2c",
     "round_id": "round-005",
     "representation": "factors",
     "centring": "mean",
@@ -305,7 +305,7 @@
       }
     ],
     "excluded": [],
-    "input_hash": "6e03f3986e60e11077a4031a0c0a1907a81c8766594d18b7de7100997a62defe",
+    "input_hash": "b7378ea4172dc07caa2a3e41f8759d84ae51d273263b5fe9db67a23c29a0e1e5",
     "cache": "miss"
   }
 }

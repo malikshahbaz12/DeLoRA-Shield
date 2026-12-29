@@ -5,16 +5,17 @@
     "path": "/api/v1/studio/scenarios",
     "query": {},
     "body": {
-      "name": "Untitled scenario"
+      "name": "Untitled scenario",
+      "mode": "synthetic"
     }
   },
   "status": 201,
   "headers": {
     "content-type": "application/json",
-    "x-request-id": "bf30301fa12244d88f65d812151756e3"
+    "x-request-id": "f4684cfd7066476f9b47ea76eb81bda7"
   },
   "body": {
-    "id": "129c7ff6e15640cf",
+    "id": "6c1b3a48636e4e4a",
     "name": "Untitled scenario",
     "description": "",
     "mode": "synthetic",
@@ -23,8 +24,8 @@
     "n_nodes": 0,
     "n_malicious": 0,
     "rings": {},
-    "created_utc": "2026-12-12T10:57:38Z",
-    "updated_utc": "2026-12-12T10:57:38Z",
+    "created_utc": "2026-12-29T18:04:17Z",
+    "updated_utc": "2026-12-29T18:04:17Z",
     "nodes": [],
     "warnings": []
   }
