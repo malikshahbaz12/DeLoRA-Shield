@@ -23,7 +23,11 @@ export function RoundTicks({
   if (total <= 0) return null;
   if (total > FEW) {
     return (
-      <span aria-hidden data-testid="round-ticks" className={cn("block h-1 bg-border", className)}>
+      <span
+        aria-hidden
+        data-testid="round-ticks"
+        className={cn("track block h-1 bg-border", className)}
+      >
         <span
           className="block h-full bg-ink-subtle transition-[width] duration-200"
           style={{ width: `${String((Math.min(done, total) / total) * 100)}%` }}
@@ -43,7 +47,7 @@ export function RoundTicks({
               ? "bg-ink-subtle"
               : running && i === done
                 ? "animate-pulse bg-ink-muted"
-                : "bg-border-strong",
+                : "track bg-border-strong",
           )}
         />
       ))}

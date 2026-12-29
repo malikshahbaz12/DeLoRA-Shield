@@ -331,7 +331,7 @@ function Progress({ value, label }: { value: number; label: string }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
-      className="h-1 w-full bg-border-strong"
+      className="track h-1 w-full bg-border-strong"
     >
       <div
         className="h-full bg-ink transition-[width] duration-200"

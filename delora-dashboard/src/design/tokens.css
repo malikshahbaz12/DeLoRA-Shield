@@ -211,6 +211,14 @@
     color: var(--ds-accent-hover);
   }
 
+  /* The reader's own colour for links (high contrast, see the end of this file). */
+  @media (forced-colors: active) {
+    a,
+    a:hover {
+      color: LinkText;
+    }
+  }
+
   code,
   kbd,
   samp {
@@ -243,5 +251,133 @@
   /* Numbers line up in tables, stat tiles and charts. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * High contrast. A reader who gives the browser a contrast theme of the system (Windows) gets its
+ * colours: the browser changes words, links and frames by itself, but nothing that is drawn. So the
+ * names above take the system's colours here, and drawings follow without rules of their own.
+ * Shapes, dashes and words tell the verdicts apart, as everywhere; colour never does it alone.
+ */
+@media (forced-colors: active) {
+  :root,
+  .frame,
+  .lg\:frame {
+    --ds-canvas: Canvas;
+    --ds-surface: Canvas;
+    --ds-surface-sunken: Canvas;
+    --ds-border: GrayText;
+    --ds-border-strong: GrayText;
+    --ds-ink: CanvasText;
+    --ds-ink-muted: CanvasText;
+    --ds-ink-subtle: CanvasText;
+    --ds-accent: Highlight;
+    --ds-accent-hover: Highlight;
+    --ds-accent-weak: Canvas;
+    --ds-allow: CanvasText;
+    --ds-allow-bg: Canvas;
+    --ds-quarantine: CanvasText;
+    --ds-quarantine-bg: Canvas;
+    --ds-block: CanvasText;
+    --ds-block-bg: Canvas;
+    --ds-reject: CanvasText;
+    --ds-reject-bg: Canvas;
+    --ds-allow-mark: CanvasText;
+    --ds-quarantine-mark: CanvasText;
+    --ds-block-mark: CanvasText;
+    --ds-reject-mark: CanvasText;
+    --ds-placeholder: GrayText;
+  }
+
+  /*
+   * Bars, dots and lines that are the ground of an element: the browser would paint them in the
+   * page's own ground. They keep their names, which are the system's colours now.
+   */
+  :is(
+    .bg-ink,
+    .bg-ink-muted,
+    .bg-ink-subtle,
+    .bg-border,
+    .bg-border-strong,
+    .bg-allow,
+    .bg-quarantine,
+    .bg-block,
+    .bg-reject,
+    .bg-placeholder,
+    [style*="background"],
+    [role="switch"],
+    [role="tab"],
+    input[type="range"]
+  ) {
+    forced-color-adjust: none;
+  }
+
+  a.text-accent {
+    color: LinkText;
+  }
+
+  /* The primary button and a ticked box. */
+  .bg-accent {
+    forced-color-adjust: none;
+  }
+  .bg-accent:not(:disabled) {
+    color: HighlightText;
+  }
+
+  /* What cannot be used has the grey that the system keeps for it. */
+  :is(button, input, select, textarea):disabled,
+  [data-disabled] {
+    color: GrayText;
+  }
+
+  /* What a bar fills is hollow, so that the part that is done stands out in any theme. */
+  .track {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+
+  /* What is chosen is filled, with everything in it. */
+  :is(
+    .nav-here,
+    button[aria-pressed="true"]:not(.with-marks),
+    [role="option"]:is([aria-selected="true"], [data-highlighted])
+  ) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+    --ds-surface: Highlight;
+    --ds-surface-sunken: Highlight;
+    --ds-accent-weak: Highlight;
+    --ds-ink: HighlightText;
+    --ds-ink-muted: HighlightText;
+    --ds-ink-subtle: HighlightText;
+    --ds-accent: HighlightText;
+    --ds-accent-hover: HighlightText;
+    --ds-border: HighlightText;
+    --ds-border-strong: HighlightText;
+    --ds-allow: HighlightText;
+    --ds-quarantine: HighlightText;
+    --ds-block: HighlightText;
+    --ds-reject: HighlightText;
+    --ds-allow-mark: HighlightText;
+    --ds-quarantine-mark: HighlightText;
+    --ds-block-mark: HighlightText;
+    --ds-reject-mark: HighlightText;
+  }
+
+  /* Where grey bars stand beside dark ones, a chosen tile keeps its ground and gets a frame. */
+  .with-marks[aria-pressed="true"] {
+    forced-color-adjust: none;
+    box-shadow: inset 0 0 0 3px Highlight;
+  }
+
+  /* In every cell: the first column lies over its row when a table scrolls sideways. */
+  tr:is([aria-selected="true"], [aria-current]) > :is(td, th) {
+    forced-color-adjust: none;
+    box-shadow:
+      inset 0 2px 0 Highlight,
+      inset 0 -2px 0 Highlight;
   }
 }

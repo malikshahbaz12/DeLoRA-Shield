@@ -2,7 +2,7 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.12.2
+version: 0.12.3
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -162,6 +162,7 @@ Playwright against the real API and a job worker, started together with the Stud
 | `visual.spec.ts` | screenshot comparison of every page at 1440×900 and 1920×1080; baselines in `e2e/__screenshots__/` (`--update-snapshots` after an intended change, then review each image) |
 | `security.spec.ts` | I-33: the console's CSP and security headers; an injected inline script and an inline event handler are blocked |
 | `auth.spec.ts` | I-33 (skipped unless `DELORA_PROXY_API` and `E2E_ADMIN_PASSWORD` are set): sign-in, a wrong password, cookie `HttpOnly` and `SameSite=Lax`, the Users and User activity pages, sign-out ends the session |
+| `contrast.spec.ts` | high contrast: ten pages in a dark and a light theme of the system lose nothing that is drawn; what is chosen or disabled can be told |
 | `live.spec.ts` | skipped unless `E2E_LIVE_RUNS` names a scratch copy of `runs/` that the API reads: new rounds and audit lines written to disk appear by themselves, a slow API does not hold the page back, an older round stays, Pause holds the page. Run it alone, because a new newest run changes what the other tests open |
 | `perf.spec.ts` | runs after all others; the budgets in [PERFORMANCE](PERFORMANCE.md); writes `perf-results/perf.json` |
 
@@ -196,6 +197,7 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.12.3 (2026-12-30): `contrast.spec.ts`.
 - 0.12.2 (2026-12-30): `fit.spec.ts`.
 - 0.12.1 (2026-12-30): `loading.spec.ts`.
 - 0.12.0 (2026-12-24): `chain.spec.ts` and the recorded ledger (P5-14).

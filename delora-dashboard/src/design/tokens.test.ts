@@ -3,7 +3,7 @@
  * theme (I-25). Text must reach 4.5:1; graphics (verdict marks, chart marks, 3D shapes, the focus
  * ring) 3:1. Values are read from tokens.css itself, so the test follows any token change.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { COLOUR_GROUPS, contrast, tokenValue } from "./tokens";
 import css from "./tokens.css?raw";
@@ -133,6 +133,17 @@ describe("single theme tokens", () => {
     expect(contrast(F["ds-surface"] ?? "", T["ds-canvas"] ?? "")).toBeGreaterThan(4.5);
   });
 
+  it("high contrast gives every colour name one of the system's colours", () => {
+    const forced = css.slice(css.lastIndexOf("@media (forced-colors: active)"));
+    const block = forced.slice(0, forced.indexOf("}"));
+    const S = Object.fromEntries(
+      [...block.matchAll(/--(ds-[a-z-]+):\s*(\w+);/g)].map((m) => [m[1] ?? "", m[2] ?? ""]),
+    );
+    expect(Object.keys(S).sort()).toEqual(Object.keys(T).sort());
+    const system = ["Canvas", "CanvasText", "GrayText", "Highlight"];
+    expect(Object.values(S).filter((v) => !system.includes(v))).toEqual([]);
+  });
+
   it.each(TEXT)("text %s on %s is at least 4.5:1", (fg, bg) => {
     expect(contrast(T[fg] ?? "", T[bg] ?? "")).toBeGreaterThanOrEqual(4.5);
   });
@@ -150,6 +161,24 @@ describe("contrast()", () => {
 });
 
 describe("tokenValue()", () => {
+  it("reads a colour of the reader's system as digits, and leaves nothing in the page", () => {
+    const real = window.getComputedStyle.bind(window);
+    // jsdom does not know the system's colours: this is what a browser answers.
+    const spy = vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      return (el as HTMLElement).style.color.toLowerCase() === "canvastext"
+        ? ({ color: "rgb(255, 250, 9)" } as CSSStyleDeclaration)
+        : style;
+    });
+    const { style } = document.documentElement;
+    style.setProperty("--ds-word", "CanvasText");
+    const before = document.body.childElementCount;
+    expect(tokenValue("--ds-word")).toBe("#fffa09");
+    expect(document.body.childElementCount).toBe(before);
+    style.removeProperty("--ds-word");
+    spy.mockRestore();
+  });
+
   it("gives six digits also where the production build shortened the colour", () => {
     const { style } = document.documentElement;
     style.setProperty("--ds-short", "#FFF");

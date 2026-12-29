@@ -68,7 +68,7 @@ export function RoundStrip({ sel }: { sel: ReturnType<typeof useRunSelection> })
                 step(e, i);
               }}
               className={cn(
-                "flex h-12 flex-col justify-end border-b-2 px-px pb-0.5",
+                "with-marks flex h-12 flex-col justify-end border-b-2 px-px pb-0.5",
                 rounds.length <= 16 ? "w-6" : rounds.length <= 32 ? "w-3" : "w-2",
                 r.round_id === sel.round
                   ? "border-accent"

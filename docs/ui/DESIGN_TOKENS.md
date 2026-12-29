@@ -2,7 +2,7 @@
 title: Design tokens
 status: living
 owner: Waqar
-version: 2.3.0
+version: 2.4.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -142,6 +142,24 @@ Two rules:
 - Do not lower a token's contrast with `opacity` (axe found exactly that on the phase stepper in
   I-24).
 
+### High contrast
+
+When the reader's system sets a contrast theme (`forced-colors: active`), the names take the system's colours. This is not
+a second theme of ours: no value is chosen here, and there is no switch.
+
+| Tokens | System colour |
+|---|---|
+| `canvas`, `surface`, `surface-sunken`, `accent-weak`, grounds of the badges | `Canvas` |
+| `ink`, `ink-muted`, `ink-subtle`, verdicts and their marks | `CanvasText` |
+| `border`, `border-strong`, `placeholder` | `GrayText` |
+| `accent`, `accent-hover` | `Highlight`; links `LinkText` |
+
+- A chart or a mark needs no rule of its own as long as it uses the names. A bar made of a page element uses one of the
+  `bg-…` classes, or an inline `background`: the browser would paint any other ground away.
+- What is chosen is filled (`Highlight`, words `HighlightText`). A tile that holds bars of two greys gets the class
+  `with-marks`: it keeps its ground and has a frame. The empty part of a progress bar has the class `track`.
+- `tokenValue()` answers with digits also here, because the 3D view cannot read the names of system colours.
+
 ## Type
 
 IBM Plex Sans (400, 500, 600) for text and IBM Plex Mono (400, 500) for ids, hashes and numbers.
@@ -202,6 +220,7 @@ marketing words. Facts are joined with words or commas, not with middle dots. It
 
 ## Changelog
 
+- 2.4.0 (2026-12-30): the system's colours in high contrast (Q-15).
 - 2.3.0 (2026-12-30): the grey of a placeholder; reduced motion takes movements away (Q-13).
 - 2.2.1 (2026-12-24): 420 ms for a node that crosses the wall.
 - 2.2.0 (2026-12-24): new colour scheme: midnight frame, white panels, one blue, marks beside words for the verdicts, the firewall's line.

@@ -1,6 +1,6 @@
 /**
- * Token colours for SVG and three.js, which need real colour values. One theme, so the
- * values are read once per mount.
+ * Token colours for SVG and three.js, which need real colour values. One theme, so the values are
+ * read once per mount, and again when the reader switches high contrast on or off.
  *
  * Chart rules (PRODUCTION ADDENDUM): series use ink, accent and slate tints (`series`, in that
  * order, always paired with a dash pattern or shape); verdict colours only when the series IS a
@@ -9,6 +9,7 @@
 import { useMemo } from "react";
 
 import { tokenValue } from "../../design/tokens";
+import { useMedia } from "../../lib/media";
 
 const FALLBACK: Record<string, string> = {
   ink: "#0b1836",
@@ -26,6 +27,7 @@ const FALLBACK: Record<string, string> = {
 };
 
 export function useChartColors() {
+  const forced = useMedia("(forced-colors: active)");
   return useMemo(() => {
     const t = (name: string) => tokenValue(`--ds-${name}`) || (FALLBACK[name] ?? "");
     const text = t("ink");
@@ -33,6 +35,8 @@ export function useChartColors() {
     const muted = t("ink-muted");
     const subtle = t("ink-subtle");
     return {
+      /** The colours are the reader's own (a contrast theme of the system). */
+      forced,
       text,
       muted,
       subtle,
@@ -48,5 +52,5 @@ export function useChartColors() {
       /** Non-verdict series, in order: ink, accent, then slate tints. */
       series: [text, accent, muted, subtle] as const,
     };
-  }, []);
+  }, [forced]);
 }

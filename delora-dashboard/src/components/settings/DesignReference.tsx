@@ -198,6 +198,9 @@ function Controls() {
         <Button aria-pressed>Selected</Button>
         <Button loading>Loading</Button>
         <Button disabled>Disabled</Button>
+        <Button variant="primary" disabled>
+          Primary, disabled
+        </Button>
         <Button size="sm">Small</Button>
         <IconButton label="Next round" icon={ChevronRight} />
         <IconButton label="Settings" icon={Settings2} variant="secondary" size="sm" />

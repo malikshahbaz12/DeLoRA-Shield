@@ -87,7 +87,7 @@ function TileView({
           onSelect(tile.nodeId);
         }}
         className={cn(
-          "flex h-11 w-full flex-col justify-between rounded-sm border px-2 py-1.5 text-left transition-colors",
+          "with-marks flex h-11 w-full flex-col justify-between rounded-sm border px-2 py-1.5 text-left transition-colors",
           selected
             ? "border-accent bg-accent-weak"
             : "border-border-strong bg-surface hover:bg-surface-sunken",

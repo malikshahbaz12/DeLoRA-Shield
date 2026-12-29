@@ -2,7 +2,7 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.9.0
+version: 1.10.0
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -19,6 +19,7 @@ checked by hand, and the known limits.
 | axe-core, WCAG 2.0/2.1/2.2 A and AA rules | `e2e/routes.spec.ts`: 12 pages (one theme since I-25) | any violation |
 | Every page fits a window of 320, 640 and 1024 px (a 1280 px window at 400% is 320 px wide) | `e2e/frame.spec.ts`: all 17 pages | a page that scrolls sideways |
 | Token contrast (text 4.5:1, graphics 3:1) | `src/design/tokens.test.ts`, the single theme | any pair below its ratio |
+| High contrast (`forced-colors: active`), a dark and a light theme, ten pages: what is drawn in ordinary colours is still seen (words 4.5:1, marks and lines 3:1), and what is chosen or disabled can be told | `e2e/contrast.spec.ts`; `tokens.test.ts` | a line, bar or word that the reader's theme hides |
 | Skip link is the first Tab stop and moves focus to `<main>` | `e2e/keyboard.spec.ts` | focus elsewhere |
 | Nothing moves when the system asks for reduced motion: no transition, no endless animation, no glide of the 3D view | `e2e/flows.spec.ts`, `src/lib/motion.test.ts` | an animation that runs, or a view that moves on after the drag |
 | Nothing jumps while a page loads: with every answer 0.6 s late, 16 pages shift by at most 0.05 (good is up to 0.1), and no page is ever wider than its window; both with and without reduced motion | `e2e/loading.spec.ts` | a page that pushes away what is being read |
@@ -41,6 +42,9 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 - **Not colour alone (1.4.1).** A verdict is always colour, icon and word. In the cluster views it
   is also a shape. Chart series have their own dash pattern and a legend.
+- **Contrast themes of the system.** With `forced-colors: active` (contrast themes in Windows) every colour
+  name takes one of the system's colours, so charts, the 3D view and progress bars follow the reader's theme. What
+  is chosen is filled with the system's colour for selected text, or framed with it; what is disabled is grey.
 - **Text alternatives (1.1.1).** Every chart has a "Table view" with the same values, a caption
   and a source line. The 3D view has a "View as table" link and an equivalent 2D scatter whose
   points are buttons with labels such as "client-07, Quarantined".
@@ -130,11 +134,14 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 - The 3D canvas itself is not readable by screen readers. Its content is fully available in the
   2D scatter and on the Clients page.
 - Hover tooltips on chart marks are also reachable from the table view, not by focusing a bar.
+- High contrast is tested with the two themes that Chromium imitates, not on Windows itself. After a change from one
+  contrast theme to another the drawings of an open page take the new colours when the page is opened again.
 - Automated checks cover what axe can detect. A full manual screen-reader pass (NVDA, VoiceOver)
   has not been done yet.
 
 ## Changelog
 
+- 1.10.0 (2026-12-30): high contrast, tested in two themes (Q-15).
 - 1.9.0 (2026-12-30): the size of what can be pressed; tested on 19 pages (Q-14).
 - 1.8.0 (2026-12-30): nothing jumps while a page loads; now tested (Q-13).
 - 1.7.1 (2026-12-30): notices do not cover the control that has the focus (F56).

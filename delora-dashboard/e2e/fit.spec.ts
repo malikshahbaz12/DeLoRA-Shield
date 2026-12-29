@@ -42,6 +42,10 @@ function longNames(value: unknown): unknown {
 }
 
 async function open(page: Page, url: string) {
+  // The page before may be asking again just now: its answers are finished and the page is gone
+  // before the next one opens, or the answer would be taken away while it is being read.
+  await page.unrouteAll({ behavior: "wait" });
+  await page.goto("about:blank");
   await page.route(
     /\/api\/v1\/(studio\/(scenarios|sessions|comparisons)|live\/runs|experiments)/,
     async (r) => {
@@ -58,6 +62,10 @@ async function open(page: Page, url: string) {
   await page.goto(url, { waitUntil: "networkidle" });
   await expect(page.locator("main h1")).toBeVisible();
 }
+
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
 
 /** What a reader can see of every piece of text, and which pieces lie over another. */
 const collisions = (page: Page) =>

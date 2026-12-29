@@ -5,9 +5,21 @@ function sixDigits(value: string): string {
   return value.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, "#$1$1$2$2$3$3");
 }
 
+/** A colour of the reader's system ("CanvasText", in high contrast) as #rrggbb. */
+function systemColour(word: string): string {
+  const probe = document.createElement("span");
+  probe.style.setProperty("forced-color-adjust", "none");
+  probe.style.color = word;
+  document.body.append(probe);
+  const rgb = getComputedStyle(probe).color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+  probe.remove();
+  return rgb.length === 3 ? `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}` : word;
+}
+
 /** Read a design token's value, e.g. tokenValue("--ds-allow"). Charts and the 3D view need real colours. */
 export function tokenValue(name: string): string {
-  return sixDigits(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return /^[a-z]+$/i.test(value) ? systemColour(value) : sixDigits(value);
 }
 
 function luminance(hex: string): number {

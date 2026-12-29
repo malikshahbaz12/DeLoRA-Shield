@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.16.0
+version: 1.17.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -152,7 +152,7 @@ These hold for every package.
 | **Third: finish** | | |
 | Q-13 Loading without jumps | F7, F9, F10 | done |
 | Q-14 Small windows and long names | F16, F24 to F27, F33, F39, F52; on a phone the button of a warning squeezes its text, and a run id breaks at its hyphens | done |
-| Q-15 High contrast | F36 | open |
+| Q-15 High contrast | F36; in the same mode the words of disabled buttons and every mark of what is chosen | done |
 | Q-16 A quiet browser log | F8, F11 | open |
 | **Fourth: proof** | | |
 | Q-17 Memory over hours | F37 | open |
@@ -551,11 +551,20 @@ is longer than its line still breaks at a hyphen: its parts are easier to read t
 
 **Decision.** In the browser's high-contrast mode (`forced-colors: active`) our colour names take the system's colours:
 words and lines `CanvasText`, surfaces `Canvas`, links `LinkText`, the chosen `Highlight`. Marks of verdicts keep their
-shapes, which already tell them apart; bars get an outline. Nothing opts out of the reader's colours except drawings that
-use system colours themselves.
+shapes, which already tell them apart; the empty part of a progress bar is hollow. Nothing opts out of the reader's
+colours except drawings that use system colours themselves. The 3D view reads the same colours, also when the setting
+changes while the page is open.
 
-- [ ] browser test with `forcedColors: "active"`: words, axes, the threshold line and bars of five pages have at least
-  4.5 to 1 (words) and 3 to 1 (lines) against their ground
+- [x] new `e2e/contrast.spec.ts`: everything that can be seen on ten pages in ordinary colours (words, axes, the
+  threshold line, bars, marks) is still seen in a dark and in a light theme, at least 4.5 to 1 (words) and 3 to 1 (lines)
+- [x] in the same test: the open page, the chosen segment, tab, switch and row can be told from the others, a disabled
+  button keeps its words and has the system's grey, a link has the system's colour for links; axe finds nothing
+
+Before: axis words, the threshold line and the rings of roles were dark on black, every bar made of a page element was
+missing, and nothing showed which page, segment, tab or row was chosen. The browser replaces the colours of words and
+frames, but not those of drawings, and it takes grounds and shadows away. Looking at the pictures found two faults that
+the first version of the test had missed: the empty frame of a disabled main button, and the mark of a chosen row under
+the fixed first column.
 
 ### Q-16 A quiet browser log
 
@@ -653,6 +662,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.17.0 (2026-12-30): Q-15 done: high contrast.
 - 1.16.0 (2026-12-30): Q-14 done: small windows and long names.
 - 1.15.0 (2026-12-30): Q-13 done: a start screen, and pages that do not jump while they load.
 - 1.14.0 (2026-12-30): Q-12 done: one version in every part, and a command that writes and compares it.

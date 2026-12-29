@@ -28,6 +28,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - Several people who added a node to one scenario or session at the same moment were all told "created", but some of the nodes were lost. All are kept now.
 - Of two people who changed one scenario, the first lost the changes without a word. The second is told now, sees what is different, and chooses: load the newest, or save anyway. The API takes `expected_revision` for this.
 - Deleting a scenario opened the browser's own grey box. The console asks itself now, says what is deleted and what stays, and the focus is on Cancel.
+- With a contrast theme of the system (Windows), the words and lines of charts were dark on black, progress bars were missing, and nothing showed which page, tab or row was chosen. The console takes the theme's own colours now, in the 3D view too.
 - After a dialog, a drawer or the command palette was closed, the keyboard started again at the top of the page. The focus returns to what opened it.
 - A notice could lie over the control that has the focus, so that somebody who works with the keyboard did not see where they were. It stands above that control now.
 - A quick run that was cancelled while it waited could still be started, and one that ended at that very moment could be reported as cancelled and stored as succeeded. Cancelling and ending are one step each now, so a run has one end.
