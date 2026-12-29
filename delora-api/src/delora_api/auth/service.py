@@ -256,6 +256,8 @@ class AuthService:
             s.commit()
 
     def purge_idle_sessions(self) -> int:
+        """Delete the sessions that ``resolve_all`` would refuse as idle. Returns how many."""
+        self._ready()
         cutoff = utcnow() - dt.timedelta(seconds=self.settings.SESSION_IDLE_S)
         with self.db.session() as s:
             result = s.execute(delete(AuthSession).where(AuthSession.last_seen_utc < cutoff))
@@ -282,10 +284,6 @@ class AuthService:
         self._ready()
         with self.db.session() as s:
             return [self.user_dict(u) for u in s.scalars(select(User).order_by(User.username))]
-
-    def count_users(self) -> int:
-        with self.db.session() as s:
-            return int(s.scalar(select(func.count()).select_from(User)) or 0)
 
     @staticmethod
     def _check_password(password: str, username: str) -> None:

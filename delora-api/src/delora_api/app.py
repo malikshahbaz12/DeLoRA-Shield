@@ -14,7 +14,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from delora_api import __version__, problems, routers, settlement
+from delora_api import __version__, housekeeping, problems, routers, settlement
 from delora_api.auth import audit
 from delora_api.auth.deps import CSRF_HEADER, authorize
 from delora_api.auth.ratelimit import (
@@ -94,6 +94,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # So do those of the bridge (ADR-020).
             asyncio.create_task(settlement.relay(db, events, settings.JOB_EVENTS_POLL_S)),
         ]
+        if server:  # in local mode nobody signs in
+            tasks.append(asyncio.create_task(housekeeping.clear_up(_app.state.auth)))
+        housekeeping.start_loading(settings)
         try:
             yield
         finally:

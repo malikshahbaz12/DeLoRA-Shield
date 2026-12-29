@@ -62,6 +62,8 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - The threshold line of the spectrum ran through the words beside the largest bar.
 - The console opened its live connection while an Admin still had to set up the second factor, and the server refused it. The check of the containers in CI did not know that new servers ask for that factor, so it failed.
 - Deployment on Arbitrum: the address file names Arbitrum's own block, not the parent chain's. The bridge would have searched more than 300 million blocks for its first event.
+- The first page after a start waited 1.4 s for one answer, because PyTorch was loaded inside that request. The API loads it in the background now, and the answer takes 16 ms.
+- In server mode, the sessions of people who left without signing out stayed in the database for ever. They were refused, but never deleted. They are deleted at the start and every hour now.
 
 ### Added
 - `make matrix` (P7-01): nine methods over the same 39 trained rounds, which are without an attack, or with a backdoor, noise or reversed updates from 20, 40 and 60% of the clients. The plan was written down before, and [its five expectations held](docs/results/RESULTS.md). The full profile is prepared for the lab PC ([hand-over](docs/process/handover/P7-01.md)).

@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.12.0
+version: 1.13.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -147,7 +147,7 @@ These hold for every package.
 | Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56, F57 | done |
 | Q-9 The API describes its errors | F4, F58 | done |
 | Q-10 Every command explains itself | F5 | done |
-| Q-11 Start and housekeeping | F1, F6 | open |
+| Q-11 Start and housekeeping | F1, F6 | done |
 | Q-12 One version | F12 | open |
 | **Third: finish** | | |
 | Q-13 Loading without jumps | F7, F9, F10 | open |
@@ -483,10 +483,12 @@ wrote a server configuration for the address "--help". The help of a shell scrip
 **Decision.** After the start, a background thread loads what the first page needs; `/healthz` does not wait for it. Sessions
 that ended are deleted at the start and once an hour. Two functions that nothing calls are removed.
 
-- [ ] `test_the_first_answer_does_not_import_torch`: the import happens in the background thread
-- [ ] `test_old_sessions_are_deleted_at_the_start`
+- [x] `test_the_first_answer_does_not_import_torch`: the import happens in the background thread
+- [x] `test_old_sessions_are_deleted_at_the_start`
+- [x] `test_a_fault_while_loading_does_not_stop_the_api`, `test_the_clearing_up_waits_for_the_database_and_comes_again`
 
-Done when the first `/capabilities` ten seconds after a start takes under 100 ms.
+Done when the first `/capabilities` ten seconds after a start takes under 100 ms. Measured once before and after on the same
+laptop: 1,407 ms before, 16 ms after; `/healthz` answers 3.8 s after the start, as before.
 
 ### Q-12 One version
 
@@ -636,6 +638,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.13.0 (2026-12-30): Q-11 done: the first page does not wait for PyTorch, ended sessions are deleted.
 - 1.12.0 (2026-12-30): Q-10 done.
 - 1.11.0 (2026-12-30): Q-9 done; F58 found and repaired with it.
 - 1.10.2 (2026-12-30): F57, found while the tests of Q-9 were written, and repaired.

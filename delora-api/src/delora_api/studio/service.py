@@ -1226,10 +1226,6 @@ class StudioService:
             self.stop(sid)
         return self.get_comparison(cid)
 
-    def comparison_snapshot(self, cid: str) -> dict[str, Any]:
-        with self.db.session() as s:
-            return dict(self._comparison(s, cid).snapshot)
-
 
 def settle_status(db: Database, sid: str, normal: str) -> str:
     """Worker side: end a run atomically. ``stopping`` -> ``stopped``, ``pausing`` -> ``paused``,

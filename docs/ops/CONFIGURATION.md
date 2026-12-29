@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.16.1
-last_updated: 2026-12-29
+version: 1.16.2
+last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
 
@@ -48,7 +48,7 @@ Server mode only; local mode has no sign-in and refuses to listen on anything bu
 | Variable | Default | Meaning |
 |---|---|---|
 | `DELORA_SECRET_KEY`, `DELORA_API_SECRET_KEY` | unset | signs session cookies (the database keeps only an HMAC of each cookie). Server mode refuses to start when it is unset, shorter than 32 characters, or a placeholder (`CHANGE_ME`, `changeme`, `secret`, `example`, ...). Make one with `python -c 'import secrets; print(secrets.token_urlsafe(48))'`. Changing it signs everyone out |
-| `DELORA_SESSION_IDLE_S`, `DELORA_API_SESSION_IDLE_S` | `43200` (12 h) | a session unused this long is signed out (60 s to 7 days) |
+| `DELORA_SESSION_IDLE_S`, `DELORA_API_SESSION_IDLE_S` | `43200` (12 h) | a session unused this long is signed out (60 s to 7 days). Its row is deleted at the next start or within an hour |
 | `DELORA_COOKIE_SECURE`, `DELORA_API_COOKIE_SECURE` | `true` | the session cookie is `Secure` and named `__Host-delora_session`. Set `0` only for a plain-HTTP test on loopback (the cookie is then `delora_session`) |
 | `DELORA_REQUIRE_SECOND_FACTOR`, `DELORA_API_REQUIRE_SECOND_FACTOR` | `none` | who must use a second factor at sign-in: `none`, `admin` or `all`. Whoever must and has none can only set it up. `make server-env` writes `admin` for new servers |
 
@@ -287,6 +287,7 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 
 ## Changelog
 
+- 1.16.2 (2026-12-30): when the row of an ended session is deleted.
 - 1.16.1 (2026-12-29): what a question about an unknown run does to `INDEX_TTL_S`.
 - 1.16.0 (2026-12-29): `DELORA_API_LOCAL_NAMES` (ADR-030).
 - 1.15.0 (2026-12-28): `DELORA_API_ONE_CORE`, and when `DELORA_API_EVENTS_POLL_S` stretches (ADR-029).
