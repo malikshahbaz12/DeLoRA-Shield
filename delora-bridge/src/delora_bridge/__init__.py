@@ -7,4 +7,8 @@ no HTTP itself. Start it with ``make bridge``; what to do when something is stuc
 docs/ops/BRIDGE_RUNBOOK.md.
 """
 
+from delora_common.recursion import keep_recursion_guard
+
 __version__ = "0.5.0.dev0"
+
+keep_recursion_guard()

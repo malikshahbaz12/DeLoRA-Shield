@@ -2,7 +2,7 @@
 title: Operations console threat model
 status: accepted
 owner: Shahbaz
-version: 1.5.0
+version: 1.6.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -91,6 +91,7 @@ they count as server operators.
 | T6 | A node sends a poisoned update | A8 | the firewall judges every update (Stage 0, 1 and, where the policy has it, 2); no round is judged with fewer updates than Stage 1 needs; the operator can withdraw a key | `test_a_round_needs_as_many_updates_as_stage_1`, the engine's own tests |
 | I8 | A node learns how near it is to a threshold, or reads another node's update | A8 | a node is told only that its update arrived; its key opens the round's adapter, the frozen head and its own upload, nothing else | `test_a_node_is_not_told_its_verdict` |
 | D3 | Very large or endless uploads | API | body read in parts and cut off at `LIVE_MAX_UPDATE_BYTES`; the header of the file is bounded; nothing is kept from a refused upload | `test_a_large_update_is_refused` |
+| D4 | One small request ends the program: thousands of nested brackets overflow the stack | API, bridge | every program keeps Python's limit of 1000 calls, which `py_ecc`, a part of eth-account, raises to 100,000 when it is imported (`delora_common/recursion.py`). Until 2026-12-29 the API and the bridge ran without it, and an anonymous request of 100 KB ended the API | `test_deep_nesting_is_stopped_and_does_not_end_the_program`, `test_nested_brackets_are_refused_and_the_api_goes_on` |
 | S5 | A web page elsewhere points its own name at 127.0.0.1 and speaks to the console in local mode (DNS rebinding) | A1, A3, A7 | in local mode the API answers only to this computer's names, every other one gets 421 before anything else is looked at ([ADR-030](../architecture/adr/ADR-030-own-names.md)); the web server of the containers does the same. Until 2026-12-29 the API without containers did not, and such a page could read **and change** everything: its `Origin` and `Host` agree | `test_local_names.py`, `scripts/check_containers.sh local` |
 | T7 | A changed or vulnerable part gets into an image | all | bases pinned by digest, libraries by the lock files; the build context is an allow-list; CI scans images, libraries and the git history; the release workflow lists the contents (SBOM) | CI jobs `containers`, `supply-chain` |
 | I9 | A secret ends up in an image or in the repository | A6 | `.dockerignore` lets only named folders in; secrets come from `deploy/.env` (mode 600, never in git); gitleaks reads every commit | `make scan-secrets` |
@@ -168,6 +169,7 @@ passed, and the scans found nothing new (167 commits).
 
 ## Changelog
 
+- 1.6.0 (2026-12-29): D4: a request of nested brackets.
 - 1.5.0 (2026-12-29): S5 was wrong for a start without containers, and is closed now (ADR-030).
 - 1.4.0 (2026-12-27): second factor at sign-in (ADR-027) and the keys of validators (ADR-026).
 - 1.3.0 (2026-12-24): containers: S5, T7, I9, E4, accepted findings of the scans, two CI jobs (P6-04).

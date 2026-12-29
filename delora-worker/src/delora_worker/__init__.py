@@ -6,4 +6,8 @@ column on SQLite), runs up to ``DELORA_WORKER_CONCURRENCY`` at once, heartbeats 
 ``interrupted`` so they can be retried. Start it with ``make worker``.
 """
 
+from delora_common.recursion import keep_recursion_guard
+
 __version__ = "0.5.0.dev0"
+
+keep_recursion_guard()

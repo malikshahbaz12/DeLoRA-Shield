@@ -28,6 +28,9 @@ from pathlib import Path
 from typing import Any
 
 from delora_common.node_wallet import STAKE_CHAINS, wallet_message
+from delora_common.recursion import keep_recursion_guard
+
+keep_recursion_guard()
 
 PASSPHRASE_ENV = "DELORA_WALLET_PASSPHRASE"
 RPC_ENV = "DELORA_NODE_RPC_URL"

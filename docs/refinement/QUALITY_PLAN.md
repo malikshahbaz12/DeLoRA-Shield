@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.2.0
+version: 1.3.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -26,6 +26,7 @@ commit on `main`. Their state is kept in [section 4](#4-order-and-state).
 | Every route with every role, and from a foreign origin | 485 calls | as the access table says |
 | Wrong, odd and huge input | 35,378 requests, on SQLite and PostgreSQL | four ways to a 500 answer (F2) |
 | A live round under attack: wrong hash, another node's file, a cut connection, eight files at once | about 340 requests | nothing false was accepted; NaN and missing layers rejected, copied updates quarantined, the real one allowed; one way to a 500 answer (F28) |
+| Requests that no program expects: nested brackets, NUL characters, 60 MB for a sign-in, a scenario file that repeats itself | about 60 requests | one request ended the API (F47); no limit on the size (F48); internal errors (F49, F50) |
 | Every control of a page pressed once | 16 pages; 21 visits more with the four roles of a signed-in server; six pages in Firefox | none dead, none without a name |
 | Every page while the API is slow, failing or empty | 20 pages | four wait for ever (F19); three jump too much while loading, six a little (F9) |
 | Pages at 390, 768, 1440 and 1920 px | 16 pages | as designed, except F16, F25 to F27, F39 |
@@ -58,6 +59,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | # | What a person meets | Cause | Weight | Package |
 |---|---|---|---|---|
 | F40 | Without containers, a web page on the internet can read the local console **and start runs in it**, by pointing its own name at 127.0.0.1 (DNS rebinding) | local mode does not look at the name it is asked by; the `Origin` check compares two values the page controls | A | Q-1 |
+| F47 | One anonymous request of 100 KB ends the API: `[[[[…` overflows the stack | `py_ecc`, a part of eth-account, raises Python's limit for nested calls from 1000 to 100,000 for the whole process | A | Q-2b |
 | F19 | An old, mistyped or not yet started run in the address: "Reading the round" for ever on Overview, Spectral, Clients, Model | the pages know "no runs at all", not "not this run" | A | Q-2 |
 | F18 | "Loading runs…" for ever when the list of runs fails | no failed state in the run control | A | Q-2 |
 | F17 | One failure shows up to four errors, each with its own Retry | each panel asks for itself | B | Q-2 |
@@ -67,6 +69,9 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F45 | When a round is written while somebody asks about its run, it can be missing from the model versions and the audit log for everybody until the round after it | answers are shared between readers, and one of them was made from the list of rounds of a moment earlier | B | Q-2a |
 | F46 | Whoever has the Attack monitor or the Audit log open before a run's first round is written reads "Not Found: no experiment with id …" until the round is judged | an answer that failed is never asked for again, and only the list of rounds noticed that the run is there by now | B | Q-2a |
 | F2 | Four kinds of too large numbers give "Internal server error" (offset, cursor, rounds of a node, case number) | no upper limit | B | Q-3 |
+| F48 | A sign-in of 60 MB is read into memory as a whole (180 MB more for each such request); a few at once take a server down | only a node's update has a largest size; in front, the web server lets 70 MB through | A | Q-3 |
+| F49 | A NUL character in a name, an id or a filter gives "Internal server error" at eleven places on PostgreSQL, also at the sign-in | PostgreSQL cannot store it, and nobody looks | B | Q-3 |
+| F50 | A scenario file of 350 characters that repeats itself gives an answer of 52 MB; one of 2 MB is read for 8.5 s; deep nesting in a file or in the preferences gives "Internal server error" | the file may say everything ten times over, and its size is limited thirty times above what 60 nodes need | B | Q-3 |
 | F28 | The same when a node claims a number of samples beyond 64 bits | no limit on what a file says about itself | A | Q-3 |
 | F34 | A name may hold invisible characters that turn the reading direction around | only the length is checked | B | Q-3 |
 | F32 | On `http://` in a local network, copy buttons do nothing and say nothing; a new node's key is shown once and copied that way | browsers offer the clipboard on HTTPS and localhost only | A | Q-4 |
@@ -122,7 +127,8 @@ These hold for every package.
 | Q-1 Only this computer's own names in local mode | F40 | done |
 | Q-2 A run that is not there | F17, F18, F19 | done |
 | Q-2a A round without verdicts | F42 to F46 | done |
-| Q-3 A limit for every input | F2, F28, F34 | open |
+| Q-2b No request ends the API | F47 | done |
+| Q-3 A limit for every input | F2, F28, F34, F48, F49, F50 | open |
 | Q-4 Copying without HTTPS | F32 | open |
 | Q-5 Lists that stay quick | F35 | open |
 | **Second: what is wrong or unclear** | | |
@@ -246,6 +252,15 @@ Found while Q-2 was tried with a session that trains the real model: a round exi
 - [x] each page, open before its run is written: it moves on by itself, and no error is on screen even for a moment
 - [x] browser: an open live round, a stopped session, recorded runs that were stopped or never judged; a small session
   that trains the real model, watched from the first node to the verdicts
+
+### Q-2b No request ends the API
+
+**Decision.** Python stops code that calls itself more than 1000 times deep; every program of ours keeps that guard. The
+library that raises it is imported once, first, and the limit is put back (`delora_common/recursion.py`). It is called
+where a program begins: the packages of the API, the bridge and the worker, and the wallet program of a node.
+
+- [x] `test_deep_nesting_is_stopped_and_does_not_end_the_program`: six programs, each in a process of its own
+- [x] `test_nested_brackets_are_refused_and_the_api_goes_on`: 200,000 brackets at the sign-in give 400
 
 ### Q-3 A limit for every input
 
@@ -528,6 +543,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.3.0 (2026-12-29): Q-2b done; findings F47 to F50 from requests that no program expects.
 - 1.2.0 (2026-12-29): Q-2a done; new findings F44 to F46, repaired with it.
 - 1.1.0 (2026-12-29): Q-2 done; the endurance test's result; new findings F42 and F43 with package Q-2a.
 - 1.0.1 (2026-12-29): Q-1 done.
