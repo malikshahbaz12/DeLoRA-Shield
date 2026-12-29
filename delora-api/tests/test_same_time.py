@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from threading import Barrier
 from typing import Any
@@ -13,6 +14,9 @@ from fastapi.testclient import TestClient
 from test_studio_i29 import S, _settings, honest, new_scenario
 
 from delora_api.app import create_app
+from delora_api.db import queue as q
+
+V1 = "/api/v1"
 
 TOGETHER = 6
 
@@ -127,3 +131,50 @@ def test_a_node_added_while_a_round_is_ordered_is_kept(client: TestClient) -> No
         assert now["status"] == "queued"
         have = {n["node_id"] for n in now["nodes"]}
         assert sorted({f"n{turn}-{i}" for i in range(1, TOGETHER)} - have) == []
+
+
+def test_a_run_cancelled_while_it_waits_is_not_started(client: TestClient) -> None:
+    """A worker looks for work after everything that the cancelling stores (F57)."""
+    db = client.app.state.db  # type: ignore[attr-defined]
+    client.get(f"{V1}/lab/jobs")  # the tables exist from here on
+    q.enqueue(db, "waiting", "lab", {})
+    claimed: list[q.ClaimedJob | None] = []
+
+    class Watched:
+        dialect = db.dialect
+
+        @contextmanager
+        def session(self) -> Iterator[Any]:
+            with db.session() as s:
+                yield s
+            claimed.append(q.claim_next(db, "worker", ["lab"]))
+
+    assert q.request_cancel(Watched(), "waiting") == "queued"  # type: ignore[arg-type]
+    assert claimed and not any(claimed)
+    assert q.job_status(db, "waiting") == "cancelled"
+
+
+def test_a_run_that_ends_while_it_is_cancelled_has_one_end(client: TestClient) -> None:
+    db = client.app.state.db  # type: ignore[attr-defined]
+    client.get(f"{V1}/lab/jobs")
+    wrong = []
+    for i in range(40):
+        jid = f"run-{i}"
+        q.enqueue(db, jid, "lab", {})
+        assert q.claim_next(db, "worker", ["lab"])
+        ready = Barrier(2)
+
+        def cancel(jid: str = jid, ready: Barrier = ready) -> str | None:
+            ready.wait()
+            return q.request_cancel(db, jid)
+
+        def end(jid: str = jid, ready: Barrier = ready) -> bool:
+            ready.wait()
+            return q.finish(db, jid, "succeeded")
+
+        with ThreadPoolExecutor(2) as pool:
+            before, ended = pool.submit(cancel), pool.submit(end)
+            said = (before.result(), ended.result(), q.job_status(db, jid))
+        if said not in (("running", False, "cancelled"), ("succeeded", True, "succeeded")):
+            wrong.append(said)
+    assert wrong == []

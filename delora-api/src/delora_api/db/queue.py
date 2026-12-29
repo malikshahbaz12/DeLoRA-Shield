@@ -156,6 +156,15 @@ def add_event(
     )
 
 
+def _held(s: Session, job_id: str) -> Job | None:
+    """The job as it is now, kept for this transaction: who wants to change it at the same moment
+    waits, and then sees what was stored here. It has to come first (SQLite keeps nothing for
+    somebody who has only read)."""
+    keep = update(Job).where(Job.id == job_id).values(status=Job.status)
+    s.execute(keep.execution_options(synchronize_session=False))
+    return s.get(Job, job_id)
+
+
 def finished_payload(job: Job) -> dict[str, Any]:
     return {
         "job_id": job.id,
@@ -180,12 +189,9 @@ def finish(
     to relay. Returns False (and changes nothing) when the job is already final, e.g. cancelled
     while its process was finishing."""
     with db.session() as s:
-        job = s.get(Job, job_id, with_for_update=db.dialect == "postgresql")
+        job = _held(s, job_id)
         if job is None or job.status in TERMINAL:
             return False
-        job.status = status
-        job.slot = None
-        job.finished_utc = utcnow()
         job.summary = summary if summary is not None else job.summary
         job.error = error
         if status == "succeeded":
@@ -194,21 +200,28 @@ def finish(
             job.experiment_id = None
         elif experiment_id is not None:
             job.experiment_id = experiment_id
-        add_event(
-            s,
-            job_id,
-            f"{job.kind}.job.finished",
-            experiment=job.experiment_id,
-            payload=finished_payload(job),
-        )
+        _end(s, job, status)
         return True
+
+
+def _end(s: Session, job: Job, status: str) -> None:
+    job.status = status
+    job.slot = None
+    job.finished_utc = utcnow()
+    add_event(
+        s,
+        job.id,
+        f"{job.kind}.job.finished",
+        experiment=job.experiment_id,
+        payload=finished_payload(job),
+    )
 
 
 def request_cancel(db: Database, job_id: str) -> str | None:
     """Mark a job cancelled. Returns the status it had (None if unknown). A queued or interrupted
     job is finished here; a running one is finished by its worker, which stops the process."""
     with db.session() as s:
-        job = s.get(Job, job_id, with_for_update=db.dialect == "postgresql")
+        job = _held(s, job_id)
         if job is None:
             return None
         before = job.status
@@ -219,9 +232,10 @@ def request_cancel(db: Database, job_id: str) -> str | None:
             job.status = "cancelled"
             job.slot = None
             job.finished_utc = utcnow()
-            return before
-    finish(db, job_id, "cancelled", keep_experiment=False)
-    return before
+        else:  # in the same step, or a worker could begin with it in between
+            job.error = job.experiment_id = None
+            _end(s, job, "cancelled")
+        return before
 
 
 def cancelled_cleanup_done(db: Database, job_id: str) -> None:
@@ -241,7 +255,7 @@ def retry(db: Database, job_id: str) -> None:
     ValueError if the job is not interrupted, KeyError if unknown."""
     try:
         with db.session() as s:
-            job = s.get(Job, job_id, with_for_update=db.dialect == "postgresql")
+            job = _held(s, job_id)
             if job is None:
                 raise KeyError(job_id)
             if job.status not in RETRYABLE:
@@ -324,21 +338,12 @@ def has_finished_event(db: Database, job_id: str, after_id: int) -> bool:
 def interrupt(db: Database, job_id: str, reason: str) -> None:
     """Mark a running job interrupted (retryable) and record ``lab.job.finished``."""
     with db.session() as s:
-        job = s.get(Job, job_id, with_for_update=db.dialect == "postgresql")
+        job = _held(s, job_id)
         if job is None or job.status != "running":
             return
-        job.status = "interrupted"
-        job.slot = None
         job.error = reason
-        job.finished_utc = utcnow()
         job.experiment_id = None
-        add_event(
-            s,
-            job_id,
-            f"{job.kind}.job.finished",
-            experiment=None,
-            payload=finished_payload(job),
-        )
+        _end(s, job, "interrupted")
 
 
 def heartbeat(db: Database, worker_id: str, job_ids: Sequence[str]) -> None:

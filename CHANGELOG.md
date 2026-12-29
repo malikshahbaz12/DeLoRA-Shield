@@ -30,6 +30,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - Deleting a scenario opened the browser's own grey box. The console asks itself now, says what is deleted and what stays, and the focus is on Cancel.
 - After a dialog, a drawer or the command palette was closed, the keyboard started again at the top of the page. The focus returns to what opened it.
 - A notice could lie over the control that has the focus, so that somebody who works with the keyboard did not see where they were. It stands above that control now.
+- A quick run that was cancelled while it waited could still be started, and one that ended at that very moment could be reported as cancelled and stored as succeeded. Cancelling and ending are one step each now, so a run has one end.
 - A name that was typed but not saved was gone when a node was added.
 - Lines of the audit log were counted from 0 on the screen and in the CSV file. They count from 1 now, as an editor does; links and the API keep their positions.
 - Dates followed the language of the browser, in the middle of English pages. Every time has one form now: "Dec 11, 2026, 13:01:12", in the reader's own time zone.
