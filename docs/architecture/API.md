@@ -2,8 +2,8 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.25.0
-last_updated: 2026-12-28
+version: 1.26.0
+last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
 
@@ -101,6 +101,9 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 - **No ground truth.** Only the evaluation endpoint (I-14) may read `_labels/`. A test asserts
   that no other response contains label keys or label values (ADR-006).
 - **No absolute paths** in any response. File references are relative to RUNS_DIR.
+- **Names (ADR-030).** In local mode the API answers only to `localhost`, loopback addresses and the names in
+  `DELORA_API_LOCAL_NAMES`. A request with any other name in `Host` gets 421 `unknown-name`, a WebSocket is closed before
+  it opens. Server mode does not look at the name.
 - **Access (I-33).** Every route and the events WebSocket pass one dependency, `authorize`,
   which looks the route's operation id up in `delora_api.auth.roles.ROUTES` (a route missing
   from the table is refused). In local mode the caller is the single local Admin. In server
@@ -723,6 +726,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.26.0 (2026-12-29): local mode answers only to this computer's names (ADR-030).
 - 1.25.0 (2026-12-28): the setting `ONE_CORE` (ADR-029).
 - 1.24.0 (2026-12-27): IF-API-25: `evidence.sealed_hash` (ADR-028).
 - 1.23.0 (2026-12-27): IF-API-0: while the database does not answer, the API says 503 `database-unreachable`

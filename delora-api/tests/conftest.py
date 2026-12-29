@@ -38,6 +38,8 @@ def _postgres_database() -> Iterator[str]:
 def _own_database(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[None]:
+    # the test client calls itself testserver, which is no name of this computer (ADR-030)
+    monkeypatch.setenv("DELORA_API_LOCAL_NAMES", '["testserver", "t"]')
     if os.environ.get("DELORA_TEST_BACKEND") == "postgres":
         gen = _postgres_database()
         monkeypatch.setenv("DATABASE_URL", next(gen))

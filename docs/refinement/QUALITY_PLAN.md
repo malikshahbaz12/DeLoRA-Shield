@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.0.0
+version: 1.0.1
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -114,7 +114,7 @@ These hold for every package.
 | Package | Repairs | State |
 |---|---|---|
 | **First: what can hurt** | | |
-| Q-1 Only this computer's own names in local mode | F40 | open |
+| Q-1 Only this computer's own names in local mode | F40 | done |
 | Q-2 A run that is not there | F17, F18, F19 | open |
 | Q-3 A limit for every input | F2, F28, F34 | open |
 | Q-4 Copying without HTTPS | F32 | open |
@@ -148,7 +148,7 @@ Local mode has no accounts, because nobody but the person at the computer can re
 page of `evil.example` whose name is pointed at 127.0.0.1 speaks to the API as if it were its own server. The containers
 already refuse it (421). Vite and the MCP libraries closed the same hole in the same way.
 
-**Decision (to be written down as ADR-030).** In local mode the API answers only if it was asked
+**Decision ([ADR-030](../architecture/adr/ADR-030-own-names.md)).** In local mode the API answers only if it was asked
 by `localhost`, a loopback address, or a name in the new setting `DELORA_API_LOCAL_NAMES` (empty by default). Every other
 name gets 421 `unknown-name`, a sentence that names the setting, and nothing else. A WebSocket is refused before it
 opens. The check stands in front of everything, the shared answers of ADR-029 too. Server mode is not touched: there the
@@ -157,10 +157,11 @@ web server knows its name and the cookie belongs to the host.
 - Files: new `delora-api/src/delora_api/names.py`; `settings.py`, `app.py`; `THREAT_MODEL_CONSOLE.md` (S5 was wrong: it
   said changes are refused), `CONFIGURATION.md`, `API.md`.
 - Interfaces: `is_own_name(host: str, names: Collection[str]) -> bool`; `class LocalNames` (ASGI, outermost).
-- [ ] `test_a_foreign_name_gets_nothing`: GET, POST and WebSocket with `Host: evil.example:8000` and the matching
+- [x] `test_a_foreign_name_reads_nothing`, `…changes_nothing`, `…hears_no_events`, `…gets_no_answer_from_memory`: GET,
+  POST and WebSocket with `Host: evil.example:8000` and the matching
   `Origin`: 421 (WebSocket closed), no row written, also for an address that is answered from memory
-- [ ] `test_this_computers_names_are_answered`: `localhost`, `LOCALHOST`, `127.0.0.1`, `[::1]`, each with and without port
-- [ ] `test_a_name_from_the_settings_is_answered`; `test_server_mode_does_not_ask_for_the_name`
+- [x] `test_this_computers_names_are_answered`: `localhost`, `LOCALHOST`, `127.0.0.1`, `[::1]`, each with and without port
+- [x] `test_a_name_from_the_settings_is_answered`; `test_server_mode_does_not_ask_for_the_name`
 
 Done when the three requests that worked on 2026-12-29 get 421, and `make dev`, `make up` and the load tools still work.
 
@@ -322,7 +323,7 @@ with a message and exit code 2. `python -m delora_api` alone still serves; `open
 
 ### Q-11 Start and housekeeping
 
-**Decision.** After the start, a background thread loads what the first page needs; `/livez` does not wait for it. Sessions
+**Decision.** After the start, a background thread loads what the first page needs; `/healthz` does not wait for it. Sessions
 that ended are deleted at the start and once an hour. Two functions that nothing calls are removed.
 
 - [ ] `test_the_first_answer_does_not_import_torch`: the import happens in the background thread
@@ -477,4 +478,5 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.0.1 (2026-12-29): Q-1 done.
 - 1.0.0 (2026-12-29): the tests of this day, their findings and the packages.

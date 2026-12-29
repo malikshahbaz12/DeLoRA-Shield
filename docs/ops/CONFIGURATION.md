@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.15.0
-last_updated: 2026-12-28
+version: 1.16.0
+last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
 
@@ -93,6 +93,7 @@ JWT, private key, mnemonic, cookie, authorization, csrf): they are written as `[
 |---|---|---|
 | `DELORA_API_HOST` | `127.0.0.1` | bind address; loopback only by default |
 | `DELORA_API_PORT` | `8000` | port |
+| `DELORA_API_LOCAL_NAMES` | `[]` | local mode: further names of this computer the API answers to, a JSON list such as `["console.test"]`. `localhost` and loopback addresses need no entry; a request by any other name gets 421 ([ADR-030](../architecture/adr/ADR-030-own-names.md)). Not used in server mode |
 | `DELORA_API_CORS_ORIGINS` | the Vite dev server (5173) and preview (4173), on `localhost` and `127.0.0.1` | allowed browser origins, a JSON list |
 | `DELORA_API_RUNS_DIR` | `runs` | root of run artifacts (read only; lab jobs write under `runs/lab` and `runs/_lab_jobs`) |
 | `DELORA_API_POLICIES_DIR` | `policies` | firewall policy files |
@@ -286,6 +287,7 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 
 ## Changelog
 
+- 1.16.0 (2026-12-29): `DELORA_API_LOCAL_NAMES` (ADR-030).
 - 1.15.0 (2026-12-28): `DELORA_API_ONE_CORE`, and when `DELORA_API_EVENTS_POLL_S` stretches (ADR-029).
 - 1.14.0 (2026-12-27): own wallets, validators and the second factor (ADR-025 to ADR-027).
 - 1.13.0 (2026-12-24): the bridge (FR-11): every `DELORA_BRIDGE_` variable, the local chain, and what the API learns from the

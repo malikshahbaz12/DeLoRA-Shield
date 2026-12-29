@@ -33,6 +33,7 @@ from delora_api.index import RunIndex
 from delora_api.lab.manager import LabManager
 from delora_api.live.router import router as live_router
 from delora_api.live.service import LiveService
+from delora_api.names import LocalNames
 from delora_api.ops.metrics import Metrics
 from delora_api.ops.router import router as ops_router
 from delora_api.ops.system import DiskMeter, error_buffer
@@ -197,6 +198,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "GET", scope["path"], rid, route, 200, start, who or local_principal()
         ),
     )
+    if not server:
+        app.add_middleware(
+            LocalNames,
+            names=settings.LOCAL_NAMES,
+            headers={
+                **SECURITY_HEADERS,
+                "Content-Security-Policy": API_CSP,
+                "Cache-Control": "no-store",
+            },
+            request_id=new_request_id,
+            note=note,
+        )
     problems.install(app, settings.runs_root())
     for router in routers.ALL:
         app.include_router(router)

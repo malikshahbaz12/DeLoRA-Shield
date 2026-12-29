@@ -2,7 +2,7 @@
 title: DeLoRA-Shield documentation
 status: living
 owner: Waqar
-version: 1.28.0
+version: 1.28.1
 last_updated: 2026-12-29
 applies_to: v0.4.0
 ---
@@ -80,7 +80,8 @@ ADRs: [001](architecture/adr/ADR-001-package-names.md) ·
 [026](architecture/adr/ADR-026-validators.md) ·
 [027](architecture/adr/ADR-027-second-factor.md) ·
 [028](architecture/adr/ADR-028-round-seals.md) ·
-[029](architecture/adr/ADR-029-many-open-pages.md)
+[029](architecture/adr/ADR-029-many-open-pages.md) ·
+[030](architecture/adr/ADR-030-own-names.md)
 
 ## Quick start
 
@@ -94,6 +95,7 @@ make dev                    # API on :8000, the job worker and the console on :5
 
 ## Changelog
 
+- 1.28.1 (2026-12-29): ADR-030.
 - 1.28.0 (2026-12-29): QUALITY_PLAN.
 - 1.27.0 (2026-12-28): ADR-029.
 - 1.26.0 (2026-12-27): user guide, viva pack, claims ledger, interview guide, load and failures, numbered tables, an

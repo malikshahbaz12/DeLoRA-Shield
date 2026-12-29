@@ -54,6 +54,8 @@ def _own_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[N
             monkeypatch.delenv(name)
     monkeypatch.chdir(REPO)  # the default paths of a checkout: policies, the contracts' addresses
     monkeypatch.setenv("DELORA_API_RUNS_DIR", str(tmp_path / "runs"))
+    # the test client calls itself testserver, which is no name of this computer (ADR-030)
+    monkeypatch.setenv("DELORA_API_LOCAL_NAMES", '["testserver", "t"]')
     if os.environ.get("DELORA_TEST_BACKEND") == "postgres":
         gen = _postgres_database()
         monkeypatch.setenv("DATABASE_URL", next(gen))

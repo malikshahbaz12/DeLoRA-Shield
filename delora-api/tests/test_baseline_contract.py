@@ -285,7 +285,7 @@ def answers(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, Any
         mp.setenv("DATABASE_URL", f"sqlite:///{tmp / 'local.sqlite'}")
         settings = _settings(build(tmp / "runs"))
         app = create_app(settings)
-        with TestClient(app) as c, running_worker(settings):
+        with TestClient(app, base_url="http://localhost") as c, running_worker(settings):
             _until(lambda: c.get(f"{V1}/readyz").status_code == 200, "the worker heartbeat")
             new_scenario(c)
             _runs(call, c)

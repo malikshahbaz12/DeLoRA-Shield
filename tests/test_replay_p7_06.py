@@ -64,7 +64,9 @@ def test_the_console_shows_the_round_as_the_other_policy_judged_it(runs: Path) -
     made = replay(runs, f"sweep/{VARIANT}", "0.2.9")
 
     assert made == runs / "replay_policy_0.2.9" / VARIANT
-    with TestClient(create_app(Settings(RUNS_DIR=runs, INDEX_TTL_S=0.0))) as api:
+    with TestClient(
+        create_app(Settings(RUNS_DIR=runs, INDEX_TTL_S=0.0)), base_url="http://localhost"
+    ) as api:
         ids = [e["id"] for e in api.get("/api/v1/experiments").json()["items"]]
         assert f"replay_policy_0_2_9--{VARIANT.replace('.', '_')}" in ids
         url = f"/api/v1/experiments/{next(i for i in ids if i.startswith('replay'))}"

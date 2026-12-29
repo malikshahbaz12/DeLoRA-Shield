@@ -9,6 +9,9 @@ All notable changes to this project are documented here. Format:
 The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been run against its tests, and which has not yet:
 [RELEASE_VERIFICATION](docs/RELEASE_VERIFICATION.md).
 
+### Security
+- Without containers, a web page on the internet could read the local console and start runs in it, by pointing its own name at 127.0.0.1 (DNS rebinding). In local mode the API now answers only to `localhost`, loopback addresses and the names in the new setting `DELORA_API_LOCAL_NAMES` ([ADR-030](docs/architecture/adr/ADR-030-own-names.md)). Installations in containers and in server mode were not affected.
+
 ### Fixed
 - The attack monitor, the details of a round and the polls of live nodes with own wallets went through every event of the contracts since their deployment, so they became slower with every settled round. They read the events of their own run now, and the answers are the same. After 54 settled rounds the attack monitor costs 6 ms of processor time in place of 28.
 - Whoever opened the list of quick runs, one of them, or a prompt stopped the whole server for that moment: these routes read the database and the logs in the one thread that hands out all answers and events. They use worker threads now, and a test asks every route.
