@@ -1,6 +1,6 @@
 [project]
 name = "delora-shield"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 description = "DeLoRA-Shield: a firewall for LoRA model updates in decentralized fine-tuning (workspace root)."
 requires-python = ">=3.11,<3.12"
 readme = "README.md"

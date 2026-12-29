@@ -1,6 +1,6 @@
 [project]
 name = "delora-bridge"
-version = "0.5.0.dev0"
+version = "1.0.0rc1"
 description = "DeLoRA-Shield bridge (FR-11): settles finished rounds on the contracts with Web3.py. The only program with keys."
 requires-python = ">=3.11,<3.12"
 dependencies = [

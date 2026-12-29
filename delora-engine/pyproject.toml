@@ -1,6 +1,6 @@
 [project]
 name = "delora-engine"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 description = "DeLoRA-Shield firewall engine: Stage 0 validation, Stage 1 spectral analysis, aggregation, audit log, evaluation."
 requires-python = ">=3.11,<3.12"
 # ADR-001/ADR-006: depends on delora-common only, never on delora-client.

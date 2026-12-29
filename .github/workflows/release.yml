@@ -41,6 +41,13 @@ jobs:
           else
             echo "DELORA_VERSION=sha-${GITHUB_SHA::12}" >> "$GITHUB_ENV"
           fi
+      - name: The code carries the version of the tag
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            python3 scripts/set_version.py --check "$GITHUB_REF_NAME"
+          else
+            python3 scripts/set_version.py --check
+          fi
       - name: Release notes
         run: |
           mkdir -p release

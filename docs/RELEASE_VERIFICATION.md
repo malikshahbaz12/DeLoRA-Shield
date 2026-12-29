@@ -2,8 +2,8 @@
 title: Release verification
 status: living
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-28
+version: 1.4.0
+last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
 
@@ -178,6 +178,7 @@ On 2026-12-28 the parts that do not need GitHub were run on the laptop, at commi
 | `scripts/scan_images.sh` | no high or critical vulnerability that has a fix, except the ones `.trivyignore.yaml` explains |
 | the list of parts (CycloneDX) | three lists, with 219 (API), 167 (console) and 143 (chain) parts |
 | `scripts/release_notes.py` | the text of the next release, taken from CHANGELOG |
+| `scripts/set_version.py` | writes the version into every part, or compares (`--check`); the workflow stops when the tag is another |
 | the workflow file itself | no fault found by `actionlint` |
 | signing in, publishing, signed statements | **not tried** |
 
@@ -195,10 +196,12 @@ The tag `v1.0.0-rc.1` is made by the team, when:
 - [x] each alert has fired once on purpose, in Prometheus' rule test (`alerts_test.yml`) and on a running server
   (`make drill ONLY=alerts`, 2026-12-28);
 - [ ] the authors have chosen a licence and added the file `LICENSE`;
+- [x] every part carries the version: `python scripts/set_version.py --check v1.0.0-rc.1` (2026-12-30);
 - [ ] `CHANGELOG.md` has a section with the version, and [LIMITATIONS](LIMITATIONS.md) is still true.
 
 ## Changelog
 
+- 1.4.0 (2026-12-30): one version in every part, compared with the tag.
 - 1.3.0 (2026-12-28): all suites again; load and failures on purpose; the seals (ADR-028), many open pages (ADR-029); the
   release rehearsed.
 - 1.2.0 (2026-12-27): all suites have run; own wallets, validators and the second factor; speed and alerts.

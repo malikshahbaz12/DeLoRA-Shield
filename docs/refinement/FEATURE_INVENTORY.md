@@ -2,7 +2,7 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.8.3
+version: 1.8.4
 last_updated: 2026-12-30
 applies_to: v0.5.0-dev
 ---
@@ -16,7 +16,7 @@ refinement may add to this list but not remove or rename anything on it (rule R2
 
 | File | Holds | Checked by |
 |---|---|---|
-| `tests/baseline/surface.json` | names of all 733 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/surface.json` | names of all 736 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
 | `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
 | `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
 | `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
@@ -282,7 +282,7 @@ the console is tested in `events.test.ts`.
 | `scripts/demo_40.sh` | the live demo | none; run on 2026-12-22 from a clean clone on the i5-8250U with models cached: real training, 7 min 38 s, 4 of 4 attackers quarantined, no honest client flagged, both planted bad files REJECTed (P-8) |
 
 | `scripts/check_containers.sh`, `scripts/scan_images.sh` | look at a running installation from outside; scan the images (Phase 5) | run on 2026-12-24 for both set-ups; CI job `containers` |
-| `scripts/third_party.py`, `scripts/release_notes.py` | third-party notices; notes for a release (Phase 5) | run on 2026-12-24; CI job `supply-chain`, workflow `release` |
+| `scripts/third_party.py`, `scripts/release_notes.py`, `scripts/set_version.py` | third-party notices; notes for a release (Phase 5); one version for all parts | run on 2026-12-24; CI job `supply-chain`, workflow `release` |
 | `scripts/export_abi.py` | the contracts' interfaces for the bridge (P5) | run on 2026-12-24; CI job `contracts` |
 | `scripts/api_reference.py` | the API reference from the API's own description (Phase 6) | run on 2026-12-24; `make docs-check`, CI job `python` |
 
@@ -365,6 +365,7 @@ The settings of the containers have their own section there
 
 ## Changelog
 
+- 1.8.4 (2026-12-30): 736 items: `set_version.py`.
 - 1.8.3 (2026-12-30): 733 items: the commands that can say what they do now count too.
 - 1.8.2 (2026-12-29): One more endpoint in the baseline
 - 1.8.1 (2026-12-29): `DELORA_API_LOCAL_NAMES`.

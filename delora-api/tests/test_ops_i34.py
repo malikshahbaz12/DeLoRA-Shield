@@ -388,6 +388,21 @@ def test_backup_restore_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert _dump(s.DATABASE_URL) == before
 
 
+def test_a_backup_of_another_version_can_be_restored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What counts is the revision of the database, not the version that is written beside it."""
+    s, _app = _populate(tmp_path)
+    before = _dump(s.DATABASE_URL)
+    monkeypatch.setattr(bk, "__version__", "0.5.0.dev0")
+    res = bk.backup(s, tmp_path / "backups")
+    monkeypatch.undo()
+    archive = bk.read_archive(res.path)
+    assert archive.meta["api_version"] == "0.5.0.dev0"
+    assert bk.restore(s, archive, dry_run=False).applied
+    assert _dump(s.DATABASE_URL) == before
+
+
 def test_restore_checks_runs_workers_archive_and_revision(tmp_path: Path) -> None:
     s, app = _populate(tmp_path)
     res = bk.backup(s, tmp_path / "backups")

@@ -535,7 +535,7 @@ wheels = [
 
 [[package]]
 name = "delora-api"
-version = "0.5.0.dev0"
+version = "1.0.0rc1"
 source = { editable = "delora-api" }
 dependencies = [
     { name = "alembic" },
@@ -576,7 +576,7 @@ requires-dist = [
 
 [[package]]
 name = "delora-bridge"
-version = "0.5.0.dev0"
+version = "1.0.0rc1"
 source = { editable = "delora-bridge" }
 dependencies = [
     { name = "delora-api" },
@@ -603,7 +603,7 @@ requires-dist = [
 
 [[package]]
 name = "delora-client"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 source = { editable = "delora-client" }
 dependencies = [
     { name = "delora-common", extra = ["ml"] },
@@ -635,7 +635,7 @@ provides-extras = ["gpu", "firewall"]
 
 [[package]]
 name = "delora-common"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 source = { editable = "delora-common" }
 dependencies = [
     { name = "numpy" },
@@ -669,7 +669,7 @@ provides-extras = ["ml"]
 
 [[package]]
 name = "delora-engine"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 source = { editable = "delora-engine" }
 dependencies = [
     { name = "delora-common" },
@@ -695,7 +695,7 @@ provides-extras = ["eval"]
 
 [[package]]
 name = "delora-lab"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 source = { editable = "delora-lab" }
 dependencies = [
     { name = "delora-client" },
@@ -714,7 +714,7 @@ requires-dist = [
 
 [[package]]
 name = "delora-shield"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 source = { virtual = "." }
 dependencies = [
     { name = "delora-api" },
@@ -761,7 +761,7 @@ dev = [
 
 [[package]]
 name = "delora-worker"
-version = "0.5.0.dev0"
+version = "1.0.0rc1"
 source = { editable = "delora-worker" }
 dependencies = [
     { name = "delora-api" },

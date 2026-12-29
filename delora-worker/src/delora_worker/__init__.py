@@ -8,6 +8,6 @@ column on SQLite), runs up to ``DELORA_WORKER_CONCURRENCY`` at once, heartbeats 
 
 from delora_common.recursion import keep_recursion_guard
 
-__version__ = "0.5.0.dev0"
+__version__ = "1.0.0rc1"
 
 keep_recursion_guard()

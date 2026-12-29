@@ -1,6 +1,6 @@
 [project]
 name = "delora-client"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 description = "DeLoRA-Shield client side: LoRA training, Dirichlet partitioning, attacks and the round simulator."
 requires-python = ">=3.11,<3.12"
 dependencies = [

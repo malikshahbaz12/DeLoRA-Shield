@@ -1,6 +1,6 @@
 [project]
 name = "delora-api"
-version = "0.5.0.dev0"
+version = "1.0.0rc1"
 description = "DeLoRA-Shield read API (Tier 4, read side): serves firewall runs to the operations console (I-13)."
 requires-python = ">=3.11,<3.12"
 dependencies = [

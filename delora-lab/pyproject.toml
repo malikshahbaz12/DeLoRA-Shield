@@ -1,6 +1,6 @@
 [project]
 name = "delora-lab"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 description = "DeLoRA-Shield experiment runner: orchestrates client simulation, firewall and evaluation (ADR-011)."
 requires-python = ">=3.11,<3.12"
 dependencies = [

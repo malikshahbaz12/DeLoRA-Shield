@@ -1,6 +1,6 @@
 [project]
 name = "delora-common"
-version = "0.4.0.dev0"
+version = "1.0.0rc1"
 description = "Shared config, policy, schemas, artifact I/O and model registry for DeLoRA-Shield."
 requires-python = ">=3.11,<3.12"
 dependencies = [

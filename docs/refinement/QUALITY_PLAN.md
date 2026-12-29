@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.13.0
+version: 1.14.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -148,7 +148,7 @@ These hold for every package.
 | Q-9 The API describes its errors | F4, F58 | done |
 | Q-10 Every command explains itself | F5 | done |
 | Q-11 Start and housekeeping | F1, F6 | done |
-| Q-12 One version | F12 | open |
+| Q-12 One version | F12 | done |
 | **Third: finish** | | |
 | Q-13 Loading without jumps | F7, F9, F10 | open |
 | Q-14 Small windows and long names | F16, F24 to F27, F33, F39, F52; on a phone the button of a warning squeezes its text, and a run id breaks at its hyphens | open |
@@ -497,8 +497,11 @@ console and in tags. `python scripts/set_version.py 1.0.0-rc.1` writes it to eve
 release workflow stops when the tag differs. A backup of another version can still be restored. Nobody sets a tag here;
 that stays the team's step.
 
-- [ ] `test_all_parts_have_one_version`; `test_set_version_writes_every_place` in a copy
-- [ ] `actionlint` on the workflow; a restore of a backup made by the old version
+- [x] `test_all_parts_have_one_version`; `test_set_version_writes_every_place` in a copy
+- [x] `actionlint` on the workflow; a restore of a backup made by the old version: 27 tables, every row
+
+A round keeps the version of the firewall it was settled with, so evidence that is already on a chain stays as it is. Results
+and recorded answers keep the version that made them.
 
 ### Q-13 Loading without jumps
 
@@ -638,6 +641,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.14.0 (2026-12-30): Q-12 done: one version in every part, and a command that writes and compares it.
 - 1.13.0 (2026-12-30): Q-11 done: the first page does not wait for PyTorch, ended sessions are deleted.
 - 1.12.0 (2026-12-30): Q-10 done.
 - 1.11.0 (2026-12-30): Q-9 done; F58 found and repaired with it.
