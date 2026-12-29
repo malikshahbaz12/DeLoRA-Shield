@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.11.0
+version: 1.12.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -146,7 +146,7 @@ These hold for every package.
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | done |
 | Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56, F57 | done |
 | Q-9 The API describes its errors | F4, F58 | done |
-| Q-10 Every command explains itself | F5 | open |
+| Q-10 Every command explains itself | F5 | done |
 | Q-11 Start and housekeeping | F1, F6 | open |
 | Q-12 One version | F12 | open |
 | **Third: finish** | | |
@@ -471,9 +471,12 @@ foreign origin on a change, 422 where there is input, 429 for jobs and sign-in, 
 **Decision.** `argparse` in each command. `--help` prints what the command does and changes nothing. An unknown word ends
 with a message and exit code 2. `python -m delora_api` alone still serves; `openapi` and `db` stay as they are.
 
-- [ ] `test_every_command_has_help`: runs `--help` for each command of `surface.json` and each script in `scripts/` in an
-  empty folder: exit code 0, no file written, no port opened
-- [ ] `test_a_typing_mistake_does_not_start_a_server`
+The complete list had more than F5 named: 11 of 53 Python commands and all 10 shell scripts. `deploy/new-env.sh --help`
+wrote a server configuration for the address "--help". The help of a shell script is the comment at its top.
+- [x] `test_commands.py`: `test_every_command_has_help` and `test_a_typing_mistake_starts_nothing` start each of the 53 in an
+  empty folder; a guard stops whoever writes a file or opens a port. `test_a_shell_script_says_what_it_does` does the same
+  for the shell scripts, in a copy where `docker`, `git`, `uv` and the like only say that they were called
+- [x] `test_a_typing_mistake_does_not_start_a_server`
 
 ### Q-11 Start and housekeeping
 
@@ -633,6 +636,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.12.0 (2026-12-30): Q-10 done.
 - 1.11.0 (2026-12-30): Q-9 done; F58 found and repaired with it.
 - 1.10.2 (2026-12-30): F57, found while the tests of Q-9 were written, and repaired.
 - 1.10.1 (2026-12-30): F56, found by the browser tests of Q-8 after it was published, and repaired.

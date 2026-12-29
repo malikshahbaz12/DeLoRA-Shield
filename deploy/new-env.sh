@@ -7,6 +7,11 @@
 #   deploy/new-env.sh [SITE] [TLS]     SITE: name or address people type (default localhost)
 #                                      TLS: internal (default) or an e-mail address (Let's Encrypt)
 set -eu
+usage() { awk 'NR > 1 { if (!/^#/) exit; if (!/shellcheck/) { sub(/^# ?/, ""); print } }' "$0"; }
+case "${1:-}" in
+  -h | --help) usage; exit 0 ;;
+  -*) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")"
 if [ -e .env ]; then
   echo "deploy/.env exists already; nothing changed" >&2

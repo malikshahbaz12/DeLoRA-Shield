@@ -13,6 +13,12 @@
 # Settings: DELORA_CHAIN_DIR (the folder), DELORA_CHAIN_HOST, DELORA_CHAIN_PORT, and
 # DELORA_CHAIN_ADDRESSES (a second place for the addresses).
 set -eu
+usage() { awk 'NR > 1 { if (!/^#/) exit; if (!/shellcheck/) { sub(/^# ?/, ""); print } }' "$0"; }
+case "${1:-}" in
+  "" | --check) ;;
+  -h | --help) usage; exit 0 ;;
+  *) echo "delora-chain: unknown word: $1 (try --help)" >&2; exit 2 ;;
+esac
 dir=${DELORA_CHAIN_DIR:-/srv/chain}
 host=${DELORA_CHAIN_HOST:-0.0.0.0}
 port=${DELORA_CHAIN_PORT:-8545}

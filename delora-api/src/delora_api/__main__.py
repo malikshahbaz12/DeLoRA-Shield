@@ -1,8 +1,17 @@
-"""``python -m delora_api [serve | openapi PATH | db upgrade|downgrade REV|current]``: serve on
-HOST:PORT, write the OpenAPI JSON, or migrate the database at DATABASE_URL (I-27)."""
+"""The API of DeLoRA-Shield (I-27).
+
+    python -m delora_api                      serve on DELORA_API_HOST:DELORA_API_PORT (127.0.0.1:8000)
+    python -m delora_api openapi [PATH]       write the description of the API (OpenAPI, JSON)
+    python -m delora_api db upgrade [REV]     bring the database at DATABASE_URL to the newest schema
+    python -m delora_api db downgrade REV     take it back to an older one
+    python -m delora_api db current           say which schema it has
+
+Every setting: docs/ops/CONFIGURATION.md.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -17,33 +26,50 @@ def openapi_json() -> str:
     return json.dumps(create_app(Settings()).openapi(), indent=1, sort_keys=True) + "\n"
 
 
-def db_command(args: list[str]) -> None:
+def db_command(action: str, revision: str | None) -> None:
     from delora_api.db import migrate
 
     url = Settings().DATABASE_URL
-    match args:
-        case ["upgrade", *rest]:
-            migrate.upgrade(url, rest[0] if rest else "head")
-        case ["downgrade", rev]:
-            migrate.downgrade(url, rev)
-        case ["current"]:
+    match action:
+        case "upgrade":
+            migrate.upgrade(url, revision or "head")
+        case "downgrade":
+            assert revision is not None  # the parser asks for it
+            migrate.downgrade(url, revision)
+        case "current":
             sys.stdout.write(f"{migrate.current_revision(url)} (head {migrate.head_revision()})\n")
-        case _:
-            raise SystemExit(
-                "usage: python -m delora_api db upgrade [REV] | downgrade REV | current"
-            )
+
+
+def _words(argv: list[str] | None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(
+        prog="python -m delora_api",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    sub = ap.add_subparsers(dest="command", metavar="[serve | openapi | db]")
+    sub.add_parser("serve", help="serve the API (also without any word)")
+    spec = sub.add_parser("openapi", help="write the description of the API")
+    spec.add_argument("path", nargs="?", type=Path, help="a file; without it, to the screen")
+    db = sub.add_parser("db", help="bring the database to a schema, or say which one it has")
+    db.add_argument("action", choices=("upgrade", "downgrade", "current"))
+    db.add_argument("revision", nargs="?", help="upgrade: the newest one when it is left out")
+    a = ap.parse_args(argv)
+    if a.command == "db" and a.action == "downgrade" and a.revision is None:
+        db.error("downgrade needs the revision to go back to")
+    if a.command == "db" and a.action == "current" and a.revision is not None:
+        db.error("current takes no revision")
+    return a
 
 
 def main(argv: list[str] | None = None) -> None:
-    args = sys.argv[1:] if argv is None else argv
-    if args[:1] == ["db"]:
-        db_command(args[1:])
+    a = _words(argv)
+    if a.command == "db":
+        db_command(a.action, a.revision)
         return
-    if args[:1] == ["openapi"]:
-        out = Path(args[1]) if len(args) > 1 else None
+    if a.command == "openapi":
         text = openapi_json()
-        if out:
-            out.write_text(text, encoding="utf-8")
+        if a.path:
+            a.path.write_text(text, encoding="utf-8")
         else:
             sys.stdout.write(text)
         return

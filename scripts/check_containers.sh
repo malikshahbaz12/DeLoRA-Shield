@@ -8,9 +8,15 @@
 #
 # To create an Admin as well: CHECK_ADMIN=name CHECK_PASSWORD=... (12 characters or more).
 set -euo pipefail
+usage() { awk 'NR > 1 { if (!/^#/) exit; if (!/shellcheck/) { sub(/^# ?/, ""); print } }' "$0"; }
+case "${1:-}" in
+  local | server) ;;
+  -h | --help) usage; exit 0 ;;
+  *) echo "local or server, not: ${1:-nothing} (try --help)" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")/.."
 
-profile=${1:?usage: scripts/check_containers.sh local|server}
+profile=$1
 compose() { docker compose -f deploy/compose.yml --profile "*" "$@"; }
 tmp=$(mktemp -d)
 trap 'rm -r -- "$tmp"' EXIT

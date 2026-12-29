@@ -25,6 +25,7 @@ the next round starts from that model, so an update the firewall left out never 
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import json
 import sys
@@ -360,4 +361,8 @@ def main(job_dir: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("job_dir", help="the folder that holds job.json")
+    sys.exit(main(ap.parse_args().job_dir))

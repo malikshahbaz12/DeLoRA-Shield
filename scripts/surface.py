@@ -74,14 +74,7 @@ def cli_commands() -> list[str]:
             elif node.func.attr == "add_argument":
                 owner = node.func.value.id if isinstance(node.func.value, ast.Name) else "?"
                 out += [f"{name} [{owner}] {f}" for f in flags]
-    # `python -m delora_api` reads its few words itself, without argparse
-    main = REPO / "delora-api" / "src" / "delora_api" / "__main__.py"
-    for node in ast.walk(ast.parse(main.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.MatchValue) and isinstance(node.value, ast.Constant):
-            out.append(f"delora_api db {node.value.value}")
-        elif isinstance(node, ast.Compare) and isinstance(node.comparators[0], ast.List):
-            words = [e.value for e in node.comparators[0].elts if isinstance(e, ast.Constant)]
-            out += [f"delora_api {w}" for w in words]
+    out += [f"delora_api db {action}" for action in ("upgrade", "downgrade", "current")]
     out += [p.relative_to(REPO).as_posix() for p in (REPO / "scripts").rglob("*.sh")]
     return out
 

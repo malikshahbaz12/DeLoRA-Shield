@@ -8,6 +8,7 @@ A version without its own section fails: write the section first, then tag.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -23,7 +24,11 @@ def section(text: str, version: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    version = argv[0] if argv else "Unreleased"
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("version", nargs="?", default="Unreleased", help="v1.0.0, for example")
+    version = ap.parse_args(argv).version
     body = section(CHANGELOG.read_text(encoding="utf-8"), version)
     if not body:
         sys.stderr.write(f"CHANGELOG.md has no section [{version}] with text\n")

@@ -2,8 +2,8 @@
 title: Feature inventory (refinement Phase 0)
 status: accepted
 owner: Shahbaz
-version: 1.8.2
-last_updated: 2026-12-29
+version: 1.8.3
+last_updated: 2026-12-30
 applies_to: v0.5.0-dev
 ---
 
@@ -16,7 +16,7 @@ refinement may add to this list but not remove or rename anything on it (rule R2
 
 | File | Holds | Checked by |
 |---|---|---|
-| `tests/baseline/surface.json` | names of all 719 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
+| `tests/baseline/surface.json` | names of all 733 items (559 on 2026-12-22, the rest added since) | `tests/test_surface.py`, `python scripts/surface.py` |
 | `tests/baseline/openapi.json` | the API document of that day | `test_baseline_contract.py::test_openapi_only_grew` |
 | `tests/baseline/responses/` | one real answer of each endpoint | `test_baseline_contract.py::test_every_endpoint_answers_as_recorded` |
 | `delora-engine/tests/golden/verdicts_golden.json` | every verdict, reason, score and attribution of four fixed rounds, and the hash of each policy | `delora-engine/tests/test_golden_verdicts.py` |
@@ -365,6 +365,7 @@ The settings of the containers have their own section there
 
 ## Changelog
 
+- 1.8.3 (2026-12-30): 733 items: the commands that can say what they do now count too.
 - 1.8.2 (2026-12-29): One more endpoint in the baseline
 - 1.8.1 (2026-12-29): `DELORA_API_LOCAL_NAMES`.
 - 1.8.0 (2026-12-28): `DELORA_API_ONE_CORE`.

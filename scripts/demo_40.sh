@@ -3,7 +3,16 @@
 # malformed and one pickle file, run the firewall (decision rule v2, ADR-012), print verdicts and
 # the audit trail, and draw the scree plot and client scatter.
 # Budget: under 15 minutes on an i5-8250U once DistilBERT and AG News are cached.
+#
+#   scripts/demo_40.sh                              with policies/default.yaml
+#   POLICY=policies/v1.yaml scripts/demo_40.sh      with another policy
 set -euo pipefail
+usage() { awk 'NR > 1 { if (!/^#/) exit; if (!/shellcheck/) { sub(/^# ?/, ""); print } }' "$0"; }
+case "${1:-}" in
+  "") ;;
+  -h | --help) usage; exit 0 ;;
+  *) echo "unknown word: $1 (try --help)" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")/.."
 PY="uv run --frozen python"
 CFG=experiments/configs/demo_40.yaml

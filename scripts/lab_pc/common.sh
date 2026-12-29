@@ -16,6 +16,21 @@ pass() { printf 'PASS  %s\n' "$*"; }
 fail() { printf 'FAIL  %s\n' "$*"; FAILED=1; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
+# SCRIPT --help prints the comment at the top of that script, and nothing else happens.
+for a in "$@"; do
+  case "$a" in
+    -h | --help)
+      awk 'NR > 1 { if (!/^#/) exit; if (!/shellcheck/) { sub(/^# ?/, ""); print } }' "$0"
+      exit 0
+      ;;
+    --cpu-smoke | --detach) ;;
+    -*)
+      printf 'unknown option: %s (try --help)\n' "$a" >&2
+      exit 2
+      ;;
+  esac
+done
+
 CPU_SMOKE=0
 parse_smoke() {
   for a in "$@"; do

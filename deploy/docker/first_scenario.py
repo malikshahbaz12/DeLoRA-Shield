@@ -6,6 +6,7 @@ seconds. A Studio that already has a scenario is left alone. Local mode only: a 
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import urllib.request
@@ -32,4 +33,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
     raise SystemExit(main())
