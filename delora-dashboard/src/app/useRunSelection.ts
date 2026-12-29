@@ -33,12 +33,20 @@ export function defaultRound(items: readonly RoundSummary[]): RoundSummary | und
 export const UNLISTED_RETRY_MS = 2_000;
 const UNLISTED_RETRIES = 15;
 
+/** What the address names; `?exp=` without a value names nothing. */
+function named(params: URLSearchParams, key: "exp" | "round"): string | null {
+  const value = params.get(key);
+  return value === "" ? null : value;
+}
+
+export type RunSelection = ReturnType<typeof useRunSelection>;
+
 export function useRunSelection() {
   const [params, setParams] = useSearchParams();
   const ownRun = studioPage(useLocation().pathname) !== null;
   const experiments = useExperiments();
-  const expParam = ownRun ? null : params.get("exp");
-  const roundParam = ownRun ? null : params.get("round");
+  const expParam = ownRun ? null : named(params, "exp");
+  const roundParam = ownRun ? null : named(params, "round");
 
   const fallbackExp = useMemo(
     () => (ownRun ? undefined : defaultExperiment(experiments.data?.items ?? [])?.id),
@@ -76,6 +84,18 @@ export function useRunSelection() {
       window.clearInterval(timer);
     };
   }, [unlisted, refetchExperiments]);
+
+  // The first round of a run can be written while its page is open: a list that is newer than the
+  // "no such run" and names the run is a reason to ask for its rounds again.
+  const { refetch: refetchRounds } = rounds;
+  const appeared =
+    rounds.data === undefined &&
+    rounds.error?.status === 404 &&
+    experiments.dataUpdatedAt > rounds.errorUpdatedAt &&
+    experiments.data?.items.some((e) => e.id === exp) === true;
+  useEffect(() => {
+    if (appeared) void refetchRounds();
+  }, [appeared, refetchRounds]);
 
   // Write chosen defaults into the URL (replace, so Back does not bounce).
   useEffect(() => {

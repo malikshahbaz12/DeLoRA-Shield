@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { API_URL, PAGES, PINNED } from "./helpers.js";
+import { API_URL, expectNoAxeViolations, PAGES, PINNED } from "./helpers.js";
 import { finishedSession, makeComparison, makeScenario, studioEnabled } from "./studioApi.js";
 
 const heading = (page: Page) => page.locator("main h1");
@@ -151,6 +151,31 @@ for (const { asks, url, title, ends, shows } of LINKS) {
     await shows?.(page);
   });
 }
+
+const OF_A_RUN = ["/", "/spectral", "/clients", "/model", "/attacks", "/audit"] as const;
+
+test("a link to a run that is gone says so on every page, and leads to the newest run", async ({
+  page,
+}) => {
+  for (const path of OF_A_RUN) {
+    await page.goto(`${path}?exp=removed-long-ago&round=round-000`);
+    await expect(page.getByText(/^No run is named “removed-long-ago”\./)).toBeVisible();
+    await expect(page.getByText("Reading the round")).toHaveCount(0);
+  }
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Show the newest run" }).click();
+  await expect(page).not.toHaveURL(/removed-long-ago/);
+  await expect(page.getByRole("grid", { name: "Audit records" })).toBeVisible();
+});
+
+test("a link to a round that the run does not have leads to its newest round", async ({ page }) => {
+  const [run = ""] = PINNED.split("&");
+  await page.goto(`/clients?${run}&round=round-900`);
+  await expect(page.getByText("This run has no round named “round-900”.")).toBeVisible();
+  await page.getByRole("button", { name: "Show its newest round" }).click();
+  await expect(page).toHaveURL(new RegExp(PINNED));
+  await expect(rows(page, "Clients").first()).toBeVisible();
+});
 
 test("a link to one line of the audit log, and to a later page of it", async ({
   page,

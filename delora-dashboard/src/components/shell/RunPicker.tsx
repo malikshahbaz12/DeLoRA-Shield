@@ -19,10 +19,11 @@ import {
   type Ref,
 } from "react";
 
-import type { Schemas } from "../../api/client";
+import type { ApiError, Schemas } from "../../api/client";
 import {
   useClients,
   useExperiments,
+  useRetryFailed,
   useRound,
   useRounds,
   useStudioSessions,
@@ -34,6 +35,7 @@ import { formatCount, formatDate, formatMoment, formatShare, plural } from "../.
 import { findRuns, groupRuns, runRows, type RunGroup, type RunRow } from "../../lib/runSearch";
 import { VERDICTS } from "../../lib/verdicts";
 import { TraceThumb } from "../charts/TraceThumb";
+import { ErrorState } from "../shared/ErrorState";
 import { KeyHints } from "../shared/KeyHints";
 import { ReplayTag } from "../shared/ReplayTag";
 import { SimulatedTag } from "../shared/SimulatedTag";
@@ -255,6 +257,7 @@ export function RunPicker({
           id={`${ids}-runs`}
           optionId={(id) => optionId("runs", id)}
           pending={experiments.isPending}
+          error={experiments.data === undefined ? experiments.error : null}
           query={query}
           className={cn("min-w-0 flex-1", column !== "runs" && "max-[999px]:hidden")}
           onBack={() => {
@@ -442,6 +445,7 @@ function Runs({
   id,
   optionId,
   pending,
+  error,
   query,
   className,
   onBack,
@@ -459,6 +463,8 @@ function Runs({
   id: string;
   optionId: (id: string) => string;
   pending: boolean;
+  /** Why the list of runs is not there. */
+  error: ApiError | null;
   query: string;
   className: string;
   onBack: () => void;
@@ -467,6 +473,7 @@ function Runs({
 }) {
   const list = useInView(active && optionId(active.run.id));
   const pointing = usePointing(onPoint);
+  const retry = useRetryFailed();
   const visible = new Set(shown);
   const only = searching ? undefined : groups[0]?.group;
   return (
@@ -489,6 +496,11 @@ function Runs({
           <span>Last round</span>
         </div>
       </div>
+      {error !== null && (
+        <div className="px-4">
+          <ErrorState error={error} onRetry={retry} />
+        </div>
+      )}
       <div
         ref={list}
         id={id}
@@ -574,7 +586,7 @@ function Runs({
             {formatCount(hidden)} more match. Add a word to shorten the list.
           </p>
         )}
-        {!pending && shown.length === 0 && (
+        {!pending && error === null && shown.length === 0 && (
           <p className="px-2 py-6 text-base text-ink-muted">
             No run matches “{query}”. Search by attack, share of attackers, α, seed, session name,
             day or id.

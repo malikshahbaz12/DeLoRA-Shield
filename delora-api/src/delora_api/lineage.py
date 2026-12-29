@@ -225,7 +225,7 @@ def round_lineage(
     index: RunIndex, run_id: str, round_id: str, studio: Mapping[str, Metrics]
 ) -> RoundLineage:
     """``studio``: what a Studio session measured, by round id (its database, not a run file)."""
-    entry = service._entry(index, run_id)
+    entry = service._entry(index, run_id, round_id)
     rdir = service._round_dir(entry, round_id)
     manifest = service._manifest(rdir)
     metrics = {**measured(entry), **studio}

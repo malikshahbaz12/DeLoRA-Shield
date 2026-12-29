@@ -33,9 +33,10 @@
  * Errors are always ApiError (src/api/client.ts), carrying the request id.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 import { api, apiBaseUrl, offlineError, toApiError, unwrap } from "./client";
-import type { ApiError, Schemas } from "./client";
+import type { Schemas } from "./client";
 import { pollEvery } from "./pause";
 import type { operations } from "./schema";
 
@@ -135,6 +136,14 @@ const sameRun =
 
 const enabledFor = (...ids: (string | null | undefined)[]): boolean =>
   ids.every((id) => typeof id === "string" && id !== "");
+
+/** Asks again for everything on screen that failed, so that one Retry is enough. */
+export function useRetryFailed(): () => void {
+  const client = useQueryClient();
+  return useCallback(() => {
+    void client.refetchQueries({ type: "active", predicate: (q) => q.state.status === "error" });
+  }, [client]);
+}
 
 export function useHealth() {
   return useQuery({
@@ -618,8 +627,6 @@ export type NodeBulk =
 export type NodePatch = Schemas["NodePatch"];
 export type ScenarioIn = Schemas["ScenarioIn"];
 export type ScenarioPatch = Schemas["ScenarioPatch"];
-/** A 403 means the Studio is off on this API (it shares DELORA_LAB_ENABLED with the lab). */
-const notWhenDisabled = (count: number, error: ApiError) => error.status !== 403 && count < 2;
 
 /** The Studio routes' prefix, for "Source:" captions. */
 export const STUDIO_API = "/api/v1/studio";
@@ -629,7 +636,6 @@ export function useStudioPresets() {
     queryKey: keys.presets(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/presets", { signal })),
     staleTime: STALE.studio,
-    retry: notWhenDisabled,
   });
 }
 
@@ -638,7 +644,6 @@ export function useScenarios() {
     queryKey: keys.scenarios(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/scenarios", { signal })),
     staleTime: STALE.studio,
-    retry: notWhenDisabled,
   });
 }
 
@@ -654,7 +659,6 @@ export function useScenario(id: string | null | undefined) {
       ),
     staleTime: STALE.studio,
     enabled: enabledFor(id),
-    retry: notWhenDisabled,
   });
 }
 
@@ -783,7 +787,6 @@ export function useStudioSessions(enabled = true) {
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/sessions", { signal })),
     staleTime: STALE.session,
     enabled,
-    retry: notWhenDisabled,
   });
 }
 
@@ -802,7 +805,6 @@ export function useStudioSession(id: string | null | undefined) {
       ),
     staleTime: STALE.session,
     enabled: enabledFor(id),
-    retry: notWhenDisabled,
     refetchInterval: (q) =>
       q.state.data !== undefined && ACTIVE_SESSION.has(q.state.data.status)
         ? pollEvery(STALE.session)()
@@ -1023,7 +1025,6 @@ export function useComparisons(enabled = true) {
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/studio/comparisons", { signal })),
     staleTime: STALE.studio,
     enabled,
-    retry: notWhenDisabled,
   });
 }
 
@@ -1039,7 +1040,6 @@ export function useComparison(id: string | null | undefined) {
       ),
     staleTime: STALE.session,
     enabled: enabledFor(id),
-    retry: notWhenDisabled,
     refetchInterval: (q) =>
       q.state.data?.status === "running" ? pollEvery(STALE.session)() : false,
   });

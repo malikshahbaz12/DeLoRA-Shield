@@ -2,7 +2,7 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.16.0
+version: 1.16.1
 last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
@@ -99,7 +99,7 @@ JWT, private key, mnemonic, cookie, authorization, csrf): they are written as `[
 | `DELORA_API_POLICIES_DIR` | `policies` | firewall policy files |
 | `DELORA_API_ACTIVE_POLICY` | `default.yaml` | file in `POLICIES_DIR`: it judges real quick runs, real Studio sessions and live runs (for a model it is made for), and the console calls it active. Give the API and the worker the same value |
 | `DELORA_API_GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions |
-| `DELORA_API_INDEX_TTL_S` | `2.0` | seconds a `RUNS_DIR` scan is reused, together with the answers worked out from it; every event ends it early |
+| `DELORA_API_INDEX_TTL_S` | `2.0` | seconds a `RUNS_DIR` scan is reused, together with the answers worked out from it; every event ends it early, and so does a question about a run that is not in it |
 | `DELORA_API_EVENTS_POLL_S` | `1.0` | artifact tailer interval for the events WebSocket; longer by itself when one look takes more than a quarter of it (ADR-029) |
 | `DELORA_API_ONE_CORE` | `true` | the threads of the API stay on one processor core (Linux). Python runs one at a time, and changing between cores costs more than it brings ([ADR-029](../architecture/adr/ADR-029-many-open-pages.md)). `0` lets them run on every core |
 
@@ -287,6 +287,7 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 
 ## Changelog
 
+- 1.16.1 (2026-12-29): what a question about an unknown run does to `INDEX_TTL_S`.
 - 1.16.0 (2026-12-29): `DELORA_API_LOCAL_NAMES` (ADR-030).
 - 1.15.0 (2026-12-28): `DELORA_API_ONE_CORE`, and when `DELORA_API_EVENTS_POLL_S` stretches (ADR-029).
 - 1.14.0 (2026-12-27): own wallets, validators and the second factor (ADR-025 to ADR-027).

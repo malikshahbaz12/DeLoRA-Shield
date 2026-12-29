@@ -92,8 +92,8 @@ def _round_result(rdir: Path) -> RoundResult | None:
         return None
 
 
-def _entry(index: RunIndex, run_id: str) -> RunEntry:
-    entry = index.get(run_id)
+def _entry(index: RunIndex, run_id: str, round_id: str | None = None) -> RunEntry:
+    entry = index.get(run_id, round_id)
     if entry is None:
         raise ProblemError(404, "unknown-experiment", f"no experiment with id '{run_id[:64]}'")
     return entry
@@ -270,7 +270,7 @@ def rounds(index: RunIndex, run_id: str) -> RoundList:
 
 
 def round_detail(index: RunIndex, run_id: str, round_id: str) -> RoundDetail:
-    entry = _entry(index, run_id)
+    entry = _entry(index, run_id, round_id)
     rdir = _round_dir(entry, round_id)
     try:
         rr = read_model(rdir / FILE_NAME, RoundResult)
@@ -399,7 +399,7 @@ def verdict_records(
     """What the firewall decided in a round: its result, the audit line of every client, and the
     audit log they are in. Raises unless the lines and the result say the same."""
     rr = round_detail(index, run_id, round_id).result
-    entry = _entry(index, run_id)
+    entry = _entry(index, run_id, round_id)
     rdir = _round_dir(entry, round_id)
     for path in _audit_candidates(index, entry, rdir):
         lines = audit_table(path).get((rr.run_tag, rdir.name))
@@ -616,7 +616,7 @@ def evaluation(index: RunIndex, run_id: str, round_id: str) -> RoundEvaluation:
     """Ground truth overlay. Together with :func:`attack_labels` and the attack read model, which
     calls both, the only code that reaches ``_labels``: only through the engine's evaluation
     module, and only for rounds whose manifest says simulated (ADR-006)."""
-    entry = _entry(index, run_id)
+    entry = _entry(index, run_id, round_id)
     rdir = _round_dir(entry, round_id)
     return index.shared(
         f"evaluation of {entry.id} {rdir.name}", lambda _: _evaluation(index, entry, rdir)

@@ -32,6 +32,8 @@ ROUND_RE = re.compile(r"^round-\d{3,6}$")
 RUN_NAME_RE = re.compile(r"(?!.*\.\.)[A-Za-z0-9-][A-Za-z0-9._-]{0,63}")
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 log = logging.getLogger("delora.api")
+#: Seconds between two looks at runs/ for an id that the present list does not have
+LOOK_AGAIN_S = 0.25
 T = TypeVar("T")
 
 
@@ -108,6 +110,7 @@ class RunIndex:
         self.ttl_s = ttl_s
         self._lock = threading.Lock()
         self._at = -float("inf")
+        self._looked = -float("inf")
         self._index: dict[str, RunEntry] = {}
         self._building = threading.RLock()  # a shared value may be built from another one
         self._built_from: dict[str, RunEntry] | None = None
@@ -119,6 +122,18 @@ class RunIndex:
             if now - self._at > self.ttl_s:
                 self._index = scan(self.root)
                 self._at = now
+            return self._index
+
+    def _look_again(self) -> dict[str, RunEntry]:
+        """For an id that the present scan does not have: it may be younger than the scan. When there
+        is nothing new the old scan stays, and with it everything that was built from it."""
+        with self._lock:
+            now = time.monotonic()
+            if now - max(self._at, self._looked) >= LOOK_AGAIN_S:
+                self._looked = now
+                fresh = scan(self.root)
+                if fresh != self._index:
+                    self._index, self._at = fresh, now
             return self._index
 
     def token(self) -> object | None:
@@ -147,10 +162,16 @@ class RunIndex:
             value: T = built[name]
             return value
 
-    def get(self, run_id: str) -> RunEntry | None:
+    def get(self, run_id: str, round_id: str | None = None) -> RunEntry | None:
+        """The run with this id. ``round_id`` names the round that is wanted from it: like the run,
+        it may have been written a moment ago."""
         if not ID_RE.match(run_id):
             return None
-        return self.entries().get(run_id)
+        entry = self.entries().get(run_id)
+        young = round_id is not None and ROUND_RE.match(round_id)
+        if entry is None or (young and round_id not in entry.rounds):
+            entry = self._look_again().get(run_id)
+        return entry
 
     def relative(self, p: Path) -> str:
         return p.resolve().relative_to(self.root).as_posix()

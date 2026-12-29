@@ -11,6 +11,7 @@ import { useNavigate } from "react-router";
 
 import { useLineage } from "../api/queries";
 import { prov } from "../app/provenance";
+import { missingFor } from "../app/missingRun";
 import { useRunSelection } from "../app/useRunSelection";
 import { Can } from "../components/account/Can";
 import { ChartTable } from "../components/charts/ChartTable";
@@ -27,7 +28,7 @@ import { MergeFigure } from "../components/model/MergeFigure";
 import { ModelVersions } from "../components/model/ModelVersions";
 import { RoundUnderWay } from "../components/model/RoundUnderWay";
 import { RoundFacts } from "../components/round/RoundFacts";
-import { NoRunsYet } from "../components/round/NoRunsYet";
+import { MissingRunPage } from "../components/round/MissingRunPage";
 import { RunBanners } from "../components/round/RunBanners";
 import { Banner } from "../components/shared/Banner";
 import { ChartFrame } from "../components/shared/ChartFrame";
@@ -188,16 +189,9 @@ export default function ModelPage() {
     if (shown === undefined) return;
     downloadText(`model-${sel.exp ?? ""}-${sel.round ?? ""}.csv`, toCsv(shown.header, shown.rows));
   };
-  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
-    return (
-      <>
-        <PageHeader title="Model" scope="round" description={ANSWERS} />
-        <Panel>
-          <NoRunsYet />
-        </Panel>
-      </>
-    );
-  }
+  const missing = missingFor(sel, lineage);
+  if (missing !== null)
+    return <MissingRunPage title="Model" description={ANSWERS} missing={missing} sel={sel} />;
 
   return (
     <>

@@ -2,7 +2,7 @@
  * ErrorState: what happened, what to do next, the API's request id (copyable, to quote in a bug
  * report) and a retry button. When the API is unreachable it shows the command that starts it.
  *
- *   {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
+ *   {query.isError && <ErrorState error={query.error} onRetry={useRetryFailed()} />}
  */
 import { CircleAlert, RotateCw } from "lucide-react";
 

@@ -150,6 +150,6 @@ describe("Overview", () => {
 
   it("the URL round param drives the data", async () => {
     renderRoute("/?exp=e2_detection--backdoor-r0_4-a0_5-s0&round=round-999");
-    expect((await screen.findAllByText(/has no round 'round-999'/)).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/has no round named “round-999”/)).toBeInTheDocument();
   });
 });

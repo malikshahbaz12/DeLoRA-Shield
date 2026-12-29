@@ -27,7 +27,7 @@ import { ClientEvidence } from "../components/clients/ClientEvidence";
 import { RoundNotice } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
-import { NoRunsYet } from "../components/round/NoRunsYet";
+import { MissingRunPage } from "../components/round/MissingRunPage";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -224,7 +224,7 @@ function buildColumns(scoreKeys: string[], attributed: boolean, lead: LeadScore 
 const ANSWERS = "Every client of the round: its verdict, the reason and the scores behind it.";
 
 export default function ClientsPage() {
-  const { sel, round, clients, source } = useRoundData();
+  const { sel, round, clients, missing, source } = useRoundData();
   const [params, setParams] = useSearchParams();
   const clearFilters = () => {
     setParams(
@@ -314,16 +314,8 @@ export default function ClientsPage() {
     downloadText(`clients-${sel.exp}-${sel.round}.csv`, toCsv(shown.header, shown.rows));
   };
 
-  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
-    return (
-      <>
-        <PageHeader title="Clients" scope="round" description={ANSWERS} />
-        <Panel>
-          <NoRunsYet />
-        </Panel>
-      </>
-    );
-  }
+  if (missing !== null)
+    return <MissingRunPage title="Clients" description={ANSWERS} missing={missing} sel={sel} />;
 
   return (
     <>

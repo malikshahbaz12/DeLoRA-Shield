@@ -23,12 +23,13 @@ import type { AuditQuery } from "../api/queries";
 import { auditExportUrl, useAudit } from "../api/queries";
 import { useLiveEvents } from "../app/EventsProvider";
 import { prov } from "../app/provenance";
+import { missingFor } from "../app/missingRun";
 import { useRunSelection } from "../app/useRunSelection";
 import { Can } from "../components/account/Can";
 import { auditColumns } from "../components/audit/auditColumns";
 import { RecordDrawer } from "../components/audit/RecordDrawer";
 import { RunFacts } from "../components/round/RoundFacts";
-import { NoRunsYet } from "../components/round/NoRunsYet";
+import { MissingRunPage } from "../components/round/MissingRunPage";
 import { RunBanners } from "../components/round/RunBanners";
 import { PageHeader } from "../components/shell/PageHeader";
 import { EmptyState } from "../components/shared/EmptyState";
@@ -187,16 +188,17 @@ export default function AuditPage() {
   const selected = onPage ?? single.data?.items.find((r) => r.line === line);
   const policies = audit.data?.policies ?? [];
 
-  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
+  const missing = missingFor(sel);
+  if (missing !== null)
     return (
-      <>
-        <PageHeader title="Audit log" scope="experiment" description={ANSWERS} />
-        <Panel>
-          <NoRunsYet />
-        </Panel>
-      </>
+      <MissingRunPage
+        title="Audit log"
+        scope="experiment"
+        description={ANSWERS}
+        missing={missing}
+        sel={sel}
+      />
     );
-  }
 
   return (
     <>

@@ -1,6 +1,7 @@
 /**
  * Render a query's loading / error / data states uniformly, so every panel shows the same
- * ErrorState (request id + retry), the same empty handling and a loading state. Pass `loadingView`
+ * ErrorState (request id, and a Retry for all that failed on the page), the same empty handling and
+ * a loading state. Pass `loadingView`
  * (TableSkeleton, ChartSkeleton) where the panel's final layout is known, so that nothing jumps.
  *
  *   <QueryState query={clients} empty={(d) => d.items.length === 0} emptyView={<EmptyState …/>}>
@@ -11,6 +12,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import type { ApiError } from "../../api/client";
+import { useRetryFailed } from "../../api/queries";
 import { TextSkeleton } from "../../design/primitives/Skeleton";
 import { formatClock, formatTime } from "../../lib/format";
 import { ErrorState } from "./ErrorState";
@@ -51,6 +53,7 @@ export function QueryState<T>({
   errorView,
   frame = (content) => content,
 }: QueryStateProps<T>) {
+  const retry = useRetryFailed();
   if (query.isPending) {
     return <>{frame(loadingView ?? <TextSkeleton />)}</>;
   }
@@ -66,7 +69,7 @@ export function QueryState<T>({
   if (query.isError) {
     const custom = errorView?.(query.error);
     if (custom !== undefined) return <>{frame(custom)}</>;
-    return <>{frame(<ErrorState error={query.error} onRetry={() => void query.refetch()} />)}</>;
+    return <>{frame(<ErrorState error={query.error} onRetry={retry} />)}</>;
   }
   if (empty?.(query.data) === true) return <>{frame(emptyView)}</>;
   return <>{children(query.data)}</>;

@@ -30,6 +30,7 @@ export function ExperimentRoundPicker({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const none = experiments.data?.items.length === 0 && shell.label === null;
+  const failed = experiments.isError && experiments.data === undefined;
   const name = newer === null ? "" : (newer.round ?? newer.exp);
   return (
     <div className={cn("flex min-w-0 items-center", className)}>
@@ -56,7 +57,7 @@ export function ExperimentRoundPicker({ className }: { className?: string }) {
             >
               {shell.label === null ? (
                 <span className="flex-1 truncate text-ink-muted">
-                  {none ? "No runs yet" : "Loading runs…"}
+                  {none ? "No runs yet" : failed ? "Runs not loaded" : "Loading runs…"}
                 </span>
               ) : (
                 <>

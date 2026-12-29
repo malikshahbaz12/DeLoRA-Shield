@@ -2,7 +2,7 @@
 title: Read API
 status: accepted
 owner: Shahbaz
-version: 1.26.0
+version: 1.26.1
 last_updated: 2026-12-29
 applies_to: v0.5.0
 ---
@@ -40,7 +40,7 @@ prefix stops generic variables such as `HOST` or `PORT` set by other tools from 
 | `CHAIN_RPC_URL`, `CHAIN_ID`, `CHAIN_CONTRACTS`, `CHAIN_REPORTER` | unset | chain tier (M5) |
 | `CHAIN_SIMULATED` | `false` | also `DELORA_CHAIN_SIMULATED` |
 | `GATES_FILE` | `experiments/gates.yaml` | benchmark gate definitions (IF-API-11) |
-| `INDEX_TTL_S` | `2.0` | seconds a RUNS_DIR scan is reused, together with the run list, results, run mode and ground truth worked out from it; every event ends it early |
+| `INDEX_TTL_S` | `2.0` | seconds a RUNS_DIR scan is reused, together with the run list, results, run mode and ground truth worked out from it; every event ends it early. For a run or a round that the scan does not have, the folder is looked at again (at most every 0.25 s) before the answer is 404 |
 | `MODE` | `local` | `local`: migrations applied at start; `server`: the API and worker refuse an outdated schema (503 `schema-outdated`) until `python -m delora_api db upgrade` (I-27) |
 | `DATABASE_URL` | `sqlite:///data/delora.db` | job queue and studio database; `postgresql://…` is supported (I-27) |
 | `WORKER_CONCURRENCY` | `1` | jobs one worker runs at once, 1 to 16 (I-27) |
@@ -726,6 +726,7 @@ each endpoint answers in under 100 ms on the fixture.
 
 ## Changelog
 
+- 1.26.1 (2026-12-29): the runs folder is looked at again before an unknown run is answered with 404.
 - 1.26.0 (2026-12-29): local mode answers only to this computer's names (ADR-030).
 - 1.25.0 (2026-12-28): the setting `ONE_CORE` (ADR-029).
 - 1.24.0 (2026-12-27): IF-API-25: `evidence.sealed_hash` (ADR-028).

@@ -22,15 +22,11 @@ const liveKeys = {
   run: (id: string) => ["live", "runs", id] as const,
 };
 
-/** 403: live runs are off on this server, and asking again does not change that. */
-const unlessOff = (count: number, error: ApiError) => error.status !== 403 && count < 2;
-
 export function useLiveRuns() {
   return useQuery({
     queryKey: liveKeys.runs(),
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/live/runs", { signal })),
     staleTime: POLL_MS,
-    retry: unlessOff,
     refetchInterval: (query) =>
       query.state.data?.items.some(isRunning) === true ? pollEvery(POLL_MS)() : false,
   });
@@ -45,7 +41,6 @@ export function useLiveRun(id: string | null) {
       ),
     staleTime: POLL_MS,
     enabled: id !== null,
-    retry: unlessOff,
     refetchInterval: (query) =>
       query.state.data !== undefined && isRunning(query.state.data) ? pollEvery(POLL_MS)() : false,
   });

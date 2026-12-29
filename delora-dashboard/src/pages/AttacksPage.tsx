@@ -11,6 +11,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { useRound, useRunAttacks } from "../api/queries";
 import { prov } from "../app/provenance";
+import { missingFor } from "../app/missingRun";
 import { useRunSelection } from "../app/useRunSelection";
 import { matrixRows, type AttackRound, type RunAttacks } from "../components/attacks/attackModel";
 import { AttackMatrix } from "../components/attacks/AttackMatrix";
@@ -23,7 +24,7 @@ import { AttackReadings, wasJudged } from "../components/attacks/AttackReadings"
 import { RoundNotice } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
 import { RoundFacts } from "../components/round/RoundFacts";
-import { NoRunsYet } from "../components/round/NoRunsYet";
+import { MissingRunPage } from "../components/round/MissingRunPage";
 import { RunBanners } from "../components/round/RunBanners";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
@@ -233,16 +234,11 @@ const ANSWERS = "What was attempted in the selected run, and what the firewall s
 export default function AttacksPage() {
   const sel = useRunSelection();
   const attacks = useRunAttacks(sel.exp);
-  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
+  const missing = missingFor(sel);
+  if (missing !== null)
     return (
-      <>
-        <PageHeader title="Attack monitor" scope="round" description={ANSWERS} />
-        <Panel>
-          <NoRunsYet />
-        </Panel>
-      </>
+      <MissingRunPage title="Attack monitor" description={ANSWERS} missing={missing} sel={sel} />
     );
-  }
 
   return (
     <>

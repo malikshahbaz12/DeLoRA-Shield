@@ -2,8 +2,8 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.21.0
-last_updated: 2026-12-27
+version: 1.22.0
+last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
 
@@ -101,6 +101,9 @@ hidden button is a convenience, not the protection.
 - **No such page, no access, a page that failed.** The navigation stays, the page says what happened
   and what to do, and the way back leads to the run you were looking at. Old links keep working:
   `/lab` opens the Studio's Quick run, `/login` the Overview.
+- **No such run.** A link to a run or a round that was removed, or that was cut off on its way, says so
+  and offers the newest one. A Studio session or a live run without a round yet is named, with the way
+  to it. The page moves on by itself when the first round is there.
 - **Last viewed.** Each page remembers the run, round and client (or lab job) it last showed.
   Going back to a page through the side nav, a shortcut or the palette reopens the same client
   when the run is unchanged; opening a page whose URL names no run restores its last view.
@@ -119,6 +122,7 @@ hidden button is a convenience, not the protection.
   "Simulator run", "Fast preview (synthetic lab run)" or "Lab run". Lab runs never appear in Benchmarks.
 - **Panel states.** A panel shows a skeleton while loading, an empty state (an icon, one sentence
   and the command or button that fills it), an error with the request id and Retry, or the milestone of a feature that is not built yet.
+  One Retry asks again for everything on the page that failed.
 
 ## Keyboard shortcuts
 
@@ -531,6 +535,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.22.0 (2026-12-29): what a page says when its run or round is not there; one Retry for the page.
 - 1.21.0 (2026-12-27): the second factor, nodes with their own wallets, validators, and why a run is not on the chain
   yet. Tasks step by step are in the new [user guide](../ops/USER_GUIDE.md).
 - 1.20.1 (2026-12-24): the Users picture in the new look as well; Spectral shows the clients at the left and the spectrum at the right.

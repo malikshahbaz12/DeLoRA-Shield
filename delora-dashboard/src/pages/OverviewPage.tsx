@@ -20,7 +20,7 @@ import { RoundTrace } from "../components/charts/RoundTrace";
 import { ScreePreview } from "../components/charts/ScreePreview";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
-import { NoRunsYet } from "../components/round/NoRunsYet";
+import { MissingRunPage } from "../components/round/MissingRunPage";
 import { LiveEventList } from "../components/round/LiveEventList";
 import { ProbePanel } from "../components/round/ProbePanel";
 import { RoundPhaseStepper, ranStage2 } from "../components/round/RoundPhaseStepper";
@@ -123,7 +123,7 @@ export function roundAnswer(result: {
 }
 
 export default function OverviewPage() {
-  const { sel, round, clients, source } = useRoundData();
+  const { sel, round, clients, missing, source } = useRoundData();
   const results = useResults();
   const [clientId, setClientId] = useSelectedClient();
   const navigate = useNavigate();
@@ -144,16 +144,8 @@ export default function OverviewPage() {
     void navigate({ pathname: "/clients", search: `?${params.toString()}` });
   };
 
-  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
-    return (
-      <>
-        <PageHeader title="Overview" scope="round" description={ANSWERS} />
-        <Panel>
-          <NoRunsYet />
-        </Panel>
-      </>
-    );
-  }
+  if (missing !== null)
+    return <MissingRunPage title="Overview" description={ANSWERS} missing={missing} sel={sel} />;
 
   const loading = round.isPending;
   // A refresh that failed leaves the last answer on screen, marked as stale.

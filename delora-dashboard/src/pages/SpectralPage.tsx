@@ -20,7 +20,7 @@ import { leadScore } from "../components/charts/statistic";
 import { useChartColors } from "../components/charts/useChartColors";
 import { ClientDrawer } from "../components/clients/ClientDrawer";
 import { ClientEvidence } from "../components/clients/ClientEvidence";
-import { NoRunsYet } from "../components/round/NoRunsYet";
+import { MissingRunPage } from "../components/round/MissingRunPage";
 import { RoundPhaseStepper } from "../components/round/RoundPhaseStepper";
 import { RoundNotice, NotCompared, ranStage1 } from "../components/round/RoundNotice";
 import { RoundStrip } from "../components/round/RoundStrip";
@@ -107,7 +107,7 @@ export function spectralAnswer(result: { eigenvalues: number[] | null }): string
 }
 
 export default function SpectralPage() {
-  const { sel, round, clients, source } = useRoundData();
+  const { sel, round, clients, missing, source } = useRoundData();
   const [params, setParams] = useSearchParams();
   const [clientId, setClientId] = useSelectedClient();
   const search = useSelectionSearch();
@@ -172,16 +172,8 @@ export default function SpectralPage() {
   const exp = sel.exp ?? "";
   const rid = sel.round ?? "";
 
-  if (sel.experiments.isSuccess && sel.experiments.data.items.length === 0) {
-    return (
-      <>
-        <PageHeader title="Spectral" scope="round" description={ANSWERS} />
-        <Panel>
-          <NoRunsYet />
-        </Panel>
-      </>
-    );
-  }
+  if (missing !== null)
+    return <MissingRunPage title="Spectral" description={ANSWERS} missing={missing} sel={sel} />;
 
   const headline =
     round.data !== undefined

@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.0.1
+version: 1.1.0
 last_updated: 2026-12-29
 applies_to: v1.0.0-rc.1
 ---
@@ -32,7 +32,7 @@ commit on `main`. Their state is kept in [section 4](#4-order-and-state).
 | Keyboard, WCAG 2.2 AA rules new since 2.1, high contrast | all pages | F23, F24, F36 |
 | Security scan (OWASP ZAP baseline), signed in | 68 rules | 63 passed, 5 notes, none high |
 | Names of 120 characters, 440 sessions, 160 scenarios | | F33, F35 |
-| 45 minutes of steady use, with a quick run every 45 s | about 360 requests a minute | after the first 22 minutes no failed answer; memory in F37 |
+| 45 minutes of steady use, with a quick run every 45 s | about 360 requests a minute, 59 quick runs | 15,215 good answers, 994 refusals as expected, no failure; memory in F37 |
 
 What the tests of the [release verification](../RELEASE_VERIFICATION.md) say still holds; this plan adds to it.
 
@@ -61,6 +61,8 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F19 | An old, mistyped or not yet started run in the address: "Reading the round" for ever on Overview, Spectral, Clients, Model | the pages know "no runs at all", not "not this run" | A | Q-2 |
 | F18 | "Loading runs…" for ever when the list of runs fails | no failed state in the run control | A | Q-2 |
 | F17 | One failure shows up to four errors, each with its own Retry | each panel asks for itself | B | Q-2 |
+| F42 | While a round is trained, Overview, Spectral, Clients and Audit log show red errors with a Python command, and the Attack monitor says "No firewall judged this round". A round that was stopped weeks ago is "under way" for ever | the pages know one kind of "no result"; the API takes every folder without a manifest for work in progress | A | Q-2a |
+| F43 | The run control shows a live run, and a session in its first round, by their id instead of their name | the name is asked for only once the run has a manifest, and never for live runs | B | Q-2a |
 | F2 | Four kinds of too large numbers give "Internal server error" (offset, cursor, rounds of a node, case number) | no upper limit | B | Q-3 |
 | F28 | The same when a node claims a number of samples beyond 64 bits | no limit on what a file says about itself | A | Q-3 |
 | F34 | A name may hold invisible characters that turn the reading direction around | only the length is checked | B | Q-3 |
@@ -89,7 +91,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
 | F8, F11 | A type is imported from a library we do not name; a warning of a library in the browser's log | | C | Q-16 |
-| F37 | The API grows from 190 MB to between 500 and 1,000 MB | to be decided by measurement | C | Q-17 |
+| F37 | The API grows from 190 MB to between 500 and 1,000 MB. In the endurance test it reached 903 MB after 10 minutes, fell to about 505 MB and ended at 470 MB; the worker fell from 773 to 563 MB | to be decided by measurement; it did not go on growing | C | Q-17 |
 
 ## 3. Global constraints
 
@@ -115,7 +117,8 @@ These hold for every package.
 |---|---|---|
 | **First: what can hurt** | | |
 | Q-1 Only this computer's own names in local mode | F40 | done |
-| Q-2 A run that is not there | F17, F18, F19 | open |
+| Q-2 A run that is not there | F17, F18, F19 | done |
+| Q-2a A round without verdicts | F42, F43 | open |
 | Q-3 A limit for every input | F2, F28, F34 | open |
 | Q-4 Copying without HTTPS | F32 | open |
 | Q-5 Lists that stay quick | F35 | open |
@@ -177,11 +180,16 @@ the address, the list of runs and the list of rounds, and shows exactly one of t
 | a Studio session without a round | This session has not run a round yet. | Open the session |
 | a live run without a judged round | This live run has no judged round yet. | Open the live run |
 | the run is not known | No run is named "…". It may have been removed, or the link is incomplete. | Show the newest run |
-| the run has no round | "…" has no round yet. The first one appears here by itself. | |
-| the round is not known | "…" has no round named "…". | Show its newest round |
+| the run has no round | This run has no round yet; the first one appears here by itself. | |
+| the round is not known | This run has no round named "…". | Show its newest round |
 
-- A run that was written a moment ago is not in the API's list for up to 2 s. "Not known" is therefore said after two
-  more questions, and the page keeps asking for 30 s, now for the rounds too; the run then appears by itself.
+- A run that was written a moment ago was not in the API's list for up to 2 s. The API now looks at the folder again
+  before it answers 404, at most four times a second (8 ms for 266 runs), so the console can say "not known" at once.
+  This replaces the first idea, to ask twice more. The page keeps asking for the list for 30 s, as before, and asks for
+  the rounds again when a newer list names the run.
+- A page whose address names the round is not hidden when only the list of rounds fails.
+- A Studio session or a live run that is gone was asked for three times before the page said so: these questions had a
+  rule of their own for retries. They follow the common rule now (only answers of 500 and more are asked again).
 - Retry repeats **everything** on the page that failed, so one press is enough.
 - The run control says "Runs not loaded" and offers Retry in its list.
 - Files: new `src/app/missingRun.ts` (what is missing, a pure function and its hook) and
@@ -189,13 +197,41 @@ the address, the list of runs and the list of rounds, and shows exactly one of t
   (`useRetryFailed`), `ExperimentRoundPicker.tsx`, `RunPicker.tsx`, the six pages.
 - Interfaces: `missingRun(sel): MissingRun | null` with `kind` one of `none`, `failed`, `session`, `live`, `unknown`,
   `no-rounds`, `unknown-round`; `useRetryFailed(): () => void`.
-- [ ] `missingRun.test.ts`: one test per line of the table; a run that appears later, or whose first round is written
-  while the page is open, is shown by itself
-- [ ] each of the six pages with an unknown run: the sentence, one heading, no "Reading the round"
-- [ ] `test one Retry asks again for everything that failed`
-- [ ] browser test `links.spec.ts`: an old link leads to the newest run in one press
+- [x] `missingRun.test.ts`: one test per line of the table; a run that appears later, or whose first round is written
+  while the page is open, is shown by itself (`MissingRunPage.test.tsx`)
+- [x] `test_index_looks_again.py`: a run and a round that were just written are known; many questions share one look
+- [x] each of the six pages with an unknown run: the sentence, one heading, no "Reading the round"
+- [x] `test one Retry asks again for everything that failed`
+- [x] browser test `links.spec.ts`: an old link leads to the newest run in one press
 
-Done when no page waits longer than 6 s without saying why, for each state in the table.
+Done when no page waits longer than 6 s without saying why, for each state in the table. Measured in the browser: every
+state is on the screen 0.3 to 1.0 s after the page was asked for.
+
+### Q-2a A round without verdicts
+
+Found while Q-2 was tried with a session that trains the real model: a round exists for minutes before it is judged.
+
+**Decision.** There are three reasons why a round has no verdicts, and each gets its own words, on all pages of a run:
+
+| Reason | Words | Way on |
+|---|---|---|
+| its nodes are still training, or the firewall is at work | This round is under way: 4 of 20 nodes have trained. The firewall judges the updates when all of them are in. | Watch its nodes |
+| no firewall ran (the measurements without protection) | No firewall judged this round: all 10 updates were merged, whatever they held. | See how its model was made |
+| it was stopped before | This round ended before the firewall judged it: 8 of 20 nodes had trained. | its newest judged round, if there is one |
+
+- **API.** `under_way` in the answer about a round's model is true only while somebody works on it: the session, the
+  live run or the quick run of the round says so in the database. A run from the command line has no such record; there
+  an hour without a new file counts as "stopped". New field `abandoned` for the third reason. The answer 404
+  `round-result-missing` stays as it is.
+- **Console.** Overview, Spectral, Clients and Audit log show the table's line in place of errors. The Attack monitor
+  says which of the three it is. The Model page speaks of a stopped round in the past tense. "Not scored yet" in the
+  header becomes "No verdicts".
+- **Names.** Live runs form a group "Live runs" in the run control, with the names they were given. A session is known
+  by its name from its first round on.
+- [ ] `test_lineage.py`: a session at work, a stopped one, a live run, a quick run, a run from the command line before
+  and after an hour
+- [ ] each page for each of the three reasons: the sentence, no error, no Python command
+- [ ] browser: a session that trains the real model, watched from the first node to the verdicts
 
 ### Q-3 A limit for every input
 
@@ -478,5 +514,6 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.1.0 (2026-12-29): Q-2 done; the endurance test's result; new findings F42 and F43 with package Q-2a.
 - 1.0.1 (2026-12-29): Q-1 done.
 - 1.0.0 (2026-12-29): the tests of this day, their findings and the packages.
