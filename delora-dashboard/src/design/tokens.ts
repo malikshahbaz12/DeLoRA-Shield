@@ -41,6 +41,7 @@ export const COLOUR_GROUPS: { title: string; tokens: ColourToken[] }[] = [
       { name: "surface-sunken", use: "Hover, code, disabled" },
       { name: "border", use: "Between rows and panels" },
       { name: "border-strong", use: "Under table headers, around menus" },
+      { name: "placeholder", use: "In the place of content on its way" },
     ],
   },
   {

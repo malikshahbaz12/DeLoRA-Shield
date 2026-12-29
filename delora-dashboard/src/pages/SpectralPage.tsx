@@ -40,7 +40,7 @@ import { ButtonGroup } from "../design/primitives/ButtonGroup";
 import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { SegmentedControl } from "../design/primitives/SegmentedControl";
-import { ChartSkeleton, Skeleton } from "../design/primitives/Skeleton";
+import { ChartSkeleton, LineSkeleton, Skeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
 import { formatCount, formatHash, formatRate, formatScore } from "../lib/format";
 import { orderedScoreKeys, scoreField } from "../lib/scoreFields";
@@ -100,6 +100,20 @@ export function spectralAnswer(result: { eigenvalues: number[] | null }): string
   return first === undefined
     ? "No spectrum was recorded for this round"
     : `One direction holds ${formatRate(first.share)} of this round`;
+}
+
+/** The plot with its legend and its source, at the heights they will have. */
+function Reading() {
+  return (
+    <>
+      <ChartSkeleton height={PLOT_PX} caption={false} />
+      <div className="mt-3 h-22 space-y-5 border-t border-border pt-4">
+        <LineSkeleton />
+        <LineSkeleton width="w-64" />
+      </div>
+      <LineSkeleton small className="mt-2" width="w-64" />
+    </>
+  );
 }
 
 export default function SpectralPage() {
@@ -182,12 +196,27 @@ export default function SpectralPage() {
       <Display
         title={headline}
         foot={
-          round.data !== undefined &&
-          !skipped && (
-            <Stage1Rule bare result={round.data.result} className="bg-surface-sunken px-6 py-3" />
+          round.isPending ? (
+            <div className="h-22 space-y-2 bg-surface-sunken px-6 py-4">
+              <LineSkeleton width="w-40" />
+              <LineSkeleton />
+            </div>
+          ) : (
+            round.data !== undefined &&
+            !skipped && (
+              <Stage1Rule bare result={round.data.result} className="bg-surface-sunken px-6 py-3" />
+            )
           )
         }
-        lede={round.data === undefined || skipped ? undefined : screeCaption(round.data.result)}
+        lede={
+          round.data !== undefined ? (
+            skipped ? undefined : (
+              screeCaption(round.data.result)
+            )
+          ) : round.isPending ? (
+            <LineSkeleton />
+          ) : undefined
+        }
         actions={
           webgl &&
           !skipped &&
@@ -225,6 +254,7 @@ export default function SpectralPage() {
             <h3 className="text-base font-semibold">Clients in PCA space</h3>
             <p className="mb-2 text-xs text-ink-muted">
               Clients whose updates point the same way stand close together.
+              {!skipped && projection.isPending && <LineSkeleton small />}
               {projection.data !== undefined &&
                 projection.data.points.length > 0 &&
                 ` The three axes hold ${formatRate(
@@ -239,7 +269,7 @@ export default function SpectralPage() {
             ) : (
               <QueryState
                 query={projection}
-                loadingView={<ChartSkeleton height={PLOT_PX} />}
+                loadingView={<Reading />}
                 empty={(d) => d.points.length === 0}
                 emptyView={
                   <EmptyState
@@ -267,7 +297,7 @@ export default function SpectralPage() {
                         onPoint={setPointed}
                       />
                     ) : (
-                      <Suspense fallback={<ChartSkeleton height={PLOT_PX} />}>
+                      <Suspense fallback={<ChartSkeleton height={PLOT_PX} caption={false} />}>
                         <ClusterCanvas3D
                           ref={canvas}
                           projection={p}

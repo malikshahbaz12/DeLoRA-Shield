@@ -408,7 +408,9 @@ export default function ClientsPage() {
         <div className="px-4 pt-1">
           <QueryState
             query={clients}
-            loadingView={<TableSkeleton rows={12} columns={8} className="-mx-4" />}
+            loadingView={
+              <TableSkeleton rows={20} columns={8} density={view.density} className="-mx-4" />
+            }
             empty={(d) => d.items.length === 0}
             emptyView={<EmptyState icon={Users} message="No clients in this round." />}
           >

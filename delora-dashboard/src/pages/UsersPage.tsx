@@ -149,14 +149,7 @@ export default function UsersPage() {
         description="Select an account to change its role, password or status."
         bodyClassName="p-0"
       >
-        <QueryState
-          query={users}
-          loadingView={
-            <div className="p-4 pt-2">
-              <TableSkeleton />
-            </div>
-          }
-        >
+        <QueryState query={users} loadingView={<TableSkeleton rows={4} columns={5} />}>
           {(d) => (
             <>
               <DataTable

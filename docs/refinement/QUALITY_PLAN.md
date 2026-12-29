@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.14.0
+version: 1.15.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -150,7 +150,7 @@ These hold for every package.
 | Q-11 Start and housekeeping | F1, F6 | done |
 | Q-12 One version | F12 | done |
 | **Third: finish** | | |
-| Q-13 Loading without jumps | F7, F9, F10 | open |
+| Q-13 Loading without jumps | F7, F9, F10 | done |
 | Q-14 Small windows and long names | F16, F24 to F27, F33, F39, F52; on a phone the button of a warning squeezes its text, and a run id breaks at its hyphens | open |
 | Q-15 High contrast | F36 | open |
 | Q-16 A quiet browser log | F8, F11 | open |
@@ -514,9 +514,13 @@ and recorded answers keep the version that made them.
 - A placeholder has the columns, the row height and the number of rows of what it stands for, in a grey that can be seen
   (at least 1.2 to 1 against the surface).
 - "Reduce motion" removes movements; it does not shorten them.
-- [ ] new `e2e/loading.spec.ts`: every page with answers 0.6 s late: layout shift at most 0.05, never wider than the
+- [x] new `e2e/loading.spec.ts`: every page with answers 0.6 s late: layout shift at most 0.05, never wider than the
   window, with and without "reduce motion"; something is drawn before the script has run
-- [ ] `design/tokens.test.ts`: the contrast of the placeholder
+- [x] `design/tokens.test.ts`: the contrast of the placeholder
+
+Of the 33 tests 20 failed before the change. Twelve more addresses (a session, a scenario, a comparison, runs of other kinds)
+were measured by hand: 0.003 to 0.032. The placeholder of a live run has a place for each of its nodes, because the list of
+runs knows their number.
 
 ### Q-14 Small windows and long names
 
@@ -641,6 +645,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.15.0 (2026-12-30): Q-13 done: a start screen, and pages that do not jump while they load.
 - 1.14.0 (2026-12-30): Q-12 done: one version in every part, and a command that writes and compares it.
 - 1.13.0 (2026-12-30): Q-11 done: the first page does not wait for PyTorch, ended sessions are deleted.
 - 1.12.0 (2026-12-30): Q-10 done.

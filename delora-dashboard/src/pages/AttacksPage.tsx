@@ -251,7 +251,7 @@ export default function AttacksPage() {
         query={attacks}
         loadingView={
           <Panel>
-            <TableSkeleton />
+            <TableSkeleton rows={20} columns={3} className="-mx-4" />
           </Panel>
         }
       >

@@ -173,8 +173,8 @@ describe("a policy that only measures", () => {
 describe("the policy of synthetic rounds", () => {
   it("opens from the header of such a round, and says what it decides", async () => {
     open("&version=0.0.2");
-    expect(await screen.findByRole("heading", { name: "Policy 0.0.2" })).toBeInTheDocument();
     expect(await screen.findByText(/judges generated rounds only/)).toBeInTheDocument();
+    expect(screen.getByText(/^Policy 0\.0\.2: the rules/)).toBeInTheDocument();
     const list = within(screen.getByRole("grid", { name: "Policy versions" }));
     const row = list.getByText("0.0.2").closest("tr");
     expect(row).toHaveTextContent("Synthetic");

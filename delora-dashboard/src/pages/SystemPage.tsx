@@ -20,7 +20,7 @@ import { StatStrip, StatTile } from "../components/shared/StatTile";
 import { PageHeader } from "../components/shell/PageHeader";
 import { DataTable } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
-import { TableSkeleton } from "../design/primitives/Skeleton";
+import { FactsSkeleton } from "../design/primitives/Skeleton";
 import { cn } from "../lib/cn";
 import {
   formatBytes,
@@ -202,9 +202,20 @@ export default function SystemPage() {
       <QueryState
         query={status}
         loadingView={
-          <Panel>
-            <TableSkeleton />
-          </Panel>
+          <>
+            <StatStrip label="Health">
+              {["Readiness", "Uptime", "Jobs running", "Workers online"].map((label) => (
+                <StatTile key={label} label={label} value="" loading />
+              ))}
+            </StatStrip>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((panel) => (
+                <Panel key={panel}>
+                  <FactsSkeleton rows={6} />
+                </Panel>
+              ))}
+            </div>
+          </>
         }
       >
         {(st) => {

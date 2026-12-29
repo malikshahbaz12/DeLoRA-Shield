@@ -26,7 +26,7 @@ import { Button } from "../design/primitives/Button";
 import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
-import { TableSkeleton } from "../design/primitives/Skeleton";
+import { Skeleton, TableSkeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
 import { formatScore, formatTime, plural } from "../lib/format";
 
@@ -107,6 +107,49 @@ function differenceText(n: number, version: string): string {
   return `${plural(n, "parameter")} ${differ} from ${version}; ${they} shown in bold.`;
 }
 
+/** The rules and the facts of a policy that is still being read: as tall as those of most. */
+function RulesSkeleton() {
+  return (
+    <div role="status" aria-label="Loading">
+      <div className="divide-y divide-border">
+        {[0, 1, 2, 3].map((rule) => (
+          <div key={rule} className="h-18 px-6 py-4">
+            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="mt-3 h-3 w-1/2" />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-x-10 gap-y-10 border-t border-border px-6 py-5 sm:grid-cols-3">
+        {[0, 1, 2, 3, 4].map((fact) => (
+          <div key={fact}>
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="mt-3 h-3" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const COLUMNS =
+  "grid grid-cols-1 items-start gap-5 min-[1400px]:grid-cols-[minmax(0,476px)_minmax(0,1fr)]";
+
+/** The page while the list of policies is read: its two columns with the panels they will hold. */
+function Reading() {
+  return (
+    <div className={COLUMNS}>
+      <Panel title="Versions" className="order-2 min-w-0 min-[1400px]:order-none">
+        <TableSkeleton rows={9} columns={4} className="-mx-4" />
+      </Panel>
+      <Display className="order-1 min-[1400px]:order-none" title="Reading the policies">
+        <div className="mt-24 border-t border-border">
+          <RulesSkeleton />
+        </div>
+      </Display>
+    </div>
+  );
+}
+
 export default function PolicyPage() {
   const policies = usePolicies();
   const [params, setParams] = useSearchParams();
@@ -153,6 +196,7 @@ export default function PolicyPage() {
       />
       <QueryState
         query={policies}
+        loadingView={<Reading />}
         empty={(d) => d.items.length === 0}
         emptyView={
           <Panel>
@@ -164,7 +208,7 @@ export default function PolicyPage() {
         }
       >
         {() => (
-          <div className="grid grid-cols-1 items-start gap-5 min-[1400px]:grid-cols-[minmax(0,476px)_minmax(0,1fr)]">
+          <div className={COLUMNS}>
             <Panel
               title="Versions"
               bodyClassName="p-0"
@@ -181,9 +225,12 @@ export default function PolicyPage() {
                 <Display
                   className="order-1 min-[1400px]:order-none"
                   title={
-                    policy.data === undefined
-                      ? `Policy ${version ?? ""}`
-                      : policyAnswer(policy.data)
+                    policy.data !== undefined
+                      ? policyAnswer(policy.data)
+                      : policy.isPending
+                        ? // As long as the answer that takes its place, so that nothing moves.
+                          `Reading what policy ${version ?? ""} does with an update`
+                        : `Policy ${version ?? ""}`
                   }
                   lede={`Policy ${version ?? ""}: the rules in the order the firewall applies them. A later stage can only make a verdict stricter.`}
                   actions={
@@ -205,7 +252,7 @@ export default function PolicyPage() {
                   }
                 >
                   <div className="mt-4 border-t border-border">
-                    <QueryState query={policy}>
+                    <QueryState query={policy} loadingView={<RulesSkeleton />}>
                       {(p) => (
                         <>
                           {limitOf(p) !== null && (
@@ -252,7 +299,10 @@ export default function PolicyPage() {
                   }
                 >
                   <div className="p-4 pt-2">
-                    <QueryState query={policy} loadingView={<TableSkeleton />}>
+                    <QueryState
+                      query={policy}
+                      loadingView={<TableSkeleton rows={12} columns={3} className="-mx-4" />}
+                    >
                       {(p) => (
                         <>
                           <PolicyParameters policy={p} other={other} onlyDifferences={!showAll} />

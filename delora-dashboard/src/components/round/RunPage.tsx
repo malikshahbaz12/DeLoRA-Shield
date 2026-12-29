@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import type { ApiError } from "../../api/client";
 import { useLiveRun } from "../../api/live";
 import { useRetryFailed, useStudioSession } from "../../api/queries";
-import type { MissingRun } from "../../app/missingRun";
+import { runOwner, type MissingRun } from "../../app/missingRun";
 import type { RunSelection } from "../../app/useRunSelection";
 import { Button } from "../../design/primitives/Button";
 import { Panel } from "../../design/primitives/Panel";
@@ -63,7 +63,13 @@ export function RunPage({
           )
         }
       />
-      {there && <RunBanners experiment={sel.experiment} />}
+      {there && (
+        <RunBanners
+          experiment={sel.experiment}
+          // A live run has no such line, and its id says that it is one.
+          expected={sel.experiments.isPending && runOwner(sel.exp)?.kind !== "live"}
+        />
+      )}
       {missing === null ? (
         children
       ) : (

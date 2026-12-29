@@ -172,7 +172,7 @@ export default function BenchmarksPage() {
         query={results}
         loadingView={
           <Panel>
-            <TableSkeleton />
+            <TableSkeleton rows={14} columns={5} className="-mx-4" />
           </Panel>
         }
         empty={(d) => d.gates.length === 0 && d.series.length === 0}

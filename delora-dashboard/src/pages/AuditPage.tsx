@@ -186,6 +186,18 @@ export default function AuditPage() {
   );
   const selected = onPage ?? single.data?.items.find((r) => r.line === line);
   const policies = audit.data?.policies ?? [];
+  // It arrives with the rows, so that it does not push down what is there already.
+  const notes = audit.data && (
+    <div className="-mx-4 -mt-2 mb-2 empty:hidden">
+      <EarlierScorings
+        page={audit.data}
+        onlyCurrent={() => {
+          update({ scoring: "current" });
+        }}
+      />
+      <UnreadableLines lines={audit.data.unreadable} />
+    </div>
+  );
 
   return (
     <RunPage
@@ -310,38 +322,35 @@ export default function AuditPage() {
             </div>
           )}
         </div>
-        {audit.data !== undefined && (
-          <EarlierScorings
-            page={audit.data}
-            onlyCurrent={() => {
-              update({ scoring: "current" });
-            }}
-          />
-        )}
-        {audit.data !== undefined && <UnreadableLines lines={audit.data.unreadable} />}
         <div className="p-4 pt-2">
           <QueryState
             query={audit}
-            loadingView={<TableSkeleton />}
+            loadingView={
+              <TableSkeleton rows={20} columns={8} density={view.density} className="-mx-4" />
+            }
             empty={(d) => d.items.length === 0}
             emptyView={
-              <EmptyState
-                icon={SearchX}
-                message="No audit records match; clear a filter or pick another experiment."
-                {...(narrowed
-                  ? {
-                      action: (
-                        <Button size="sm" onClick={clearFilters}>
-                          Clear filters
-                        </Button>
-                      ),
-                    }
-                  : {})}
-              />
+              <>
+                {notes}
+                <EmptyState
+                  icon={SearchX}
+                  message="No audit records match; clear a filter or pick another experiment."
+                  {...(narrowed
+                    ? {
+                        action: (
+                          <Button size="sm" onClick={clearFilters}>
+                            Clear filters
+                          </Button>
+                        ),
+                      }
+                    : {})}
+                />
+              </>
             }
           >
             {(d) => (
               <>
+                {notes}
                 <DataTable
                   className="-mx-4"
                   label="Audit records"

@@ -230,11 +230,7 @@ export default function UserActivityPage() {
         </div>
         <QueryState
           query={actions}
-          loadingView={
-            <div className="p-4">
-              <TableSkeleton />
-            </div>
-          }
+          loadingView={<TableSkeleton rows={20} columns={7} density="compact" className="pt-2" />}
         >
           {(d) => (
             <>

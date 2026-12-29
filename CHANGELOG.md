@@ -65,6 +65,9 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - The first page after a start waited 1.4 s for one answer, because PyTorch was loaded inside that request. The API loads it in the background now, and the answer takes 16 ms.
 - In server mode, the sessions of people who left without signing out stayed in the database for ever. They were refused, but never deleted. They are deleted at the start and every hour now.
 - The parts of the project carried three different versions. All carry `1.0.0rc1` now (`1.0.0-rc.1` in the console). `python scripts/set_version.py` writes a version everywhere, and the release workflow stops when the tag says something else. Nothing is released yet.
+- The window stayed blank until all code had arrived and the account was known. The mark is drawn at once now and stays until the page is ready.
+- Pages jumped while they loaded, Spectral and Live nodes the most. What arrives late has its place from the start, and the placeholders have the rows, columns and height of what follows.
+- With "reduce motion" switched on, a page could be too wide for a moment. Movements are taken away now instead of shortened.
 
 ### Added
 - `make matrix` (P7-01): nine methods over the same 39 trained rounds, which are without an attack, or with a backdoor, noise or reversed updates from 20, 40 and 60% of the clients. The plan was written down before, and [its five expectations held](docs/results/RESULTS.md). The full profile is prepared for the lab PC ([hand-over](docs/process/handover/P7-01.md)).

@@ -24,7 +24,12 @@ import { Panel } from "../../design/primitives/Panel";
 import { Popover } from "../../design/primitives/Popover";
 import { SegmentedControl } from "../../design/primitives/SegmentedControl";
 import { Select } from "../../design/primitives/Select";
-import { ChartSkeleton, Skeleton, TableSkeleton } from "../../design/primitives/Skeleton";
+import {
+  ChartSkeleton,
+  FactsSkeleton,
+  Skeleton,
+  TableSkeleton,
+} from "../../design/primitives/Skeleton";
 import { Switch } from "../../design/primitives/Switch";
 import { TabPanel, Tabs } from "../../design/primitives/Tabs";
 import { Tooltip } from "../../design/primitives/Tooltip";
@@ -289,6 +294,7 @@ function States() {
         <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
           <TableSkeleton rows={3} columns={3} />
           <ChartSkeleton height={96} />
+          <FactsSkeleton rows={3} />
         </div>
       </Row>
       <Row label="Empty">

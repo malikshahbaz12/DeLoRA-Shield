@@ -86,7 +86,25 @@ describe("single theme tokens", () => {
       "ds-quarantine-mark": "#d97b00",
       "ds-block-mark": "#d92d45",
       "ds-reject-mark": "#667085",
+      "ds-placeholder": "#d5dbe4",
     });
+  });
+
+  it("a placeholder can be seen on a panel, also at the pale end of its breath", () => {
+    const [grey, panel] = [T["ds-placeholder"] ?? "", T["ds-surface"] ?? ""];
+    expect(contrast(grey, panel)).toBeGreaterThan(1.35);
+    // Tailwind's `pulse` goes down to half the opacity: half the colour, half the white below it.
+    const pale = [1, 3, 5].map((i) =>
+      Math.round((parseInt(grey.slice(i, i + 2), 16) + 255) / 2).toString(16),
+    );
+    expect(contrast(`#${pale.join("")}`, panel)).toBeGreaterThan(1.15);
+  });
+
+  it("reduced motion takes movements away instead of shortening them", () => {
+    const rule = css.slice(css.indexOf("(prefers-reduced-motion: reduce)"));
+    expect(rule).toContain("animation: none !important");
+    expect(rule).toContain("transition: none !important");
+    expect(css).not.toContain("0.01ms");
   });
 
   it("the design reference lists every token", () => {

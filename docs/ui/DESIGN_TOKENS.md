@@ -2,8 +2,8 @@
 title: Design tokens
 status: living
 owner: Waqar
-version: 2.2.1
-last_updated: 2026-12-24
+version: 2.3.0
+last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
 
@@ -44,6 +44,7 @@ Tailwind utility (`bg-canvas`, `text-ink-muted`, `border-border-strong`, and so 
 | `quarantine-mark` | `#D97B00` | Quarantined as a dot, bar or line |
 | `block-mark` | `#D92D45` | Blocked as a dot, bar or line |
 | `reject-mark` | `#667085` | Rejected as a dot or bar |
+| `placeholder` | `#D5DBE4` | the grey that stands in for content on its way |
 
 `fill-`, `stroke-` and `bg-` of a verdict use its mark; `text-` and `border-` use the darker value for
 words. A colour dark enough to read as text looks muddy as a bar, so each verdict has both.
@@ -132,6 +133,7 @@ for the main pairs:
 | block / block-bg (badge), surface | 7.03, 8.01 |
 | reject / reject-bg (badge), surface | 6.52, 7.38 |
 | allow, quarantine, block, reject marks / surface | 3.20, 3.10, 4.76, 4.97 |
+| placeholder / surface; at the pale end of its breath | 1.39; 1.17 (decoration: a screen reader hears "Loading") |
 
 Two rules:
 
@@ -181,8 +183,8 @@ Every focusable element gets a 2 px `accent` outline with a 2 px offset (`:focus
 The letters of a palette command that match the search are underlined in `ink` (`::highlight(match)`),
 not coloured: the accent stays for what is selected or can be followed.
 Things that open move for 140 to 160 ms; a node of a Studio session crosses the wall in 420 ms, so that
-the eye can follow it. `prefers-reduced-motion: reduce` turns off transitions,
-endless animations, the one-second highlight of new live events and the 3D view's glide. While another round loads, the round before it stays on
+the eye can follow it. `prefers-reduced-motion: reduce` takes away (it does not shorten) transitions,
+animations, the one-second highlight of new live events and the 3D view's glide. While another round loads, the round before it stays on
 screen at full contrast and a 2 px line runs under the top bar.
 
 ## Banned, and how it is enforced
@@ -200,6 +202,7 @@ marketing words. Facts are joined with words or commas, not with middle dots. It
 
 ## Changelog
 
+- 2.3.0 (2026-12-30): the grey of a placeholder; reduced motion takes movements away (Q-13).
 - 2.2.1 (2026-12-24): 420 ms for a node that crosses the wall.
 - 2.2.0 (2026-12-24): new colour scheme: midnight frame, white panels, one blue, marks beside words for the verdicts, the firewall's line.
 - 2.1.2 (2026-12-23): underline for matching letters in the command palette.

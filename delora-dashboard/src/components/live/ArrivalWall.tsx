@@ -8,6 +8,7 @@
 import type { ReactNode } from "react";
 
 import type { LiveNode } from "../../api/live";
+import { LineSkeleton, Skeleton } from "../../design/primitives/Skeleton";
 import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
 import { VERDICTS, type Verdict } from "../../lib/verdicts";
@@ -33,7 +34,7 @@ function Group({
         {name}
         <span className="font-normal text-ink-muted">{formatCount(count)}</span>
       </h3>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2">{children}</ul>
+      <ul className={PLACES}>{children}</ul>
     </section>
   );
 }
@@ -59,6 +60,33 @@ function Node({ id, sent, note }: { id: string; sent: boolean; note: string }) {
   );
 }
 
+const WALL = "mt-4 grid grid-cols-1 border-t border-border px-6";
+const PLACES = "grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2";
+
+/** The wall of a run that is still being read, with a place for each of its nodes. */
+export function WallSkeleton({ nodes }: { nodes: number }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading"
+      className={cn(WALL, "md:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]")}
+    >
+      <div className="py-5 md:pr-6">
+        <LineSkeleton className="mb-2" width="w-24" />
+        <div className={PLACES}>
+          {Array.from({ length: nodes }, (_, node) => (
+            <Skeleton key={node} className="h-11" />
+          ))}
+        </div>
+      </div>
+      <div className="bg-border max-md:h-px" />
+      <div className="py-5 md:pl-6">
+        <LineSkeleton />
+      </div>
+    </div>
+  );
+}
+
 export function ArrivalWall({
   nodes,
   verdicts,
@@ -80,7 +108,7 @@ export function ArrivalWall({
     <div
       data-testid="arrival-wall"
       className={cn(
-        "mt-4 grid grid-cols-1 border-t border-border px-6",
+        WALL,
         verdicts === null
           ? "md:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]"
           : "md:grid-cols-[minmax(0,7fr)_2px_minmax(0,5fr)]",

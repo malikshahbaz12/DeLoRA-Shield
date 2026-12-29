@@ -6,9 +6,38 @@
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>DeLoRA-Shield</title>
+    <!-- The picture before the first code arrives: src/app/StartScreen.tsx, with the theme's colours. -->
+    <style>
+      .start {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        background: #f7f8fa;
+      }
+      .start svg {
+        width: 57px;
+        height: 60px;
+        fill: #0b1836;
+      }
+      .start .cut {
+        fill: #d97b00;
+      }
+    </style>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin: 0">
+    <div id="root">
+      <div class="start" data-testid="start" role="status" aria-label="Loading">
+        <svg aria-hidden="true" viewBox="0 0 19 20">
+          <path
+            d="M0 0H3V15.1L0 11.4Z M4 0H7V18.4L4 16.1Z M8 0H11V19.1L9.5 20L8 19.1Z M12 7H15V16.1L12 18.4Z M16 0H19V11.4L16 15.1Z"
+          ></path>
+          <path class="cut" d="M12 0H15V5H12Z"></path>
+        </svg>
+      </div>
+    </div>
+    <noscript
+      >The DeLoRA-Shield console needs JavaScript. Switch it on and reload the page.</noscript
+    >
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

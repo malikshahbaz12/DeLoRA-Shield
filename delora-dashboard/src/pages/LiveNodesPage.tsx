@@ -24,7 +24,7 @@ import { useCan } from "../api/account";
 import { useClients } from "../api/queries";
 import { Can } from "../components/account/Can";
 import { AddLiveNode, NewLiveRun, StopLiveRun } from "../components/live/LiveDialogs";
-import { ArrivalWall } from "../components/live/ArrivalWall";
+import { ArrivalWall, WallSkeleton } from "../components/live/ArrivalWall";
 import {
   judgedRound,
   LIVE_STATUS,
@@ -51,7 +51,7 @@ import { DataTable } from "../design/primitives/DataTable";
 import { Display } from "../design/primitives/Display";
 import { Panel } from "../design/primitives/Panel";
 import type { Verdict } from "../lib/verdicts";
-import { TableSkeleton } from "../design/primitives/Skeleton";
+import { LineSkeleton, TableSkeleton } from "../design/primitives/Skeleton";
 import {
   formatClock,
   formatCount,
@@ -318,15 +318,14 @@ export default function LiveNodesPage() {
             <CopyCommand command="DELORA_LIVE_ENABLED=1" />
           </div>
         </Panel>
+      ) : runs.isPending ? (
+        // Which run comes first is not known yet, and so neither where the list of runs begins.
+        <Reading />
       ) : (
         <>
-          {chosen !== undefined && <Run key={chosen.id} id={chosen.id} />}
+          {chosen !== undefined && <Run key={chosen.id} id={chosen.id} nodes={chosen.nodes} />}
           <Panel title="Live runs" bodyClassName="p-0">
-            <QueryState
-              query={runs}
-              loadingView={<TableSkeleton />}
-              frame={(content) => <div className="p-4 pt-2">{content}</div>}
-            >
+            <QueryState query={runs} frame={(content) => <div className="p-4 pt-2">{content}</div>}>
               {(d) =>
                 d.items.length === 0 ? (
                   <div className="px-4">
@@ -363,17 +362,37 @@ export default function LiveNodesPage() {
   );
 }
 
-function Run({ id }: { id: string }) {
+/**
+ * A run on its way: its headline, the wall with a place for each node, the tiles, and the table of
+ * the nodes. The list of runs knows how many nodes there are before the run itself is read.
+ */
+function Reading({ nodes = 8 }: { nodes?: number }) {
+  return (
+    <>
+      <Display
+        title="Reading the live run"
+        lede={<LineSkeleton />}
+        foot={
+          <StatStrip onDisplay label="Live run">
+            {["Rounds", "Updates arrived", "Needed to judge", "Policy"].map((label) => (
+              <StatTile key={label} label={label} value="" loading />
+            ))}
+          </StatStrip>
+        }
+      >
+        <WallSkeleton nodes={nodes} />
+      </Display>
+      <Panel title="Nodes" description={<LineSkeleton />} bodyClassName="p-0">
+        <TableSkeleton rows={nodes} columns={6} />
+      </Panel>
+    </>
+  );
+}
+
+function Run({ id, nodes }: { id: string; nodes: number }) {
   const run = useLiveRun(id);
   return (
-    <QueryState
-      query={run}
-      loadingView={
-        <Panel title="Live run">
-          <TableSkeleton />
-        </Panel>
-      }
-    >
+    <QueryState query={run} loadingView={<Reading nodes={nodes} />}>
       {(d) => <RunView run={d} />}
     </QueryState>
   );

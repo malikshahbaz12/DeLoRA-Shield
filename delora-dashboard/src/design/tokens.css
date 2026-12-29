@@ -39,6 +39,8 @@
   --ds-quarantine-mark: #d97b00;
   --ds-block-mark: #d92d45;
   --ds-reject-mark: #667085;
+  /* What stands in for content on its way: 1.4 to 1 on white, still 1.2 while it breathes. */
+  --ds-placeholder: #d5dbe4;
   --ds-shadow-overlay: 0 8px 24px rgb(14 22 38 / 0.1);
 }
 
@@ -58,6 +60,7 @@
   --ds-accent-hover: #ffffff;
   --ds-accent-weak: #1c3160;
   --ds-quarantine-mark: #ffb224;
+  --ds-placeholder: #2c4173;
   background-color: var(--ds-surface);
   color: var(--ds-ink);
 }
@@ -95,6 +98,7 @@
   --background-color-reject: var(--ds-reject-mark);
   --fill-reject: var(--ds-reject-mark);
   --stroke-reject: var(--ds-reject-mark);
+  --color-placeholder: var(--ds-placeholder);
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -220,9 +224,9 @@
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important; /* only shortened, an endless one would flicker */
-      transition-duration: 0.01ms !important;
+      /* Taken away, not shortened: for one frame, what slides in would stand outside the page. */
+      animation: none !important;
+      transition: none !important;
     }
   }
 }

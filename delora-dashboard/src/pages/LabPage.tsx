@@ -53,7 +53,7 @@ import { DataTable } from "../design/primitives/DataTable";
 import { inputClass } from "../design/primitives/Input";
 import { Panel } from "../design/primitives/Panel";
 import { Select } from "../design/primitives/Select";
-import { TableSkeleton } from "../design/primitives/Skeleton";
+import { Skeleton, TableSkeleton, TextSkeleton } from "../design/primitives/Skeleton";
 import { attackLabel } from "../lib/attackNames";
 import { cn } from "../lib/cn";
 import { formatCount, formatRate, formatTime } from "../lib/format";
@@ -526,6 +526,46 @@ const jobColumns = (caps: Schemas["Capabilities"] | undefined) => [
   }),
 ];
 
+const NOTICE = (
+  <Banner tone="simulated" title="Lab runs are not results">
+    Every lab run is labelled as such and is never part of a reported result. Attackers are injected
+    by the simulator.
+  </Banner>
+);
+const NEW_RUN = { title: "New run", description: "A small round with a ratio of attackers." };
+const RUNS = { title: "Runs", description: "Lab jobs, newest first." };
+
+/** The tab while the API has not said yet what can be run: its three panels at their heights. */
+function Reading() {
+  return (
+    <div className="space-y-6">
+      {NOTICE}
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <Panel {...NEW_RUN} className="xl:col-span-5">
+          <div
+            role="status"
+            aria-label="Loading"
+            className="grid h-[472px] grid-cols-2 content-start gap-x-4 gap-y-6"
+          >
+            {[0, 1, 2, 3, 4, 5, 6].map((field) => (
+              <div key={field} className={field < 2 ? "col-span-2" : ""}>
+                <Skeleton className="mb-2 h-3 w-24" />
+                <Skeleton className="h-control-md" />
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel title="Run" className="min-w-0 xl:col-span-7">
+          <TextSkeleton />
+        </Panel>
+      </div>
+      <Panel {...RUNS}>
+        <TableSkeleton className="-mx-4" rows={4} columns={7} />
+      </Panel>
+    </div>
+  );
+}
+
 /** The Studio's Quick run tab (I-30): the Detection Lab of I-21, unchanged in behaviour. */
 export function QuickRun() {
   const jobs = useLabJobs();
@@ -557,13 +597,12 @@ export function QuickRun() {
     );
   }
 
+  if (caps.isPending) return <Reading />;
+
   const busy = jobs.data?.running != null;
   return (
     <div className="space-y-6">
-      <Banner tone="simulated" title="Lab runs are not results">
-        Every lab run is labelled as such and is never part of a reported result. Attackers are
-        injected by the simulator.
-      </Banner>
+      {NOTICE}
       {caps.data?.lab.enabled === true && !caps.data.lab.worker_online && (
         <Banner
           tone="warning"
@@ -575,7 +614,7 @@ export function QuickRun() {
       )}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <div className="xl:col-span-5">
-          <Panel title="New run" description="A small round with a ratio of attackers.">
+          <Panel {...NEW_RUN}>
             <QueryState query={caps}>
               {(c) => (
                 <Can
@@ -607,7 +646,7 @@ export function QuickRun() {
           )}
         </div>
       </div>
-      <Panel title="Runs" description="Lab jobs, newest first.">
+      <Panel {...RUNS}>
         <QueryState
           query={jobs}
           loadingView={<TableSkeleton className="-mx-4" rows={4} columns={7} />}

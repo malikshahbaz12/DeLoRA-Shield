@@ -2,7 +2,7 @@
 title: Console user guide
 status: living
 owner: Shahbaz
-version: 1.26.1
+version: 1.27.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -127,7 +127,9 @@ hidden button is a convenience, not the protection.
   When the control you are using is right there, they stand above it. Problems that need you to act stay on the page.
 - **Banners.** Banners marked **Simulated** (dashed outline, no colour) say how a run was produced:
   "Simulator run", "Fast preview (synthetic lab run)" or "Lab run". Lab runs never appear in Benchmarks.
-- **Panel states.** A panel shows a skeleton while loading, an empty state (an icon, one sentence
+- **While it loads.** The mark stands in the middle of the window until the console knows who reads it. Then each panel
+  shows grey placeholders with the rows, columns and height of what will take their place, so what you read does not move.
+- **Panel states.** A panel shows a placeholder while loading, an empty state (an icon, one sentence
   and the command or button that fills it), an error with the request id and Retry, or the milestone of a feature that is not built yet.
   One Retry asks again for everything on the page that failed.
 
@@ -547,6 +549,7 @@ in every state, using live data. In a development build, Shift+G shows the 4 px 
 
 ## Changelog
 
+- 1.27.0 (2026-12-30): what stands on screen while a page loads (Q-13).
 - 1.26.1 (2026-12-30): where a notice stands when the control in use is below it.
 - 1.26.0 (2026-12-30): two people on one scenario, and the question before it is deleted
 - 1.25.0 (2026-12-29): line numbers from 1, one form for every time, words in Settings

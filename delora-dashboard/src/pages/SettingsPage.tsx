@@ -28,6 +28,7 @@ import { Button } from "../design/primitives/Button";
 import type { Density } from "../design/primitives/DataTable";
 import { Panel } from "../design/primitives/Panel";
 import { SegmentedControl } from "../design/primitives/SegmentedControl";
+import { FactsSkeleton, LineSkeleton, Skeleton } from "../design/primitives/Skeleton";
 import { Switch } from "../design/primitives/Switch";
 import { TabPanel, Tabs } from "../design/primitives/Tabs";
 import { formatCount, plural } from "../lib/format";
@@ -145,7 +146,19 @@ function ThisConsole() {
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
       <div className="min-w-0 space-y-5">
         <Panel title="API connection" description="What this console is connected to right now.">
-          <QueryState query={system}>{(s) => <Connection system={s} />}</QueryState>
+          <QueryState
+            query={system}
+            loadingView={
+              <>
+                <FactsSkeleton rows={6} />
+                <LineSkeleton className="mt-2" />
+                <LineSkeleton width="w-64" />
+                <LineSkeleton small className="mt-3" width="w-40" />
+              </>
+            }
+          >
+            {(s) => <Connection system={s} />}
+          </QueryState>
         </Panel>
         <Panel title="Tables" description="Kept in this browser. Each table can still be changed.">
           <SegmentedControl
@@ -178,7 +191,17 @@ function ThisConsole() {
       </div>
       <div className="min-w-0 space-y-5">
         <Panel title="Software" description="Quote these versions with a result or a problem.">
-          <QueryState query={system}>{(s) => <Software system={s} />}</QueryState>
+          <QueryState
+            query={system}
+            loadingView={
+              <>
+                <FactsSkeleton rows={8} />
+                <Skeleton className="mt-3 h-control-sm w-24" />
+              </>
+            }
+          >
+            {(s) => <Software system={s} />}
+          </QueryState>
         </Panel>
         <Panel title="Guides" description="Files in the folder this console was installed from.">
           <Facts>

@@ -210,7 +210,7 @@ export default function OverviewPage() {
       ) : (
         <QueryState
           query={clients}
-          loadingView={<ChartSkeleton height={248} />}
+          loadingView={<ChartSkeleton height={248} caption={false} />}
           frame={(content) => (
             <Display title={headline} foot={readouts}>
               <div className="px-6 py-4">{content}</div>
