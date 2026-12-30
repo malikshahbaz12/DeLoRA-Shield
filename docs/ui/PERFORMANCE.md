@@ -2,8 +2,8 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.7.0
-last_updated: 2026-12-28
+version: 1.8.0
+last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
 
@@ -169,8 +169,23 @@ other, and two to three minutes to judge the first round, because the firewall f
 - `frameloop="demand"`: a frame is drawn only when the camera moves or data changes.
 - Ground-truth rings face the camera only while it moves.
 
+## What libraries write into the browser's log
+
+The console writes nothing there itself; a browser test fails for every message that is not in this list.
+
+| Message | From | Why it stays |
+|---|---|---|
+| `THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.` | `@react-three/fiber` 8.18.0 with `three` 0.187.0, when the 3D view opens | written inside the library; nothing breaks. Version 9 needs React 19 |
+| `THREE.WebGLRenderer: Context Lost.` | `three` 0.187.0, when the 3D view closes | `@react-three/fiber` gives the graphics memory back at that moment, which is right; the library reports it |
+| `THREE.WebGLRenderer: WEBGL_lose_context extension not supported.` | the same, when it closes a view that the browser had stopped already (a driver reset) | nothing is left to give back. Only the test of that case allows it |
+| `GL Driver Message (OpenGL, Performance, …): GPU stall due to ReadPixels` | the graphics driver of the browser under test | it appears when a test takes a picture of the 3D view |
+
+`KNOWN_WARNINGS` in `e2e/helpers.ts` holds the others. A test fails when the version of the library changes, so that
+somebody looks whether the message is gone.
+
 ## Changelog
 
+- 1.8.0 (2026-12-30): what libraries write into the browser's log (Q-16).
 - 1.7.0 (2026-12-28): 50 pages on one run after ADR-029.
 - 1.6.0 (2026-12-27): the 3D view, the audit log and the attack monitor are shared too; cost of one request.
 - 1.5.0 (2026-12-27): 50 viewers measured again, with shared answers.

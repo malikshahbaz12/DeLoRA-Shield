@@ -194,7 +194,8 @@ test("what is chosen can be told from what is not", async ({ page }) => {
   const off = await ground(truth);
   await truth.click();
   await expect(truth).toBeChecked();
-  expect(await ground(truth)).not.toBe(off);
+  // Its colour changes on the way there, not at once.
+  await expect.poll(() => ground(truth)).not.toBe(off);
 
   await page.goto(`/studio?${PINNED}`, { waitUntil: "networkidle" });
   const under = (tab: string) =>

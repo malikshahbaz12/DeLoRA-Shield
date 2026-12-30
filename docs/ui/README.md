@@ -2,7 +2,7 @@
 title: Operations console (delora-dashboard)
 status: living
 owner: Shahbaz
-version: 0.12.3
+version: 0.12.4
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -51,7 +51,7 @@ until a worker runs; the Lab page says so when none is online.
 | `make dashboard-lint` | ESLint (strict type-checked, react-hooks, jsx-a11y), Prettier, the rendered-literal check, the single-theme check, tsc |
 | `make dashboard-test` | Vitest unit tests against recorded fixtures |
 | `make dashboard-build` | production build into `delora-dashboard/dist` |
-| `make dashboard-e2e` | Playwright against the real API and `vite preview` (first run: `npx playwright install chromium`) |
+| `make dashboard-e2e` | Playwright against the real API and `vite preview` (first run: `npx playwright install chromium firefox`; one browser only: `npx playwright test --project=chromium`) |
 | `make fixtures` | record fresh fixtures from a running API |
 | `npm --prefix delora-dashboard run screenshots` | capture every page (one theme, 1440×900) into `docs/ui/screenshots/` (needs `make dev`) |
 
@@ -145,9 +145,13 @@ beside a local chain and a bridge) are opt-in: a test enables one with `server.u
 `make dashboard-e2e` builds the dashboard, serves it with `vite preview` on :4173 and runs
 Playwright against the real API and a job worker, started together with the Studio enabled. An API already on :8000 is reused locally; run `make worker` beside it.
 
+Chromium runs every spec. Firefox, which has another engine, runs those that show a reader the way: `routes`, `pages`,
+`links`, `frame`, `keyboard`, `studio`, `auth` and `security`. Pictures, drawings, high contrast and times are measured in
+Chromium only. Safari (WebKit) is not tested.
+
 | Spec | Checks |
 |---|---|
-| `routes.spec.ts` | every route: renders with its breadcrumb, no console errors, no failed requests, no axe violations (WCAG 2.2 AA tags) |
+| `routes.spec.ts` | every route: renders with its breadcrumb, nothing in the browser's log ([three known messages](PERFORMANCE.md) apart), nothing that the security rule stops, no failed requests, no axe violations (WCAG 2.2 AA tags) |
 | `flows.spec.ts` | tiles to Clients, Spectral 3D and 2D with the drawer, a real Studio Quick run (or the disabled panel), audit paging, one theme with no theme switch, no movement with reduced motion |
 | `studio.spec.ts` | I-30 acceptance: a 20-node scenario with a 40% Sybil ring built through the UI in under 60 s; I-31 acceptance: an 8-node ring added at round 3 of a 12-node network is quarantined, from the UI, in under 2 min, and its report opens with every hash; I-32: a comparison started from the builder finishes with identical inputs (checked), four arms and one shared y-axis across the small multiples |
 | `fit.spec.ts` | names of 120 characters and nodes of 48 at 390, 768, 1024 and 1440 px: no page too wide, no text over another, room round every control |
@@ -172,6 +176,7 @@ Playwright against the real API and a job worker, started together with the Stud
 |---|---|
 | No numeric literal rendered from `src/` outside `src/test/` (ADR-008) | `scripts/check-no-literals.ts`, part of `npm run lint` |
 | One light theme: no purple, no gradients, no `data-theme`, `dark:` or `prefers-color-scheme` | `scripts/check-single-theme.ts`, part of `npm run lint` |
+| Every library that the code names is in `package.json`; the forms take `z` from `src/lib/zod.ts` | `src/app/imports.test.ts` |
 | Types come from the generated schema only | `npm run api-types:check` in CI |
 | One lazy chunk and one error boundary per route | `src/app/router.tsx`, `src/app/router.test.tsx` |
 | Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) | `tsconfig.app.json` |
@@ -197,6 +202,7 @@ history before that commit. Their displayed numbers were never measured and must
 
 ## Changelog
 
+- 0.12.4 (2026-12-30): messages in the browser, imports (Q-16); Firefox (Q-18).
 - 0.12.3 (2026-12-30): `contrast.spec.ts`.
 - 0.12.2 (2026-12-30): `fit.spec.ts`.
 - 0.12.1 (2026-12-30): `loading.spec.ts`.

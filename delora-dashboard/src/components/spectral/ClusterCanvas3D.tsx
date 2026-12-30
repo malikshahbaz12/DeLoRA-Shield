@@ -23,10 +23,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from "react";
 import * as THREE from "three";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
 import { cn } from "../../lib/cn";
 import { formatNumber } from "../../lib/format";
@@ -63,6 +63,8 @@ import {
 
 export type { ViewPreset };
 
+type Controls = ComponentRef<typeof OrbitControls>;
+
 export interface ClusterCanvasHandle {
   view: (preset: ViewPreset) => void;
 }
@@ -91,6 +93,8 @@ export interface ClusterCanvas3DProps {
   /** The client the reader points at in another chart. */
   pointedId?: string | null;
   onPoint?: ((id: string | null) => void) | undefined;
+  /** The browser took the graphics memory away: nothing is drawn here from now on. */
+  onLost: () => void;
 }
 
 /** The nearest and the farthest the camera goes, for the wheel and the keyboard alike. */
@@ -370,7 +374,7 @@ function MarkLabel({ at, label }: { at: Vec3; label: PlotLabel }) {
 }
 
 function Controls({ handle, box }: { handle: React.Ref<ClusterCanvasHandle>; box: PlotBox }) {
-  const ref = useRef<OrbitControlsImpl>(null);
+  const ref = useRef<Controls>(null);
   const { camera, invalidate, size } = useThree();
   const reduced = useReducedMotion();
   const view = useCallback(
@@ -443,7 +447,7 @@ function KeyBridge({ register }: { register: (fn: (key: string) => boolean) => v
     register((key) => {
       const done = orbitCamera(camera, key);
       if (done) {
-        (controls as OrbitControlsImpl | null)?.update();
+        (controls as Controls | null)?.update();
         invalidate();
       }
       return done;
@@ -452,9 +456,34 @@ function KeyBridge({ register }: { register: (fn: (key: string) => boolean) => v
   return null;
 }
 
+/**
+ * A driver reset, a laptop that wakes up or a browser with too many drawings ends this one. Closing
+ * the view does the same on purpose, but only after this listener is gone.
+ */
+function LossWatch({ onLost }: { onLost: () => void }) {
+  const canvas = useThree((s) => s.gl.domElement);
+  useLayoutEffect(() => {
+    canvas.addEventListener("webglcontextlost", onLost);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+    };
+  }, [canvas, onLost]);
+  return null;
+}
+
 const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
   function ClusterCanvas3D(
-    { projection, colors, selectedId, onSelect, attackers, topScores, pointedId = null, onPoint },
+    {
+      projection,
+      colors,
+      selectedId,
+      onSelect,
+      attackers,
+      topScores,
+      pointedId = null,
+      onPoint,
+      onLost,
+    },
     handle,
   ) {
     const box = useMemo(() => plotBox(projection.points), [projection.points]);
@@ -559,6 +588,7 @@ const ClusterCanvas3D = forwardRef<ClusterCanvasHandle, ClusterCanvas3DProps>(
             return p && <MarkLabel key={label.id} at={inBox(box, p)} label={label} />;
           })}
           <Controls handle={handle} box={box} />
+          <LossWatch onLost={onLost} />
           <KeyBridge
             register={(fn) => {
               keyFn.current = fn;

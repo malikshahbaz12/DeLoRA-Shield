@@ -138,6 +138,14 @@ describe("nextStep", () => {
     expect(nextStep(status, offline)).toMatch(text);
   });
 
+  it("does not send the reader to the top bar for what does not stand there", () => {
+    for (const slug of ["scenario-not-found", "session-not-found", "user-not-found", "unknown-job"])
+      expect(nextStep(404, false, slug)).toBe(
+        "It may have been deleted, or the link is incomplete.",
+      );
+    expect(nextStep(404, false, "unknown-round")).toMatch(/top bar/);
+  });
+
   it("adds nothing where the API's own text already says it", () => {
     expect(nextStep(422, false)).toBeNull();
     expect(nextStep(409, false)).toBeNull();

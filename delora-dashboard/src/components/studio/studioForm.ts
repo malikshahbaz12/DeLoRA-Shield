@@ -5,7 +5,7 @@
  * availability (identity rotation only matters with it). The API validates the same rules again
  * (RosterNode), so the form only saves the user a round trip.
  */
-import { z } from "zod";
+import { z } from "../../lib/zod";
 
 import type { Schemas } from "../../api/client";
 import type { NodeBulk, RosterNode } from "../../api/queries";

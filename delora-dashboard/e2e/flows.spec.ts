@@ -1,5 +1,5 @@
 /** User flows against the real API and the production build. Numbers are compared with the API. */
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { API_URL, collectErrors, PINNED } from "./helpers.js";
 
@@ -45,6 +45,53 @@ test("Spectral renders the 3D view with WebGL and selecting a client opens the d
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page).toHaveURL(/client=client-/);
   expect(errors).toEqual([]);
+});
+
+/** What a driver reset or a laptop that wakes up does to a 3D drawing. */
+const takeGraphicsAway = (page: Page) =>
+  page
+    .getByTestId("cluster-3d")
+    .locator("canvas")
+    .evaluate((el) => {
+      const gl = (el as HTMLCanvasElement).getContext("webgl2");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    });
+
+test("when the browser takes the graphics memory away, the clients stay on the page", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`/spectral?${PINNED}`);
+  const canvas = page.getByTestId("cluster-3d").locator("canvas");
+  await expect(canvas).toBeVisible({ timeout: 15_000 });
+  await takeGraphicsAway(page);
+
+  await expect(page.getByTestId("scatter-2d")).toBeVisible();
+  const note = page.getByText("The browser stopped the 3D view.");
+  await expect(note).toBeVisible();
+  await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // The choice of the reader is still 3D: a link to this page does not turn into the 2D view.
+  await expect(page).not.toHaveURL(/view=2d/);
+
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(canvas).toBeVisible();
+  await expect(note).toHaveCount(0);
+
+  // And when the graphics do not come back, the button says so and the page goes on.
+  await takeGraphicsAway(page);
+  await expect(note).toBeVisible();
+  // The library wants to give back what the browser has taken already, and says that it cannot.
+  const closing = "warning: THREE.WebGLRenderer: WEBGL_lose_context extension not supported.";
+  expect(errors.filter((e) => e !== closing)).toEqual([]);
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.getByText("3D view unavailable on this device")).toBeVisible();
+  await expect(page.getByTestId("scatter-2d")).toBeVisible();
 });
 
 test("Studio Quick run runs a fast-preview job end to end, or explains how to enable it", async ({

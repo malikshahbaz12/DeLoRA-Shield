@@ -2,7 +2,7 @@
 title: Accessibility
 status: living
 owner: Shahbaz
-version: 1.10.0
+version: 1.10.1
 last_updated: 2026-12-30
 applies_to: v0.5.0
 ---
@@ -13,6 +13,8 @@ The console targets WCAG 2.2 level AA. This page says what is checked automatica
 checked by hand, and the known limits.
 
 ## Checked automatically
+
+`routes`, `frame` and `keyboard` below run in Chromium and in Firefox, the others in Chromium.
 
 | Check | Where | What fails it |
 |---|---|---|
@@ -141,6 +143,7 @@ Run them with `make dashboard-e2e` (the API must be running, or Playwright start
 
 ## Changelog
 
+- 1.10.1 (2026-12-30): which checks run in Firefox too (Q-18).
 - 1.10.0 (2026-12-30): high contrast, tested in two themes (Q-15).
 - 1.9.0 (2026-12-30): the size of what can be pressed; tested on 19 pages (Q-14).
 - 1.8.0 (2026-12-30): nothing jumps while a page loads; now tested (Q-13).

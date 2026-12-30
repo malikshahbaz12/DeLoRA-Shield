@@ -30,13 +30,34 @@ const EXPECTED_FAILURES = [
   /\/api\/v1\/live\/runs$/,
 ];
 
-/** Console errors, exceptions and failed API responses (other than the expected ones). */
+/**
+ * What libraries write into the browser's log by themselves, with the version that does it
+ * (docs/ui/PERFORMANCE.md). `routes.spec.ts` fails when the version changes: look then whether the
+ * message is still there.
+ */
+export const KNOWN_WARNINGS = [
+  { library: "@react-three/fiber", version: "8.18.0", text: /^THREE\.Clock: This module has been/ },
+  // The 3D view closes and gives its graphics memory back.
+  { library: "three", version: "0.187.0", text: /^THREE\.WebGLRenderer: Context Lost\.$/ },
+  // The graphics driver of the browser under test, when it takes the picture of a 3D drawing.
+  { library: null, version: null, text: /GL Driver Message \(OpenGL, Performance/ },
+] as const;
+
+/** Every message in the console, exceptions and failed API responses (other than the expected). */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = [];
+  // Whatever the page's security rule stops, also where a library swallows the error: Chromium says
+  // nothing about it then.
+  void page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      console.error(`stopped by the security rule: ${e.effectiveDirective} ${e.blockedURI}`);
+    });
+  });
   page.on("console", (m) => {
     // Failed requests are reported below with their URL instead.
-    if (m.type() === "error" && !m.text().startsWith("Failed to load resource"))
-      errors.push(m.text());
+    if (m.text().startsWith("Failed to load resource")) return;
+    if (KNOWN_WARNINGS.some((w) => w.text.test(m.text()))) return;
+    errors.push(m.type() === "error" ? m.text() : `${m.type()}: ${m.text()}`);
   });
   page.on("response", (r) => {
     if (r.status() >= 400 && !EXPECTED_FAILURES.some((re) => re.test(r.url()))) {

@@ -124,7 +124,12 @@ export default function SpectralPage() {
   const search = useSelectionSearch();
   const colors = useChartColors();
   const canvas = useRef<ClusterCanvasHandle>(null);
-  const [webgl] = useState(hasWebGL);
+  const [webgl, setWebgl] = useState(hasWebGL);
+  // The browser may take the 3D view away at any time; the reader's choice in the address stays.
+  const [lost, setLost] = useState(false);
+  const onLost = useCallback(() => {
+    setLost(true);
+  }, []);
   const [pointed, setPointed] = useState<string | null>(null);
 
   const simulated = sel.experiment?.simulated === true;
@@ -139,7 +144,7 @@ export default function SpectralPage() {
   });
   const overlayAvailable = simulated && evaluation.data !== undefined;
   const overlay = overlayAvailable && params.get("overlay") === "truth";
-  const view2d = !webgl || params.get("view") === "2d";
+  const view2d = !webgl || lost || params.get("view") === "2d";
 
   const setParam = useCallback(
     (key: string, value: string | null) => {
@@ -238,6 +243,10 @@ export default function SpectralPage() {
                 label="Dimensions"
                 value={view2d ? "2d" : "3d"}
                 onChange={(v) => {
+                  if (lost) {
+                    setWebgl(hasWebGL());
+                    setLost(false);
+                  }
                   setParam("view", v === "2d" ? "2d" : null);
                 }}
                 segments={[
@@ -287,6 +296,12 @@ export default function SpectralPage() {
                         3D view unavailable on this device; showing PC1 by PC2.
                       </p>
                     )}
+                    {webgl && lost && (
+                      <p className="mb-2 text-sm text-ink-muted" role="status">
+                        The browser stopped the 3D view. The same clients stand here by PC1 and PC2;
+                        choose 3D to open it again.
+                      </p>
+                    )}
                     {view2d ? (
                       <ClusterScatter2D
                         projection={p}
@@ -309,6 +324,7 @@ export default function SpectralPage() {
                           topScores={topScores}
                           pointedId={pointed}
                           onPoint={setPointed}
+                          onLost={onLost}
                         />
                       </Suspense>
                     )}

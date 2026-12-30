@@ -5,7 +5,7 @@
  * like any run. A node's program is never told its verdict; it is shown here, not there.
  */
 import { createColumnHelper } from "@tanstack/react-table";
-import { MonitorUp } from "lucide-react";
+import { MonitorUp, SearchX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -39,6 +39,7 @@ import {
 import { Banner } from "../components/shared/Banner";
 import { CopyableHash } from "../components/shared/CopyableHash";
 import { CopyCommand } from "../components/shared/CopyCommand";
+import { ButtonLink } from "../components/shared/ButtonLink";
 import { EmptyState } from "../components/shared/EmptyState";
 import { QueryState } from "../components/shared/QueryState";
 import { SourceLine } from "../components/shared/SourceLine";
@@ -274,7 +275,11 @@ export default function LiveNodesPage() {
   const [creating, setCreating] = useState(false);
   const items = runs.data?.items ?? [];
   const asked = params.get("live");
-  const chosen = items.find((r) => r.id === asked) ?? items.find(isRunning) ?? items[0];
+  // A link names its run: when that one is gone, the page says so and does not show another.
+  const chosen =
+    asked === null
+      ? (items.find(isRunning) ?? items[0])
+      : (items.find((r) => r.id === asked) ?? { id: asked, nodes: undefined });
   const show = (id: string) => {
     setParams(
       (old) => {
@@ -366,7 +371,7 @@ export default function LiveNodesPage() {
  * A run on its way: its headline, the wall with a place for each node, the tiles, and the table of
  * the nodes. The list of runs knows how many nodes there are before the run itself is read.
  */
-function Reading({ nodes = 8 }: { nodes?: number }) {
+function Reading({ nodes = 8 }: { nodes?: number | undefined }) {
   return (
     <>
       <Display
@@ -389,10 +394,24 @@ function Reading({ nodes = 8 }: { nodes?: number }) {
   );
 }
 
-function Run({ id, nodes }: { id: string; nodes: number }) {
+function Run({ id, nodes }: { id: string; nodes: number | undefined }) {
   const run = useLiveRun(id);
   return (
-    <QueryState query={run} loadingView={<Reading nodes={nodes} />}>
+    <QueryState
+      query={run}
+      loadingView={<Reading nodes={nodes} />}
+      errorView={(e) =>
+        e.status === 404 || e.status === 422 ? (
+          <Panel>
+            <EmptyState
+              icon={SearchX}
+              message={`No live run is named “${id}”. It may have been removed, or the link is incomplete.`}
+              action={<ButtonLink to="/live">Show the newest live run</ButtonLink>}
+            />
+          </Panel>
+        ) : undefined
+      }
+    >
       {(d) => <RunView run={d} />}
     </QueryState>
   );

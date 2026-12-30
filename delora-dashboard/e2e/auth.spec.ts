@@ -5,7 +5,7 @@
  *   DATABASE_URL=... DELORA_MODE=server DELORA_SECRET_KEY=... DELORA_COOKIE_SECURE=0 \
  *     DELORA_API_PORT=8013 python -m delora_api          # with an Admin from delora-admin
  *   VITE_API_URL=/ DELORA_PROXY_API=http://127.0.0.1:8013 \
- *   E2E_ADMIN_USER=admin E2E_ADMIN_PASSWORD=... npx playwright test auth.spec.ts
+ *   E2E_ADMIN_USER=admin E2E_ADMIN_PASSWORD=... npx playwright test auth.spec.ts --project=chromium
  *
  * E2E_SECOND_FACTOR=1 when that server asks Admins for a second factor (DELORA_REQUIRE_SECOND_FACTOR=admin,
  * as every new server does). The test then sets one up for a new Admin, so it runs once per account.

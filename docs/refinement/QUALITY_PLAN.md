@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.17.1
+version: 1.18.0
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -105,6 +105,9 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F57 | A quick run that is cancelled while it waits can still be started. A run that ends at the moment it is cancelled is stored with one end and reported with the other (22 of 40 tries) | the queue read a job first and changed it in a second step | B | Q-8 |
 | F58 | When a proxy answers 503 in place of the API, the whole console breaks off ("Cannot read properties of undefined") | `/readyz` was told apart by its status alone; found by the more exact types of Q-9 | B | Q-9 |
 | F60 | A Studio session whose last round is judged can stand as "Paused" for ever: it cannot go on and is never "Finished". A session that is paused, stopped or continued at the moment its work ends can keep the wrong word too | the API read the session first and its job afterwards, and wrote its own conclusion over what the worker had written in between; found by the first run in Firefox | B | Q-8 |
+| F59 | In the forms of the Studio the browser reports that the page tried to run code made from a text (Firefox writes it, Chromium does not) | the library that checks the forms looks whether it may; our security rule stops it | C | Q-16 |
+| F61 | When the browser takes the graphics memory away (driver reset, a laptop that wakes up), the 3D view is empty and stays empty, without a word, until somebody drags in it | nothing listened to that event; found while the messages of the 3D library were listed | B | Q-16 |
+| F62 | A link to a scenario, a session or a comparison that somebody deleted gives the wrong advice ("Check the run and the round in the top bar") and no way on; a link to a live run that is not there shows another one without a word, and one with an endless name made the page three times too wide | one sentence for every "not found"; the page took the first run of the list instead | B | Q-8 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -145,7 +148,7 @@ These hold for every package.
 | **Second: what is wrong or unclear** | | |
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31, F53 | done |
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | done |
-| Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56, F57, F60 | done |
+| Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56, F57, F60, F62 | done |
 | Q-9 The API describes its errors | F4, F58 | done |
 | Q-10 Every command explains itself | F5 | done |
 | Q-11 Start and housekeeping | F1, F6 | done |
@@ -154,10 +157,10 @@ These hold for every package.
 | Q-13 Loading without jumps | F7, F9, F10 | done |
 | Q-14 Small windows and long names | F16, F24 to F27, F33, F39, F52; on a phone the button of a warning squeezes its text, and a run id breaks at its hyphens | done |
 | Q-15 High contrast | F36; in the same mode the words of disabled buttons and every mark of what is chosen | done |
-| Q-16 A quiet browser log | F8, F11 | open |
+| Q-16 A quiet browser log | F8, F11; F59: the forms tried `eval`, which our own security rule stops; F61: a lost 3D view | done |
 | **Fourth: proof** | | |
 | Q-17 Memory over hours | F37 | open |
-| Q-18 Firefox in the browser tests | | open |
+| Q-18 Firefox in the browser tests | its first runs found F59 and F60 | done |
 | Q-19 Everything again | | open |
 
 A package is done when its tests passed, the suites of the parts it touched passed, its documents are changed and the
@@ -453,6 +456,8 @@ session's was there too). The other was F56: the notices now move above the cont
   right word (F60, SQLite and PostgreSQL). The tests put the worker's step exactly between the two steps of the API; nine of
   the eleven failed before the repair. A load test of 363 sessions on the old code did not meet the fault once: it is rare,
   and only the ordered tests show that it is gone
+- [x] `gone.test.tsx`: a missing scenario, session, comparison or live run is named, and the button leads to those there are
+  (F62); `fit.spec.ts`: a name of 200 characters in the address keeps six pages in their window
 
 ### Q-9 The API describes its errors
 
@@ -576,6 +581,22 @@ the fixed first column.
 **Decision.** The type comes from the library we name. A warning that a library writes itself is not hidden; it is listed
 in [PERFORMANCE](../ui/PERFORMANCE.md) with the version that causes it. A browser test fails for every other message.
 
+- [x] `src/app/imports.test.ts`: every library that the code names is in `package.json`
+- [x] every browser test that watches the log now fails for any message of any kind, and for whatever the console's
+  security rule stops, except for the three messages that are listed; the list fails when the library's version changes
+
+Found on the way (F59, seen in the first run in Firefox): the library that checks the forms (zod) tried to make code out
+of a text. The rule `script-src 'self'` stops that, the library goes on without it, and Firefox writes a line about it;
+Chromium says nothing. The forms use the library's switch for strict pages now. Nothing was unsafe: the rule did its work.
+
+Also on the way (F61): the 3D library writes "Context Lost" when its view closes, which is right, and the same words when
+the browser takes the graphics memory away, which is not. The page now shows the same clients in the 2D view then, says
+why, and "3D" opens the view again; if the graphics do not come back, it says that 3D is unavailable.
+
+- [x] `scoring.test.ts`, `AuditPage.test.tsx`: the column Run of the audit log has its last form at once. It was cut short
+  when the list of runs arrived, and moved the columns beside it: 0.053 in one of many runs, where 0.05 is the most (Q-13)
+- [x] `flows.spec.ts`: the graphics memory is taken away twice; the second time it does not come back
+
 ### Q-17 Memory over hours
 
 **Decision after the measurement.** The endurance test runs again with the final code. If memory levels off, the need is
@@ -589,6 +610,11 @@ shows that it helps.
 
 **Decision.** A project `firefox` runs the specs that show a reader the way (pages, links, frame, keyboard, Studio); the
 pictures stay with Chromium. CI installs both.
+
+- [x] `playwright.config.ts`: project `firefox` with `routes`, `pages`, `links`, `frame`, `keyboard`, `studio`, `auth` and
+  `security`; CI runs the sign-in and the security rule in one browser after the other, because both use one account
+- [x] the first complete runs found two faults that Chromium had not shown: F59 and F60
+- [x] the focus test is one test for each page and width now: twelve pages in one took Firefox more than its two minutes
 
 ### Q-19 Everything again
 
@@ -667,6 +693,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.18.0 (2026-12-30): Q-16 done: a quiet browser log; Q-18 done: Firefox. F61 and F62 found and repaired with them.
 - 1.17.1 (2026-12-30): F60, found by the first run of the browser tests in Firefox, and repaired.
 - 1.17.0 (2026-12-30): Q-15 done: high contrast.
 - 1.16.0 (2026-12-30): Q-14 done: small windows and long names.

@@ -27,12 +27,19 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /perf\.spec\.ts/ },
     {
+      // The other engine that people use: the specs that show a reader the way. Pictures, drawings
+      // and high contrast are compared in Chromium only.
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"] },
+      testMatch: /(routes|pages|links|frame|keyboard|studio|auth|security)\.spec\.ts/,
+    },
+    {
       // After all the others: a time measured beside other tests is a time of the laptop, not of
       // the console. On its own: npx playwright test perf.spec.ts --no-deps
       name: "performance",
       use: { ...devices["Desktop Chrome"] },
       testMatch: /perf\.spec\.ts/,
-      dependencies: ["chromium"],
+      dependencies: ["chromium", "firefox"],
     },
   ],
   // With DELORA_PROXY_API the servers are already running (server mode needs secrets).

@@ -28,7 +28,10 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - Several people who added a node to one scenario or session at the same moment were all told "created", but some of the nodes were lost. All are kept now.
 - Of two people who changed one scenario, the first lost the changes without a word. The second is told now, sees what is different, and chooses: load the newest, or save anyway. The API takes `expected_revision` for this.
 - Deleting a scenario opened the browser's own grey box. The console asks itself now, says what is deleted and what stays, and the focus is on Cancel.
+- A link to a scenario, a session or a comparison that somebody had deleted advised to "check the run and the round in the top bar"; a link to a missing live run showed another run without a word. Both now say what is missing and lead to those there are.
 - With a contrast theme of the system (Windows), the words and lines of charts were dark on black, progress bars were missing, and nothing showed which page, tab or row was chosen. The console takes the theme's own colours now, in the 3D view too.
+- The forms of the Studio tried to run code made from a text, which the console's own security rule stops: harmless, but Firefox wrote a warning each time. They no longer try, and every browser test now fails for any unknown message in the browser's log.
+- When the browser took the graphics memory away (a driver reset, a laptop that wakes up), the 3D view on Spectral was empty and said nothing. The page shows the same clients in the 2D view then, says why, and 3D opens the view again.
 - After a dialog, a drawer or the command palette was closed, the keyboard started again at the top of the page. The focus returns to what opened it.
 - A notice could lie over the control that has the focus, so that somebody who works with the keyboard did not see where they were. It stands above that control now.
 - A quick run that was cancelled while it waited could still be started, and one that ended at that very moment could be reported as cancelled and stored as succeeded. Cancelling and ending are one step each now, so a run has one end.
@@ -94,6 +97,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - [PRODUCTION_GUIDE](docs/ops/PRODUCTION_GUIDE.md): what is missing for a real network, how to do it, and the way to a slash of a real client.
 
 ### Changed
+- The browser tests that show a reader the way (pages, links, keyboard, Studio, sign-in, security rule) also run in Firefox. For them: `npx playwright install chromium firefox`.
 - Many open pages are served several times faster (ADR-029): requests that wait at the same moment ask the database for their sessions together, and the threads of the API stay on one processor core (`DELORA_API_ONE_CORE`). On the laptop 95% of the answers of a server in containers came within 56, 110 and 341 ms for 10, 50 and 100 readers, in place of 356, 792 and 2,474 ms. The aim, 300 ms with 50, is met. Signing out still counts for the very next request.
 - The look for new files, which comes every second, rests longer when there are several thousand rounds, so that it never takes more than a fifth of the API's processor core.
 - `deploy/k6/load.js`: the readers do not all begin in the same millisecond, as people do not. What happens when they do is measured by itself.

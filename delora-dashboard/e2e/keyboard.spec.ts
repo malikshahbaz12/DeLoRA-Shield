@@ -76,17 +76,18 @@ const focusSeen = (page: Page) =>
     return { name, seen };
   });
 
-for (const width of [1440, 1024]) {
-  test(`no focused control is hidden at ${String(width)} px, forwards or backwards`, async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width, height: 800 });
-    const hidden: string[] = [];
-    for (const [path, title] of PAGES) {
+for (const width of [1440, 1024])
+  for (const [path, title] of PAGES)
+    test(`no focused control is hidden on ${title} at ${String(width)} px, forwards or backwards`, async ({
+      page,
+    }) => {
+      test.setTimeout(60_000); // 240 questions to the browser
+      await page.setViewportSize({ width, height: 800 });
       await page.goto(`${path}?${PINNED}`);
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
       await page.waitForLoadState("networkidle");
+      const hidden: string[] = [];
+      let reached = 0;
       for (const key of ["Tab", "Shift+Tab"])
         for (let i = 0; i < 60; i++) {
           await page.keyboard.press(key);
@@ -96,12 +97,12 @@ for (const width of [1440, 1024]) {
             focus = await focusSeen(page);
           }
           if (focus === null) break; // out of the page, into the browser's own controls
-          if (focus.seen === 0) hidden.push(`${title}, ${key}: ${focus.name}`);
+          reached += 1;
+          if (focus.seen === 0) hidden.push(`${key}: ${focus.name}`);
         }
-    }
-    expect(hidden).toEqual([]);
-  });
-}
+      expect(hidden).toEqual([]);
+      expect(reached, "controls that got the focus").toBeGreaterThan(20);
+    });
 
 test("a notice does not lie over the control that has the focus", async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 700 });

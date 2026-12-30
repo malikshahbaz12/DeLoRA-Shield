@@ -4,7 +4,7 @@
  * derives from its own LabJobRequest validation, so a request the form accepts is one the API
  * accepts and nothing here is hardcoded.
  */
-import { z } from "zod";
+import { z } from "../../lib/zod";
 
 import type { Schemas } from "../../api/client";
 import type { LabJobRequest } from "../../api/queries";

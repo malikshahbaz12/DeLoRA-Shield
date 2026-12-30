@@ -241,6 +241,31 @@ test("the list of scenarios keeps its last column beside the presets, whatever t
   }
 });
 
+test("an address that names something endless keeps the page in its window", async ({ page }) => {
+  const endless = "a".repeat(200);
+  const wrong: string[] = [];
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, says] of [
+      [`/?exp=${endless}`, "No run is named"],
+      [`/clients?${PINNED.replace(/round=.*/, `round=${endless}`)}`, "This run has no round"],
+      [`/live?live=${endless}`, /No live run is named|Live nodes are off/],
+      [`/policy?version=${endless}`, "is not in the catalogue"],
+      [`/studio/scenarios/${endless}`, /Show all scenarios|disabled|Not accepted/],
+      [`/studio/sessions/${endless}`, /Show all sessions|disabled|Not accepted/],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByRole("main").getByText(says).first()).toBeVisible();
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      if (wide > 0)
+        wrong.push(`${path.slice(0, 24)} at ${String(width)} px is ${String(wide)} px too wide`);
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
 test("the two drawings of Spectral end on one line", async ({ page }) => {
   // At 1280 px the spectrum's words take a line more, and it ends that much lower.
   for (const width of [1440, 1920]) {

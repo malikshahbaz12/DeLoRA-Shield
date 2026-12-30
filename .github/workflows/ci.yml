@@ -191,8 +191,10 @@ jobs:
       - name: Sign-in E2E and CSP E2E
         working-directory: delora-dashboard
         run: |
-          npx playwright install --with-deps chromium
-          npx playwright test auth.spec.ts security.spec.ts
+          npx playwright install --with-deps chromium firefox
+          # one browser after the other: both sign in with the same account
+          npx playwright test auth.spec.ts security.spec.ts --project=chromium
+          npx playwright test auth.spec.ts security.spec.ts --project=firefox
       - name: OWASP ZAP baseline
         run: |
           docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
@@ -228,7 +230,7 @@ jobs:
           DELORA_PROXY_API: http://localhost:8080
           VITE_API_URL: http://localhost:8080
         run: |
-          npx playwright test chain.spec.ts
+          npx playwright test chain.spec.ts --project=chromium
           make -C .. down
       - name: Secrets for this run only
         run: |
@@ -249,7 +251,8 @@ jobs:
           E2E_SECOND_FACTOR: "1" # make server-env asks Admins for one
         run: |
           export E2E_ADMIN_PASSWORD="$CHECK_PASSWORD"
-          npx playwright test auth.spec.ts
+          # one browser: the second factor is set up once for each account
+          npx playwright test auth.spec.ts --project=chromium
       - name: Back up, restore on trial
         run: |
           C="docker compose -f deploy/compose.yml --profile server"

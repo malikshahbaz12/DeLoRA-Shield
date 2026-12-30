@@ -13,7 +13,7 @@ import { keyScore, Scoring, scoringWord, shortTag, type AuditRecord } from "./sc
 
 const col = createColumnHelper<AuditRecord>();
 
-export function auditColumns(variant: string | null | undefined) {
+export function auditColumns(run: string | null) {
   return [
     col.accessor((r) => lineNumber(r.line), {
       id: "line",
@@ -96,7 +96,7 @@ export function auditColumns(variant: string | null | undefined) {
       meta: { mono: true },
       cell: (c) => (
         <span className="text-xs text-ink-muted" title={c.getValue() ?? undefined}>
-          {shortTag(c.getValue(), variant)}
+          {shortTag(c.getValue(), run)}
         </span>
       ),
     }),

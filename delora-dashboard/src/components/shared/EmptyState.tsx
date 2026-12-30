@@ -26,7 +26,8 @@ export function EmptyState({
     <div className="flex items-start gap-3 py-5">
       <Icon aria-hidden className="size-5 shrink-0 text-ink-muted" />
       <div className="flex min-w-0 flex-col items-start gap-3">
-        <p className="text-base text-ink">{message}</p>
+        {/* A name in it can be as long as the address of the page. */}
+        <p className="max-w-full text-base break-words text-ink">{message}</p>
         {command !== undefined && <CopyCommand command={command} />}
         {action}
       </div>

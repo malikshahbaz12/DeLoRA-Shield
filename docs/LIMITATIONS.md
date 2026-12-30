@@ -2,8 +2,8 @@
 title: Limitations
 status: living
 owner: Shahbaz
-version: 1.4.0
-last_updated: 2026-12-28
+version: 1.4.1
+last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
 
@@ -131,7 +131,8 @@ Texts stay on the node; only the update leaves it. **That does not make the upda
   longer fit the seal on the chain. For all other runs nothing would show it.
 - The container images contain the CPU version of PyTorch. Training TinyLlama happens outside them
   ([COLAB](process/COLAB.md)).
-- The console is made for a desktop browser. It stays usable down to 320 px, but tables scroll sideways.
+- The console is made for a desktop browser. It stays usable down to 320 px, but tables scroll sideways. It is tested in
+  Chromium (which Chrome and Edge use) and Firefox, not in Safari.
 
 ## Models and data
 
@@ -145,6 +146,7 @@ project has tested, audited or certified it against any of them.
 
 ## Changelog
 
+- 1.4.1 (2026-12-30): the browsers the console is tested in (Q-18).
 - 1.4.0 (2026-12-28): speed measured on a server in containers.
 - 1.3.0 (2026-12-27): privacy of updates and adaptive attackers with sources; attackers of one round are not
   independent observations; Multi-Krum is better at alpha 0.1 (P7-01); what the seal of a round proves.

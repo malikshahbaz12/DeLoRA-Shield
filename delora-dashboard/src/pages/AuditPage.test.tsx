@@ -35,6 +35,17 @@ async function rows(n: number) {
   return within(table).getAllByRole("row").slice(1);
 }
 
+it("names each record in its last form at once, also while the list of runs is on its way", async () => {
+  // Its answer would change the width of the columns under the reader's eyes.
+  server.use(http.get("*/api/v1/experiments", () => new Promise<never>(() => undefined)));
+  renderRoute("/audit" + RUN);
+  await rows(all.items.length);
+  const tag = all.items[0]?.run_tag ?? "";
+  expect(tag).toContain("|");
+  expect(screen.queryByText(tag)).not.toBeInTheDocument();
+  expect(screen.getAllByText(tag.slice(tag.indexOf("|") + 1)).length).toBeGreaterThan(0);
+});
+
 describe("which scoring of a round counts", () => {
   it("asks the API for one policy and for the current scoring only", () => {
     expect(auditQuery(new URLSearchParams("policy=0.2.0&scoring=current"), null)).toEqual({

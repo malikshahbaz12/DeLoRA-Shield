@@ -147,8 +147,7 @@ export default function AuditPage() {
   const [clientDraft, setClientDraft] = useState(params.get("client_id") ?? "");
   const view = useTableView("audit", FILTER_KEYS, "compact");
   const { copy } = useCopy();
-  const variant = sel.experiment?.variant;
-  const columns = useMemo(() => auditColumns(variant), [variant]);
+  const columns = useMemo(() => auditColumns(sel.exp), [sel.exp]);
   const shownColumns = columns.flatMap((c) =>
     c.id === undefined || view.hidden.includes(c.id) ? [] : [c.id],
   );

@@ -31,8 +31,15 @@ export function keyScore(record: AuditRecord): { key: string; value: number } | 
   return null;
 }
 
-/** What tells scorings of one run apart: the run tag without the name of the run on screen. */
-export function shortTag(tag: string | null, variant: string | null | undefined): string {
+/**
+ * What tells scorings of one run apart: the run tag without the name of the run on screen. The id of
+ * the run holds that name after `--`, with `_` for whatever a link cannot carry, and is known before
+ * the list of runs is: a tag that became shorter later would move the columns.
+ */
+export function shortTag(tag: string | null, run: string | null): string {
   if (tag === null) return "—";
-  return variant && tag.startsWith(`${variant}|`) ? tag.slice(variant.length + 1) : tag;
+  const at = tag.indexOf("|");
+  const own = run?.split("--").slice(1).join("--") ?? "";
+  const named = tag.slice(0, Math.max(at, 0)).replace(/[^A-Za-z0-9_-]/g, "_");
+  return named !== "" && named === own ? tag.slice(at + 1) : tag;
 }
