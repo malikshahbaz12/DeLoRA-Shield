@@ -21,7 +21,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import case, func, select, update
+from sqlalchemy import and_, case, func, or_, select, update
 
 from delora_api.attacks import StudioRoundTruth, StudioTruth
 from delora_api.counted import counted
@@ -517,24 +517,51 @@ class StudioService:
             raise ProblemError(404, "session-not-found", f"no session {sid!r}")
         return ss
 
-    @staticmethod
-    def _reconcile(s: Any, ss: StudioSession) -> None:
+    def _held_session(self, s: Any, sid: str) -> StudioSession:
+        """The session as it is now, kept for this transaction (see ``_hold``)."""
+        ss = self._session(s, sid)
+        self._hold(s, StudioSession, sid)
+        s.refresh(ss)
+        return ss
+
+    def _reconcile(self, s: Any, ss: StudioSession) -> None:
         """A session whose job ended without settling it (the worker was killed, or stopped
         mid-round and the job was marked interrupted) is paused (stopped if a stop was asked;
-        failed if the job failed), so it never stays ``running`` with nothing running it."""
-        if ss.status not in ACTIVE or not ss.job_id:
+        failed if the job failed; finished if every round had run), so it never stays ``running``
+        with nothing running it.
+
+        A worker settles its session and ends the job after that. Whoever read the session before
+        the first and the job after the second sees the same picture as after a dead worker, so
+        what looks left behind is looked at once more while nobody can change it."""
+        if self._left_behind(s, ss) is None:
             return
+        self._hold(s, StudioSession, ss.id)
+        s.refresh(ss)
+        job = s.get(Job, ss.job_id) if ss.job_id else None
+        if job is not None:
+            s.refresh(job)
+        status = self._left_behind(s, ss)
+        if status is not None:
+            ss.status = status
+            ss.updated_utc = utcnow()
+            s.flush()
+
+    @staticmethod
+    def _left_behind(s: Any, ss: StudioSession) -> str | None:
+        """What a session is that no worker will settle any more; None when all is well."""
+        complete = ss.current_round >= ss.snapshot["scenario"]["rounds"]
+        if ss.status == "paused" and complete:
+            return "finished"
+        if ss.status not in ACTIVE or not ss.job_id:
+            return None
         job = s.get(Job, ss.job_id)
         if job is None or job.status in ("queued", "running"):
-            return
+            return None
         if job.status == "failed":
-            ss.status = "failed"
-        elif ss.status == "stopping":
-            ss.status = "stopped"
-        elif job.status != "succeeded" or ss.status != "queued":
-            ss.status = "paused"
-        ss.updated_utc = utcnow()
-        s.flush()
+            return "failed"
+        if ss.status == "stopping":
+            return "stopped"
+        return "finished" if complete else "paused"
 
     def _session_model(self, s: Any, ss: StudioSession) -> sm.Session:
         self._reconcile(s, ss)
@@ -653,10 +680,16 @@ class StudioService:
         name = t.snapshot[("scenario", "name")].as_string()
         arm = t.snapshot[("comparison", "arm")].as_string()
         with self.db.session() as s:
+            rounds = t.snapshot[("scenario", "rounds")].as_integer()
             for ss, _job in s.execute(
                 select(t, Job)
                 .join(Job, Job.id == t.job_id)
-                .where(t.status.in_(ACTIVE), Job.status.not_in(("queued", "running")))
+                .where(
+                    or_(
+                        and_(t.status.in_(ACTIVE), Job.status.not_in(("queued", "running"))),
+                        and_(t.status == "paused", t.current_round >= rounds),
+                    )
+                )
             ).all():
                 self._reconcile(s, ss)
             rows = s.execute(
@@ -683,32 +716,25 @@ class StudioService:
         self._ready()
         q.mark_stale(self.db, self.settings.JOB_STALE_S)
         with self.db.session() as s:
-            ss = self._session(s, sid)
+            ss = self._held_session(s, sid)
             self._reconcile(s, ss)
             total = ss.snapshot["scenario"]["rounds"]
             if ss.status in ENDED:
                 raise ProblemError(409, "session-ended", f"the session is {ss.status}")
             if ss.status in ACTIVE:
                 raise ProblemError(409, "session-busy", f"the session is {ss.status}")
-            if ss.current_round >= total:
-                raise ProblemError(409, "session-ended", "every round has run")
             target = total if rounds is None else min(total, ss.current_round + rounds)
             job_id = f"studio-{sid}-{uuid.uuid4().hex[:6]}"
+            # The job and the word "queued" in one step: a quick worker ended the job before the
+            # session said so, and that word then stayed.
             try:
-                q.enqueue(
-                    self.db,
-                    job_id,
-                    KIND,
-                    {"session_id": sid, "until_round": target},
-                    slot=slot(sid),
+                q.enqueue_in(
+                    s, job_id, KIND, {"session_id": sid, "until_round": target}, slot=slot(sid)
                 )
             except q.SlotBusyError as busy:
                 raise ProblemError(
                     409, "session-busy", f"job {busy.job_id} is running this session"
                 ) from None
-            # Only now: the queue has its own connection, which would wait for this one.
-            self._hold(s, StudioSession, sid)
-            s.refresh(ss, ["snapshot"])
             ss.status = "queued"
             ss.job_id = job_id
             ss.snapshot = {**ss.snapshot, "target_round": target}
@@ -716,18 +742,19 @@ class StudioService:
             s.flush()
             return self._session_model(s, ss)
 
-    def _cancel_queued(self, ss: StudioSession) -> None:
-        if ss.job_id and q.job_status(self.db, ss.job_id) == "queued":
-            q.request_cancel(self.db, ss.job_id)
+    @staticmethod
+    def _called_off(s: Any, ss: StudioSession) -> bool:
+        """Whether a queued session could be called off. Once a worker has its job, the session is
+        as good as running, and the worker reads the wish before it begins a round."""
+        return ss.status == "queued" and (ss.job_id is None or q.cancel_queued_in(s, ss.job_id))
 
     def pause(self, sid: str) -> sm.Session:
         self._ready()
         with self.db.session() as s:
-            ss = self._session(s, sid)
-            if ss.status == "queued":
-                self._cancel_queued(ss)
+            ss = self._held_session(s, sid)
+            if self._called_off(s, ss):
                 ss.status = "paused"
-            elif ss.status == "running":
+            elif ss.status in ("queued", "running"):
                 ss.status = "pausing"
             ss.updated_utc = utcnow()
             s.flush()
@@ -737,13 +764,12 @@ class StudioService:
         self._ready()
         finished = False
         with self.db.session() as s:
-            ss = self._session(s, sid)
-            if ss.status in ("running", "pausing"):
-                ss.status = "stopping"
-            elif ss.status not in ENDED and ss.status != "stopping":
-                self._cancel_queued(ss)
+            ss = self._held_session(s, sid)
+            if self._called_off(s, ss) or ss.status in ("ready", "paused"):
                 ss.status = "stopped"
                 finished = True
+            elif ss.status in ("queued", "running", "pausing"):
+                ss.status = "stopping"
             ss.updated_utc = utcnow()
             s.flush()
             out = self._session_model(s, ss)
@@ -1228,8 +1254,9 @@ class StudioService:
 
 
 def settle_status(db: Database, sid: str, normal: str) -> str:
-    """Worker side: end a run atomically. ``stopping`` -> ``stopped``, ``pausing`` -> ``paused``,
-    otherwise ``normal``. One UPDATE, so a pause or stop that races with the end is never lost."""
+    """Worker side: end a run atomically. ``stopping`` -> ``stopped``, ``pausing`` -> ``paused``
+    (after the last round there is nothing left to pause), otherwise ``normal``. One UPDATE, so a
+    pause or stop that races with the end is never lost."""
     with db.session() as s:
         s.execute(
             update(StudioSession)
@@ -1237,7 +1264,6 @@ def settle_status(db: Database, sid: str, normal: str) -> str:
             .values(
                 status=case(
                     (StudioSession.status == "stopping", "stopped"),
-                    (StudioSession.status == "pausing", "paused"),
                     else_=normal,
                 ),
                 updated_utc=utcnow(),

@@ -2,7 +2,7 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.17.0
+version: 1.17.1
 last_updated: 2026-12-30
 applies_to: v1.0.0-rc.1
 ---
@@ -104,6 +104,7 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F56 | A notice can lie over the control that has the focus, for as long as it stands there: who works with the keyboard does not see where they are | found by the browser tests on a complete server, where somebody else's session finished at that moment | B | Q-8 |
 | F57 | A quick run that is cancelled while it waits can still be started. A run that ends at the moment it is cancelled is stored with one end and reported with the other (22 of 40 tries) | the queue read a job first and changed it in a second step | B | Q-8 |
 | F58 | When a proxy answers 503 in place of the API, the whole console breaks off ("Cannot read properties of undefined") | `/readyz` was told apart by its status alone; found by the more exact types of Q-9 | B | Q-9 |
+| F60 | A Studio session whose last round is judged can stand as "Paused" for ever: it cannot go on and is never "Finished". A session that is paused, stopped or continued at the moment its work ends can keep the wrong word too | the API read the session first and its job afterwards, and wrote its own conclusion over what the worker had written in between; found by the first run in Firefox | B | Q-8 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -144,7 +145,7 @@ These hold for every package.
 | **Second: what is wrong or unclear** | | |
 | Q-6 Name, position and focus of a page | F23, F29, F30, F31, F53 | done |
 | Q-7 Lines, times and words | F3, F13, F14, F15, F20, F22 | done |
-| Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56, F57 | done |
+| Q-8 Changing and deleting a scenario | F21, F41, F54, F55, F56, F57, F60 | done |
 | Q-9 The API describes its errors | F4, F58 | done |
 | Q-10 Every command explains itself | F5 | done |
 | Q-11 Start and housekeeping | F1, F6 | done |
@@ -448,6 +449,10 @@ session's was there too). The other was F56: the notices now move above the cont
 - [x] `keyboard.spec.ts`: a notice does not lie over the control that has the focus
 - [x] `test_same_time.py`: a run cancelled while it waits is not started; a run that ends while it is cancelled has one end
   (F57, SQLite and PostgreSQL)
+- [x] `test_session_state.py`: a session that ends, is paused, stopped or continued at the moment its work changes keeps the
+  right word (F60, SQLite and PostgreSQL). The tests put the worker's step exactly between the two steps of the API; nine of
+  the eleven failed before the repair. A load test of 363 sessions on the old code did not meet the fault once: it is rare,
+  and only the ordered tests show that it is gone
 
 ### Q-9 The API describes its errors
 
@@ -662,6 +667,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.17.1 (2026-12-30): F60, found by the first run of the browser tests in Firefox, and repaired.
 - 1.17.0 (2026-12-30): Q-15 done: high contrast.
 - 1.16.0 (2026-12-30): Q-14 done: small windows and long names.
 - 1.15.0 (2026-12-30): Q-13 done: a start screen, and pages that do not jump while they load.

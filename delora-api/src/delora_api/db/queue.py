@@ -60,32 +60,40 @@ def enqueue(
 ) -> Job:
     """Insert a queued job holding ``slot`` (default: ``kind``), or raise SlotBusyError naming
     the holder. The slot is kept in ``request["_slot"]`` so a retry takes the same one."""
-    slot = slot or kind
-    if slot != kind:
-        request = {**request, "_slot": slot}
     try:
         with db.session() as s:
-            holder = slot_holder(s, slot)
-            if holder is not None:
-                raise SlotBusyError(holder)
-            job = Job(
-                id=job_id,
-                kind=kind,
-                status="queued",
-                slot=slot,
-                request=request,
-                progress=0.0,
-                attempt=1,
-                cancel_requested=False,
-                created_utc=utcnow(),
-            )
-            s.add(job)
-            s.flush()
-            return job
+            return enqueue_in(s, job_id, kind, request, slot=slot)
     except IntegrityError:
         # Another process took the slot between our check and insert (unique index on slot).
         with db.session() as s:
-            raise SlotBusyError(slot_holder(s, slot) or "unknown") from None
+            raise SlotBusyError(slot_holder(s, slot or kind) or "unknown") from None
+
+
+def enqueue_in(
+    s: Session, job_id: str, kind: str, request: dict[str, Any], *, slot: str | None = None
+) -> Job:
+    """The same as a part of the caller's transaction: a worker sees the job at the moment in which
+    everything else that was changed there can be seen. Two callers at once: IntegrityError."""
+    slot = slot or kind
+    if slot != kind:
+        request = {**request, "_slot": slot}
+    holder = slot_holder(s, slot)
+    if holder is not None:
+        raise SlotBusyError(holder)
+    job = Job(
+        id=job_id,
+        kind=kind,
+        status="queued",
+        slot=slot,
+        request=request,
+        progress=0.0,
+        attempt=1,
+        cancel_requested=False,
+        created_utc=utcnow(),
+    )
+    s.add(job)
+    s.flush()
+    return job
 
 
 def job_slot(job: Job) -> str:
@@ -236,6 +244,17 @@ def request_cancel(db: Database, job_id: str) -> str | None:
             job.error = job.experiment_id = None
             _end(s, job, "cancelled")
         return before
+
+
+def cancel_queued_in(s: Session, job_id: str) -> bool:
+    """Call off a job that no worker has taken yet, as a part of the caller's transaction. False
+    when one has: that worker then asks what the caller has stored."""
+    job = _held(s, job_id)
+    if job is None or job.status != "queued":
+        return False
+    job.cancel_requested = True
+    _end(s, job, "cancelled")
+    return True
 
 
 def cancelled_cleanup_done(db: Database, job_id: str) -> None:
