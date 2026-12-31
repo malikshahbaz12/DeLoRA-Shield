@@ -574,3 +574,30 @@ def test_stopping_worker_pauses_a_studio_session_after_its_round(tmp_path: Path)
 
 def test_every_kind_of_job_has_a_handler() -> None:
     assert sorted(default_handlers()) == sorted(q.KINDS)
+
+
+@pytest.mark.parametrize(
+    ("program", "says"),
+    [
+        ("kill -9 $$", ("memory", "fewer clients")),  # what the computer does when memory runs out
+        ("exit 3", ("worker exited with 3",)),
+    ],
+)
+def test_a_run_whose_program_ends_early_says_what_helps(
+    lab: tuple[Settings, TestClient],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    program: str,
+    says: tuple[str, ...],
+) -> None:
+    s, c = lab
+    fake = tmp_path / "program"
+    fake.write_text(f"#!/bin/sh\n{program}\n")
+    fake.chmod(0o755)
+    monkeypatch.setattr(sys, "executable", str(fake))
+    with running_worker(s):
+        jid = c.post(f"{V1}/lab/jobs", json=JOB).json()["id"]
+        _wait(lambda: _status(c, jid)["status"] == "failed")
+    error = _status(c, jid)["error"]
+    assert all(words in error for words in says), error
+    assert "-9" not in error

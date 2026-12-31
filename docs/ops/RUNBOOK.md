@@ -209,10 +209,13 @@ failed or interrupted jobs" on the System page.
   real-mode runs, a deploy).
 - Failed: the job's error says why. Search the worker log for its `job_id`. A real-mode run that
   fails for memory needs fewer nodes or a larger worker host.
-- In containers each program has a most of memory, so that it cannot take the whole computer. Whoever reaches it is ended
-  and started again within seconds. `docker events --since 24h --until 0s --filter event=oom` lists when that was, `docker stats --no-stream`
-  shows what each uses now. If the work is right and the computer has more, raise `DELORA_WORKER_MEMORY` or
-  `DELORA_API_MEMORY` in `deploy/.env` ([Containers](CONFIGURATION.md#containers)) and start the containers again.
+- In containers each program has a most of memory, so that it cannot take the whole computer. What happens when it is
+  reached: a quick run is a program of its own, so only this run ends; it fails with "the computer ended this run, most
+  likely because memory ran out". Anything else ends with its container, which starts again within seconds; a session stops at
+  its last finished round, and **Resume** goes on. `docker events --since 24h --until 0s --filter event=oom`
+  lists when it was, `docker stats --no-stream` shows what each uses now. If the work is right and the computer has more,
+  raise `DELORA_WORKER_MEMORY` or `DELORA_API_MEMORY` in `deploy/.env` ([Containers](CONFIGURATION.md#containers)) and
+  start the containers again.
 
 ### 4. Disk full or runs folder not writable
 

@@ -335,7 +335,7 @@ downloaded from their makers.
 | webgl-constants | 1.1.1 | MIT |
 | webgl-sdf-generator | 1.1.1 | MIT |
 | which | 2.0.2 | ISC |
-| ws | 8.23.1 | MIT |
+| ws | 8.23.4 | MIT |
 | zod | 4.6.7 | MIT |
 | zustand | 3.7.2 | MIT |
 | zustand | 4.5.7 | MIT |

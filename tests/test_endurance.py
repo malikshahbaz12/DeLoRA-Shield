@@ -46,3 +46,20 @@ def test_a_single_high_point_at_the_end_counts(endurance: ModuleType) -> None:
 def test_too_few_figures_prove_nothing(endurance: ModuleType) -> None:
     with pytest.raises(ValueError, match="three"):
         endurance.levels_off([500, 500])
+
+
+def test_only_the_chain_may_grow_and_nothing_may_start_again(endurance: ModuleType) -> None:
+    def found(**changes: dict[str, object]) -> dict[str, object]:
+        good = {"levels_off": True, "started_again": 0}
+        names = ("api", "worker", "chain")
+        return {
+            "wrong_answers": 0,
+            "live_connections_lost": 0,
+            "containers": {name: good | changes.get(name, {}) for name in names},
+        }
+
+    assert endurance.as_it_should(found())
+    assert endurance.as_it_should(found(chain={"levels_off": False}))
+    assert not endurance.as_it_should(found(worker={"levels_off": False}))
+    assert not endurance.as_it_should(found(chain={"started_again": 1}))
+    assert not endurance.as_it_should(found() | {"wrong_answers": 1})

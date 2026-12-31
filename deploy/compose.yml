@@ -15,9 +15,9 @@ x-logging: &logging
     max-size: 10m
     max-file: "5"
 
-# Memory: every container has a most, so that one of them can never take the whole computer. Whoever
-# reaches it is ended and started again; a job that ran in it is marked "interrupted" and can be
-# repeated. What each of them needs was measured: docs/ops/PERFORMANCE.md, "Memory over time".
+# Memory: every container has a most, so that one of them can never take the whole computer. What
+# happens when it is reached: docs/ops/RUNBOOK.md, incident 3. What each of them needs was measured:
+# docs/ops/PERFORMANCE.md, "Memory over time".
 
 # What every container of ours has in common: no root, no capabilities, nothing to write but volumes.
 x-hardened: &hardened

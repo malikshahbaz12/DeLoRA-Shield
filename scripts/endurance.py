@@ -10,7 +10,8 @@ connection and open it again from time to time, and a quick run starts every 45 
 
 It ends with 1 when the API or the worker needs over 10% more in the last third of the time than in the
 second, when an answer was wrong, or when a container was started again. The first third does not count: a
-program is largest while it loads its libraries.
+program is largest while it loads its libraries. The local chain is only written down: it keeps every round in
+memory, so it has to grow.
 """
 
 from __future__ import annotations
@@ -173,14 +174,14 @@ def endure(s: Endured, minutes: float) -> dict[str, Any]:
     over.set()
     for job in jobs:
         job.join(90)
-    watched = {
+    containers = {
         name: {
             "highest_mb_of_each_third": thirds([x[name] for x in samples]),
             "limit_mb": s.limit(name),
             "levels_off": levels_off([x[name] for x in samples]),
             "started_again": s.container(name)["RestartCount"],
         }
-        for name in WATCHED
+        for name in sorted(samples[0])
     }
     return {
         "minutes": round(minutes),
@@ -190,14 +191,17 @@ def endure(s: Endured, minutes: float) -> dict[str, Any]:
         "live_connections": seen["opened"],
         "live_connections_lost": seen["lost"],
         "quick_runs": seen["runs"],
-        "containers": watched,
+        "containers": containers,
         "memory_mb_every_minute": samples,
     }
 
 
 def as_it_should(found: dict[str, Any]) -> bool:
-    steady = all(x["levels_off"] and not x["started_again"] for x in found["containers"].values())
-    return steady and not found["wrong_answers"] and not found["live_connections_lost"]
+    containers = found["containers"]
+    steady = all(containers[name]["levels_off"] for name in WATCHED)
+    started_again = any(x["started_again"] for x in containers.values())
+    lost = found["wrong_answers"] or found["live_connections_lost"]
+    return steady and not started_again and not lost
 
 
 def main() -> int:

@@ -36,6 +36,21 @@ contracts_are_there() {
   [ "$code" != 0x ]
 }
 sum() { cat src/*.sol script/*.sol | cksum; }
+# Anvil keeps the chain in memory. Its own --state-interval writes the whole file every few seconds,
+# also when nobody uses the chain, and over the old one. So the file is written here: only after a new
+# block, and beside the old one first, so that a power cut never leaves half a file.
+saved=
+save() {
+  block=$(cast block-number --rpc-url "$url" 2>/dev/null) || return 0
+  [ "$block" != "$saved" ] || return 0
+  if cast rpc anvil_dumpState --rpc-url "$url" 2>/dev/null | # "0x...", the gzipped file in hex
+    perl -e 'read(STDIN, $_, 3); while (read(STDIN, $_, 65536)) { s/[^0-9a-f]//g; print pack("H*", $_) }' |
+    gunzip > "$dir/anvil.json.new" 2>/dev/null
+  then
+    mv "$dir/anvil.json.new" "$dir/anvil.json"
+    saved=$block
+  fi
+}
 
 if [ "${1:-}" = --check ]; then
   contracts_are_there
@@ -47,14 +62,19 @@ if cast chain-id --rpc-url "$url" >/dev/null 2>&1; then
   exit 1
 fi
 mkdir -p "$dir"
-# Written every 5 seconds and at the end: a power cut costs 5 seconds at most.
-anvil --host "$host" --port "$port" --silent --state "$dir/anvil.json" --state-interval 5 &
+# Of old blocks everything stays but the balances of that time: nobody here asks for them, and they
+# were more than half of the memory. At the end Anvil writes the file itself.
+anvil --host "$host" --port "$port" --silent --state "$dir/anvil.json" --prune-history 64 &
 anvil=$!
 trap 'kill "$anvil" 2>/dev/null; wait "$anvil" || true; exit 0' TERM INT
 until cast block-number --rpc-url "$url" >/dev/null 2>&1; do
   kill -0 "$anvil" 2>/dev/null || { say "anvil did not start" >&2; exit 1; }
   sleep 1
 done
+# A power cut costs 5 seconds at most.
+(while sleep 5; do save; done) &
+saver=$!
+trap 'kill "$saver" "$anvil" 2>/dev/null; wait "$anvil" || true; rm -f "$dir/anvil.json.new"; exit 0' TERM INT
 
 if contracts_are_there && [ "$(sum)" = "$(cat "$source" 2>/dev/null)" ]; then
   say "the chain goes on at block $(cast block-number --rpc-url "$url")"

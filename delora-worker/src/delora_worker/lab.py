@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import json
 import shutil
+import signal
 import subprocess
 import sys
 from typing import Any
@@ -34,6 +35,16 @@ def _stop_process(proc: subprocess.Popen[bytes]) -> None:
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait()
+
+
+def _why_it_ended(code: int) -> str:
+    """For a program that ended before it could say anything itself."""
+    if code == -signal.SIGKILL:  # nobody here sends it: _stop_process ends in other branches
+        return (
+            "the computer ended this run, most likely because memory ran out: "
+            "use fewer clients, or give the worker more memory"
+        )
+    return f"worker exited with {code}"
 
 
 def _drain(ctx: JobContext, offset: int) -> int:
@@ -141,5 +152,5 @@ def run_lab_job(ctx: JobContext) -> None:
         jid,
         "failed",
         keep_experiment=False,
-        error=res.get("error") or f"worker exited with {proc.returncode}",
+        error=res.get("error") or _why_it_ended(proc.returncode),
     )
