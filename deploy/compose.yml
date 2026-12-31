@@ -314,7 +314,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging: *logging
     stop_grace_period: 30s
-    # It keeps every round in memory. At its limit it starts again from its file and goes on.
+    # It keeps every round in memory. At its limit it starts again from its file: BRIDGE_RUNBOOK 5.
     mem_limit: 2g
     memswap_limit: 2g
     ports:

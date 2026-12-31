@@ -1,0 +1,445 @@
+{
+ "made_utc": "2026-12-31T11:34:46Z",
+ "day": "2026-12-31",
+ "computer": {
+  "processor": "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz",
+  "cores_seen": 8,
+  "memory_gb": 14.9,
+  "on_battery": false,
+  "system": "Linux-7.0.0-56-generic-x86_64-with-glibc2.43",
+  "docker": "29.10.2",
+  "commit": "cc8953fc5b2ab116967e8154bb434e6dd4356788",
+  "uncommitted_changes": false
+ },
+ "minutes": 45,
+ "addresses": 44,
+ "right_answers": 16720,
+ "wrong_answers": 0,
+ "live_connections": 344,
+ "live_connections_lost": 0,
+ "quick_runs": 58,
+ "containers": {
+  "api": {
+   "highest_mb_of_each_third": [
+    357,
+    367,
+    372
+   ],
+   "limit_mb": 3072,
+   "levels_off": true,
+   "started_again": 0
+  },
+  "bridge": {
+   "highest_mb_of_each_third": [
+    175,
+    184,
+    206
+   ],
+   "limit_mb": 3072,
+   "levels_off": false,
+   "started_again": 0
+  },
+  "chain": {
+   "highest_mb_of_each_third": [
+    246,
+    388,
+    520
+   ],
+   "limit_mb": 2048,
+   "levels_off": false,
+   "started_again": 0
+  },
+  "db": {
+   "highest_mb_of_each_third": [
+    75,
+    87,
+    92
+   ],
+   "limit_mb": 2048,
+   "levels_off": true,
+   "started_again": 0
+  },
+  "web": {
+   "highest_mb_of_each_third": [
+    27,
+    29,
+    28
+   ],
+   "limit_mb": 512,
+   "levels_off": true,
+   "started_again": 0
+  },
+  "worker": {
+   "highest_mb_of_each_third": [
+    143,
+    115,
+    118
+   ],
+   "limit_mb": 6144,
+   "levels_off": true,
+   "started_again": 0
+  }
+ },
+ "memory_mb_every_minute": [
+  {
+   "web": 27,
+   "api": 345,
+   "bridge": 112,
+   "worker": 108,
+   "db": 70,
+   "chain": 61
+  },
+  {
+   "web": 25,
+   "api": 347,
+   "bridge": 112,
+   "worker": 108,
+   "db": 73,
+   "chain": 78
+  },
+  {
+   "web": 24,
+   "api": 348,
+   "bridge": 112,
+   "worker": 109,
+   "db": 75,
+   "chain": 87
+  },
+  {
+   "web": 25,
+   "api": 348,
+   "bridge": 112,
+   "worker": 109,
+   "db": 62,
+   "chain": 109
+  },
+  {
+   "web": 25,
+   "api": 349,
+   "bridge": 114,
+   "worker": 109,
+   "db": 65,
+   "chain": 108
+  },
+  {
+   "web": 27,
+   "api": 350,
+   "bridge": 113,
+   "worker": 109,
+   "db": 66,
+   "chain": 175
+  },
+  {
+   "web": 25,
+   "api": 350,
+   "bridge": 114,
+   "worker": 143,
+   "db": 66,
+   "chain": 146
+  },
+  {
+   "web": 25,
+   "api": 352,
+   "bridge": 115,
+   "worker": 110,
+   "db": 67,
+   "chain": 154
+  },
+  {
+   "web": 27,
+   "api": 353,
+   "bridge": 115,
+   "worker": 110,
+   "db": 68,
+   "chain": 134
+  },
+  {
+   "web": 27,
+   "api": 354,
+   "bridge": 114,
+   "worker": 110,
+   "db": 68,
+   "chain": 95
+  },
+  {
+   "web": 26,
+   "api": 354,
+   "bridge": 175,
+   "worker": 110,
+   "db": 69,
+   "chain": 124
+  },
+  {
+   "web": 26,
+   "api": 355,
+   "bridge": 116,
+   "worker": 111,
+   "db": 70,
+   "chain": 101
+  },
+  {
+   "web": 24,
+   "api": 355,
+   "bridge": 115,
+   "worker": 111,
+   "db": 70,
+   "chain": 191
+  },
+  {
+   "web": 26,
+   "api": 356,
+   "bridge": 116,
+   "worker": 111,
+   "db": 71,
+   "chain": 196
+  },
+  {
+   "web": 24,
+   "api": 357,
+   "bridge": 117,
+   "worker": 111,
+   "db": 74,
+   "chain": 246
+  },
+  {
+   "web": 26,
+   "api": 358,
+   "bridge": 116,
+   "worker": 112,
+   "db": 75,
+   "chain": 285
+  },
+  {
+   "web": 26,
+   "api": 358,
+   "bridge": 116,
+   "worker": 112,
+   "db": 76,
+   "chain": 302
+  },
+  {
+   "web": 26,
+   "api": 358,
+   "bridge": 117,
+   "worker": 112,
+   "db": 77,
+   "chain": 309
+  },
+  {
+   "web": 28,
+   "api": 360,
+   "bridge": 117,
+   "worker": 112,
+   "db": 77,
+   "chain": 317
+  },
+  {
+   "web": 25,
+   "api": 359,
+   "bridge": 117,
+   "worker": 113,
+   "db": 80,
+   "chain": 327
+  },
+  {
+   "web": 26,
+   "api": 360,
+   "bridge": 118,
+   "worker": 113,
+   "db": 81,
+   "chain": 337
+  },
+  {
+   "web": 26,
+   "api": 361,
+   "bridge": 119,
+   "worker": 113,
+   "db": 82,
+   "chain": 346
+  },
+  {
+   "web": 25,
+   "api": 362,
+   "bridge": 119,
+   "worker": 113,
+   "db": 83,
+   "chain": 367
+  },
+  {
+   "web": 26,
+   "api": 363,
+   "bridge": 143,
+   "worker": 114,
+   "db": 84,
+   "chain": 368
+  },
+  {
+   "web": 27,
+   "api": 363,
+   "bridge": 121,
+   "worker": 114,
+   "db": 85,
+   "chain": 371
+  },
+  {
+   "web": 27,
+   "api": 363,
+   "bridge": 138,
+   "worker": 114,
+   "db": 85,
+   "chain": 374
+  },
+  {
+   "web": 27,
+   "api": 365,
+   "bridge": 120,
+   "worker": 114,
+   "db": 85,
+   "chain": 376
+  },
+  {
+   "web": 29,
+   "api": 365,
+   "bridge": 121,
+   "worker": 114,
+   "db": 85,
+   "chain": 381
+  },
+  {
+   "web": 26,
+   "api": 365,
+   "bridge": 121,
+   "worker": 114,
+   "db": 86,
+   "chain": 384
+  },
+  {
+   "web": 27,
+   "api": 367,
+   "bridge": 184,
+   "worker": 115,
+   "db": 87,
+   "chain": 388
+  },
+  {
+   "web": 26,
+   "api": 367,
+   "bridge": 123,
+   "worker": 115,
+   "db": 87,
+   "chain": 390
+  },
+  {
+   "web": 26,
+   "api": 366,
+   "bridge": 124,
+   "worker": 115,
+   "db": 90,
+   "chain": 418
+  },
+  {
+   "web": 25,
+   "api": 368,
+   "bridge": 124,
+   "worker": 115,
+   "db": 91,
+   "chain": 519
+  },
+  {
+   "web": 26,
+   "api": 368,
+   "bridge": 124,
+   "worker": 115,
+   "db": 91,
+   "chain": 420
+  },
+  {
+   "web": 25,
+   "api": 368,
+   "bridge": 124,
+   "worker": 116,
+   "db": 92,
+   "chain": 424
+  },
+  {
+   "web": 27,
+   "api": 369,
+   "bridge": 125,
+   "worker": 116,
+   "db": 87,
+   "chain": 428
+  },
+  {
+   "web": 26,
+   "api": 370,
+   "bridge": 126,
+   "worker": 116,
+   "db": 88,
+   "chain": 430
+  },
+  {
+   "web": 25,
+   "api": 369,
+   "bridge": 126,
+   "worker": 116,
+   "db": 87,
+   "chain": 484
+  },
+  {
+   "web": 28,
+   "api": 370,
+   "bridge": 127,
+   "worker": 116,
+   "db": 89,
+   "chain": 488
+  },
+  {
+   "web": 28,
+   "api": 370,
+   "bridge": 126,
+   "worker": 117,
+   "db": 90,
+   "chain": 493
+  },
+  {
+   "web": 27,
+   "api": 371,
+   "bridge": 126,
+   "worker": 117,
+   "db": 89,
+   "chain": 495
+  },
+  {
+   "web": 27,
+   "api": 371,
+   "bridge": 127,
+   "worker": 118,
+   "db": 90,
+   "chain": 497
+  },
+  {
+   "web": 27,
+   "api": 372,
+   "bridge": 127,
+   "worker": 117,
+   "db": 91,
+   "chain": 501
+  },
+  {
+   "web": 27,
+   "api": 372,
+   "bridge": 206,
+   "worker": 117,
+   "db": 92,
+   "chain": 503
+  },
+  {
+   "web": 27,
+   "api": 372,
+   "bridge": 127,
+   "worker": 118,
+   "db": 92,
+   "chain": 520
+  }
+ ]
+}

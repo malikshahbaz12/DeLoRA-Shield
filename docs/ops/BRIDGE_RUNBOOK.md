@@ -171,6 +171,16 @@ outage itself, but deadlines pass.
   After a power cut, or when its container reached its memory limit, the chain has forgotten its last seconds. The
   bridge finds that by itself: rounds that were settled in them are **open** again for a moment, and it sends once more
   what is missing. An appeal, or a decision on one, that was given in those seconds has to be given again.
+- **A local chain in a container that starts again and again** (`docker ps` says *Restarting*) is full: Anvil keeps
+  every round in memory ([how many](PERFORMANCE.md#memory-over-time)). Give it more memory (`mem_limit` of `chain` in
+  `deploy/compose.yml`), or begin a new chain. The runs and their verdicts stay; the rounds that were settled on the old
+  chain are no longer shown:
+
+  ```bash
+  make down
+  docker volume rm delora_chain     # deletes the old local chain; cannot be undone
+  make up WITH=chain
+  ```
 - **A public one:** look at your provider. Another address needs a restart of the bridge with a new
   `DELORA_BRIDGE_RPC_URL`.
 

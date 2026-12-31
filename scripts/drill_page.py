@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import statistics
 import sys
 from pathlib import Path
 from typing import Any
@@ -125,10 +126,17 @@ def memory_over_time(h: dict[str, Any], live: dict[str, Any]) -> str:
     restarts = f"Started again: {', '.join(again)}." if again else "No container was started again."
     rounds = 2 * h["quick_runs"]
     chain = found["chain"]["highest_mb_of_each_third"]
-    every = [x["chain"] for x in h["memory_mb_every_minute"]]
-    each = max(0.01, (every[-1] - every[0]) / rounds)
-    room = int((found["chain"]["limit_mb"] - every[0]) / each // 100 * 100)
+    # From the highest of the first third to the highest of the last: two thirds of the rounds.
+    each = max(0.01, (chain[-1] - chain[0]) / (rounds * 2 / 3))
+    room = int(found["chain"]["limit_mb"] / each // 50 * 50)
     api, worker = live["api_mb"], live["worker_mb"]
+
+    def rise(key: str) -> tuple[float, float]:
+        """Between peaks: the middle one of the first and of the last nine minutes."""
+        mb = [x[key] for x in h["memory_mb_every_minute"]]
+        return statistics.median(mb[:9]), statistics.median(mb[-9:])
+
+    bridge = rise("bridge")
     return f"""Light use for {h["minutes"]} minutes ({h["day"]}, commit `{h["computer"]["commit"][:7]}`, [record](endurance.json)): two people read whatever the API can
 answer, three pages keep their live connection, a quick run of 20 clients starts every 45 seconds, and the bridge
 settles its rounds. The highest memory of each container in each third of that time, in MB, and the most it may take
@@ -140,13 +148,17 @@ settles its rounds. The highest memory of each container in each third of that t
 
 {verdict} {h["right_answers"]:,} answers were right, {h["wrong_answers"]} wrong; {h["live_connections_lost"]} of {h["live_connections"]} live connections were lost. {restarts}
 
+- **What still rises a little is no leak.** The API and the bridge keep the files of the rounds they have read, at most
+  32,768 of them. The bridge went from {bridge[0]:.0f} to {bridge[1]:.0f} MB in {rounds} rounds that way. A trace of what each program
+  holds showed nothing else that grows. The bridge's highest figures are its health check, a second Python every 30 seconds.
 - **With a real model the worker needs more.** The same use for {live["minutes"]} minutes, the programs without containers, began with
   a live run on DistilBERT ([record](endurance_live.json)): the worker took {max(worker):,} MB while it prepared the model, {worker[-1]:,} MB at the end;
   the API took {max(api):,} MB at most. Real training of a quick run needs about 1.7 GB for itself
   ([RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md)).
-- **The local chain grows with every round,** because Anvil keeps the whole chain in memory: about {each:.1f} MB for a round of
-  20 clients, so its limit is reached after about {room:,} rounds. Its container then starts again from the chain's file and goes on; what
-  happened in the last 5 seconds is sent once more by the bridge. A public network has no such limit."""
+- **The local chain grows with every round,** because Anvil keeps the whole chain in memory: about {each:.0f} MB for a round of
+  20 clients, so its limit is reached after about {room:,} rounds. Its container then starts again from the chain's file, which takes about half
+  of the memory, and the bridge sends the last seconds once more. When that no longer helps, begin
+  [a new local chain](BRIDGE_RUNBOOK.md#5-the-chain-does-not-answer). A public network has no such limit."""
 
 
 def page(
