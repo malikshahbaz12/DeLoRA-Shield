@@ -1,14 +1,14 @@
 {
-  "made_utc": "2026-12-27T20:30:50Z",
-  "day": "2026-12-28",
+  "made_utc": "2026-12-31T12:38:01Z",
+  "day": "2026-12-31",
   "computer": {
     "processor": "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz",
     "cores_seen": 8,
     "memory_gb": 14.9,
     "on_battery": false,
-    "system": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "system": "Linux-7.0.0-56-generic-x86_64-with-glibc2.43",
     "docker": "29.10.2",
-    "commit": "a5071a8b0285e2ee8d6c8fd15ed4e290f296f0fc",
+    "commit": "4db8b21b81e427d36e0618727870741d44ccaac8",
     "uncommitted_changes": false
   },
   "load": [
@@ -18,77 +18,77 @@
       "seconds": 60,
       "times_ms": {
         "read": {
-          "count": 1001,
+          "count": 1014,
           "median": 14,
-          "p95": 56,
-          "p99": 210,
-          "max": 297
+          "p95": 117,
+          "p99": 219,
+          "max": 375
         },
         "together": {
           "count": 50,
-          "median": 215,
-          "p95": 234,
-          "p99": 235,
-          "max": 235
+          "median": 117,
+          "p95": 134,
+          "p99": 135,
+          "max": 135
         },
         "signin": {
           "count": 7,
-          "median": 92,
-          "p95": 128,
-          "p99": 140,
-          "max": 143
+          "median": 98,
+          "p95": 123,
+          "p99": 128,
+          "max": 129
         },
         "queue": {
-          "count": 13,
-          "median": 20,
-          "p95": 65,
+          "count": 12,
+          "median": 22,
+          "p95": 60,
           "p99": 83,
-          "max": 87
+          "max": 89
         },
         "run": {
-          "count": 13,
-          "median": 1363,
-          "p95": 1630,
-          "p99": 1636,
-          "max": 1637
+          "count": 12,
+          "median": 1376,
+          "p95": 1596,
+          "p99": 1603,
+          "max": 1605
         },
         "event": {
-          "count": 110350,
-          "median": 110,
-          "p95": 223,
-          "p99": 249,
-          "max": 263
+          "count": 110300,
+          "median": 96,
+          "p95": 224,
+          "p99": 250,
+          "max": 279
         }
       },
       "aims": {
-        "ms_event p(95)<1000": true,
-        "connections_lost count<1": true,
         "ms_read p(95)<300": true,
-        "wrong_answers rate<0.01": true
+        "wrong_answers rate<0.01": true,
+        "ms_event p(95)<1000": true,
+        "connections_lost count<1": true
       },
       "wrong_answers": {
         "share": 0,
-        "of": 1071
+        "of": 1083
       },
       "connections_lost": 0,
       "runs_refused_busy": 0,
       "requests_per_second": 15,
       "containers_in_the_middle": {
         "web": {
-          "cpu": "23.36%",
-          "memory": "29.88MiB"
+          "cpu": "13.97%",
+          "memory": "29.79MiB"
         },
         "api": {
-          "cpu": "37.44%",
-          "memory": "221.9MiB"
+          "cpu": "27.03%",
+          "memory": "345.3MiB"
         },
         "worker": {
-          "cpu": "234.19%",
-          "memory": "117.1MiB"
+          "cpu": "231.35%",
+          "memory": "117.3MiB"
         },
         "db": {
-          "cpu": "14.04%",
-          "memory": "51.88MiB"
+          "cpu": "5.27%",
+          "memory": "51.48MiB"
         }
       }
     },
@@ -98,77 +98,77 @@
       "seconds": 60,
       "times_ms": {
         "read": {
-          "count": 5018,
-          "median": 16,
-          "p95": 110,
-          "p99": 294,
-          "max": 504
+          "count": 4992,
+          "median": 17,
+          "p95": 244,
+          "p99": 417,
+          "max": 583
         },
         "together": {
           "count": 250,
-          "median": 582,
-          "p95": 626,
-          "p99": 636,
-          "max": 668
+          "median": 384,
+          "p95": 440,
+          "p99": 453,
+          "max": 458
         },
         "signin": {
-          "count": 7,
-          "median": 102,
-          "p95": 128,
-          "p99": 135,
-          "max": 137
+          "count": 6,
+          "median": 85,
+          "p95": 185,
+          "p99": 197,
+          "max": 201
         },
         "queue": {
-          "count": 13,
-          "median": 22,
-          "p95": 93,
-          "p99": 143,
-          "max": 155
+          "count": 12,
+          "median": 26,
+          "p95": 105,
+          "p99": 131,
+          "max": 138
         },
         "run": {
-          "count": 13,
-          "median": 1341,
-          "p95": 1710,
-          "p99": 1752,
-          "max": 1762
+          "count": 12,
+          "median": 1569,
+          "p95": 2013,
+          "p99": 2063,
+          "max": 2075
         },
         "event": {
-          "count": 109950,
-          "median": 116,
-          "p95": 234,
-          "p99": 269,
-          "max": 292
+          "count": 109500,
+          "median": 134,
+          "p95": 287,
+          "p99": 323,
+          "max": 362
         }
       },
       "aims": {
         "connections_lost count<1": true,
-        "ms_event p(95)<1000": true,
         "ms_read p(95)<300": true,
+        "ms_event p(95)<1000": true,
         "wrong_answers rate<0.01": true
       },
       "wrong_answers": {
         "share": 0,
-        "of": 5288
+        "of": 5260
       },
       "connections_lost": 0,
       "runs_refused_busy": 0,
-      "requests_per_second": 71,
+      "requests_per_second": 70,
       "containers_in_the_middle": {
         "web": {
-          "cpu": "30.35%",
-          "memory": "45.62MiB"
+          "cpu": "24.55%",
+          "memory": "46.28MiB"
         },
         "api": {
-          "cpu": "73.47%",
-          "memory": "228MiB"
+          "cpu": "65.91%",
+          "memory": "352.1MiB"
         },
         "worker": {
-          "cpu": "239.17%",
-          "memory": "136.8MiB"
+          "cpu": "236.45%",
+          "memory": "135.6MiB"
         },
         "db": {
-          "cpu": "4.74%",
-          "memory": "61.89MiB"
+          "cpu": "4.50%",
+          "memory": "61.88MiB"
         }
       }
     },
@@ -178,100 +178,100 @@
       "seconds": 60,
       "times_ms": {
         "read": {
-          "count": 9828,
-          "median": 27,
-          "p95": 341,
-          "p99": 509,
-          "max": 637
+          "count": 9269,
+          "median": 57,
+          "p95": 722,
+          "p99": 1067,
+          "max": 1431
         },
         "together": {
           "count": 500,
-          "median": 864,
-          "p95": 940,
-          "p99": 1041,
-          "max": 1055
+          "median": 1083,
+          "p95": 1214,
+          "p99": 1311,
+          "max": 1352
         },
         "signin": {
-          "count": 7,
-          "median": 113,
-          "p95": 182,
-          "p99": 192,
-          "max": 194
+          "count": 6,
+          "median": 139,
+          "p95": 216,
+          "p99": 222,
+          "max": 224
         },
         "queue": {
           "count": 13,
-          "median": 38,
-          "p95": 115,
-          "p99": 122,
-          "max": 123
+          "median": 45,
+          "p95": 168,
+          "p99": 190,
+          "max": 196
         },
         "run": {
           "count": 13,
-          "median": 1596,
-          "p95": 1997,
-          "p99": 2003,
-          "max": 2005
+          "median": 2021,
+          "p95": 2590,
+          "p99": 2602,
+          "max": 2605
         },
         "event": {
-          "count": 109350,
-          "median": 105,
-          "p95": 232,
-          "p99": 258,
-          "max": 290
+          "count": 109000,
+          "median": 136,
+          "p95": 312,
+          "p99": 365,
+          "max": 392
         }
       },
       "aims": {
-        "ms_read p(95)<300": false,
+        "wrong_answers rate<0.01": true,
         "ms_event p(95)<1000": true,
         "connections_lost count<1": true,
-        "wrong_answers rate<0.01": true
+        "ms_read p(95)<300": false
       },
       "wrong_answers": {
         "share": 0,
-        "of": 10348
+        "of": 9788
       },
       "connections_lost": 0,
       "runs_refused_busy": 0,
-      "requests_per_second": 137,
+      "requests_per_second": 129,
       "containers_in_the_middle": {
         "web": {
-          "cpu": "30.25%",
-          "memory": "73.37MiB"
+          "cpu": "22.11%",
+          "memory": "74.66MiB"
         },
         "api": {
-          "cpu": "77.85%",
-          "memory": "241.5MiB"
+          "cpu": "116.43%",
+          "memory": "365MiB"
         },
         "worker": {
-          "cpu": "207.06%",
-          "memory": "157.1MiB"
+          "cpu": "149.24%",
+          "memory": "154.1MiB"
         },
         "db": {
-          "cpu": "18.42%",
-          "memory": "66.59MiB"
+          "cpu": "9.25%",
+          "memory": "64.88MiB"
         }
       }
     }
   ],
   "bridge_after_the_load": {
-    "settled_during_the_load": 32,
-    "settled_afterwards": 52,
-    "seconds_until_none_waited": 461,
-    "rounds_a_minute": 6.8
+    "settled_during_the_load": 30,
+    "settled_afterwards": 50,
+    "seconds_until_none_waited": 425,
+    "rounds_a_minute": 7.1
   },
   "checks": [
     {
       "name": "worker",
       "done": "The worker's program is killed in the middle of a Studio session of 20 rounds.",
       "expected": "Docker starts it again. The session stops at its last finished round within about 30 s, keeps no half round, and Resume runs only what is missing.",
-      "seen": "paused after 30 s with 4 of 20 rounds; a worker was there again 0 s later; after Resume each of the 20 rounds is there once",
+      "seen": "paused after 30 s with 5 of 20 rounds; a worker was there again 0 s later; after Resume each of the 20 rounds is there once",
       "as_expected": true
     },
     {
       "name": "database",
       "done": "The database is stopped for 8 s while somebody reads twenty times a second, then started again.",
       "expected": "While it is away the API answers with an error at once and does not end. When it is back, answers come again without a restart, and nothing is lost.",
-      "seen": "answers while it was away: 121 times 503, the slowest after 0.1 s; `/readyz` 503, `database unreachable`; answers again 0.7 s after the start; the API was not restarted, all runs are there, a quick run works",
+      "seen": "answers while it was away: 122 times 503, the slowest after 0.1 s; `/readyz` 503, `database unreachable`; answers again 0.7 s after the start; the API was not restarted, all runs are there, a quick run works",
       "as_expected": true
     },
     {
@@ -285,7 +285,7 @@
       "name": "alerts",
       "done": "Prometheus watches the server with the project's rules; only the minutes that a fault has to last are cut to 4 s. Then the faults: the worker stops while eleven sessions wait; three runs fail on a full disk; the database stops; the API stops; the chain stops; the bridge is killed with a round open; the hash of a sealed verdict table is changed in the database.",
       "expected": "The healthy server raises no alert. Each fault raises its own alerts and no other, and they go out when it is repaired; only the one about failed jobs stays for its hour.",
-      "seen": "none on the healthy server; then NoWorker after 4 s, QueueBacklog after 6 s, JobsFail after 2 s, DiskNearlyFull after 4 s, DatabaseDown after 5 s, ErrorRate after 5 s, ApiDown after 5 s, ChainDown after 8 s, BridgeDown after 34 s, BridgeStuck after 7 s; each went out after the repair. The bridge stopped the changed round with “the verdicts of this round were changed after they were sealed”, and settled it once the right hash was back",
+      "seen": "none on the healthy server; then NoWorker after 6 s, QueueBacklog after 6 s, JobsFail after 3 s, DiskNearlyFull after 4 s, ErrorRate after 6 s, DatabaseDown after 6 s, ApiDown after 6 s, ChainDown after 7 s, BridgeDown after 33 s, BridgeStuck after 8 s; each went out after the repair. The bridge stopped the changed round with “the verdicts of this round were changed after they were sealed”, and settled it once the right hash was back",
       "as_expected": true
     },
     {
@@ -306,7 +306,7 @@
       "name": "api",
       "done": "The API's program is killed.",
       "expected": "Docker starts it again within seconds; whoever was signed in still is.",
-      "seen": "answers again after 4.0 s, with the session of before",
+      "seen": "answers again after 4.7 s, with the session of before",
       "as_expected": true
     },
     {

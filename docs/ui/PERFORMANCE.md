@@ -2,8 +2,8 @@
 title: Console performance
 status: living
 owner: Shahbaz
-version: 1.8.0
-last_updated: 2026-12-30
+version: 1.9.0
+last_updated: 2026-12-31
 applies_to: v0.5.0
 ---
 
@@ -24,14 +24,14 @@ measured beside other tests says more about the laptop than about the console.
 
 ## Budgets and measurements
 
-Measured on 2026-12-23 (12:04 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
+Measured on 2026-12-31 (12:37 UTC run) on the development laptop (Intel i5-8250U, 4 cores),
 headless Chromium from Playwright 1.66.
 
 | Budget | Target | Measured | Status |
 |---|---|---|---|
-| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 217,169 B in 23 files | Pass |
-| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 278 ms (samples 425, 273, 270, 278, 286 ms) | Pass |
-| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 16.6 ms, p95 18.8 ms | Measured |
+| JavaScript loaded by the first route (`/`), gzip | under 300 kB | 238,294 B in 32 files | Pass |
+| Overview: stat tiles show live numbers after navigation start (median of 5 loads) | under 1 s | 311 ms (samples 471, 307, 311, 310, 316 ms) | Pass |
+| 3D cluster view at 60 clients: frame time while orbiting (120 frames) | reported, no target | median 18.4 ms, p95 22.0 ms | Measured |
 
 ### 3D cluster view at 60 clients
 
@@ -41,12 +41,13 @@ between frames.
 
 The renderer in this run was SwiftShader ("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device
 (Subzero)), SwiftShader driver)"): WebGL in software, on the CPU. A browser on a GPU should be
-faster; that has not been measured. A median of 16.6 ms is about 60 frames per second.
+faster; that has not been measured. A median of 18.4 ms is about 54 frames per second.
 
 Times vary with what else the laptop does. On 2026-12-11 (v0.5.0 features) the first route was
 176,078 B and the median load 249 ms; accounts, the command palette and the Studio came after that.
 After the refinement's Phase 1 it was 208,741 B and 343 ms. Phase 2 added 8 kB: the run picker, the
-status panel and the richer palette.
+status panel and the richer palette. On 2026-12-23, before the new theme, the chain pages and the quality pass, it was
+217,169 B, 278 ms and 16.6 ms a frame.
 
 ## Many people watching one run
 
@@ -79,7 +80,7 @@ three runs:
 The three runs gave 336, 342 and 396 ms for the 95% mark. **This case still misses the aim of 300 ms.** All 50 pages
 follow the same run, so a new round makes them ask about 250 questions in the same moment, and the last ones wait for
 the others. If each page waited a random moment first, the figure would be smaller and the verdicts would come later, so
-that was left out. People who read different pages get 95% of the answers within 110 ms
+that was left out. People who read different pages got 95% of the answers within 110 and 244 ms on two days
 ([a server under load](../ops/PERFORMANCE.md)). In a run of 8 rounds that was split by question, the slowest answers belonged to the
 moment in which all 50 pages open at once. A round every 2 seconds is far faster than real training, where a round
 takes minutes, and pages and API share one laptop here. Measure again on the server that will be used.
@@ -142,7 +143,7 @@ Measured on 2026-12-24 on the same laptop, with a scratch copy of the runs.
 | What | Aim | Measured |
 |---|---|---|
 | A simulated round of 20 nodes in the Studio (fast preview, ten rounds in a row) | under 3 s | 0.07 s |
-| 60 clients in the 3D view | smooth | 16.6 ms a frame, see above |
+| 60 clients in the 3D view | smooth | 18.4 ms a frame, see above |
 | Audit log with 10,000 records (500 rounds, 8 MB): one page of 100, any filter, median of 9 | under 300 ms | 10 to 13 ms |
 | The same log as a file: CSV, JSON lines | | 181 ms, 39 ms |
 | Audit page on that log: first records on screen, median of 5 | under 1 s | 435 ms |
@@ -185,6 +186,7 @@ somebody looks whether the message is gone.
 
 ## Changelog
 
+- 1.9.0 (2026-12-31): the budgets measured again after the quality pass (Q-19).
 - 1.8.0 (2026-12-30): what libraries write into the browser's log (Q-16).
 - 1.7.0 (2026-12-28): 50 pages on one run after ADR-029.
 - 1.6.0 (2026-12-27): the 3D view, the audit log and the attack monitor are shared too; cost of one request.

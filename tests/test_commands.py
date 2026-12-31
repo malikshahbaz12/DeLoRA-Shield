@@ -101,6 +101,8 @@ def start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[
                         monkeypatch.delitem(sys.modules, name)
                 runpy.run_module(module, run_name="__main__")
             else:
+                # as Python does for a file: what lies beside it can be imported
+                monkeypatch.syspath_prepend(str((REPO / file).parent))
                 runpy.run_path(str(REPO / file), run_name="__main__")
         return stop.value.code
 

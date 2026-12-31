@@ -2,8 +2,8 @@
 title: Progress ledger
 status: living
 owner: Shahbaz, Waqar
-version: 1.30.0
-last_updated: 2026-12-28
+version: 1.31.0
+last_updated: 2026-12-31
 applies_to: IMPLEMENTATION_PLAN 3.4.0
 ---
 
@@ -135,11 +135,12 @@ which needs the Stage 2 policy (P3-05). The slash that was seen starts from gene
 | P7-05 | 2 | Waqar | 2 | done | 2026-12-27 | docs/security/STANDARDS_MAPPING.md: OWASP LLM03 and LLM04 (2025), NIST AI RMF 1.0, EU AI Act Article 15, each row with its evidence and what is not covered. The Official Journal's own page of the amended dates did not open; said so there. |
 | P7-06 | 2 | both | 4 | waiting-user | 2026-12-27 | docs/process/CLAIMS_LEDGER.md, docs/process/VIVA_PACK.md with 25 questions and the demo of 8 minutes; technical rehearsal from a clean start without internet, which found three wrong steps and led to `delora_lab.replay` (test_replay_p7_06.py). Open: two rehearsals by the team, and the report and slides against the ledger. |
 | P7-07 | 2 | both | 3 | done | 2026-12-27 | `make thesis`: docs/results/THESIS_TABLES.md, MANIFEST_INDEX.md; test_thesis_p7_07.py (11); `make docs-check` fails without a manifest. All figures drawn again byte for byte the same. |
-| P7-08 | 2 | both | 2 | waiting-user | 2026-12-28 | The whole list ran on the laptop at `ce2017b`: [RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md), with every failure and what was not checked. Open: the CI run on GitHub, the outside installer, the demo twice by the team, and the team's word for the tag. |
+| P7-08 | 2 | both | 2 | waiting-user | 2026-12-31 | The whole list ran on the laptop on 2026-12-28 at `ce2017b`, and again on 2026-12-31 after the 66 repairs of the [quality plan](../refinement/QUALITY_PLAN.md): [RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md), with every failure and what was not checked. Open: the CI run on GitHub, the outside installer, the demo twice by the team, and the team's word for the tag. |
 | P7-09 | 2 | both | 2 | waiting-user | 2026-12-27 | docs/ops/USER_GUIDE.md: roles, pages, eight tasks, each done once as written; linked from README, INSTALL and Settings. Open: a teammate goes through it alone. |
 
 ## Changelog
 
+- 1.31.0 (2026-12-31): the quality plan is carried out; every suite ran again on 2026-12-31.
 - 1.30.0 (2026-12-28): P6-08 and P6-10 done; P6-05 and P7-08 wait for the team; many open pages (ADR-029).
 - 1.29.0 (2026-12-27): P7-01, P7-03 to P7-07 and P7-09; hand-over pages for P6-01, P6-09, P6-11 and P7-01; the way to
   Stage 2 rehearsed (P3-05); the seal of every round (ADR-028), asked for by the team outside the plan.

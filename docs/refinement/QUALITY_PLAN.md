@@ -163,9 +163,9 @@ These hold for every package.
 | Q-15 High contrast | F36; in the same mode the words of disabled buttons and every mark of what is chosen | done |
 | Q-16 A quiet browser log | F8, F11; F59: the forms tried `eval`, which our own security rule stops; F61: a lost 3D view | done |
 | **Fourth: proof** | | |
-| Q-17 Memory over hours | F37 | open |
+| Q-17 Memory over hours | F37, F64, F65, F66 | done |
 | Q-18 Firefox in the browser tests | its first runs found F59 and F60 | done |
-| Q-19 Everything again | | open |
+| Q-19 Everything again | F63 | done |
 
 A package is done when its tests passed, the suites of the parts it touched passed, its documents are changed and the
 commit is on GitHub.
@@ -608,7 +608,18 @@ written down (server: 2 GB for the API, 1.5 GB for the worker) and the container
 not level off, the cause is found first; the number of memory pools (`MALLOC_ARENA_MAX`) is only changed if a measurement
 shows that it helps.
 
-- [ ] memory of minutes 30 to 45 is not more than 10% above minutes 15 to 30
+- [x] memory of minutes 30 to 45 is not more than 10% above minutes 15 to 30. `make endurance` (new, `test_endurance.py`),
+  the highest of each third of 45 minutes in containers: API 357, 367, 372 MB; worker 143, 115, 118 MB; 16,720 right
+  answers, none wrong. With a live run on DistilBERT at the beginning: API 510, 511, 474 MB; worker 1,531, 753, 693 MB
+- [x] what still rises a little is not a leak: a trace (`tracemalloc`) of the three programs under load found one thing that grows,
+  the files of the rounds that the API and the bridge have read, about 0.1 MB a round and at most 32,768 files
+- [x] so `MALLOC_ARENA_MAX` stays as it is
+- [x] every container has a most of memory (`test_containers.py`): API and bridge 3 GB, worker 6 GB, both can be set
+- [x] F64: `test_worker.py`; a worker with 300 MB says why its run ended, and takes the next one
+- [x] F65: `test_local_chain.py` on a real chain: no writing while nothing happens, a complete file after `kill -9`
+- [x] F66: `test_bridge_indexer.py`, and `test_bridge_anvil.py` on a real chain. With a limit of 80 MB a chain
+  was ended 20 times; the bridge went on after each until the chain itself no longer fitted, with 16 of 19 rounds settled.
+  How to begin a new chain then: [BRIDGE_RUNBOOK](../ops/BRIDGE_RUNBOOK.md#5-the-chain-does-not-answer), tried once
 
 ### Q-18 Firefox in the browser tests
 
@@ -622,12 +633,15 @@ pictures stay with Chromium. CI installs both.
 
 ### Q-19 Everything again
 
-- [ ] All suites as in the [release verification](../RELEASE_VERIFICATION.md): Python, slow tests, console, browser,
-  PostgreSQL, contracts, scans, linters, documents
-- [ ] The checks of section 1 again: each fault of section 2 is looked for in the running system
-- [ ] Containers of the final code, from nothing, beside the running ones: the first round, the bridge, tasks 5, 6 and 8 of
-  the [user guide](../ops/USER_GUIDE.md)
-- [ ] Changelog, limits, accessibility statement, interface guide, release verification
+- [x] All suites as in the [release verification](../RELEASE_VERIFICATION.md): Python, slow tests, console, browser,
+  PostgreSQL, contracts, scans, linters, documents. They found F63; five pictures had to be taken again, because the design
+  had changed on purpose
+- [x] The faults of section 2 were looked for again: those of the console by the browser suite (358 tests on the real API,
+  in Chromium and Firefox), those of the API by a program that sends the harmful requests to the containers. None was back
+- [x] Containers of the final code, from nothing, beside the running ones: the first round, the bridge, tasks 5, 6 and 8 of
+  the [user guide](../ops/USER_GUIDE.md#how-this-guide-was-tried); both appeals once more after F66 was repaired
+- [x] The load and the eight failures on purpose again ([PERFORMANCE](../ops/PERFORMANCE.md))
+- [x] Changelog, limits, accessibility statement, interface guide, release verification
 
 ## 6. Requirements after this plan
 
@@ -635,7 +649,7 @@ pictures stay with Chromium. CI installs both.
 |---|---|---|
 | FR-5, FR-6, FR-8 firewall and merge | verified again, equal | nothing: locked |
 | FR-7 memory and BLOCK | waits for Stage 2 | nothing here |
-| FR-9 to FR-11 stake, commitments, bridge | passed on local chains | Q-19 runs them once more in containers |
+| FR-9 to FR-11 stake, commitments, bridge | passed on local chains | run once more in containers (Q-19); a chain that forgot its last seconds (Q-17) |
 | FR-12 live console | works, with the faults above | Q-2, Q-4 to Q-8, Q-13 to Q-16 |
 | FR-15 one command, an outsider installs it | passed; the outsider waits | Q-1, Q-10, Q-12 |
 | NFR-1 under 2 s for 20 clients | at most 0.80 s | nothing: locked |
@@ -697,6 +711,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.19.0 (2026-12-31): Q-17 and Q-19 done, and with them the plan.
 - 1.19.0 (2026-12-31): findings F63 to F66.
 - 1.18.0 (2026-12-30): Q-16 done: a quiet browser log; Q-18 done: Firefox. F61 and F62 found and repaired with them.
 - 1.17.1 (2026-12-30): F60, found by the first run of the browser tests in Firefox, and repaired.

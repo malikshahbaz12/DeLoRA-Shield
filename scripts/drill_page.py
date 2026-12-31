@@ -20,6 +20,9 @@ PAGE = REPO / "docs" / "ops" / "PERFORMANCE.md"
 #: Light use for a long time: in containers (scripts/endurance.py), and with a live run on DistilBERT.
 HOURS = REPO / "docs" / "ops" / "endurance.json"
 HOURS_LIVE = REPO / "docs" / "ops" / "endurance_live.json"
+#: The program of the first drill and the present one in turn, on one day: is a longer time the program's fault?
+TWICE = REPO / "docs" / "ops" / "drills" / "2026-12-31-old-and-new.json"
+FIRST = REPO / "docs" / "ops" / "drills" / "2026-12-28-all-six.json"
 AIM_READERS = 50
 
 
@@ -94,6 +97,21 @@ def table_of_the_failures(checks: list[dict[str, Any]]) -> str:
         f"{'as expected' if c['as_expected'] else '**not as expected**'} |"
         for c in checks
     )
+
+
+def how_much_it_varies() -> str:
+    """The same load on two days, and two versions of the program on one day."""
+    first, both = (json.loads(p.read_text(encoding="utf-8")) for p in (FIRST, TWICE))
+    then = next(x for x in first["load"] if x["readers"] == AIM_READERS)["times_ms"]["read"]["p95"]
+    old, new = (
+        " and ".join(str(r["answer_ms"]["p95"]) for r in both["runs"] if r["program"] == commit)
+        for commit in dict.fromkeys(r["program"] for r in both["runs"])
+    )
+    return f"""**How much these times vary.** On {first["day"]} the same measurement gave {ms(then)} with {AIM_READERS} readers
+([record](drills/{FIRST.name})). To see whether the program had become slower, the program of that day and
+the present one were measured in turn on {both["day"]}: the old one needed {old} ms, the present one {new} ms
+([record](drills/{TWICE.name})). So it is not the program: the laptop was slower that day, with other
+containers and an editor running beside the test. On a busy laptop the time lies around the aim."""
 
 
 PROGRAMS = {
@@ -247,6 +265,8 @@ When that is over, all readers open the first page **together**, in the same mil
 server is back.
 
 {table_of_the_load(load)}
+
+{how_much_it_varies()}
 
 **What limits it.** The API is one process, and its threads stay on one core of the processor
 ([ADR-029](../architecture/adr/ADR-029-many-open-pages.md)); at {busiest["readers"]} readers it used {api:.0f}% of one. Several API

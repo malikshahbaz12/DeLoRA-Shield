@@ -2,8 +2,8 @@
 title: User guide
 status: living
 owner: Shahbaz, Waqar
-version: 1.0.0
-last_updated: 2026-12-27
+version: 1.1.0
+last_updated: 2026-12-31
 applies_to: v1.0.0-rc.1
 ---
 
@@ -324,6 +324,16 @@ empty installation in containers with the local chain. Everything above that say
 | 7 | a small two-round run, then the same with one changed byte | 3 s | imported; the changed one refused |
 | 8 | 25 tables, 3109 rows | 7 s for the restore | the deleted scenario was back, the chain's record complete |
 
+**Again on 2026-12-31,** with the code of that day in new containers with the local chain. This time a program sent the
+same requests and commands; nobody clicked (the browser tests do that):
+
+| Task | Outcome |
+|---|---|
+| 1 | 10 clients, 2 rounds: 12 allowed, 8 quarantined, 1.3 s |
+| 5 | clients slashed; all 16 checks passed |
+| 6 | the upheld appeal cancelled its round, the rejected one ended in the slash; 16 checks each |
+| 8 | 25 tables, 1712 rows; the deleted scenario was back, all 17 rounds of the chain were there; up again after 31 s |
+
 **Not tried while writing:** real training in the containers (it was tried in the development set-up), a server with
 other people, and two computers.
 
@@ -332,4 +342,5 @@ counts as written, not as proven.
 
 ## Changelog
 
+- 1.1.0 (2026-12-31): tasks 1, 5, 6 and 8 done again in containers (Q-19).
 - 1.0.0 (2026-12-27): first version (P7-09).

@@ -489,6 +489,7 @@ automatic tests of the bridge pass, with the changed script too. The way to a sl
 
 ## Changelog
 
+- 1.3.1 (2026-12-31): what to do when a local chain is full.
 - 1.3.1 (2026-12-31): a local chain that forgot its last seconds: the bridge opens the rounds of that time again
   (Q-17).
 - 1.3.0 (2026-12-28): how fast the bridge settles, and what to do when it falls behind (P6-08).

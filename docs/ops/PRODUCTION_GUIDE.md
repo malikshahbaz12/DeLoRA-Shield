@@ -2,8 +2,8 @@
 title: From the laboratory to a real network
 status: living
 owner: Shahbaz
-version: 1.3.0
-last_updated: 2026-12-28
+version: 1.3.1
+last_updated: 2026-12-31
 applies_to: v1.0.0-rc.1
 ---
 
@@ -229,7 +229,7 @@ connection and a restart.
 | 7 | Server with a public name, and an installer from outside ([hand-over](../process/handover/P6-09.md)) | you | server, domain | outsider installs it alone |
 | 8 | Lone attackers, noise, reversed updates | research | new rule, own pre-registration | recall measured on held-out data |
 | 9 | Privacy of updates | research | see below | leakage measured |
-| 10 | Speed on the server that will be used: on the laptop 95% of the answers to 50 readers come within 110 ms, the aim is 300 ms ([PERFORMANCE](PERFORMANCE.md)) | you | 7, then `make drill` there | aim met on the server |
+| 10 | Speed on the server that will be used: on the laptop 95% of the answers to 50 readers came within 110 ms on one day and 244 ms on a busier one, the aim is 300 ms ([PERFORMANCE](PERFORMANCE.md)) | you | 7, then `make drill` there | aim met on the server |
 | 11 | Licence ([facts for the decision](../process/handover/P6-11.md)) | you | a decision | file `LICENSE` in the repository |
 | 12 | Review of the contracts by others | you | supervisor, then a professional | findings closed |
 
@@ -272,6 +272,7 @@ transactions, separate keys and a penalty that nobody can undo.
 
 ## Changelog
 
+- 1.3.1 (2026-12-31): how fast the answers came on 2026-12-31.
 - 1.3.0 (2026-12-28): speed measured on a server in containers; what is left of row 10 is the real server.
 - 1.2.0 (2026-12-27): the seal of every round; hand-over pages for what only the team can do; what recent papers say
   about lone or adaptive attackers and about privacy.

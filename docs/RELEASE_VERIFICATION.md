@@ -2,15 +2,16 @@
 title: Release verification
 status: living
 owner: Shahbaz
-version: 1.4.0
-last_updated: 2026-12-30
+version: 1.5.0
+last_updated: 2026-12-31
 applies_to: v1.0.0-rc.1
 ---
 
 # Release verification
 
 Every feature, how it is checked, and what came out. It says what was **not** checked as plainly as what was.
-All suites ran on 2026-12-28, on the development laptop, on commit `ce2017b`. After it only documents changed.
+All suites ran on 2026-12-31, on the development laptop: the parts that did not change after commit `b3c0a3c` on that
+commit, the others on `4db8b21`. After it only documents changed.
 
 | Word | Meaning |
 |---|---|
@@ -26,33 +27,43 @@ All suites ran on 2026-12-28, on the development laptop, on commit `ce2017b`. Af
 | 0 Inventory and baselines | yes | passed, 2026-12-22 |
 | 1 Design system | yes | passed, 2026-12-23; design approved by the team |
 | 2 Frame of the console | yes | passed, 2026-12-23 |
-| 3 Pages | yes | passed, 2026-12-28 |
-| 4 Studio, progress, live nodes | yes | passed, 2026-12-28; a round between **two computers** is **waiting** |
-| 5 Containers, scans, alerts | yes | passed, 2026-12-28: both set-ups from nothing, the scans, load, and 8 kinds of failure on purpose ([PERFORMANCE](ops/PERFORMANCE.md)). CI has the same steps; its result has to be looked at on GitHub |
+| 3 Pages | yes | passed, 2026-12-31 |
+| 4 Studio, progress, live nodes | yes | passed, 2026-12-31; a round between **two computers** is **waiting** |
+| 5 Containers, scans, alerts | yes | passed, 2026-12-31: both set-ups from nothing, the scans, load, 45 minutes of use, and 8 kinds of failure on purpose ([PERFORMANCE](ops/PERFORMANCE.md)). CI has the same steps; its result has to be looked at on GitHub |
 | 6 Documents | yes | links and versions checked; the walk-through by a teammate is **not done** |
-| P5 Bridge to the contracts | yes | passed on local chains, 2026-12-28; also run by hand ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); the public test network **waiting** |
-| Own wallets, validators, second factor, seals, many open pages (ADR-025 to ADR-029) | yes | passed, 2026-12-28, on local chains and on one computer |
+| P5 Bridge to the contracts | yes | passed on local chains, 2026-12-31; also run by hand ([list](ops/BRIDGE_RUNBOOK.md#what-was-tried)); the public test network **waiting** |
+| Own wallets, validators, second factor, seals, many open pages (ADR-025 to ADR-029) | yes | passed, 2026-12-31, on local chains and on one computer |
+| Quality pass: 66 findings ([QUALITY_PLAN](refinement/QUALITY_PLAN.md)) | yes | passed, 2026-12-31 |
 | P7 Matrix, `screen()`, thesis tables, user guide, claims ledger, viva pack | yes | see [below](#the-last-phase-p7) |
 
 ## Automatic tests
 
-| Suite | Command | Result on 2026-12-28 |
+| Suite | Command | Result on 2026-12-31 |
 |---|---|---|
-| Console, unit | `make dashboard-test` | 1425 passed |
-| API | `make test` | 582 passed |
-| Engine and common | `make test` | 261 passed |
-| Lab, client, repository rules | `make test` | 276 passed |
-| Worker | `make test` | 26 passed |
-| Bridge | `make test` | 133 passed, those on chains of their own (Anvil, needs Foundry) included |
-| Slow tests | `make test-slow` | 6 passed; the longest compares two sessions with real DistilBERT training (9 minutes, charger connected) |
+| Console, unit | `make dashboard-test` | 1235 passed, in 91 files |
+| API | `make test` | 773 passed |
+| Engine, common, client | `make test` | 389 passed |
+| Lab | `make test` | 131 passed |
+| Repository rules | `make test` | 225 passed |
+| Worker | `make test` | 28 passed |
+| Bridge | `make test` | 140 passed, those on chains of their own (Anvil, needs Foundry) included |
+| Slow tests | `make test-slow` | 6 passed; the longest compares two sessions with real DistilBERT training |
 | Contracts | `make contracts-test` | 76 passed; every line and branch of `src/` covered; Slither without a high or medium finding |
-| Browser | `make dashboard-e2e` | 152 passed, the pictures included; `chain.spec.ts` and `auth.spec.ts` passed against the containers |
-| PostgreSQL 16 | CI job `postgres` | 741 passed (API, worker, bridge); all migrations back to 0005 and forward |
-| Alert rules | CI step "Each alert fires" | all ten fire, and none on a healthy system; the same on a running server in the drill |
-| Scans | `make scan-libraries scan-secrets notices-check` | no known vulnerability except one accepted; no secret in 174 commits; no refused licence |
+| Browser | `make dashboard-e2e` | 358 passed in Chromium and Firefox, 20 pictures and the demo besides; `chain.spec.ts` and `auth.spec.ts` passed against the containers |
+| PostgreSQL 16 | CI job `postgres` | 687 passed (API), 168 passed (worker, bridge) |
+| Memory over time | `make endurance` | 45 minutes: API and worker level off (372 and 118 MB), 16,720 right answers, 0 wrong, no container started again ([PERFORMANCE](ops/PERFORMANCE.md#memory-over-time)) |
+| Load, and failures on purpose | `make drill` | 95% of the answers to 50 readers within 244 ms (aim 300 ms), no wrong answer in 16,131; 8 of 8 failures as expected ([PERFORMANCE](ops/PERFORMANCE.md)) |
+| Alert rules | CI step "Each alert fires" | all ten fire, and none on a healthy system (2026-12-28); the same on a running server in the drill |
+| Scans | `make scan-libraries scan-secrets notices-check`, `scripts/scan_images.sh` | no known vulnerability except the accepted ones; no secret in 202 commits; no refused licence |
 | Compiler and linters | `make lint typecheck dashboard-lint` | clean |
 
-What went wrong in the last two days and was repaired:
+**Why the console seems to have fewer tests.** On 2026-12-28 this table said 1425. That is what the program printed, but
+20 test files took a helper from `router.test.tsx`, and with it its 19 tests ran again in each of them. They were
+1045 different tests. The helper has a file of its own now, so every test counts once. None was taken away.
+
+The quality pass of 2026-12-29 to 2026-12-31 found 66 faults ([QUALITY_PLAN](refinement/QUALITY_PLAN.md#2-what-was-found)).
+All are repaired, except F37, which was a question and is answered by a measurement; the plan says how each repair was
+proven. What went wrong in the days before the pass, and was repaired:
 
 - A new server asks its first Admin for a second factor, and the check of the containers in CI did not know that, so the
   job `containers` failed from commit `45a496e` to `3d00e8c`. The console also opened its live connection before the
@@ -155,15 +166,15 @@ model and the data set. The worker needed 1.7 GB of memory.
 | What | Aim | Measured | Where |
 |---|---|---|---|
 | Stage 1, 20 clients | under 2 s | at most 0.80 s | RESULTS |
-| First load of the Overview | under 1 s | 278 ms on the laptop itself | [PERFORMANCE](ui/PERFORMANCE.md) |
-| Program code of the first page | under 300 kB | 217 kB (gzip) | PERFORMANCE |
-| 95% of the answers, 50 people reading different pages of a server in containers | under 300 ms | 110 ms: met (792 ms before ADR-029). With 10 people 56 ms, with 100 people 341 ms | [ops/PERFORMANCE](ops/PERFORMANCE.md) |
+| First load of the Overview | under 1 s | 311 ms on the laptop itself | [PERFORMANCE](ui/PERFORMANCE.md) |
+| Program code of the first page | under 300 kB | 238 kB (gzip) | PERFORMANCE |
+| 95% of the answers, 50 people reading different pages of a server in containers | under 300 ms | 244 ms: met. With 10 people 117 ms, with 100 people 722 ms. On 2026-12-28 it was 110, 56 and 341 ms; the program of that day is as slow today, so it is [the laptop](ops/PERFORMANCE.md#many-people-at-once) | [ops/PERFORMANCE](ops/PERFORMANCE.md) |
 | The same, 50 pages on one run that gets a round every 2 s | under 300 ms | 342 ms: **missed** (the middle one of three runs) | PERFORMANCE |
 | Simulated round of 20 nodes | under 3 s | 0.07 s | PERFORMANCE |
-| 60 clients in 3D | smooth | 16.6 ms a frame | PERFORMANCE |
+| 60 clients in 3D | smooth | 18.4 ms a frame | PERFORMANCE |
 | Audit log with 10,000 records | smooth | 13 ms a page, 16.7 ms a frame | PERFORMANCE |
 | Failures on purpose (P6-08) | what was written down before | 8 of 8 as expected | [ops/PERFORMANCE](ops/PERFORMANCE.md#failures-on-purpose) |
-| The bridge | | 6.8 rounds of 20 clients a minute on the local chain | ops/PERFORMANCE |
+| The bridge | | 7.1 rounds of 20 clients a minute on the local chain | ops/PERFORMANCE |
 | First installation on a fresh Ubuntu | under 10 minutes | **not measured**; the CI job `containers` prints the time | |
 
 ## Rehearsal of the release
@@ -201,6 +212,8 @@ The tag `v1.0.0-rc.1` is made by the team, when:
 
 ## Changelog
 
+- 1.5.0 (2026-12-31): all suites again after the quality pass; memory over 45 minutes; why the console seems to have
+  fewer tests.
 - 1.4.0 (2026-12-30): one version in every part, compared with the tag.
 - 1.3.0 (2026-12-28): all suites again; load and failures on purpose; the seals (ADR-028), many open pages (ADR-029); the
   release rehearsed.

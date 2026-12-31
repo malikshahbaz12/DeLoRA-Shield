@@ -295,6 +295,7 @@ scan-libraries:  ## known vulnerabilities in the locked Python and npm libraries
 
 GITLEAKS := zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 scan-secrets:  ## secrets in the whole git history (gitleaks; looked at and harmless: .gitleaksignore)
+	@test -d .git || { echo "git keeps the history of this folder elsewhere (a worktree): run it in the main folder" >&2; exit 2; }
 	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS) git /repo --no-banner --redact=100 --gitleaks-ignore-path /repo/.gitleaksignore
 
 notices:  ## write THIRD_PARTY_NOTICES.md from the lock files; fails on a licence nobody has accepted

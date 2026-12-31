@@ -1,0 +1,86 @@
+{
+  "what": "the load of the drill with 50 readers and 50 listeners for 60 s, the program of 2026-12-28 and the present one in turn, each on a new server",
+  "day": "2026-12-31",
+  "runs": [
+    {
+      "at": "18:00:27",
+      "program": "a5071a8",
+      "answer_ms": {
+        "median": 17,
+        "p95": 207,
+        "p99": 393,
+        "max": 585
+      },
+      "together_p95_ms": 670,
+      "quick_run_median_ms": 1554,
+      "event_p95_ms": 265,
+      "requests_per_second": 71,
+      "processor": {
+        "web": "19.09%",
+        "api": "48.37%",
+        "worker": "228.61%",
+        "db": "7.94%"
+      }
+    },
+    {
+      "at": "18:02:14",
+      "program": "4db8b21",
+      "answer_ms": {
+        "median": 18,
+        "p95": 287,
+        "p99": 454,
+        "max": 558
+      },
+      "together_p95_ms": 675,
+      "quick_run_median_ms": 1668,
+      "event_p95_ms": 302,
+      "requests_per_second": 70,
+      "processor": {
+        "web": "35.89%",
+        "api": "70.54%",
+        "worker": "172.86%",
+        "db": "6.81%"
+      }
+    },
+    {
+      "at": "18:04:02",
+      "program": "a5071a8",
+      "answer_ms": {
+        "median": 18,
+        "p95": 303,
+        "p99": 607,
+        "max": 1012
+      },
+      "together_p95_ms": 627,
+      "quick_run_median_ms": 1534,
+      "event_p95_ms": 275,
+      "requests_per_second": 69,
+      "processor": {
+        "web": "29.99%",
+        "api": "69.96%",
+        "worker": "203.75%",
+        "db": "5.39%"
+      }
+    },
+    {
+      "at": "18:05:49",
+      "program": "4db8b21",
+      "answer_ms": {
+        "median": 17,
+        "p95": 214,
+        "p99": 428,
+        "max": 580
+      },
+      "together_p95_ms": 688,
+      "quick_run_median_ms": 1542,
+      "event_p95_ms": 270,
+      "requests_per_second": 69,
+      "processor": {
+        "web": "30.11%",
+        "api": "55.04%",
+        "worker": "167.39%",
+        "db": "9.07%"
+      }
+    }
+  ]
+}
