@@ -117,14 +117,14 @@ def test_the_chain_is_written_when_something_happened_and_is_whole_after_a_kill(
 ) -> None:
     chain.start()
     now = int(chain.cast("block-number"))
-    until(lambda: chain.file.exists() and chain.block_in_the_file() == now, "the first file", 15)
+    until(lambda: chain.file.exists() and chain.block_in_the_file() == now, "the first file", 30)
 
     quiet = chain.written()
     time.sleep(12)  # more than two rounds of the 5 seconds
     assert chain.written() == quiet, "nothing happened, and yet the whole file was written again"
 
     chain.pay()
-    until(lambda: chain.written() != quiet, "a new file after a transaction", 15)
+    until(lambda: chain.written() != quiet, "a new file after a transaction", 30)
     assert chain.written()[0] != quiet[0], (
         "written over the old file: a power cut leaves half of it"
     )

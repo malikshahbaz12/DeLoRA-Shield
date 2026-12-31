@@ -2,8 +2,8 @@
 title: Runbook of the bridge
 status: living
 owner: Waqar
-version: 1.3.0
-last_updated: 2026-12-28
+version: 1.3.1
+last_updated: 2026-12-31
 applies_to: v1.0.0-rc.1
 ---
 
@@ -168,6 +168,9 @@ outage itself, but deadlines pass.
 
 - **A local chain:** start it again with `make chain`. The rounds are still there. When its folder was
   deleted, it is a new chain: the bridge sees that, starts with an empty ledger, and the console shows the new one.
+  After a power cut, or when its container reached its memory limit, the chain has forgotten its last seconds. The
+  bridge finds that by itself: rounds that were settled in them are **open** again for a moment, and it sends once more
+  what is missing. An appeal, or a decision on one, that was given in those seconds has to be given again.
 - **A public one:** look at your provider. Another address needs a restart of the bridge with a new
   `DELORA_BRIDGE_RPC_URL`.
 
@@ -476,6 +479,8 @@ automatic tests of the bridge pass, with the changed script too. The way to a sl
 
 ## Changelog
 
+- 1.3.1 (2026-12-31): a local chain that forgot its last seconds: the bridge opens the rounds of that time again
+  (Q-17).
 - 1.3.0 (2026-12-28): how fast the bridge settles, and what to do when it falls behind (P6-08).
 - 1.2.0 (2026-12-27): the seal of every round (ADR-028); an imported run counts as old; how many rounds the bridge
   settles in a minute (P6-08).

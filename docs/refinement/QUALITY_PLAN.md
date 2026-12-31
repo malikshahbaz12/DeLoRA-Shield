@@ -2,8 +2,8 @@
 title: Quality plan
 status: accepted
 owner: Shahbaz, Waqar
-version: 1.18.0
-last_updated: 2026-12-30
+version: 1.19.0
+last_updated: 2026-12-31
 applies_to: v1.0.0-rc.1
 ---
 
@@ -108,6 +108,10 @@ Weight **A**: can do harm or stops somebody's work. **B**: wrong or confusing. *
 | F59 | In the forms of the Studio the browser reports that the page tried to run code made from a text (Firefox writes it, Chromium does not) | the library that checks the forms looks whether it may; our security rule stops it | C | Q-16 |
 | F61 | When the browser takes the graphics memory away (driver reset, a laptop that wakes up), the 3D view is empty and stays empty, without a word, until somebody drags in it | nothing listened to that event; found while the messages of the 3D library were listed | B | Q-16 |
 | F62 | A link to a scenario, a session or a comparison that somebody deleted gives the wrong advice ("Check the run and the round in the top bar") and no way on; a link to a live run that is not there shows another one without a word, and one with an endless name made the page three times too wide | one sentence for every "not found"; the page took the first run of the list instead | B | Q-8 |
+| F63 | `make scan-libraries` and the same step of CI fail since the middle of December, although nothing of ours changed | four new advisories against `ws`, which `viem` brings along in one exact version. The console never contained it (a browser has its own WebSocket); only the tests and tools use it | C | Q-19 |
+| F64 | A quick run whose program was ended because memory ran out fails with "worker exited with -9" | the number of the signal was passed on as the reason; found by giving a worker 300 MB | C | Q-17 |
+| F65 | The local chain writes its whole file every 5 seconds, also when nobody uses it: at 48 MB that is about 800 GB a day. It writes over the old file, so a power cut can leave half of one | Anvil's own `--state-interval`. It also kept the balances of every old block, a good part of its memory | B | Q-17 |
+| F66 | After the local chain lost its last seconds (killed, power cut), a round that was settled in them stays "settled" in the console, and no later round of any run is ever settled | the bridge removed the lost events, but opened only unsettled rounds again; so the operator's transactions kept a gap in their numbers. Found by letting the chain reach its new limit | A | Q-17 |
 | F33 | A long name without spaces makes a page three times too wide and covers the sort buttons | no limit for name columns, no break in titles | B | Q-14 |
 | F16, F25 to F27, F39 | Smaller faults of layout at 390, 768 and 1440 px | see the package | C | Q-14 |
 | F36 | In high contrast, words, axes and lines in charts are dark on black | our colours are not replaced inside drawings | A | Q-15 |
@@ -693,6 +697,7 @@ Conditions that the packages could miss. Each has its test in the package that o
 
 ## Changelog
 
+- 1.19.0 (2026-12-31): findings F63 to F66.
 - 1.18.0 (2026-12-30): Q-16 done: a quiet browser log; Q-18 done: Firefox. F61 and F62 found and repaired with them.
 - 1.17.1 (2026-12-30): F60, found by the first run of the browser tests in Firefox, and repaired.
 - 1.17.0 (2026-12-30): Q-15 done: high contrast.

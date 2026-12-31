@@ -63,7 +63,7 @@ if cast chain-id --rpc-url "$url" >/dev/null 2>&1; then
 fi
 mkdir -p "$dir"
 # Of old blocks everything stays but the balances of that time: nobody here asks for them, and they
-# were more than half of the memory. At the end Anvil writes the file itself.
+# were a good part of the memory. At the end Anvil writes the file itself.
 anvil --host "$host" --port "$port" --silent --state "$dir/anvil.json" --prune-history 64 &
 anvil=$!
 trap 'kill "$anvil" 2>/dev/null; wait "$anvil" || true; exit 0' TERM INT
@@ -71,8 +71,16 @@ until cast block-number --rpc-url "$url" >/dev/null 2>&1; do
   kill -0 "$anvil" 2>/dev/null || { say "anvil did not start" >&2; exit 1; }
   sleep 1
 done
-# A power cut costs 5 seconds at most.
-(while sleep 5; do save; done) &
+# A power cut costs 5 seconds, or a little more on a long chain: writing takes a fifth of the time at
+# most. The bridge sends again what was lost.
+(
+  pause=5
+  while sleep "$pause"; do
+    began=$(date +%s)
+    save
+    pause=$((5 + 5 * ($(date +%s) - began)))
+  done
+) &
 saver=$!
 trap 'kill "$saver" "$anvil" 2>/dev/null; wait "$anvil" || true; rm -f "$dir/anvil.json.new"; exit 0' TERM INT
 

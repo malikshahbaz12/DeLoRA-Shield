@@ -2,7 +2,8 @@
 
 The console shows a round's phase, its deadlines and its slashing from these rows only, never from
 what the bridge meant to do. An event counts after ``CONFIRMATIONS`` blocks. Should the chain take
-a block back all the same, the events of that block and later ones are removed and read again.
+a block back all the same, the events of that block and later ones are removed and read again, and a
+round that was settled, but whose end is not there any more, is open again.
 """
 
 from __future__ import annotations
@@ -17,7 +18,13 @@ from sqlalchemy.orm import Session
 from delora_api.db import utcnow
 from delora_api.db.models import ChainDeployment, ChainEvent, ChainRound
 from delora_bridge.chain_client import ChainClient, Log
-from delora_bridge.records import SLASH_EXECUTED, Records, announce, announce_round
+from delora_bridge.records import (
+    NOT_JUDGED,
+    SLASH_EXECUTED,
+    Records,
+    announce,
+    announce_round,
+)
 from delora_common.logging_utils import get_logger
 
 log = get_logger("bridge.indexer")
@@ -31,16 +38,20 @@ class Indexer:
         self.client = client
         self.records = records
         self.confirmations = confirmations
+        self._looked = False
 
     def poll(self) -> bool:
         """Read the blocks that were confirmed since the last time. True when something changed."""
         last = self.client.head() - self.confirmations + 1
-        changed = self._undo_removed_blocks()
+        changed = lost = self._undo_removed_blocks()
         first = self._cursor() + 1
         while first <= last:
             end = min(first + CHUNK - 1, last)
             changed |= self._store(self.client.events(first, end), end)
             first = end + 1
+        if lost or not self._looked:
+            changed |= self._open_again()
+            self._looked = True
         return changed
 
     def _cursor(self) -> int:
@@ -149,6 +160,31 @@ class Indexer:
             s.flush()
             self._apply(s, {n for n in rounds if n is not None})
             return True
+
+    def _open_again(self) -> bool:
+        """Rounds that are settled here and not finished on the chain: the settler looks at them
+        again and sends what is missing. Until then the signer's later transactions would wait
+        behind the gap in its numbers. A round that nobody judged needs nothing more when its
+        opening is gone as well."""
+        with self.records.db.session() as s:
+            rows = s.scalars(
+                select(ChainRound).where(
+                    ChainRound.deployment_id == self.records.id,
+                    ChainRound.status == "settled",
+                    ChainRound.chain_round_id.is_not(None),
+                    func.coalesce(ChainRound.phase, "") != "finalized",
+                )
+            ).all()
+            rows = [r for r in rows if r.phase is not None or r.verdict_table != NOT_JUDGED]
+            for row in rows:
+                log.warning(
+                    "a settled round is not finished on the chain; it is open again",
+                    extra={"run_id": row.run_id, "round": row.round_id},
+                )
+                row.status, row.outcome, row.settled_utc = "open", None, None
+                row.updated_utc = utcnow()
+                announce_round(s, row)
+        return bool(rows)
 
     # ------------------------------------------------------------- what the events mean
     def _apply(self, s: Session, numbers: Iterable[int]) -> None:

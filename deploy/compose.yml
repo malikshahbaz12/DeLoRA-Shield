@@ -314,8 +314,9 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging: *logging
     stop_grace_period: 30s
-    mem_limit: 1g
-    memswap_limit: 1g
+    # It keeps every round in memory. At its limit it starts again from its file and goes on.
+    mem_limit: 2g
+    memswap_limit: 2g
     ports:
       - "127.0.0.1:8545:8545"
     volumes:

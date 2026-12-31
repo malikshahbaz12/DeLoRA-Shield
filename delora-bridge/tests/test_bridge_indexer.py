@@ -247,3 +247,61 @@ def test_a_round_whose_opening_was_taken_back_has_no_phase(
     assert indexer.poll() is True
     row = _row(records)
     assert _events(records) == [] and (row.phase, row.commit_deadline_utc) == (None, None)
+
+
+def _settled(chain: FakeChain, records: Records, indexer: Indexer) -> int:
+    """A round from its opening to its end; the block of its end."""
+    _open(records)
+    _created(chain)
+    end = chain.emit(COORDINATOR, "RoundFinalized", roundId=1, aggregatedModelCID="")
+    indexer.poll()
+    records.update_round(_row(records).id, status="settled", outcome="clean", settled_utc=_at(T0))
+    chain.mine()
+    assert indexer.poll() is False and _row(records).status == "settled"  # nothing was lost
+    return end
+
+
+def _says(records: Records) -> tuple[object, ...]:
+    row = _row(records)
+    return row.status, row.phase, row.outcome, row.settled_utc
+
+
+def test_a_settled_round_that_lost_its_end_is_open_again(
+    chain: FakeChain, records: Records
+) -> None:
+    """Otherwise nobody would look at it, and what the chain forgot is never sent again (F66)."""
+    indexer = Indexer(chain, records, 1)  # type: ignore[arg-type]
+    chain.take_back(_settled(chain, records, indexer))
+    assert indexer.poll() is True
+    assert _says(records) == ("open", "commit", None, None)
+
+
+def test_a_settled_round_whose_end_came_in_another_block_stays_settled(
+    chain: FakeChain, records: Records
+) -> None:
+    indexer = Indexer(chain, records, 1)  # type: ignore[arg-type]
+    chain.take_back(_settled(chain, records, indexer))
+    chain.mine()
+    chain.emit(COORDINATOR, "RoundFinalized", roundId=1, aggregatedModelCID="")
+    assert indexer.poll() is True
+    assert _says(records) == ("settled", "finalized", "clean", _at(T0))
+
+
+def test_a_new_connection_finds_what_an_older_bridge_left_settled(
+    chain: FakeChain, records: Records
+) -> None:
+    _settled(chain, records, Indexer(chain, records, 1))  # type: ignore[arg-type]
+    records.update_round(_row(records).id, tell=False, phase="reveal")
+    assert Indexer(chain, records, 1).poll() is True  # type: ignore[arg-type]
+    assert _says(records) == ("open", "reveal", None, None)
+
+
+@pytest.mark.parametrize("number", [None, 1])
+def test_a_round_that_nobody_judged_and_that_is_not_on_the_chain_stays_closed(
+    chain: FakeChain, records: Records, number: int | None
+) -> None:
+    row = records.announce_open(RUN, "round-000", "a round")
+    changes = {"status": "settled", "outcome": "clean", "chain_round_id": number}
+    records.update_round(row.id, tell=False, **changes)
+    assert Indexer(chain, records, 1).poll() is False  # type: ignore[arg-type]
+    assert _row(records).status == "settled"

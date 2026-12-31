@@ -17,6 +17,10 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - Without containers, a web page on the internet could read the local console and start runs in it, by pointing its own name at 127.0.0.1 (DNS rebinding). In local mode the API now answers only to `localhost`, loopback addresses and the names in the new setting `DELORA_API_LOCAL_NAMES` ([ADR-030](docs/architecture/adr/ADR-030-own-names.md)). Installations in containers and in server mode were not affected.
 
 ### Fixed
+- After a power cut, or after the container of the local chain was killed, the chain has forgotten its last seconds. A round that had been settled in them kept the word "settled", and no later round of any run was settled any more. The bridge now opens such a round again and sends what is missing, also in an installation where this has happened already.
+- The local chain wrote its whole file every five seconds, also when nobody used it, and over the old one: with 60 settled rounds about 800 GB a day, and half a file after a power cut at the wrong moment. It writes only after a new block now, and puts the new file in place when it is complete.
+- A quick run whose program the computer had to end said "worker exited with -9". It says that memory most likely ran out, and what helps.
+- `make scan-libraries` and the same step of CI failed on four new advisories against `ws`, a library of the tests and tools (the console never contained it). `ws` is at 8.23.4 now.
 - Some requests ended in "Internal server error": very large numbers, NUL and half characters (on PostgreSQL also in filters and at the sign-in), strange scenario files, and an update that claims more samples than a database can count. Every number, text and list that comes from outside has a limit now, which the API description names, and a refusal says in one sentence which field is wrong and why. Preferences that nobody could read again were stored; they are refused.
 - Names could hold characters that nobody sees and that turn the reading direction around. New names cannot; old ones can still be read, exported and deleted.
 - The Studio accepted attack settings that mean nothing, such as a million local epochs. The API and the form now have a most for each. The import dialog says when a file is too long before it sends it.
@@ -79,6 +83,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - With "reduce motion" switched on, a page could be too wide for a moment. Movements are taken away now instead of shortened.
 
 ### Added
+- `make endurance`: a server of its own in light use for 45 minutes, with a look at the memory of every container each minute.
 - `make matrix` (P7-01): nine methods over the same 39 trained rounds, which are without an attack, or with a backdoor, noise or reversed updates from 20, 40 and 60% of the clients. The plan was written down before, and [its five expectations held](docs/results/RESULTS.md). The full profile is prepared for the lab PC ([hand-over](docs/process/handover/P7-01.md)).
 - `make thesis` (P7-07): the published tables with lasting numbers and an index of the run behind each figure. `make docs-check` fails when a figure or table has no manifest.
 - `delora_client.screen()` (P7-03): the firewall in a training program of your own, with [an example](examples/screen_updates/README.md). A plug-in for Flower was left out: the proposal does not name that library.
@@ -97,6 +102,7 @@ The bridge to the contracts, and refinement Phases 3 to 6. Which of it has been 
 - [PRODUCTION_GUIDE](docs/ops/PRODUCTION_GUIDE.md): what is missing for a real network, how to do it, and the way to a slash of a real client.
 
 ### Changed
+- Every container has a most of memory, so that none can take the whole computer: 3 GB for the API and the bridge (`DELORA_API_MEMORY`), 6 GB for the worker (`DELORA_WORKER_MEMORY`), less for the others. What they need was [measured](docs/ops/PERFORMANCE.md#memory-over-time). An installation gets the limits with the next `make up`.
 - The browser tests that show a reader the way (pages, links, keyboard, Studio, sign-in, security rule) also run in Firefox. For them: `npx playwright install chromium firefox`.
 - Many open pages are served several times faster (ADR-029): requests that wait at the same moment ask the database for their sessions together, and the threads of the API stay on one processor core (`DELORA_API_ONE_CORE`). On the laptop 95% of the answers of a server in containers came within 56, 110 and 341 ms for 10, 50 and 100 readers, in place of 356, 792 and 2,474 ms. The aim, 300 ms with 50, is met. Signing out still counts for the very next request.
 - The look for new files, which comes every second, rests longer when there are several thousand rounds, so that it never takes more than a fifth of the API's processor core.

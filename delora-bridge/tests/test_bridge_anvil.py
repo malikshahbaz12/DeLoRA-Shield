@@ -383,6 +383,34 @@ def test_a_round_that_the_chain_took_back_is_opened_again(
     assert taken and (row.outcome, look.seal(row)) == ("clean", row.table_hash)
 
 
+def test_a_settled_round_whose_end_the_chain_forgot_is_settled_again_and_blocks_nobody(
+    chain: ChainClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A local chain that was killed goes on from its file, which is some seconds old (F66). What it
+    forgot belongs to a round that was done already. Unless it is sent again, the operator's
+    transactions have a gap in their numbers, and no later one is ever mined."""
+    look, seal, before = Look(chain, _make("forgot", rounds=1)), Settler._seal, list[str]()
+    ask = chain.w3.provider.make_request
+
+    def remember(self: Settler, row: ChainRound, number: int) -> bool:
+        there = seal(self, row, number)
+        if there and not before:
+            before.append(ask(RPCEndpoint("evm_snapshot"), [])["result"])
+        return there
+
+    monkeypatch.setattr(Settler, "_seal", remember)
+    with _running():
+        look.wait_settled(1)
+        assert ask(RPCEndpoint("evm_revert"), before)["result"] is True
+        later = Look(chain, _make("later", rounds=1))
+        (new,) = later.wait_settled(1)
+        (row,) = look.wait_settled(1)
+    for one, its in ((look, row), (later, new)):
+        assert (its.outcome, its.phase, one.seal(its)) == ("clean", "finalized", its.table_hash)
+        detail = settlement.round_detail(one.db, one.run, "round-000")
+        assert (detail.committed, detail.revealed) == (10, 10)
+
+
 def _deployed(
     local: Local, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seals: str | None
 ) -> dict[str, str]:

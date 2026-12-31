@@ -16,6 +16,9 @@ from typing import Any
 REPO = Path(__file__).resolve().parent.parent
 RECORD = REPO / "docs" / "ops" / "server_drill.json"
 PAGE = REPO / "docs" / "ops" / "PERFORMANCE.md"
+#: Light use for a long time: in containers (scripts/endurance.py), and with a live run on DistilBERT.
+HOURS = REPO / "docs" / "ops" / "endurance.json"
+HOURS_LIVE = REPO / "docs" / "ops" / "endurance_live.json"
 AIM_READERS = 50
 
 
@@ -92,7 +95,66 @@ def table_of_the_failures(checks: list[dict[str, Any]]) -> str:
     )
 
 
-def page(d: dict[str, Any], version: str, history: str) -> str:
+PROGRAMS = {
+    "api": "API",
+    "worker": "worker",
+    "bridge": "bridge",
+    "db": "PostgreSQL",
+    "web": "web server (Caddy)",
+    "chain": "local chain",
+}
+
+
+def memory_over_time(h: dict[str, Any], live: dict[str, Any]) -> str:
+    """Does a server grow until it falls over? The highest figures of each third of the time."""
+    found = h["containers"]
+
+    def row(key: str, name: str) -> str:
+        x = found[key]
+        first, second, last = (f"{mb:,}" for mb in x["highest_mb_of_each_third"])
+        return f"| {name} | {first} | {second} | {last} | {x['limit_mb']:,} |"
+
+    rows = "\n".join(row(k, name) for k, name in PROGRAMS.items())
+    steady = all(found[k]["levels_off"] for k in ("api", "worker"))
+    verdict = (
+        "**The API and the worker level off:** neither needs over 10% more in the last third than in the second."
+        if steady
+        else "**The memory did not level off:** in the last third the API or the worker needed over 10% more than in the second."
+    )
+    again = [name for k, name in PROGRAMS.items() if found[k]["started_again"]]
+    restarts = f"Started again: {', '.join(again)}." if again else "No container was started again."
+    rounds = 2 * h["quick_runs"]
+    chain = found["chain"]["highest_mb_of_each_third"]
+    every = [x["chain"] for x in h["memory_mb_every_minute"]]
+    each = max(0.01, (every[-1] - every[0]) / rounds)
+    room = int((found["chain"]["limit_mb"] - every[0]) / each // 100 * 100)
+    api, worker = live["api_mb"], live["worker_mb"]
+    return f"""Light use for {h["minutes"]} minutes ({h["day"]}, commit `{h["computer"]["commit"][:7]}`, [record](endurance.json)): two people read whatever the API can
+answer, three pages keep their live connection, a quick run of 20 clients starts every 45 seconds, and the bridge
+settles its rounds. The highest memory of each container in each third of that time, in MB, and the most it may take
+([CONFIGURATION](CONFIGURATION.md#containers)):
+
+| Container | first third | second | last | limit |
+|---|---:|---:|---:|---:|
+{rows}
+
+{verdict} {h["right_answers"]:,} answers were right, {h["wrong_answers"]} wrong; {h["live_connections_lost"]} of {h["live_connections"]} live connections were lost. {restarts}
+
+- **With a real model the worker needs more.** The same use for {live["minutes"]} minutes, the programs without containers, began with
+  a live run on DistilBERT ([record](endurance_live.json)): the worker took {max(worker):,} MB while it prepared the model, {worker[-1]:,} MB at the end;
+  the API took {max(api):,} MB at most. Real training of a quick run needs about 1.7 GB for itself
+  ([RELEASE_VERIFICATION](../RELEASE_VERIFICATION.md)).
+- **The local chain grows with every round,** because Anvil keeps the whole chain in memory: about {each:.1f} MB for a round of
+  20 clients, so its limit is reached after about {room:,} rounds. Its container then starts again from the chain's file and goes on; what
+  happened in the last 5 seconds is sent once more by the bridge. A public network has no such limit."""
+
+
+def page(
+    d: dict[str, Any],
+    version: str,
+    history: str,
+    hours: tuple[dict[str, Any], dict[str, Any]] | None = None,
+) -> str:
     load, checks, bridge, c = d["load"], d["checks"], d["bridge_after_the_load"], d["computer"]
     day = d["day"]
     of = {x["readers"]: x for x in load}
@@ -119,6 +181,7 @@ def page(d: dict[str, Any], version: str, history: str) -> str:
     )
     system = c["system"].split("-x86")[0].replace("Linux-", "Linux ")
     busiest = load[-1]
+    long, live = hours or [json.loads(p.read_text(encoding="utf-8")) for p in (HOURS, HOURS_LIVE)]
     api = float(busiest["containers_in_the_middle"]["api"]["cpu"].rstrip("%"))
     return f"""---
 title: Load, and failures on purpose
@@ -142,6 +205,7 @@ console itself is (size, first page, 3D) is in [ui/PERFORMANCE](../ui/PERFORMANC
 | Are the answers right under load? | {f"{wrong} wrong answers" if wrong else "yes: no wrong answer"} in {asked:,} requests, {f"{lost} live connections lost" if lost else "no live connection lost"} |
 | Do open pages stay live? | yes: an event reaches {load[0]["listeners"]} open pages within {slowest_event} (95%), also beside {busiest["readers"]} readers |
 | What if something breaks? | {len(checks)} kinds of failure were caused on purpose; {ended} |
+| Does it grow over time? | {"no" if all(long["containers"][k]["levels_off"] for k in ("api", "worker")) else "**yes**"}: {long["minutes"]} minutes of light use; the API and the worker then need no more than before ([below](#memory-over-time)) |
 | How fast is the bridge? | about {bridge["rounds_a_minute"]} rounds of 20 clients a minute on the local chain |
 
 **All of it on one computer**, which ran the server, its database, the chain and the program that made the load, all at
@@ -186,6 +250,10 @@ transactions of its own (commit and reveal), and the bridge takes one round afte
 takes minutes (about 14 for 20 clients on the development laptop), so nothing waits there. If quick runs should not go on the chain,
 set `DELORA_BRIDGE_AUTO_ATTACH=live` ([CONFIGURATION](CONFIGURATION.md#bridge-to-the-contracts-fr-11)).
 
+## Memory over time
+
+{memory_over_time(long, live)}
+
 ## Failures on purpose
 
 What should happen was written down before (`scripts/server_drill.py`).
@@ -215,15 +283,16 @@ make images
 make drill OUT=docs/ops/server_drill.json     # about 20 minutes; keep the computer quiet, and a laptop plugged in
 python scripts/drill_page.py                  # writes this page again from that record
 make drill ONLY=database,alerts               # single checks
+make endurance OUT=docs/ops/endurance.json    # memory over time: 45 minutes; the computer can be used meanwhile
 ```
 
-It starts a server of its own (compose project `delora-drill`, ports 18080 and 18443), with new secrets and a small disk,
-and removes it at the end. Another server on the same computer is not touched. How to run only the load against a
+Each starts a server of its own (compose project `delora-drill`, ports 18080 and 18443), with new secrets and a small disk,
+and removes it at the end; so only one of them at a time. Another server on the same computer is not touched. How to run only the load against a
 server of yours is written at the top of `deploy/k6/load.js`; it starts quick runs there.
 
 ## Not measured
 
-A server of its own; more than {busiest["readers"]} readers; several days without a break; nodes that send their updates while others
+A server of its own; more than {busiest["readers"]} readers; days without a break (the longest run took {long["minutes"]} minutes); nodes that send their updates while others
 read; real training beside the load.
 
 ## Changelog

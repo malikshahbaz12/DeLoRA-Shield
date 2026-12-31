@@ -20,7 +20,7 @@ NPM := npm --prefix delora-dashboard
         partitions baseline backdoor-check simulate vulnerability e1 calibrate e2 e3 e4 sanity scaling holdout \
         experiments matrix report thesis demo api worker db-upgrade db-current openapi backfill clean \
         dev dashboard-install api-types api-types-check dashboard-lint dashboard-test dashboard-build \
-        dashboard-e2e watch-load drill fixtures contracts-test contracts-lint contracts-gas contracts-coverage \
+        dashboard-e2e watch-load drill endurance fixtures contracts-test contracts-lint contracts-gas contracts-coverage \
         chain bridge rehearse abi \
         up up-server server-env down logs images scan-images scan-libraries scan-secrets notices notices-check
 
@@ -308,6 +308,9 @@ watch-load:  ## many pages on one run: how fast answers and new rounds arrive (P
 
 drill:  ## a server of its own under load, then eight failures on purpose (20 min; ONLY=load,database READERS=10,50 OUT=file.json)
 	$(PY) scripts/server_drill.py $(if $(ONLY),--only $(ONLY)) $(if $(READERS),--readers $(READERS)) $(if $(OUT),--out $(OUT))
+
+endurance:  ## a server of its own in light use for 45 min: does its memory level off? (MINUTES=45 OUT=file.json)
+	$(PY) scripts/endurance.py $(if $(MINUTES),--minutes $(MINUTES)) $(if $(OUT),--out $(OUT))
 
 fixtures:  ## record real API responses for dashboard tests (needs `make api` running)
 	$(NPM) run record-fixtures
