@@ -2,8 +2,8 @@
 title: Runbook
 status: living
 owner: Shahbaz
-version: 1.8.1
-last_updated: 2026-12-29
+version: 1.8.2
+last_updated: 2026-12-31
 applies_to: v1.0.0-rc.1
 ---
 
@@ -209,6 +209,10 @@ failed or interrupted jobs" on the System page.
   real-mode runs, a deploy).
 - Failed: the job's error says why. Search the worker log for its `job_id`. A real-mode run that
   fails for memory needs fewer nodes or a larger worker host.
+- In containers each program has a most of memory, so that it cannot take the whole computer. Whoever reaches it is ended
+  and started again within seconds. `docker events --since 24h --until 0s --filter event=oom` lists when that was, `docker stats --no-stream`
+  shows what each uses now. If the work is right and the computer has more, raise `DELORA_WORKER_MEMORY` or
+  `DELORA_API_MEMORY` in `deploy/.env` ([Containers](CONFIGURATION.md#containers)) and start the containers again.
 
 ### 4. Disk full or runs folder not writable
 
@@ -254,6 +258,7 @@ The rest of the console works as before; only what was being written is missing.
 
 ## Changelog
 
+- 1.8.2 (2026-12-31): what to do when a container reaches its memory limit (Q-17).
 - 1.8.1 (2026-12-29): the words "No verdicts" in the list of rounds.
 - 1.8.0 (2026-12-28): why the alerts have these limits; each of them on a running server (P6-10).
 - 1.7.0 (2026-12-27): what a bundle may hold; what the API answers while the database is away (P6-08).

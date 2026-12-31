@@ -2,8 +2,8 @@
 title: Configuration
 status: living
 owner: Shahbaz
-version: 1.16.2
-last_updated: 2026-12-30
+version: 1.17.0
+last_updated: 2026-12-31
 applies_to: v0.5.0
 ---
 
@@ -255,6 +255,8 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 | `DELORA_PORT` | `8080` | port of the console on this computer (`make up`) |
 | `DELORA_RUNS_PATH` | a volume | folder with the runs. An absolute path shows runs you already have |
 | `DELORA_UID` | `10001` | user number of the programs. With `DELORA_RUNS_PATH`, use your own (`id -u`) |
+| `DELORA_API_MEMORY` | `3g` | the most memory that the API may take, and the bridge, each by itself. It needed less than 1 GB ([measured](PERFORMANCE.md#memory-over-time)) |
+| `DELORA_WORKER_MEMORY` | `6g` | the most memory that the worker may take. Real training needs 1.7 GB for each run at the same time: raise it with `DELORA_WORKER_CONCURRENCY` |
 | `DELORA_SITE` | `localhost` | server: the name or address people type |
 | `DELORA_TLS` | `internal` | server: `internal` for certificates of the server's own authority, or an e-mail address for public ones from Let's Encrypt |
 | `DELORA_HTTP_PORT`, `DELORA_HTTPS_PORT` | `80`, `443` | server: published ports |
@@ -287,6 +289,7 @@ the sections above that a container passes on: `DELORA_LAB_ENABLED` (here `1` by
 
 ## Changelog
 
+- 1.17.0 (2026-12-31): memory limits of the containers: DELORA_API_MEMORY, DELORA_WORKER_MEMORY (Q-17).
 - 1.16.2 (2026-12-30): when the row of an ended session is deleted.
 - 1.16.1 (2026-12-29): what a question about an unknown run does to `INDEX_TTL_S`.
 - 1.16.0 (2026-12-29): `DELORA_API_LOCAL_NAMES` (ADR-030).

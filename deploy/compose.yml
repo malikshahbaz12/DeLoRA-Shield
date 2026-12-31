@@ -15,6 +15,10 @@ x-logging: &logging
     max-size: 10m
     max-file: "5"
 
+# Memory: every container has a most, so that one of them can never take the whole computer. Whoever
+# reaches it is ended and started again; a job that ran in it is marked "interrupted" and can be
+# repeated. What each of them needs was measured: docs/ops/PERFORMANCE.md, "Memory over time".
+
 # What every container of ours has in common: no root, no capabilities, nothing to write but volumes.
 x-hardened: &hardened
   restart: unless-stopped
@@ -45,6 +49,8 @@ x-python: &python
   # Your own user number (DELORA_UID) makes the files of DELORA_RUNS_PATH belong to you.
   user: "${DELORA_UID:-10001}:0"
   init: true
+  mem_limit: &api-memory ${DELORA_API_MEMORY:-3g}
+  memswap_limit: *api-memory
   tmpfs: [/tmp]
   # Longer than DELORA_SHUTDOWN_GRACE_S, so running rounds can finish.
   stop_grace_period: 60s
@@ -59,6 +65,8 @@ x-web: &web
   <<: *hardened
   image: ${DELORA_IMAGE_PREFIX:-delora-shield}-web:${DELORA_VERSION:-local}
   pull_policy: ${DELORA_PULL_POLICY:-never}
+  mem_limit: 512m
+  memswap_limit: 512m
 
 # A setting without a value is passed on only when it is set; otherwise the program's default counts.
 x-settings: &settings
@@ -138,6 +146,9 @@ services:
     <<: *python
     profiles: [local]
     command: ["python", "-m", "delora_worker"]
+    # The training happens here: 1.7 GB for each real run at the same time.
+    mem_limit: &worker-memory ${DELORA_WORKER_MEMORY:-6g}
+    memswap_limit: *worker-memory
     environment: *local-settings
     healthcheck: &worker-health
       test: ["CMD", "python", "-m", "delora_worker", "--check"]
@@ -192,6 +203,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging: *logging
     shm_size: 128mb
+    mem_limit: 2g
+    memswap_limit: 2g
     stop_grace_period: 60s
     environment:
       POSTGRES_USER: delora
@@ -242,6 +255,8 @@ services:
     <<: *python
     profiles: [server]
     command: ["python", "-m", "delora_worker"]
+    mem_limit: *worker-memory
+    memswap_limit: *worker-memory
     environment: *server-settings
     healthcheck: *worker-health
     networks: [default, database]
@@ -299,6 +314,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging: *logging
     stop_grace_period: 30s
+    mem_limit: 1g
+    memswap_limit: 1g
     ports:
       - "127.0.0.1:8545:8545"
     volumes:
@@ -312,6 +329,8 @@ services:
     <<: *hardened
     # Compose writes the secret below into the container, which a read-only one refuses.
     read_only: false
+    mem_limit: 1g
+    memswap_limit: 1g
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -333,6 +352,8 @@ services:
     image: grafana/grafana:13.4@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     profiles: [observability]
     <<: *hardened
+    mem_limit: 1g
+    memswap_limit: 1g
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
       GF_USERS_ALLOW_SIGN_UP: "false"
